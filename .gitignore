@@ -15,3 +15,11 @@
 /.vs/TBS/v15/Server/sqlite3/storage.ide
 /.vs/TBS/v15/Server/sqlite3/db.lock
 /.vs/TBS/v15/Server/sqlite3
+
+# MonoGame content pipeline output
+/Windows/Content/bin
+/Windows/Content/obj
+
+# Visual Studio / Rider
+.vs/
+.idea/
