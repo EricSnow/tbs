@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.IO;
 using System.Linq;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Content;
@@ -45,7 +44,7 @@ namespace TBS.Screens
 		private Point _contextMenuPos;
 	    private int _contextMaxWidth;
 
-	    public MapEditorScreen(string map)
+	    public MapEditorScreen(string mapName)
         {
 		    TransitionOnTime = TimeSpan.FromSeconds(1.5);
 			TransitionOffTime = TimeSpan.FromSeconds(0.5);
@@ -53,81 +52,16 @@ namespace TBS.Screens
 			UnitCreator.Initialize();
 
 			_nullCursor = new Vector2(-1, -1);
-			_terrains = new[]
-		    {
-			    new Terrain("Plains", false, 1, 1, 1, 2, 1, 1, 1, -1, -1),
-			    new Terrain("Road", false, 0, 1, 1, 1, 1, 1, 1, -1, -1),
-			    new Terrain("Wood", true, 3, 1, 1, 3, 3, 2, 1, -1, -1),
-			    new Terrain("Mountain", false, 4, 2, 1, -1, -1, -1, 1, -1, -1),
-			    new Terrain("Wasteland", false, 2, 1, 1, 3, 3, 2, 1, -1, -1),
-			    new Terrain("Ruins", true, 1, 1, 1, 2, 1, 1, 1, -1, -1),
-			    new Terrain("Sea", false, 0, -1, -1, -1, -1, -1, 1, 1, 1),
-			    new Terrain("BridgeSea", false, 0, 1, 1, 1, 1, 1, 1, 1, 1),
-			    new Terrain("BridgeRiver", false, 0, 1, 1, 1, 1, 1, 1, 1, 1),
-			    new Terrain("River", false, 0, 2, 1, -1, -1, -1, 1, -1, -1),
-			    new Terrain("Beach", false, 0, 1, 1, 2, 2, 1, 1, -1, 1),
-			    new Terrain("Rough Sea", false, 0, -1, -1, -1, -1, -1, 1, 2, 2),
-			    new Terrain("Mist", true, 0, -1, -1, -1, -1, -1, 1, 1, 1),
-			    new Terrain("Reef", true, 0, -1, -1, -1, -1, -1, 1, 2, 2)
-		    };
+			_terrains = GameData.CreateTerrains();
 
 			// Load map data from TXT file
-		    var flines = File.ReadLines("Content/Maps/" + map + ".txt")
-				.Where(l => l.Length != 0 && !l.StartsWith("#"))
-				.ToList();
-			//_mapName = flines[0].Trim();
-			_mapWidth = Convert.ToInt32(flines[1].Trim());
-			_mapHeight = Convert.ToInt32(flines[2].Trim());
-		    var plyers = flines.GetRange(3, 4).Where(l => !l.StartsWith("0")).ToArray();
-
-		    _players = new Player[plyers.Length];
-		    for (var i = 0; i < _players.Length; ++i)
-			    _players[i] = new Player(i + 1, Convert.ToInt32(plyers[i].Trim()));
-			var terrainLines = new string[_mapHeight];
-		    var read = 0;
-			for (var i = 7; i < _mapHeight + 7; ++i)
-		    {
-				var line = flines[i].Trim();
-				terrainLines[read++] = line;
-		    }
-		    var buildings = flines;
-			buildings.RemoveRange(0, _mapHeight + 7);
-
-			// Generate terrain according to map data
-			_mapTerrains = new Terrain[_mapHeight, _mapWidth];
-			for (var y = 0; y < _mapHeight; ++y)
-				for (var x = 0; x < _mapWidth; ++x)
-				{
-					var type = terrainLines[y][x] >= '0' && terrainLines[y][x] <= '9'
-						? terrainLines[y][x] - '0'
-						: terrainLines[y][x] - 'a' + 10;
-					_mapTerrains[y, x] = _terrains[type];
-				}
-
-		    var bOrder = new[] { "Headquarter", "City", "Factory", "Port", "Airport" };
-			_mapBuildings = new Building[_mapHeight, _mapWidth];
-			_units = new List<Unit>();
-			foreach (var data in buildings.Select(b => b.Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries)))
-			{
-				var p = Convert.ToInt32(data[2]);
-			    if (data.Length == 5)
-			    {
-					var u = UnitCreator.Unit(
-						data[3],
-						_players[p - 1],
-						new Vector2(
-							Convert.ToInt32(data[1]),
-							Convert.ToInt32(data[0])));
-				    u.Life = Convert.ToInt32(data[4]) * 10;
-					_units.Add(u);
-			    }
-				else if (data.Length == 4)
-				{
-					var x = Convert.ToInt32(data[1]);
-					var y = Convert.ToInt32(data[0]);
-					_mapBuildings[y, x] = new Building(bOrder[Convert.ToInt32(data[3])], p == 0 ? null : _players[p - 1], new Vector2(x, y));
-				}
-			}
+			var map = Map.Load(mapName, _terrains, (index, version) => new Player(index + 1, version));
+			_mapWidth = map.Width;
+			_mapHeight = map.Height;
+			_players = map.Players;
+			_mapTerrains = map.Terrains;
+			_mapBuildings = map.Buildings;
+			_units = map.Units;
 
 			_camera = new Vector2(-50, -80);
         }
@@ -146,22 +80,9 @@ namespace TBS.Screens
 			_attack = new Sprite(_content.Load<Texture2D>("Terrains/Medium/Attack"));
 			_capturing = new Sprite(_content.Load<Texture2D>("Capturing"));
 
-	        _terrains[0].Texture = new Sprite(_content.Load<Texture2D>("Terrains/Medium/Plains"));
-			_terrains[1].Texture = new Sprite(_content.Load<Texture2D>("Terrains/Medium/Road"), 16);
-			_terrains[2].Texture = new Sprite(_content.Load<Texture2D>("Terrains/Medium/Wood"));
-			_terrains[3].Texture = new Sprite(_content.Load<Texture2D>("Terrains/Medium/Mountain"));
-			_terrains[4].Texture = new Sprite(_content.Load<Texture2D>("Terrains/Medium/Wasteland"));
-			_terrains[5].Texture = new Sprite(_content.Load<Texture2D>("Terrains/Medium/Ruins"));
-			_terrains[6].Texture = new Sprite(_content.Load<Texture2D>("Terrains/Medium/Sea"), 16);
-			_terrains[7].Texture = new Sprite(_content.Load<Texture2D>("Terrains/Medium/Bridge"), 16);
-			_terrains[8].Texture = new Sprite(_content.Load<Texture2D>("Terrains/Medium/Bridge"), 16);
-			_terrains[9].Texture = new Sprite(_content.Load<Texture2D>("Terrains/Medium/River"), 16);
-			_terrains[10].Texture = new Sprite(_content.Load<Texture2D>("Terrains/Medium/Beach"));
-			_terrains[11].Texture = new Sprite(_content.Load<Texture2D>("Terrains/Medium/RoughSea"));
-			_terrains[12].Texture = new Sprite(_content.Load<Texture2D>("Terrains/Medium/Mist"));
-			_terrains[13].Texture = new Sprite(_content.Load<Texture2D>("Terrains/Medium/Reef"));
+			GameData.LoadTerrainTextures(_terrains, _content);
 			_gridWidth = _terrains[0].Texture.Texture.Width;
-			_gridHeight = _terrains[0].Texture.Texture.Width;
+			_gridHeight = _terrains[0].Texture.Texture.Height;
 
 			_texturesBuildings.Add("Headquarter", new Sprite(_content.Load<Texture2D>("Buildings/Headquarter"), 6, 4));
 			_texturesBuildings.Add("City", new Sprite(_content.Load<Texture2D>("Buildings/City"), 6, 4));
@@ -169,32 +90,11 @@ namespace TBS.Screens
 			_texturesBuildings.Add("Port", new Sprite(_content.Load<Texture2D>("Buildings/Port"), 6, 4));
 			_texturesBuildings.Add("Airport", new Sprite(_content.Load<Texture2D>("Buildings/Airport"), 6, 4));
 
-	        var units = new[]
-	        {
-		        new Tuple<string,string>("Anti-Air", "AntiAir"),
-		        new Tuple<string,string>("Anti-Tank", "AntiTank"),
-		        new Tuple<string,string>("Artillery", "Artillery"),
-		        new Tuple<string,string>("Mech", "Bazooka1"),
-		        new Tuple<string,string>("Bomber", "Bomber"),
-		        new Tuple<string,string>("Fighter", "Fighter"),
-		        new Tuple<string,string>("Battle Copter", "FightHeli"),
-		        new Tuple<string,string>("Flare", "Flare"),
-		        new Tuple<string,string>("Infantry", "Inf1"),
-		        new Tuple<string,string>("Medium Tank", "MediumTank"),
-		        new Tuple<string,string>("Missiles", "Missiles"),
-		        new Tuple<string,string>("Bike", "Moto1"),
-		        new Tuple<string,string>("Recon", "Recon"),
-		        new Tuple<string,string>("Rig", "Rig"),
-		        new Tuple<string,string>("Rockets", "Rockets"),
-		        new Tuple<string,string>("Tank", "Tank"),
-		        new Tuple<string,string>("Transport Copter", "TransHeli")
-	        };
-	        foreach (var u in units)
+			foreach (var u in GameData.UnitSpriteNames)
 			{
-				//_texturesUnitsSmall.Add(u.Item1, new Sprite(_content.Load<Texture2D>("Units/Small/" + u.Item2), 6, 3, 200));
-				_texturesUnitsPreview.Add(u.Item1, new Sprite(_content.Load<Texture2D>("Units/Preview/" + u.Item2), 2, 3, 400));
-				_texturesUnitsBig.Add(u.Item1, new Sprite(_content.Load<Texture2D>("Units/Big/" + u.Item2), 6, 3, 200));
-	        }
+				_texturesUnitsPreview.Add(u.Key, new Sprite(_content.Load<Texture2D>("Units/Preview/" + u.Value), 2, 3, 400));
+				_texturesUnitsBig.Add(u.Key, new Sprite(_content.Load<Texture2D>("Units/Big/" + u.Value), 6, 3, 200));
+			}
 
 			_font = _content.Load<SpriteFont>("Fonts/Game");
 			_fontDebug = _content.Load<SpriteFont>("Fonts/Debug");
@@ -239,16 +139,13 @@ namespace TBS.Screens
 			    return;
 
 			// Update textures for animations
-			for (var i = 0; i < _terrains.GetLength(0); ++i)
-				_terrains[i].Texture.Update(gameTime);
-			for (var i = 0; i < _texturesBuildings.Count; ++i)
-				_texturesBuildings.Values.ElementAt(i).Update(gameTime);
-			for (var i = 0; i < _texturesUnitsBig.Count; ++i)
-				_texturesUnitsBig.Values.ElementAt(i).Update(gameTime);
-			for (var i = 0; i < _texturesUnitsPreview.Count; ++i)
-				_texturesUnitsPreview.Values.ElementAt(i).Update(gameTime);
-			for (var i = 0; i < _texturesUnitsSmall.Count; ++i)
-				_texturesUnitsSmall.Values.ElementAt(i).Update(gameTime);
+			foreach (var terrain in _terrains)
+				terrain.Texture.Update(gameTime);
+			foreach (var sprite in _texturesBuildings.Values
+				.Concat(_texturesUnitsBig.Values)
+				.Concat(_texturesUnitsPreview.Values)
+				.Concat(_texturesUnitsSmall.Values))
+				sprite.Update(gameTime);
 			_cursor.Update(gameTime);
 
 		    // Context menu

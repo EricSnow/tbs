@@ -16,7 +16,7 @@ namespace TBS
 
 		public static void Initialize()
 		{
-			var doc = XDocument.Load("Content/Units.xml");
+			var doc = XDocument.Load(GamePaths.UnitsFile);
 			var root = doc.Element("Units");
 			if (root == null)
 				throw new Exception("Error in units XML file. No <Units> root.");

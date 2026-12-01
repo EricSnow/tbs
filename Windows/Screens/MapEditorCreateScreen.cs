@@ -75,8 +75,17 @@ namespace TBS.Screens
 
 		void CreateMenuEntrySelected(object sender, PlayerIndexEventArgs e)
 		{
-			if (_mapName.Length <= 0)
+			if (!GamePaths.IsValidMapName(_mapName))
+			{
+				ScreenManager.AddScreen(new MessageBoxScreen("The map name is empty or contains\ncharacters that can't be used in a file name."), e.PlayerIndex);
 				return;
+			}
+			var file = GamePaths.MapFile(_mapName);
+			if (File.Exists(file))
+			{
+				ScreenManager.AddScreen(new MessageBoxScreen("A map named \"" + _mapName + "\" already exists."), e.PlayerIndex);
+				return;
+			}
 
 			var txt = "# General information\n\n" +
 			          _mapName + "\n" +
@@ -90,8 +99,22 @@ namespace TBS.Screens
 			var line = "\n" + new String('0', _mapWidth);
 			for (var i = 0; i < _mapHeight; ++i)
 				txt += line;
-			File.WriteAllText("Content/Maps/" + _mapName + ".txt", txt);
-			LoadingScreen.Load(ScreenManager, true, e.PlayerIndex, new MapEditorScreen(_mapName));
+
+			MapEditorScreen editor;
+			try
+			{
+				Directory.CreateDirectory(GamePaths.MapsDirectory);
+				File.WriteAllText(file, txt);
+				editor = new MapEditorScreen(_mapName);
+			}
+			catch (Exception ex) when (ex is IOException || ex is InvalidDataException || ex is UnauthorizedAccessException)
+			{
+				ScreenManager.AddScreen(new MessageBoxScreen("Could not create the map:\n" + ex.Message), e.PlayerIndex);
+				return;
+			}
+
+			Clavier.Get().GetText = false;
+			LoadingScreen.Load(ScreenManager, true, e.PlayerIndex, editor);
 		}
 	}
 }

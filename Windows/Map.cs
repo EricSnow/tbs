@@ -1,0 +1,149 @@
+﻿using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+using Microsoft.Xna.Framework;
+
+namespace TBS
+{
+	/// <summary>
+	/// A map loaded from a map file in Content/Maps.
+	/// </summary>
+	/// <remarks>
+	/// Map file format (blank lines and lines starting with '#' are ignored):
+	/// <code>
+	/// name
+	/// width
+	/// height
+	/// player 1 version   (four lines, one per player slot; 0 = slot unused)
+	/// ...
+	/// terrain rows       (height lines of width characters, see GameData.CreateTerrains)
+	/// y,x,player,buildingType       (buildings; player 0 = neutral)
+	/// y,x,player,unitType,life      (units; life from 1 to 10)
+	/// </code>
+	/// </remarks>
+	class Map
+	{
+		private const int PlayerSlots = 4;
+		private const int HeaderLines = 3 + PlayerSlots;
+
+		public string Name { get; private set; }
+		public int Width { get; private set; }
+		public int Height { get; private set; }
+		public Player[] Players { get; private set; }
+		public Terrain[,] Terrains { get; private set; }
+		public Building[,] Buildings { get; private set; }
+		public List<Unit> Units { get; private set; }
+
+		/// <summary>
+		/// Loads a map file.
+		/// </summary>
+		/// <param name="mapName">The map name (file name without extension).</param>
+		/// <param name="terrainTypes">The terrain table from <see cref="GameData.CreateTerrains"/>.</param>
+		/// <param name="createPlayer">Creates a player from its zero-based slot index and its version (colour).</param>
+		/// <exception cref="IOException">The file could not be read.</exception>
+		/// <exception cref="InvalidDataException">The file is not a valid map.</exception>
+		public static Map Load(string mapName, Terrain[] terrainTypes, Func<int, int, Player> createPlayer)
+		{
+			var lines = File.ReadLines(GamePaths.MapFile(mapName))
+				.Where(l => l.Length != 0 && !l.StartsWith("#"))
+				.ToList();
+
+			try
+			{
+				return Parse(lines, terrainTypes, createPlayer);
+			}
+			catch (Exception e) when (e is FormatException || e is OverflowException
+				|| e is IndexOutOfRangeException || e is ArgumentOutOfRangeException)
+			{
+				throw new InvalidDataException("The map \"" + mapName + "\" is not valid: " + e.Message, e);
+			}
+		}
+
+		private static Map Parse(List<string> lines, Terrain[] terrainTypes, Func<int, int, Player> createPlayer)
+		{
+			if (lines.Count < HeaderLines)
+				throw new InvalidDataException("The map header is incomplete.");
+
+			var map = new Map
+			{
+				Name = lines[0].Trim(),
+				Width = ParseInt(lines[1]),
+				Height = ParseInt(lines[2])
+			};
+			if (map.Width <= 0 || map.Height <= 0)
+				throw new InvalidDataException("The map size must be positive.");
+			if (lines.Count < HeaderLines + map.Height)
+				throw new InvalidDataException("The map has fewer terrain rows than its height.");
+
+			// Players
+			var versions = lines.GetRange(3, PlayerSlots).Where(l => !l.StartsWith("0")).ToArray();
+			if (versions.Length == 0)
+				throw new InvalidDataException("The map has no players.");
+			map.Players = new Player[versions.Length];
+			for (var i = 0; i < versions.Length; ++i)
+				map.Players[i] = createPlayer(i, ParseInt(versions[i]));
+
+			// Terrain
+			map.Terrains = new Terrain[map.Height, map.Width];
+			for (var y = 0; y < map.Height; ++y)
+			{
+				var row = lines[HeaderLines + y].Trim();
+				if (row.Length < map.Width)
+					throw new InvalidDataException("Terrain row " + (y + 1) + " is shorter than the map width.");
+				for (var x = 0; x < map.Width; ++x)
+				{
+					var c = row[x];
+					var type = c >= '0' && c <= '9' ? c - '0' : c - 'a' + 10;
+					if (type < 0 || type >= terrainTypes.Length)
+						throw new InvalidDataException("Unknown terrain '" + c + "' at row " + (y + 1) + ".");
+					map.Terrains[y, x] = terrainTypes[type];
+				}
+			}
+
+			// Buildings and units
+			map.Buildings = new Building[map.Height, map.Width];
+			map.Units = new List<Unit>();
+			foreach (var line in lines.Skip(HeaderLines + map.Height))
+			{
+				var data = line.Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries);
+				if (data.Length != 4 && data.Length != 5)
+					continue;
+
+				var y = ParseInt(data[0]);
+				var x = ParseInt(data[1]);
+				var p = ParseInt(data[2]);
+				if (x < 0 || y < 0 || x >= map.Width || y >= map.Height)
+					throw new InvalidDataException("An entity is outside the map: " + line);
+				if (p < 0 || p > map.Players.Length)
+					throw new InvalidDataException("An entity belongs to an unknown player: " + line);
+
+				if (data.Length == 5)
+				{
+					if (p == 0)
+						throw new InvalidDataException("A unit has no owner: " + line);
+					var unit = UnitCreator.Unit(data[3], map.Players[p - 1], new Vector2(x, y));
+					if (unit == null)
+						throw new InvalidDataException("Unknown unit type \"" + data[3] + "\".");
+					unit.Life = ParseInt(data[4]) * 10;
+					map.Units.Add(unit);
+				}
+				else
+				{
+					var type = ParseInt(data[3]);
+					if (type < 0 || type >= GameData.BuildingTypes.Length)
+						throw new InvalidDataException("Unknown building type: " + line);
+					map.Buildings[y, x] = new Building(GameData.BuildingTypes[type], p == 0 ? null : map.Players[p - 1], new Vector2(x, y));
+				}
+			}
+
+			return map;
+		}
+
+		private static int ParseInt(string s)
+		{
+			return int.Parse(s.Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture);
+		}
+	}
+}

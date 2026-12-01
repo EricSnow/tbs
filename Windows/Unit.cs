@@ -106,9 +106,9 @@ namespace TBS
 		public bool CanMove(Vector2 position, Terrain[,] terrain, List<Unit> allUnits)
 		{
 			return !(position.X < 0 || position.Y < 0
-			    || position.X >= terrain.GetLength(1) || position.Y >= terrain.GetLength(0)
-				|| allUnits.Any(u => u.Position == position
-				|| terrain[(int)position.Y, (int)position.X].MoveCosts[MovementType] < 0));
+				|| position.X >= terrain.GetLength(1) || position.Y >= terrain.GetLength(0)
+				|| terrain[(int)position.Y, (int)position.X].MoveCosts[MovementType] < 0
+				|| allUnits.Any(u => u.Position == position));
 		}
 
 		public void Wait()

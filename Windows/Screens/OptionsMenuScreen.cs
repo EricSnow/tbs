@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Microsoft.Xna.Framework;
-using System.Windows.Forms;
+using Microsoft.Xna.Framework.Graphics;
 
 namespace TBS.Screens
 {
@@ -14,62 +14,64 @@ namespace TBS.Screens
 
 		private static readonly string[] Languages = {"English"};
 		private static int _currentLanguage;
-		private static bool _fullScreen;
 
-		private Point _oldPos;
-		private Vector2 _oldSize;
-		private static int _currentResolution;
+		private bool _fullScreen;
+		private int _currentResolution;
+		private readonly List<Point> _resolutions;
 
-		private readonly List<Vector2> _resolutions = new List<Vector2>();
-		private readonly Vector2[] _availableResolutions =
+		private static readonly Point[] AvailableResolutions =
 		{
-			new Vector2(640, 480),
-			new Vector2(800, 480),
-			new Vector2(800, 600),
-			new Vector2(854, 480),
-			new Vector2(1024, 600),
-			new Vector2(1024, 768),
-			new Vector2(1152, 768),
-			new Vector2(1280, 720),
-			new Vector2(1280, 768),
-			new Vector2(1280, 800),
-			new Vector2(1280, 854),
-			new Vector2(1280, 960),
-			new Vector2(1280, 1024),
-			new Vector2(1366, 768),
-			new Vector2(1400, 1050),
-			new Vector2(1440, 900),
-			new Vector2(1440, 960),
-			new Vector2(1600, 1200),
-			new Vector2(1680, 1050),
-			new Vector2(1920, 1080),
-			new Vector2(1920, 1200),
-			new Vector2(2048, 1080),
-			new Vector2(2048, 1536),
-			new Vector2(2560, 1600),
-			new Vector2(2560, 2048)
+			new Point(640, 480),
+			new Point(800, 480),
+			new Point(800, 600),
+			new Point(854, 480),
+			new Point(1024, 600),
+			new Point(1024, 768),
+			new Point(1152, 768),
+			new Point(1280, 720),
+			new Point(1280, 768),
+			new Point(1280, 800),
+			new Point(1280, 854),
+			new Point(1280, 960),
+			new Point(1280, 1024),
+			new Point(1366, 768),
+			new Point(1400, 1050),
+			new Point(1440, 900),
+			new Point(1440, 960),
+			new Point(1600, 1200),
+			new Point(1680, 1050),
+			new Point(1920, 1080),
+			new Point(1920, 1200),
+			new Point(2048, 1080),
+			new Point(2048, 1536),
+			new Point(2560, 1440),
+			new Point(2560, 1600),
+			new Point(2560, 2048),
+			new Point(3840, 2160)
 		};
 
 		public OptionsMenuScreen() : base("Options")
 		{
-			_fullScreen = Static.Game.GraphicsDeviceManager.IsFullScreen;
-			var screen = Screen.AllScreens.First(n => n.Primary);
-			var ratio = (float)screen.Bounds.Width / screen.Bounds.Height;
-			foreach (var res in _availableResolutions.Where(res => 
-				Math.Abs(res.X / res.Y - ratio) < 0.001&& res.X <= screen.Bounds.Width
-				|| (int)res.X == 800 && (int)res.Y == 600))
-				_resolutions.Add(res);
-
-			// Load settings
-			var manager = new Settings.SettingsManager();
-			var settings = manager.Load<Settings.GeneralSettings>();
+			var settings = new Settings.SettingsManager().Load<Settings.GeneralSettings>();
 			_fullScreen = settings.Fullscreen;
-			if (_fullScreen)
+
+			// Offer window sizes that fit on the display and share its aspect ratio, plus 800x600.
+			var display = GraphicsAdapter.DefaultAdapter.CurrentDisplayMode;
+			var ratio = (float)display.Width / display.Height;
+			_resolutions = AvailableResolutions
+				.Where(res => Math.Abs((float)res.X / res.Y - ratio) < 0.001f && res.X <= display.Width && res.Y <= display.Height
+					|| res.X == 800 && res.Y == 600)
+				.ToList();
+
+			// Start on the saved window size, adding it to the list if needed, so that
+			// leaving this screen doesn't silently change the resolution.
+			var saved = new Point(settings.Width, settings.Height);
+			if (!_resolutions.Contains(saved))
 			{
-				_oldSize = new Vector2(
-					settings.Width,
-					settings.Height);
+				_resolutions.Add(saved);
+				_resolutions.Sort((a, b) => a.X != b.X ? a.X.CompareTo(b.X) : a.Y.CompareTo(b.Y));
 			}
+			_currentResolution = _resolutions.IndexOf(saved);
 
 			// Create our menu entries.
 			_languageMenuEntry = new MenuEntry(string.Empty);
@@ -82,8 +84,8 @@ namespace TBS.Screens
 			_languageMenuEntry.Selected += LanguageMenuEntrySelected;
 			_fullScreenMenuEntry.Selected += FullScreenMenuEntrySelected;
 			_resolutionMenuEntry.Selected += ResolutionMenuEntrySelected;
-			back.Selected += BackMenuEntrySelected;
-			
+			back.Selected += OnCancel;
+
 			// Add entries to the menu.
 			MenuEntries.Add(_languageMenuEntry);
 			MenuEntries.Add(_fullScreenMenuEntry);
@@ -91,18 +93,19 @@ namespace TBS.Screens
 			MenuEntries.Add(back);
 		}
 
-		void BackMenuEntrySelected(object sender, PlayerIndexEventArgs e)
+		/// <summary>
+		/// Saves the settings when leaving the screen, whether by "Back" or by Escape.
+		/// </summary>
+		protected override void OnCancel(PlayerIndex playerIndex)
 		{
-			// Save settings
 			var manager = new Settings.SettingsManager();
 			var settings = manager.Load<Settings.GeneralSettings>();
 			settings.Fullscreen = _fullScreen;
-			settings.Width = (int)_resolutions[_currentResolution].X;
-			settings.Height = (int)_resolutions[_currentResolution].Y;
+			settings.Width = _resolutions[_currentResolution].X;
+			settings.Height = _resolutions[_currentResolution].Y;
 			manager.Save(settings);
 
-			// Go to previous menu
-			OnCancel(sender, e);
+			base.OnCancel(playerIndex);
 		}
 
 		void LanguageMenuEntrySelected(object sender, PlayerIndexEventArgs e)
@@ -115,48 +118,23 @@ namespace TBS.Screens
 		{
 			_currentResolution = (_currentResolution + 1) % _resolutions.Count;
 
-			if (_fullScreen)
-			{
-				_fullScreen = false;
-				Static.Game.Window.IsBorderless = false;
-				Static.Game.Window.Position = _oldPos;
-			}
-			Static.Game.GraphicsDeviceManager.PreferredBackBufferWidth = (int)_resolutions[_currentResolution].X;
-			Static.Game.GraphicsDeviceManager.PreferredBackBufferHeight = (int)_resolutions[_currentResolution].Y;
-			Static.Game.GraphicsDeviceManager.ApplyChanges();
-
+			// Picking a window size switches back to windowed mode.
+			_fullScreen = false;
+			ApplyDisplaySettings();
 			SetMenuEntryText();
 		}
 
 		void FullScreenMenuEntrySelected(object sender, PlayerIndexEventArgs e)
 		{
 			_fullScreen = !_fullScreen;
-
-			if (_fullScreen)
-			{
-				_oldPos = Static.Game.Window.Position;
-				_oldSize = new Vector2(
-					Static.Game.GraphicsDeviceManager.PreferredBackBufferWidth,
-					Static.Game.GraphicsDeviceManager.PreferredBackBufferHeight);
-
-				var screen = Screen.AllScreens.First(n => n.Primary);
-				Static.Game.Window.IsBorderless = true;
-				Static.Game.Window.Position = new Point(screen.Bounds.X, screen.Bounds.Y);
-				Static.Game.GraphicsDeviceManager.PreferredBackBufferWidth = screen.Bounds.Width;
-				Static.Game.GraphicsDeviceManager.PreferredBackBufferHeight = screen.Bounds.Height;
-			}
-			else
-			{
-				Static.Game.Window.IsBorderless = false;
-				Static.Game.Window.Position = _oldPos;
-				Static.Game.GraphicsDeviceManager.PreferredBackBufferWidth = (int)_oldSize.X;
-				Static.Game.GraphicsDeviceManager.PreferredBackBufferHeight = (int)_oldSize.Y;
-			}
-
-			Static.Game.GraphicsDeviceManager.IsFullScreen = _fullScreen;
-			Static.Game.GraphicsDeviceManager.ApplyChanges();
-
+			ApplyDisplaySettings();
 			SetMenuEntryText();
+		}
+
+		void ApplyDisplaySettings()
+		{
+			var resolution = _resolutions[_currentResolution];
+			Static.Game.ApplyDisplaySettings(_fullScreen, resolution.X, resolution.Y);
 		}
 
 		void SetMenuEntryText()

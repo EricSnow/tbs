@@ -1,3 +1,4 @@
+using System;
 using System.IO;
 
 namespace TBS.Screens
@@ -6,15 +7,13 @@ namespace TBS.Screens
 	{
 		readonly MenuEntry _mapMenuEntry;
 
-		static string[] _maps;
-		static int _currentMap;
+		readonly string[] _maps;
+		int _currentMap;
 
 		public GameSelectScreen()
 			: base("Play")
 		{
-			_maps = Directory.GetFiles("Content/Maps");
-			for (var i = 0; i < _maps.Length; ++i)
-				_maps[i] = _maps[i].Substring(13, _maps[i].Length - 17);
+			_maps = GamePaths.GetMapNames();
 
 			// Create our menu entries.
 			_mapMenuEntry = new MenuEntry(string.Empty);
@@ -35,18 +34,34 @@ namespace TBS.Screens
 
 		void MapMenuEntrySelected(object sender, PlayerIndexEventArgs e)
 		{
+			if (_maps.Length == 0)
+				return;
 			_currentMap = (_currentMap + 1) % _maps.Length;
 			SetMenuEntryText();
 		}
+
 		void StartMenuEntrySelected(object sender, PlayerIndexEventArgs e)
 		{
-			LoadingScreen.Load(ScreenManager, true, e.PlayerIndex,
-							   new GameplayScreen(_maps[_currentMap]));
+			if (_maps.Length == 0)
+				return;
+
+			GameplayScreen gameplay;
+			try
+			{
+				gameplay = new GameplayScreen(_maps[_currentMap]);
+			}
+			catch (Exception ex) when (ex is IOException || ex is InvalidDataException || ex is UnauthorizedAccessException)
+			{
+				ScreenManager.AddScreen(new MessageBoxScreen("Could not load the map:\n" + ex.Message), e.PlayerIndex);
+				return;
+			}
+
+			LoadingScreen.Load(ScreenManager, true, e.PlayerIndex, gameplay);
 		}
 
 		void SetMenuEntryText()
 		{
-			_mapMenuEntry.Text = "Map: " + _maps[_currentMap];
+			_mapMenuEntry.Text = "Map: " + (_maps.Length == 0 ? "(none)" : _maps[_currentMap]);
 		}
 	}
 }
