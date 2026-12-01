@@ -14,7 +14,7 @@ namespace TBS.Screens
 		public GameSelectScreen()
 			: base(Strings.Play_Title)
 		{
-			_maps = GamePaths.GetMapNames();
+			_maps = new MapStore().GetMapNames();
 
 			// Create our menu entries.
 			_mapMenuEntry = new MenuEntry(string.Empty);

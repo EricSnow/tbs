@@ -3,6 +3,7 @@ using System.Linq;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Input;
 using TBS.Screens;
+using TBS.Input;
 
 namespace TBS
 {
@@ -10,10 +11,16 @@ namespace TBS
 	{
 		private static Clavier _instance;
 		public static Clavier Get()
-		{ return _instance ?? (_instance = new Clavier()); }
+		{ return _instance ?? (_instance = new Clavier(new GameActivity())); }
 
-		private Clavier()
-		{ }
+		private readonly IGameActivity _activity;
+
+		/// <summary>
+		/// Creates a keyboard helper. The game uses the shared instance from <see cref="Get"/>.
+		/// </summary>
+		/// <param name="activity">Whether the game has focus; input is ignored while it doesn't.</param>
+		internal Clavier(IGameActivity activity)
+		{ _activity = activity; }
 
 		public EventHandler<PlayerIndexEventArgs> TextEntered { get; set; }
 
@@ -40,7 +47,7 @@ namespace TBS
 			window.TextInput += OnTextInput;
 		}
 
-		private void OnTextInput(object sender, TextInputEventArgs e)
+		internal void OnTextInput(object sender, TextInputEventArgs e)
 		{
 			if (!_getText)
 				return;
@@ -66,28 +73,28 @@ namespace TBS
 		}
 
 		public bool Pressed(Keys button)
-		{ return Static.Game.IsActive && _newState.IsKeyDown(button); }
+		{ return _activity.IsActive && _newState.IsKeyDown(button); }
 
 		public bool Released(Keys button)
-		{ return Static.Game.IsActive && _newState.IsKeyUp(button); }
+		{ return _activity.IsActive && _newState.IsKeyUp(button); }
 
 		public bool NewPress(Keys button)
-		{ return Static.Game.IsActive && _oldState.IsKeyUp(button) && _newState.IsKeyDown(button); }
+		{ return _activity.IsActive && _oldState.IsKeyUp(button) && _newState.IsKeyDown(button); }
 
 		public bool NewPress()
-		{ return Static.Game.IsActive && _newState.GetPressedKeys().Length > _oldState.GetPressedKeys().Length; }
+		{ return _activity.IsActive && _newState.GetPressedKeys().Length > _oldState.GetPressedKeys().Length; }
 
 		public bool NewRelease(Keys button)
-		{ return Static.Game.IsActive && _oldState.IsKeyDown(button) && _newState.IsKeyUp(button); }
+		{ return _activity.IsActive && _oldState.IsKeyDown(button) && _newState.IsKeyUp(button); }
 
 		public bool NewRelease()
-		{ return Static.Game.IsActive && _newState.GetPressedKeys().Length < _oldState.GetPressedKeys().Length; }
+		{ return _activity.IsActive && _newState.GetPressedKeys().Length < _oldState.GetPressedKeys().Length; }
 
 		public bool Press()
-		{ return Static.Game.IsActive && _newState.GetPressedKeys().Length != 0; }
+		{ return _activity.IsActive && _newState.GetPressedKeys().Length != 0; }
 
 		public bool NoPress()
-		{ return Static.Game.IsActive && !_newState.GetPressedKeys().Any(); }
+		{ return _activity.IsActive && !_newState.GetPressedKeys().Any(); }
 
 		public override string ToString()
 		{ return _newState.ToString(); }

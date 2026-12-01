@@ -33,7 +33,7 @@ namespace TBS
 			return (Type == "Sea"
 				|| Type == "BridgeSea"
 				|| Type == "Beach"
-				|| Type == "RoughSea"
+				|| Type == "Rough Sea"
 				|| Type == "Reef"
 				|| Type == "Mist");
 		}

@@ -81,31 +81,17 @@ namespace TBS.Screens
 				ScreenManager.AddScreen(new MessageBoxScreen(Strings.CreateMap_InvalidName), e.PlayerIndex);
 				return;
 			}
-			var file = GamePaths.MapFile(_mapName);
-			if (File.Exists(file))
+			var maps = new MapStore();
+			if (maps.Exists(_mapName))
 			{
 				ScreenManager.AddScreen(new MessageBoxScreen(string.Format(Strings.CreateMap_AlreadyExists, _mapName)), e.PlayerIndex);
 				return;
 			}
 
-			var txt = "# General information\n\n" +
-			          _mapName + "\n" +
-			          _mapWidth + "\n" +
-			          _mapHeight + "\n" +
-			          "1\n" +
-			          "2\n" +
-			          "0\n" +
-			          "0\n\n\n" +
-			          "# Terrain\n";
-			var line = "\n" + new String('0', _mapWidth);
-			for (var i = 0; i < _mapHeight; ++i)
-				txt += line;
-
 			MapEditorScreen editor;
 			try
 			{
-				Directory.CreateDirectory(GamePaths.MapsDirectory);
-				File.WriteAllText(file, txt);
+				maps.Create(_mapName, _mapWidth, _mapHeight);
 				editor = new MapEditorScreen(_mapName);
 			}
 			catch (Exception ex) when (ex is IOException || ex is InvalidDataException || ex is UnauthorizedAccessException)

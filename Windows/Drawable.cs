@@ -1,5 +1,6 @@
 ﻿using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
+using System.Diagnostics.CodeAnalysis;
 
 namespace TBS
 {
@@ -29,15 +30,24 @@ namespace TBS
 			return true;
 		}
 
-		public void Draw(Sprite texture, SpriteBatch spriteBatch, Vector2 position, float layer, int version = -1, Color? color = null, SpriteEffects? effects = null)
+		/// <summary>
+		/// Where to draw: part way from the animation's start towards the target
+		/// position while animating, otherwise the target position.
+		/// </summary>
+		internal Vector2 DrawPosition(Vector2 position)
 		{
-			var pos = _animating
+			return _animating
 				? _animatingFrom + (position - _animatingFrom) * (float)(_animationStatus / _animationDuration)
 				: position;
+		}
+
+		[ExcludeFromCodeCoverage(Justification = "Forwards to SpriteBatch, which needs a graphics device.")]
+		public void Draw(Sprite texture, SpriteBatch spriteBatch, Vector2 position, float layer, int version = -1, Color? color = null, SpriteEffects? effects = null)
+		{
 			texture.Draw(
 				spriteBatch,
 				layer,
-				pos,
+				DrawPosition(position),
 				version,
 				color,
 				effects);

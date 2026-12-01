@@ -1,0 +1,542 @@
+﻿using System;
+using System.Collections.Generic;
+using System.Linq;
+using Microsoft.Xna.Framework;
+using TBS.Localization;
+
+namespace TBS
+{
+	/// <summary>
+	/// A context menu the game wants to show: what it is for, and the entries in it.
+	/// </summary>
+	sealed class ContextMenuRequest
+	{
+		public ContextMenuRequest(string context, IReadOnlyList<string> actions, IReadOnlyDictionary<string, int> prices = null)
+		{
+			Context = context;
+			Actions = actions;
+			Prices = prices;
+		}
+
+		/// <summary>One of the GameSession.Context* constants.</summary>
+		public string Context { get; }
+
+		/// <summary>Entry IDs: GameSession.Action* constants, or unit types in a build menu.</summary>
+		public IReadOnlyList<string> Actions { get; }
+
+		/// <summary>For a build menu, the price of each unit type; otherwise null.</summary>
+		public IReadOnlyDictionary<string, int> Prices { get; }
+	}
+
+	/// <summary>
+	/// The state and rules of one game: the map, the players and their units, whose
+	/// turn it is, the selected unit and what it can do, and when the game ends.
+	/// The gameplay screen handles input, the camera and drawing, and calls into this.
+	/// </summary>
+	class GameSession
+	{
+		// Context menu entries (internal IDs; the text shown comes from Strings.Action_*).
+		public const string ActionMove = "Move";
+		public const string ActionAttack = "Attack";
+		public const string ActionCapture = "Capture";
+		public const string ActionWait = "Wait";
+		public const string ActionMerge = "Merge";
+		public const string ActionCancel = "Cancel";
+		public const string ActionEndTurn = "End turn";
+
+		// What a context menu was opened for.
+		public const string ContextMove = "Move";
+		public const string ContextCapture = "Capture";
+		public const string ContextDirectAttack = "Direct";
+		public const string ContextDistanceAttack = "Distance";
+		public const string ContextWait = "Wait";
+		public const string ContextMerge = "Merge";
+		public const string ContextBuild = "Build";
+		public const string ContextEndTurn = "End turn";
+
+		private Vector2? _movePathTarget;
+
+		public GameSession(Map map)
+			: this(map.Players, map.Terrains, map.Buildings, map.Units)
+		{
+		}
+
+		/// <summary>
+		/// Starts a game on day 1 with player 1 to play (who receives their income).
+		/// </summary>
+		public GameSession(Player[] players, Terrain[,] terrains, Building[,] buildings, List<Unit> units)
+		{
+			Players = players;
+			Terrains = terrains;
+			Buildings = buildings;
+			Units = units;
+			Height = terrains.GetLength(0);
+			Width = terrains.GetLength(1);
+
+			AvailableMoves = new bool[Height, Width];
+			AvailableAttacks = new int[Height, Width];
+			Turn = 1;
+			CurrentPlayerNumber = 1;
+			CurrentPlayer.NextTurn();
+		}
+
+		public int Width { get; }
+		public int Height { get; }
+		public Player[] Players { get; }
+		public Terrain[,] Terrains { get; }
+		public Building[,] Buildings { get; }
+		public List<Unit> Units { get; }
+
+		/// <summary>The day, starting at 1; it goes up when player 1's turn comes round again.</summary>
+		public int Turn { get; private set; }
+
+		/// <summary>Number (1-based) of the player whose turn it is.</summary>
+		public int CurrentPlayerNumber { get; private set; }
+
+		public Player CurrentPlayer => Players[CurrentPlayerNumber - 1];
+
+		public bool IsGameOver { get; private set; }
+
+		/// <summary>Who won, on which day and why; set once <see cref="IsGameOver"/> is true.</summary>
+		public string GameOverMessage { get; private set; }
+
+		/// <summary>The unit the current player selected, or null.</summary>
+		public Unit SelectedUnit { get; private set; }
+
+		/// <summary>Tiles the selected unit can move to ([y, x]).</summary>
+		public bool[,] AvailableMoves { get; private set; }
+
+		/// <summary>
+		/// Tiles the selected unit can attack ([y, x]): 0 = out of range, 1 = in range,
+		/// 2 = in range and holding an enemy.
+		/// </summary>
+		public int[,] AvailableAttacks { get; private set; }
+
+		/// <summary>The path previewed from the selected unit to the cursor, or null.</summary>
+		public List<Node> MovePath { get; private set; }
+
+		/// <summary>Whether a tile position is on the map.</summary>
+		public bool IsOnMap(Vector2 tile)
+		{
+			return tile.X >= 0 && tile.Y >= 0 && tile.X < Width && tile.Y < Height;
+		}
+
+		public Unit UnitAt(Vector2 tile)
+		{
+			return Units.FirstOrDefault(t =>
+				Math.Abs(t.Position.X - tile.X) < 0.1
+				&& Math.Abs(t.Position.Y - tile.Y) < 0.1);
+		}
+
+		public Building BuildingAt(Vector2 tile)
+		{
+			return Buildings[(int)tile.Y, (int)tile.X];
+		}
+
+		/// <summary>
+		/// Whether clicking a unit selects it: it belongs to the current player, hasn't
+		/// moved this turn, and no other unit is selected and waiting for orders.
+		/// </summary>
+		public bool CanSelect(Unit unit)
+		{
+			return (SelectedUnit == null || SelectedUnit.Moved)
+				&& unit != null && !unit.Moved && unit.Player.Number == CurrentPlayerNumber;
+		}
+
+		/// <summary>
+		/// Selects a unit and works out where it can move and what it can attack.
+		/// </summary>
+		public void Select(Unit unit)
+		{
+			SelectedUnit = unit;
+			AvailableAttacks = ComputeAttacks(unit);
+			AvailableMoves = ComputeMoves(unit);
+		}
+
+		public void ClearSelection()
+		{
+			SelectedUnit = null;
+			MovePath = null;
+		}
+
+		/// <summary>
+		/// Tiles a unit can move to this turn ([y, x]), including the tile it is on.
+		/// </summary>
+		public bool[,] ComputeMoves(Unit unit)
+		{
+			var moves = new bool[Height, Width];
+			moves[(int)unit.Position.Y, (int)unit.Position.X] = true;
+			var pf = new AStar(Terrains, Units, unit);
+			for (var y = (int)Math.Max(unit.Position.Y - unit.MovingDistance, 0); y <= (int)Math.Min(unit.Position.Y + unit.MovingDistance, Height - 1); ++y)
+				for (var x = (int)Math.Max(unit.Position.X - unit.MovingDistance, 0); x <= (int)Math.Min(unit.Position.X + unit.MovingDistance, Width - 1); ++x)
+				{
+					var nodes = pf.FindPath(new Point((int)unit.Position.X, (int)unit.Position.Y), new Point(x, y));
+					if (nodes != null && nodes.Any() && nodes.Last().DistanceTraveled <= unit.MovingDistance && !nodes.Last().Occupied)
+						moves[y, x] = true;
+				}
+			return moves;
+		}
+
+		/// <summary>
+		/// Tiles a unit can attack this turn ([y, x]), moving first if it can move and
+		/// attack: 0 = out of range, 1 = in range, 2 = in range and holding an enemy.
+		/// </summary>
+		/// <param name="unit">The unit.</param>
+		/// <param name="real">
+		/// True for the unit's actual options (tiles occupied by friendly units that
+		/// have already moved can't be moved to); false for the right-click preview.
+		/// </param>
+		public int[,] ComputeAttacks(Unit unit, bool real = true)
+		{
+			var attacks = new int[Height, Width];
+			var pf = new AStar(Terrains, Units, unit);
+			for (var y = (int)Math.Max(unit.Position.Y - unit.MovingDistance, 0); y <= (int)Math.Min(unit.Position.Y + unit.MovingDistance, Height - 1); ++y)
+				for (var x = (int)Math.Max(unit.Position.X - unit.MovingDistance, 0); x <= (int)Math.Min(unit.Position.X + unit.MovingDistance, Width - 1); ++x)
+				{
+					var nodes = pf.FindPath(new Point((int)unit.Position.X, (int)unit.Position.Y), new Point(x, y));
+					if ((nodes == null || !nodes.Any()
+						 || !(nodes.Last().DistanceTraveled <= unit.MovingDistance)
+						 || !unit.CanMoveAndAttack()) && (y != (int)unit.Position.Y || x != (int)unit.Position.X))
+						continue;
+					if (nodes != null && nodes.Any() && (nodes.Last().Occupied || nodes.Last().Friendly && nodes.Last().Unit == 2 && real))
+						continue;
+					var ymin = Math.Max(y - unit.RangeMax, 0);
+					var ymax = Math.Min(y + unit.RangeMax, Height - 1);
+					var xmin = Math.Max(x - unit.RangeMax, 0);
+					var xmax = Math.Min(x + unit.RangeMax, Width - 1);
+					for (var iy = ymin; iy <= ymax; ++iy)
+						for (var ix = xmin; ix <= xmax; ++ix)
+						{
+							var diff = Math.Abs(y - iy) + Math.Abs(x - ix);
+							if (diff >= unit.RangeMin && diff <= unit.RangeMax)
+								attacks[iy, ix] = Units.Any(t =>
+									t.Player != unit.Player
+									&& Math.Abs(t.Position.X - ix) < 0.1
+									&& Math.Abs(t.Position.Y - iy) < 0.1)
+									? 2
+									: 1;
+						}
+				}
+			return attacks;
+		}
+
+		/// <summary>Whether the selected unit has an enemy in range.</summary>
+		public bool HasTargetInRange()
+		{
+			for (var y = 0; y < Height; ++y)
+				for (var x = 0; x < Width; ++x)
+					if (AvailableAttacks[y, x] == 2)
+						return true;
+			return false;
+		}
+
+		/// <summary>
+		/// The menu to show when the current player clicks a tile while a unit is
+		/// selected and hasn't moved, or null if that tile offers nothing.
+		/// </summary>
+		public ContextMenuRequest MenuForSelectedUnit(Vector2 tile)
+		{
+			var unit = SelectedUnit;
+			if (unit == null || unit.Moved)
+				return null;
+			var x = (int)tile.X;
+			var y = (int)tile.Y;
+			if (!AvailableMoves[y, x] && AvailableAttacks[y, x] != 2)
+				return null;
+
+			var unitUnder = UnitAt(tile);
+			var buildingUnder = BuildingAt(tile);
+			if (unitUnder == null)
+			{
+				if (buildingUnder != null && buildingUnder.Player != unit.Player && unit.CanCapture)
+					return Menu(ContextCapture, ActionCapture, ActionMove, ActionCancel);
+				return Menu(ContextMove, ActionMove, ActionCancel);
+			}
+			if (unitUnder.Player != unit.Player && unit.CanMoveAndAttack())
+				return Menu(ContextDirectAttack, ActionAttack, ActionCancel);
+			if (unitUnder.Player != unit.Player && AvailableAttacks[y, x] == 2)
+				return Menu(ContextDistanceAttack, ActionAttack, ActionCancel);
+			if (unitUnder == unit)
+			{
+				if (buildingUnder != null && buildingUnder.Player != unit.Player && unit.CanCapture)
+					return Menu(ContextCapture, ActionCapture, ActionWait, ActionCancel);
+				return HasTargetInRange()
+					? Menu(ContextWait, ActionAttack, ActionWait, ActionCancel)
+					: Menu(ContextWait, ActionWait, ActionCancel);
+			}
+			if (unitUnder.Type == unit.Type)
+				return Menu(ContextMerge, ActionMerge, ActionCancel);
+			return null;
+		}
+
+		/// <summary>
+		/// The menu to show when the current player clicks a tile with no unit of
+		/// theirs to select: the build menu on one of their production buildings, or
+		/// "End turn". If a unit is selected, the click deselects it instead (null).
+		/// </summary>
+		public ContextMenuRequest MenuForTile(Vector2 tile)
+		{
+			var unitUnder = UnitAt(tile);
+			var buildingUnder = BuildingAt(tile);
+			if (SelectedUnit == null && buildingUnder != null && unitUnder == null
+				&& buildingUnder.Player != null && buildingUnder.Player.Number == CurrentPlayerNumber)
+			{
+				var prices = UnitCreator.GetPrices(buildingUnder.Type);
+				if (prices.Count > 0)
+					return new ContextMenuRequest(ContextBuild, prices.Keys.Concat(new[] { ActionCancel }).ToList(), prices);
+				return Menu(ContextEndTurn, ActionEndTurn);
+			}
+			if (SelectedUnit != null)
+			{
+				ClearSelection();
+				return null;
+			}
+			return Menu(ContextEndTurn, ActionEndTurn);
+		}
+
+		/// <summary>
+		/// Carries out a context menu choice for a tile.
+		/// </summary>
+		/// <param name="context">The menu's <see cref="ContextMenuRequest.Context"/>.</param>
+		/// <param name="action">The chosen entry.</param>
+		/// <param name="tile">The tile the menu was opened for.</param>
+		public void Execute(string context, string action, Vector2 tile)
+		{
+			if (context == ContextBuild)
+			{
+				if (action != ActionCancel)
+				{
+					var unit = UnitCreator.Unit(action, CurrentPlayer, tile, true);
+					if (unit != null)
+					{
+						unit.Moved = true;
+						Units.Add(unit);
+					}
+				}
+			}
+			else if (action == ActionMove)
+			{
+				SelectedUnit.Move(tile);
+				AvailableMoves = new bool[Height, Width];
+				ClearSelection();
+			}
+			else if (action == ActionAttack)
+			{
+				var target = UnitAt(tile);
+				if (MovePath != null && MovePath.Count > 1 && context == ContextDirectAttack)
+				{
+					SelectedUnit.Move(new Vector2(MovePath[MovePath.Count - 2].Position.X, MovePath[MovePath.Count - 2].Position.Y));
+					AvailableMoves = new bool[Height, Width];
+				}
+				SelectedUnit.Moved = true;
+				if (target != null)
+				{
+					SelectedUnit.Attack(target, Terrains);
+					if (SelectedUnit.Life <= 0)
+						Units.Remove(SelectedUnit);
+					if (target.Life <= 0)
+						Units.Remove(target);
+				}
+				ClearSelection();
+			}
+			else if (action == ActionCapture)
+			{
+				SelectedUnit.Move(tile);
+				AvailableMoves = new bool[Height, Width];
+				SelectedUnit.Capture(BuildingAt(tile));
+				ClearSelection();
+			}
+			else if (action == ActionWait)
+			{
+				SelectedUnit.Wait();
+				AvailableMoves = new bool[Height, Width];
+				ClearSelection();
+			}
+			else if (action == ActionEndTurn)
+				EndTurn();
+		}
+
+		/// <summary>
+		/// Updates the previewed path from the selected unit to the tile under the
+		/// cursor, extending the current path where possible so the player can steer
+		/// it. Does nothing if no unit is selected or the target hasn't changed.
+		/// </summary>
+		public void UpdateMovePath(Vector2 target)
+		{
+			if (SelectedUnit == null || SelectedUnit.Moved || target == _movePathTarget)
+				return;
+			_movePathTarget = target;
+
+			var unit = SelectedUnit;
+			var init = new Point((int)unit.Position.X, (int)unit.Position.Y);
+			var goal = new Point((int)target.X, (int)target.Y);
+			if (MovePath != null && MovePath.Any())
+			{
+				var pf = new AStar(Terrains, Units, unit);
+				var nodes = pf.FindPath(MovePath.Last().Position, goal, (int)MovePath.Last().DistanceTraveled);
+				while (nodes != null && nodes.Any() && MovePath.Any()
+					&& (nodes.Last().DistanceTraveled > unit.MovingDistance
+					|| nodes.Count > 1 && nodes.Last().Occupied && nodes[nodes.Count - 2].Friendly
+					|| MovePath.Count > 0 && nodes.Last().Occupied && MovePath.Last().Friendly))
+				{
+					MovePath.RemoveAt(MovePath.Count - 1);
+					nodes = pf.FindPath(
+						MovePath.Any() ? MovePath.Last().Position : init,
+						goal,
+						MovePath.Any() ? (int)MovePath.Last().DistanceTraveled : 0);
+					if (nodes != null && nodes.Count > 1 && nodes.Last().Occupied && nodes[nodes.Count - 2].Friendly)
+					{
+						var n = pf.FindPath(
+							MovePath.Any() ? MovePath.Last().Position : init,
+							goal,
+							MovePath.Any() ? (int)MovePath.Last().DistanceTraveled : 0,
+							false);
+						if (n != null)
+							nodes = n;
+					}
+				}
+				if (MovePath.Any() && nodes != null)
+				{
+					var movePathNoNodes = MovePath.Select(u => u.Position).ToList();
+					MovePath.AddRange(nodes);
+
+					// Remove duplicates
+					foreach (var n in nodes)
+					{
+						if (n.Position == init)
+						{
+							MovePath.Clear();
+							break;
+						}
+						var index = movePathNoNodes.IndexOf(n.Position);
+						if (index < 0)
+							continue;
+						MovePath.RemoveRange(index + 1, MovePath.Count - index - 1);
+						movePathNoNodes.RemoveRange(index + 1, movePathNoNodes.Count - index - 1);
+					}
+				}
+				else
+					MovePath = nodes;
+			}
+			if (MovePath == null || !MovePath.Any())
+			{
+				var pf = new AStar(Terrains, Units, unit);
+				var nodes = pf.FindPath(init, goal);
+				if (nodes != null && nodes.Any() &&
+					(nodes.Last().DistanceTraveled <= unit.MovingDistance
+					|| nodes.Count > 1 && nodes[nodes.Count - 2].DistanceTraveled <= unit.MovingDistance
+					&& AvailableAttacks[nodes.Last().Position.Y, nodes.Last().Position.X] == 2))
+					MovePath = nodes;
+			}
+		}
+
+		/// <summary>
+		/// Takes defeated players out of play and decides whether the game is over:
+		/// when only one player is left, or no human player is left.
+		/// </summary>
+		/// <returns>True once the game is over.</returns>
+		public bool CheckForGameOver()
+		{
+			if (IsGameOver)
+				return true;
+
+			// Losing the HQ defeats a player immediately (see Building.Player). Otherwise a
+			// player is out once they have no units and no way to build more.
+			foreach (var player in Players.Where(p => !p.Defeated))
+			{
+				var reason = player.GetEliminationReason();
+				if (reason != null)
+					player.Defeat(reason);
+			}
+
+			var defeated = Players.Where(p => p.Defeated).ToList();
+			foreach (var player in defeated)
+				RemoveFromPlay(player);
+
+			var remaining = Players.Where(p => !p.Defeated).ToList();
+			var reasons = string.Join("\n", defeated.Select(p => p.DefeatReason));
+			if (remaining.Count == 1)
+				GameOverMessage = string.Format(Strings.GameOver_Win, remaining[0].Number, Turn) + "\n" + reasons;
+			else if (remaining.Count == 0)
+				GameOverMessage = string.Format(Strings.GameOver_Draw, Turn) + "\n" + reasons;
+			else if (remaining.All(p => p.IsAI))
+				GameOverMessage = string.Format(Strings.GameOver_Defeat, Turn) + "\n" + reasons;
+			else
+				return false;
+
+			IsGameOver = true;
+			ClearSelection();
+			return true;
+		}
+
+		/// <summary>
+		/// Ends the current player's turn and starts the next player's. AI players play
+		/// their turn straight away, until it is a human player's turn or the game ends.
+		/// </summary>
+		public void EndTurn()
+		{
+			if (IsGameOver)
+				return;
+
+			// Clean units
+			Units.RemoveAll(u => u.Life <= 0);
+
+			// Next player, skipping players who are out of the game
+			do
+			{
+				CurrentPlayerNumber++;
+				if (CurrentPlayerNumber > Players.Length)
+				{
+					CurrentPlayerNumber = 1;
+					Turn++;
+				}
+			} while (CurrentPlayer.Defeated);
+
+			// Update buildings capture count
+			for (var y = 0; y < Height; ++y)
+				for (var x = 0; x < Width; ++x)
+					if (Buildings[y, x] != null)
+						Buildings[y, x].NextTurn();
+
+			// Heal units on friendly buildings
+			foreach (var u in Units.Where(u =>
+					u.Player.Number == CurrentPlayerNumber
+					&& Buildings[(int)u.Position.Y, (int)u.Position.X] != null
+					&& Buildings[(int)u.Position.Y, (int)u.Position.X].Player == u.Player
+					&& (Buildings[(int)u.Position.Y, (int)u.Position.X].Type == u.Building
+					|| u.Building == "Factory")))
+				u.Heal();
+
+			// Next turn
+			CurrentPlayer.NextTurn();
+
+			// AI thinking
+			var ai = CurrentPlayer as PlayerAI;
+			if (ai == null)
+				return;
+			ai.Think(Terrains, Buildings, Units);
+			if (CheckForGameOver())
+				return;
+			EndTurn();
+		}
+
+		/// <summary>
+		/// Removes a defeated player's units from the map and makes their buildings neutral.
+		/// </summary>
+		private void RemoveFromPlay(Player player)
+		{
+			foreach (var u in player.Units)
+				if (u.Capturing != null)
+					u.Capturing.StopCapture();
+			Units.RemoveAll(u => u.Player == player);
+			player.Units.Clear();
+			foreach (var b in player.Buildings.ToList())
+				b.Player = null;
+		}
+
+		private static ContextMenuRequest Menu(string context, params string[] actions)
+		{
+			return new ContextMenuRequest(context, actions);
+		}
+	}
+}

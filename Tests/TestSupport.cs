@@ -1,0 +1,97 @@
+﻿using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+using System.Xml.Linq;
+using Microsoft.VisualStudio.TestTools.UnitTesting;
+using Microsoft.Xna.Framework;
+
+// UnitCreator and the UI culture are process-wide, so run tests one at a time.
+[assembly: DoNotParallelize]
+
+namespace TBS.Tests
+{
+	[TestClass]
+	public static class AssemblySetup
+	{
+		[AssemblyInitialize]
+		public static void Initialize(TestContext context)
+		{
+			TestData.UseEnglish();
+			UnitCreator.Initialize(TestData.UnitsXml());
+		}
+	}
+
+	/// <summary>
+	/// Game data files copied next to the tests (see TBS.Tests.csproj).
+	/// </summary>
+	internal static class TestData
+	{
+		public static string Directory => Path.Combine(AppContext.BaseDirectory, "TestData");
+		public static string UnitsFile => Path.Combine(Directory, "Units.xml");
+		public static string MapsDirectory => Path.Combine(Directory, "Maps");
+		public static string LocalizationDirectory => Path.Combine(Directory, "Localization");
+
+		public static XDocument UnitsXml() => XDocument.Load(UnitsFile);
+
+		/// <summary>Unit types defined in Units.xml.</summary>
+		public static IReadOnlyList<string> UnitTypes() =>
+			UnitsXml().Root.Elements().Select(e => e.Attribute("Name").Value).ToList();
+
+		public static void UseEnglish()
+		{
+			var english = CultureInfo.GetCultureInfo("en");
+			CultureInfo.DefaultThreadCurrentUICulture = english;
+			CultureInfo.CurrentUICulture = english;
+		}
+	}
+
+	/// <summary>
+	/// Builds small game boards for tests: plains everywhere unless changed.
+	/// </summary>
+	internal sealed class Board
+	{
+		public Board(int width, int height, params Player[] players)
+		{
+			TerrainTypes = GameData.CreateTerrains();
+			Players = players;
+			Terrains = new Terrain[height, width];
+			Buildings = new Building[height, width];
+			Units = new List<Unit>();
+			for (var y = 0; y < height; ++y)
+				for (var x = 0; x < width; ++x)
+					Terrains[y, x] = TerrainOf("Plains");
+		}
+
+		public Terrain[] TerrainTypes { get; }
+		public Player[] Players { get; }
+		public Terrain[,] Terrains { get; }
+		public Building[,] Buildings { get; }
+		public List<Unit> Units { get; }
+
+		public Terrain TerrainOf(string type) => TerrainTypes.Single(t => t.Type == type);
+
+		public Board Set(int x, int y, string terrain)
+		{
+			Terrains[y, x] = TerrainOf(terrain);
+			return this;
+		}
+
+		public Unit AddUnit(string type, Player player, int x, int y)
+		{
+			var unit = UnitCreator.Unit(type, player, new Vector2(x, y));
+			Units.Add(unit);
+			return unit;
+		}
+
+		public Building AddBuilding(string type, Player player, int x, int y)
+		{
+			var building = new Building(type, player, new Vector2(x, y));
+			Buildings[y, x] = building;
+			return building;
+		}
+
+		public GameSession Session() => new GameSession(Players, Terrains, Buildings, Units);
+	}
+}

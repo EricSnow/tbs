@@ -28,6 +28,12 @@
     <PackageReference Include="MonoGame.Content.Builder.Task" Version="3.8.6.1" />
   </ItemGroup>
   <ItemGroup>
+    <!-- Game classes are internal; the unit tests need to see them. FakeItEasy's
+         proxy generator needs to see the internal interfaces it fakes. -->
+    <InternalsVisibleTo Include="TBS.Tests" />
+    <InternalsVisibleTo Include="DynamicProxyGenAssembly2" />
+  </ItemGroup>
+  <ItemGroup>
     <!-- Localized text. The build generates the strongly typed TBS.Localization.Strings
          class from Strings.resx; translations are Strings.<culture>.resx files beside it. -->
     <EmbeddedResource Update="Localization\Strings.resx">

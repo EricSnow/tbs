@@ -1,20 +1,31 @@
 ﻿using System;
 using System.IO;
+using TBS.IO;
 
 namespace TBS.Settings
 {
-	public class SettingsManager
+	/// <summary>
+	/// Loads and saves settings objects as XML files, one file per settings type.
+	/// </summary>
+	class SettingsManager
 	{
 		const string Extension = ".xml";
+
+		private readonly IFileSystem _fileSystem;
+
 		public string Directory { get; protected set; }
 
+		/// <summary>
+		/// Settings in the game's settings folder on disk.
+		/// </summary>
 		public SettingsManager()
-			: this(GamePaths.SettingsDirectory)
+			: this(PhysicalFileSystem.Instance, GamePaths.SettingsDirectory)
 		{
 		}
 
-		public SettingsManager(string directory)
+		public SettingsManager(IFileSystem fileSystem, string directory)
 		{
+			_fileSystem = fileSystem;
 			Directory = directory;
 		}
 
@@ -34,7 +45,8 @@ namespace TBS.Settings
 		{
 			try
 			{
-				return Serializer.Read<T>(PathFor(name));
+				using (var stream = _fileSystem.OpenRead(PathFor(name)))
+					return Serializer.Read<T>(stream);
 			}
 			catch (Exception)
 			{
@@ -49,9 +61,14 @@ namespace TBS.Settings
 			Save(o, t.Name);
 		}
 
+		/// <summary>
+		/// Save a settings file, creating the settings folder if needed.
+		/// </summary>
 		public void Save<T>(T o, string name)
 		{
-			Serializer.Write(o, PathFor(name));
+			_fileSystem.CreateDirectory(Directory);
+			using (var stream = _fileSystem.Create(PathFor(name)))
+				Serializer.Write(o, stream);
 		}
 
 		private string PathFor(string name)

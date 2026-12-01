@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Xml.Linq;
 using Microsoft.Xna.Framework;
+using TBS.IO;
 
 using ssTuple = System.Tuple<string, string>;
 using iiTuple = System.Tuple<int, int>;
@@ -14,9 +15,28 @@ namespace TBS
 		private static readonly Dictionary<string, XElement> Units = new Dictionary<string, XElement>();
 		private static readonly Dictionary<ssTuple, iiTuple> DamageChart = new Dictionary<ssTuple, iiTuple>();
 
+		/// <summary>
+		/// Loads the unit definitions from Content/Units.xml in the game folder.
+		/// </summary>
 		public static void Initialize()
 		{
-			var doc = XDocument.Load(GamePaths.UnitsFile);
+			Initialize(PhysicalFileSystem.Instance, GamePaths.UnitsFile);
+		}
+
+		/// <summary>
+		/// Loads the unit definitions from a Units.xml file.
+		/// </summary>
+		public static void Initialize(IFileSystem fileSystem, string unitsFile)
+		{
+			using (var stream = fileSystem.OpenRead(unitsFile))
+				Initialize(XDocument.Load(stream));
+		}
+
+		/// <summary>
+		/// Loads the unit definitions from a Units.xml document and builds the damage chart.
+		/// </summary>
+		public static void Initialize(XDocument doc)
+		{
 			var root = doc.Element("Units");
 			if (root == null)
 				throw new Exception("Error in units XML file. No <Units> root.");

@@ -1,0 +1,21 @@
+<Project Sdk="MSTest.Sdk">
+  <!-- Unit tests for the game. MSTest.Sdk's version is pinned in global.json.
+       To run them, see "Running the tests" in the README. -->
+  <PropertyGroup>
+    <TargetFramework>net11.0-windows</TargetFramework>
+    <RootNamespace>TBS.Tests</RootNamespace>
+    <AssemblyName>TBS.Tests</AssemblyName>
+    <IsPackable>false</IsPackable>
+    <TestingPlatformShowTestsFailure>true</TestingPlatformShowTestsFailure>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Windows\Windows.csproj" />
+    <PackageReference Include="FakeItEasy" Version="9.0.1" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Real game data used as test fixtures. -->
+    <None Include="..\Windows\Content\Units.xml" Link="TestData\Units.xml" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\Windows\Content\Maps\*.txt" Link="TestData\Maps\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\Windows\Localization\*.resx" Link="TestData\Localization\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

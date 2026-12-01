@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Input;
 using Microsoft.Xna.Framework.Input.Touch;
+using TBS.Input;
 
 namespace TBS.ScreenManager
 {
@@ -37,8 +38,22 @@ namespace TBS.ScreenManager
         /// <summary>
         /// Constructs a new input state.
         /// </summary>
+        private readonly IInputDevices _devices;
+
+        /// <summary>
+        /// Constructs a new input state that reads the real input devices.
+        /// </summary>
         public InputState()
+            : this(MonoGameInputDevices.Instance)
         {
+        }
+
+        /// <summary>
+        /// Constructs a new input state that reads the given input devices.
+        /// </summary>
+        internal InputState(IInputDevices devices)
+        {
+            _devices = devices;
             CurrentKeyboardStates = new KeyboardState[MaxInputs];
             CurrentGamePadStates = new GamePadState[MaxInputs];
 
@@ -64,8 +79,8 @@ namespace TBS.ScreenManager
                 LastKeyboardStates[i] = CurrentKeyboardStates[i];
                 LastGamePadStates[i] = CurrentGamePadStates[i];
 
-                CurrentKeyboardStates[i] = Keyboard.GetState();
-                CurrentGamePadStates[i] = GamePad.GetState((PlayerIndex)i);
+                CurrentKeyboardStates[i] = _devices.GetKeyboardState();
+                CurrentGamePadStates[i] = _devices.GetGamePadState((PlayerIndex)i);
 
                 // Keep track of whether a gamepad has ever been
                 // connected, so we can detect if it is unplugged.
@@ -75,13 +90,10 @@ namespace TBS.ScreenManager
                 }
             }
 
-            TouchState = TouchPanel.GetState();
+            TouchState = _devices.GetTouchState();
 
             Gestures.Clear();
-            while (TouchPanel.IsGestureAvailable)
-            {
-                Gestures.Add(TouchPanel.ReadGesture());
-            }
+            Gestures.AddRange(_devices.ReadGestures());
         }
 
 

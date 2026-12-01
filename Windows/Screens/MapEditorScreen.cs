@@ -55,7 +55,7 @@ namespace TBS.Screens
 			_terrains = GameData.CreateTerrains();
 
 			// Load map data from TXT file
-			var map = Map.Load(mapName, _terrains, (index, version) => new Player(index + 1, version));
+			var map = new MapStore().Load(mapName, _terrains, (index, version) => new Player(index + 1, version));
 			_mapWidth = map.Width;
 			_mapHeight = map.Height;
 			_players = map.Players;

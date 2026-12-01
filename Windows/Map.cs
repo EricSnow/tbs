@@ -38,16 +38,17 @@ namespace TBS
 		public List<Unit> Units { get; private set; }
 
 		/// <summary>
-		/// Loads a map file.
+		/// Reads a map from the lines of a map file. Use <see cref="MapStore.Load"/> to
+		/// load a map by name.
 		/// </summary>
-		/// <param name="mapName">The map name (file name without extension).</param>
+		/// <param name="mapName">The map name, used in error messages.</param>
+		/// <param name="fileLines">Every line of the map file.</param>
 		/// <param name="terrainTypes">The terrain table from <see cref="GameData.CreateTerrains"/>.</param>
 		/// <param name="createPlayer">Creates a player from its zero-based slot index and its version (colour).</param>
-		/// <exception cref="IOException">The file could not be read.</exception>
-		/// <exception cref="InvalidDataException">The file is not a valid map.</exception>
-		public static Map Load(string mapName, Terrain[] terrainTypes, Func<int, int, Player> createPlayer)
+		/// <exception cref="InvalidDataException">The lines are not a valid map.</exception>
+		public static Map Parse(string mapName, IEnumerable<string> fileLines, Terrain[] terrainTypes, Func<int, int, Player> createPlayer)
 		{
-			var lines = File.ReadLines(GamePaths.MapFile(mapName))
+			var lines = fileLines
 				.Where(l => l.Length != 0 && !l.StartsWith("#"))
 				.ToList();
 

@@ -1,5 +1,6 @@
-﻿using Microsoft.Xna.Framework;
+using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Input;
+using TBS.Input;
 
 namespace TBS
 {
@@ -16,15 +17,21 @@ namespace TBS
 	{
 		private static Souris _instance;
 		public static Souris Get()
-		{ return _instance ?? (_instance = new Souris()); }
+		{ return _instance ?? (_instance = new Souris(new GameActivity())); }
 
-		private Souris()
-		{ }
+		private readonly IGameActivity _activity;
+
+		/// <summary>
+		/// Creates a mouse helper. The game uses the shared instance from <see cref="Get"/>.
+		/// </summary>
+		/// <param name="activity">Whether the game has focus; input is ignored while it doesn't.</param>
+		internal Souris(IGameActivity activity)
+		{ _activity = activity; }
 
 		private MouseState _oldState, _newState;
 		private Rectangle _selection;
-		public int X { get { return Static.Game.IsActive ? _newState.X : -1; } }
-		public int Y { get { return Static.Game.IsActive ? _newState.Y : -1; } }
+		public int X { get { return _activity.IsActive ? _newState.X : -1; } }
+		public int Y { get { return _activity.IsActive ? _newState.Y : -1; } }
 		public Point Position { get { return new Point(X, Y); } }
 		public Rectangle Selection { get { return _selection; } }
 
@@ -48,7 +55,7 @@ namespace TBS
 
 		public bool Pressed(MouseButton button)
 		{
-			if (!Static.Game.IsActive)
+			if (!_activity.IsActive)
 			{ return false;  }
 			switch (button)
 			{
@@ -68,7 +75,7 @@ namespace TBS
 
 		public bool Clicked(MouseButton button)
 		{
-			if (!Static.Game.IsActive)
+			if (!_activity.IsActive)
 			{ return false; }
 			switch (button)
 			{
@@ -88,7 +95,7 @@ namespace TBS
 
 		public bool Released(MouseButton button)
 		{
-			if (!Static.Game.IsActive)
+			if (!_activity.IsActive)
 			{ return false; }
 			switch (button)
 			{
@@ -108,7 +115,7 @@ namespace TBS
 
 		public bool Hold(MouseButton button, ButtonState status = ButtonState.Pressed)
 		{
-			if (!Static.Game.IsActive)
+			if (!_activity.IsActive)
 			{ return false; }
 			switch (button)
 			{

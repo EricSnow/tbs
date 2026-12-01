@@ -1,0 +1,49 @@
+name: CI
+
+on:
+  push:
+    branches: [ master ]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-test:
+    name: Build and test
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 11.0.x
+
+      - name: Restore tools
+        shell: pwsh
+        run: ./.github/scripts/run-step.ps1 -Title "Restore tools" -Command "dotnet tool restore"
+
+      - name: Build
+        shell: pwsh
+        run: ./.github/scripts/run-step.ps1 -Title "Build" -Command "dotnet build TBS.sln --configuration Release"
+
+      - name: Test
+        shell: pwsh
+        run: >
+          ./.github/scripts/run-step.ps1 -Title "Test" -Command "dotnet test
+          --project Tests/TBS.Tests.csproj --configuration Release --no-build
+          --results-directory TestResults --report-trx
+          --coverage --coverage-output-format cobertura --coverage-output coverage.cobertura.xml"
+
+      # Failed tests and the coverage figures are reported as annotations on the
+      # run (and in the job summary), so they show up on the pull request.
+      - name: Report test results
+        if: always() && hashFiles('TestResults/**/*.trx') != ''
+        shell: pwsh
+        run: ./.github/scripts/report-tests.ps1 -ResultsDirectory TestResults
+
+      - name: Report coverage
+        if: always() && hashFiles('TestResults/**/*.cobertura.xml') != ''
+        shell: pwsh
+        run: ./.github/scripts/report-coverage.ps1 -ResultsDirectory TestResults
