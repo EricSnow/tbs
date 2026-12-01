@@ -840,6 +840,15 @@ namespace TBS.Screens
 			if (_gameOver)
 				return true;
 
+			// Losing the HQ defeats a player immediately (see Building.Player). Otherwise a
+			// player is out once they have no units and no way to build more.
+			foreach (var player in _players.Where(p => !p.Defeated))
+			{
+				var reason = player.GetEliminationReason();
+				if (reason != null)
+					player.Defeat(reason);
+			}
+
 			var defeated = _players.Where(p => p.Defeated).ToList();
 			foreach (var player in defeated)
 				RemoveFromPlay(player);

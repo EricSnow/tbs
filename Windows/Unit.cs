@@ -185,8 +185,6 @@ namespace TBS
 		public void Die()
 		{
 			Player.Units.Remove(this);
-			if (Player.Units.Count == 0)
-				Player.Defeat("All of Player " + Player.Number + "'s units were destroyed.");
 			if (Capturing != null)
 				Capturing.StopCapture();
 		}
