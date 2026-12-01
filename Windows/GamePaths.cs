@@ -1,6 +1,5 @@
 ﻿using System;
 using System.IO;
-using System.Linq;
 
 namespace TBS
 {
@@ -17,25 +16,6 @@ namespace TBS
 		public static string MapsDirectory { get; } = Path.Combine(ContentDirectory, "Maps");
 		public static string SettingsDirectory { get; } = Path.Combine(ContentDirectory, "Settings");
 		public static string UnitsFile { get; } = Path.Combine(ContentDirectory, "Units.xml");
-
-		public static string MapFile(string mapName)
-		{
-			return Path.Combine(MapsDirectory, mapName + MapExtension);
-		}
-
-		/// <summary>
-		/// Names (without extension) of every map file, sorted alphabetically.
-		/// </summary>
-		public static string[] GetMapNames()
-		{
-			if (!Directory.Exists(MapsDirectory))
-				return Array.Empty<string>();
-
-			return Directory.GetFiles(MapsDirectory, "*" + MapExtension)
-				.Select(f => Path.GetFileNameWithoutExtension(f))
-				.OrderBy(n => n, StringComparer.OrdinalIgnoreCase)
-				.ToArray();
-		}
 
 		/// <summary>
 		/// Whether a user-typed map name can safely be used as a file name.

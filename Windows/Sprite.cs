@@ -1,5 +1,6 @@
 ﻿using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
+using System.Diagnostics.CodeAnalysis;
 
 namespace TBS
 {
@@ -16,11 +17,23 @@ namespace TBS
 		private double _timeCounter;
 		private int _currentAnimation;
 
+		/// <summary>
+		/// A sprite sheet: each row is a version (e.g. a player colour), each column an
+		/// animation frame.
+		/// </summary>
 		public Sprite(Texture2D texture, int versions = 1, int animations = 1, int speed = 500, int version = 0)
+			: this(texture, texture.Width, texture.Height, versions, animations, speed, version)
+		{
+		}
+
+		/// <summary>
+		/// A sprite sheet of the given size; tests use it without a texture.
+		/// </summary>
+		internal Sprite(Texture2D texture, int textureWidth, int textureHeight, int versions, int animations, int speed, int version)
 		{
 			Texture = texture;
-			Width = texture.Width / animations;
-			Height = texture.Height / versions;
+			Width = textureWidth / animations;
+			Height = textureHeight / versions;
 
 			Versions = versions;
 			Version = version % versions;
@@ -41,18 +54,28 @@ namespace TBS
 			_timeCounter -= Speed;
 		}
 
-		public void Draw(SpriteBatch spriteBatch, float layer, Vector2 position, int version = -1, Color? color = null, SpriteEffects? effect = null)
+		/// <summary>
+		/// The part of the sheet to draw: the current animation frame of a version
+		/// (or of <see cref="Version"/> if negative).
+		/// </summary>
+		internal Rectangle SourceRectangle(int version = -1)
 		{
 			if (version < 0)
 				version = Version;
+			return new Rectangle(
+				Width * _currentAnimation,
+				Height * version,
+				Width,
+				Height);
+		}
+
+		[ExcludeFromCodeCoverage(Justification = "Forwards to SpriteBatch, which needs a graphics device.")]
+		public void Draw(SpriteBatch spriteBatch, float layer, Vector2 position, int version = -1, Color? color = null, SpriteEffects? effect = null)
+		{
 			spriteBatch.Draw(
 				Texture,
 				position,
-				new Rectangle(
-					Width * _currentAnimation,
-					Height * version,
-					Width,
-					Height),
+				SourceRectangle(version),
 				color.HasValue ? color.Value : Color.White,
 				0.0f,
 				Vector2.Zero,

@@ -1,6 +1,7 @@
 ﻿using System.Collections.Generic;
 using Microsoft.Xna.Framework.Content;
 using Microsoft.Xna.Framework.Graphics;
+using System.Diagnostics.CodeAnalysis;
 
 namespace TBS
 {
@@ -38,6 +39,7 @@ namespace TBS
 		/// <summary>
 		/// Loads the sprite of each terrain created by <see cref="CreateTerrains"/>.
 		/// </summary>
+		[ExcludeFromCodeCoverage(Justification = "Loads textures through the content pipeline, which needs a graphics device.")]
 		public static void LoadTerrainTextures(Terrain[] terrains, ContentManager content)
 		{
 			terrains[0].Texture = new Sprite(content.Load<Texture2D>("Terrains/Medium/Plains"));

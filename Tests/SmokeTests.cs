@@ -1,0 +1,14 @@
+﻿using Microsoft.VisualStudio.TestTools.UnitTesting;
+
+namespace TBS.Tests
+{
+	[TestClass]
+	public class SmokeTests
+	{
+		[TestMethod]
+		public void UnitDefinitionsLoad()
+		{
+			Assert.IsNotNull(UnitCreator.Unit("Infantry", new Player(1, 1), Microsoft.Xna.Framework.Vector2.Zero));
+		}
+	}
+}

@@ -34,38 +34,19 @@ namespace TBS.Screens
 		private Texture2D _backgroundTexture;
 		private SpriteFont _font, _fontDebug, _fontPopup;
 	    private Sprite _fontLife, _capturing, _star;
-		private Vector2 _cursorPos, _curMovePath;
-		private Unit _selectedUnit;
-		private int _currentPlayer;
-		private int _turn;
-		private bool _gameOver;
+		private Vector2 _cursorPos;
+		private readonly GameSession _session;
 		private bool _gameOverShown;
-		private string _gameOverMessage;
-	    private readonly int _mapHeight, _mapWidth;
 
 		private Sprite _popupLeft, _popupMid, _popupRight, _popupLeftOn, _popupMidOn, _popupRightOn;
 
 	    private Vector2 _camera;
-		private readonly Player[] _players;
-		private readonly Terrain[,] _mapTerrains;
-		private bool[,] _availableMoves;
-		private int[,] _availableAttacks, _availableAttacksOther;
-		private readonly Building[,] _mapBuildings;
-	    private readonly List<Unit> _units;
+		private int[,] _availableAttacksOther;
 	    private Unit _attacksShowing;
 
 		private bool _showContextMenu;
 	    private string _contextMenuContext;
-
-		// Context menu action IDs (internal; the text shown comes from Strings.Action_*).
-		private const string ActionMove = "Move";
-		private const string ActionAttack = "Attack";
-		private const string ActionCapture = "Capture";
-		private const string ActionWait = "Wait";
-		private const string ActionMerge = "Merge";
-		private const string ActionCancel = "Cancel";
-		private const string ActionEndTurn = "End turn";
-	    private string[] _contextMenus;      // action IDs, compared against the Action* constants
+	    private string[] _contextMenus;      // entry IDs (GameSession.Action* constants or unit types)
 	    private string[] _contextMenuLabels; // localized text shown for each entry
 		private Point _contextMenuPos;
 	    private int _contextMaxWidth;
@@ -74,7 +55,6 @@ namespace TBS.Screens
 		private int _fpsFrameCounter;
 		private TimeSpan _fpsElapsed = TimeSpan.Zero;
 		private readonly Dictionary<Color, Texture2D> _colors = new Dictionary<Color, Texture2D>();
-		private List<Node> _movePath;
 
 	    public GameplayScreen(string mapName)
         {
@@ -86,25 +66,13 @@ namespace TBS.Screens
 			_nullCursor = new Vector2(-1, -1);
 			_terrains = GameData.CreateTerrains();
 
-			// Load map data from TXT file. Player 1 is human, the others are AI.
-			var map = Map.Load(mapName, _terrains, (index, version) => index == 0
+			// Load the map. Player 1 is human, the others are AI.
+			var map = new MapStore().Load(mapName, _terrains, (index, version) => index == 0
 				? new Player(index + 1, version)
 				: new PlayerAI(index + 1, version));
-			_mapWidth = map.Width;
-			_mapHeight = map.Height;
-			_players = map.Players;
-			_mapTerrains = map.Terrains;
-			_mapBuildings = map.Buildings;
-			_units = map.Units;
-
-			_availableMoves = new bool[_mapHeight, _mapWidth];
-			_availableAttacks = new int[_mapHeight, _mapWidth];
-			_availableAttacksOther = new int[_mapHeight, _mapWidth];
+			_session = new GameSession(map);
+			_availableAttacksOther = new int[_session.Height, _session.Width];
 			_camera = new Vector2(-50, -80);
-			_turn = 1;
-			_currentPlayer = 1;
-			_players[_currentPlayer - 1].NextTurn();
-			_selectedUnit = null;
         }
 
         /// <summary>
@@ -201,7 +169,7 @@ namespace TBS.Screens
 			_cursor.Update(gameTime);
 
 			// Update moving animations
-			if (_units.Any(u => u.UpdateAnimation(gameTime)))
+			if (_session.Units.Any(u => u.UpdateAnimation(gameTime)))
 			{
 				_isAnimating = false;
 				return;
@@ -210,15 +178,13 @@ namespace TBS.Screens
 			    return;
 
 			// Once the last move has finished animating, show who won.
-			if (CheckForGameOver())
+			if (_session.CheckForGameOver())
 			{
 				if (!_gameOverShown)
 				{
 					_gameOverShown = true;
 					_showContextMenu = false;
-					_selectedUnit = null;
-					_movePath = null;
-					ScreenManager.AddScreen(new GameOverScreen(_gameOverMessage), ControllingPlayer);
+					ScreenManager.AddScreen(new GameOverScreen(_session.GameOverMessage), ControllingPlayer);
 				}
 				return;
 			}
@@ -233,73 +199,17 @@ namespace TBS.Screens
 			    {
 				    var index = (int)Math.Floor((double)(Souris.Get().Y - rect.Y) / 16f);
 					var selected = _contextMenus[index];
-				    if (_contextMenuContext == "Build")
+					if (selected == GameSession.ActionMove && _contextMenuContext != GameSession.ContextBuild)
 					{
-						if (selected != ActionCancel)
-						{
-							var unit = UnitCreator.Unit(
-								selected,
-								_players[_currentPlayer - 1],
-								_cursorPos,
-								true);
-							if (unit != null)
-							{
-								unit.Moved = true;
-								_units.Add(unit);
-							}
-						}
-					}
-					else if (selected == ActionMove)
-					{
-						var texture = _texturesUnitsBig[_selectedUnit.Type];
-						_selectedUnit.Animate(_gridWidth * _selectedUnit.Position - _camera - new Vector2(
+						// Slide the unit from where it is now to the new tile
+						var unit = _session.SelectedUnit;
+						var texture = _texturesUnitsBig[unit.Type];
+						unit.Animate(_gridWidth * unit.Position - _camera - new Vector2(
 							(int)Math.Floor((double)(_gridWidth + texture.Width) / 2) - _gridWidth,
 							texture.Height - _gridHeight), 1000);
 						_isAnimating = true;
-						_selectedUnit.Move(_cursorPos);
-						_availableMoves = new bool[_mapHeight, _mapWidth];
-						_selectedUnit = null;
-						_movePath = null;
 					}
-					else if (selected == ActionAttack)
-					{
-						var unitUnder = _units.FirstOrDefault(t =>
-							Math.Abs(t.Position.X - _cursorPos.X) < 0.1
-							&& Math.Abs(t.Position.Y - _cursorPos.Y) < 0.1);
-						if (_movePath != null && _movePath.Count > 1 && _contextMenuContext == "Direct")
-						{
-							_selectedUnit.Move(new Vector2(_movePath[_movePath.Count - 2].Position.X, _movePath[_movePath.Count - 2].Position.Y));
-							_availableMoves = new bool[_mapHeight, _mapWidth];
-						}
-						_selectedUnit.Moved = true;
-						if (unitUnder != null)
-						{
-							_selectedUnit.Attack(unitUnder, _mapTerrains);
-							if (_selectedUnit.Life <= 0)
-								_units.Remove(_selectedUnit);
-							if (unitUnder.Life <= 0)
-								_units.Remove(unitUnder);
-						}
-						_selectedUnit = null;
-						_movePath = null;
-					}
-					else if (selected == ActionCapture)
-					{
-						_selectedUnit.Move(_cursorPos);
-						_availableMoves = new bool[_mapHeight, _mapWidth];
-						_selectedUnit.Capture(_mapBuildings[(int)_cursorPos.Y, (int)_cursorPos.X]);
-						_selectedUnit = null;
-						_movePath = null;
-					}
-					else if (selected == ActionWait)
-					{
-						_selectedUnit.Wait();
-						_availableMoves = new bool[_mapHeight, _mapWidth];
-						_selectedUnit = null;
-						_movePath = null;
-					}
-					else if (selected == ActionEndTurn)
-						NextTurn();
+					_session.Execute(_contextMenuContext, selected, _cursorPos);
 			    }
 				_showContextMenu = false;
 			    noSelect = true;
@@ -310,15 +220,15 @@ namespace TBS.Screens
 	        {
 		        var curPos = new Vector2((int)((Souris.Get().X + _camera.X) / _gridWidth), (int)((Souris.Get().Y + _camera.Y) / _gridHeight));
 		        _cursorPos = Souris.Get().X + _camera.X >= 0 && Souris.Get().Y + _camera.Y >= 0
-		                     && curPos.X < _mapWidth && curPos.Y < _mapHeight
+		                     && curPos.X < _session.Width && curPos.Y < _session.Height
 						   ? curPos
 						   : _nullCursor;
 	        }
 
-			// Right click
+			// Right click: show a unit's attack range while held, or deselect
 		    if (_attacksShowing != null && !Souris.Get().Pressed(MouseButton.Right))
 			{
-				_availableAttacksOther = new int[_mapHeight, _mapWidth];
+				_availableAttacksOther = new int[_session.Height, _session.Width];
 				_attacksShowing = null;
 		    }
 		    else if (Souris.Get().Clicked(MouseButton.Right))
@@ -327,172 +237,41 @@ namespace TBS.Screens
 				    _showContextMenu = false;
 			    else
 				{
-					var unitUnder = _units.FirstOrDefault(t =>
-						Math.Abs(t.Position.X - _cursorPos.X) < 0.1
-						&& Math.Abs(t.Position.Y - _cursorPos.Y) < 0.1);
+					var unitUnder = _session.UnitAt(_cursorPos);
 					if (unitUnder != null)
 					{
 						_attacksShowing = unitUnder;
-						SetAvailableAttacks(unitUnder, true, false);
+						_availableAttacksOther = _session.ComputeAttacks(unitUnder, false);
 					}
 					else
-						_selectedUnit = null;
+						_session.ClearSelection();
 				}
 		    }
 
 			// Possible path to mouse
-			if (_selectedUnit != null && !_selectedUnit.Moved && _cursorPos != _nullCursor && _cursorPos != _curMovePath)
-			{
-				_curMovePath = _cursorPos;
-			    var init = new Point((int)_selectedUnit.Position.X, (int)_selectedUnit.Position.Y);
-			    if (_movePath != null && _movePath.Any())
-				{
-					var pf = new AStar(_mapTerrains, _units, _selectedUnit);
-				    var nodes = pf.FindPath(
-						_movePath.Last().Position,
-						new Point((int)_cursorPos.X, (int)_cursorPos.Y),
-						(int)_movePath.Last().DistanceTraveled);
-					while (nodes != null && nodes.Any() && _movePath.Any()
-						&& (nodes.Last().DistanceTraveled > _selectedUnit.MovingDistance
-						|| nodes.Count > 1 && nodes.Last().Occupied && nodes[nodes.Count - 2].Friendly
-						|| _movePath.Count > 0 && nodes.Last().Occupied && _movePath.Last().Friendly))
-					{
-						_movePath.RemoveAt(_movePath.Count - 1);
-						nodes = pf.FindPath(
-							_movePath.Any() ? _movePath.Last().Position : init,
-							new Point((int)_cursorPos.X, (int)_cursorPos.Y),
-							_movePath.Any() ? (int)_movePath.Last().DistanceTraveled : 0);
-						if (nodes != null && nodes.Count > 1 && nodes.Last().Occupied && nodes[nodes.Count - 2].Friendly)
-						{
-							var n = pf.FindPath(
-								_movePath.Any() ? _movePath.Last().Position : init,
-								new Point((int)_cursorPos.X, (int)_cursorPos.Y),
-								_movePath.Any() ? (int)_movePath.Last().DistanceTraveled : 0,
-								false);
-							if (n != null)
-								nodes = n;
-						}
-					}
-					if (_movePath.Any() && nodes != null)
-					{
-						var movePathNoNodes = _movePath.Select(u => u.Position).ToList();
-						_movePath.AddRange(nodes);
-
-						// Remove duplicates
-						foreach (var n in nodes)
-						{
-							if (n.Position == new Point((int)_selectedUnit.Position.X, (int)_selectedUnit.Position.Y))
-							{
-								_movePath.Clear();
-								break;
-							}
-							var index = movePathNoNodes.IndexOf(n.Position);
-							if (index < 0)
-								continue;
-							_movePath.RemoveRange(index + 1, _movePath.Count - index - 1);
-							movePathNoNodes.RemoveRange(index + 1, movePathNoNodes.Count - index - 1);
-						}
-					}
-					else
-						_movePath = nodes;
-				}
-				if (_movePath == null || !_movePath.Any())
-				{
-					var pf = new AStar(_mapTerrains, _units, _selectedUnit);
-					var nodes = pf.FindPath(init, new Point((int)_cursorPos.X, (int)_cursorPos.Y));
-					if (nodes != null && nodes.Any() &&
-						(nodes.Last().DistanceTraveled <= _selectedUnit.MovingDistance
-						|| nodes.Count > 1 && nodes[nodes.Count - 2].DistanceTraveled <= _selectedUnit.MovingDistance
-						&& _availableAttacks[nodes.Last().Position.Y, nodes.Last().Position.X] == 2))
-						_movePath = nodes;
-			    }
-			}
+			if (_cursorPos != _nullCursor)
+				_session.UpdateMovePath(_cursorPos);
 
 		    // Mouse click
 			if (Souris.Get().Clicked(MouseButton.Left) && _cursorPos != _nullCursor && !noSelect)
 	        {
-				var unitUnder = _units.FirstOrDefault(t =>
-					Math.Abs(t.Position.X - _cursorPos.X) < 0.1
-					&& Math.Abs(t.Position.Y - _cursorPos.Y) < 0.1);
-				var buildingUnder = _mapBuildings[(int)_cursorPos.Y, (int)_cursorPos.X];
-		        if (Souris.Get().Clicked(MouseButton.Left) && (_selectedUnit == null || _selectedUnit.Moved) && unitUnder != null && !unitUnder.Moved && unitUnder.Player.Number == _currentPlayer)
+				var unitUnder = _session.UnitAt(_cursorPos);
+				var selectedUnit = _session.SelectedUnit;
+		        if (_session.CanSelect(unitUnder))
+			        _session.Select(unitUnder);
+				else if (!oldShow && selectedUnit != null && !selectedUnit.Moved
+					&& (_session.AvailableMoves[(int)_cursorPos.Y, (int)_cursorPos.X] || _session.AvailableAttacks[(int)_cursorPos.Y, (int)_cursorPos.X] == 2))
 				{
-			        _selectedUnit = unitUnder;
-					SetAvailableAttacks(unitUnder);
-					_availableMoves = new bool[_mapHeight, _mapWidth];
-			        _availableMoves[(int)_selectedUnit.Position.Y, (int)_selectedUnit.Position.X] = true;
-			        var pf = new AStar(_mapTerrains, _units, _selectedUnit);
-			        for (var y = (int)Math.Max(_selectedUnit.Position.Y - _selectedUnit.MovingDistance, 0); y <= (int)Math.Min(_selectedUnit.Position.Y + _selectedUnit.MovingDistance, _mapHeight - 1); ++y)
-				        for (var x = (int)Math.Max(_selectedUnit.Position.X - _selectedUnit.MovingDistance, 0); x <= (int)Math.Min(_selectedUnit.Position.X + _selectedUnit.MovingDistance, _mapWidth - 1); ++x)
-				        {
-					        var nodes = pf.FindPath(new Point((int)_selectedUnit.Position.X, (int)_selectedUnit.Position.Y), new Point(x, y));
-					        if (nodes != null && nodes.Any() && nodes.Last().DistanceTraveled <= _selectedUnit.MovingDistance && !nodes.Last().Occupied)
-						        _availableMoves[y, x] = true;
-				        }
-		        }
-				else if (!oldShow && Souris.Get().Clicked(MouseButton.Left)
-					&& _selectedUnit != null && !_selectedUnit.Moved
-					&& (_availableMoves[(int)_cursorPos.Y, (int)_cursorPos.X] || _availableAttacks[(int)_cursorPos.Y, (int)_cursorPos.X] == 2))
-				{
-			        if (unitUnder == null)
-			        {
-						if (buildingUnder != null && buildingUnder.Player != _selectedUnit.Player && _selectedUnit.CanCapture)
-							SetContextMenu("Capture", ActionCapture, ActionMove, ActionCancel);
-						else
-							SetContextMenu("Move", ActionMove, ActionCancel);
-					}
-					else if (unitUnder.Player != _selectedUnit.Player && _selectedUnit.CanMoveAndAttack())
-						SetContextMenu("Direct", ActionAttack, ActionCancel);
-					else if (unitUnder.Player != _selectedUnit.Player && _availableAttacks[(int)_cursorPos.Y, (int)_cursorPos.X] == 2)
-						SetContextMenu("Distance", ActionAttack, ActionCancel);
-			        else if (unitUnder == _selectedUnit)
-			        {
-				        if (buildingUnder != null && buildingUnder.Player != _selectedUnit.Player && _selectedUnit.CanCapture)
-					        SetContextMenu("Capture", ActionCapture, ActionWait, ActionCancel);
-				        else
-				        {
-					        var inRange = false;
-							for (var y = 0; y < _mapHeight; ++y)
-								for (var x = 0; x < _mapWidth; ++x)
-									if (_availableAttacks[y, x] == 2)
-									{
-										inRange = true;
-										break;
-									}
-					        if (inRange)
-								SetContextMenu("Wait", ActionAttack, ActionWait, ActionCancel);
-							else
-								SetContextMenu("Wait", ActionWait, ActionCancel);
-				        }
-			        }
-			        else if (unitUnder.Type == _selectedUnit.Type)
-						SetContextMenu("Merge", ActionMerge, ActionCancel);
+					var menu = _session.MenuForSelectedUnit(_cursorPos);
+					if (menu != null)
+						ShowContextMenu(menu);
 				}
-				else if (!oldShow && !_showContextMenu && Souris.Get().Clicked(MouseButton.Left)
-					&& (unitUnder == null || unitUnder.Moved || unitUnder.Player.Number != _currentPlayer))
+				else if (!oldShow && !_showContextMenu
+					&& (unitUnder == null || unitUnder.Moved || unitUnder.Player.Number != _session.CurrentPlayerNumber))
 				{
-					if (_selectedUnit == null && buildingUnder != null && unitUnder == null
-					    && buildingUnder.Player != null && buildingUnder.Player.Number == _currentPlayer)
-					{
-						var prices = UnitCreator.GetPrices(buildingUnder.Type);
-						if (prices.Count > 0)
-						{
-							// Entries are unit IDs; labels show the localized name and price.
-							var ids = prices.Keys.Concat(new[] { ActionCancel }).ToArray();
-							var labels = prices.Select(p => DisplayNames.Unit(p.Key) + " - " + p.Value + " €")
-								.Concat(new[] { Strings.Action_Cancel }).ToArray();
-							SetContextMenu("Build", ids, labels);
-						}
-						else
-							SetContextMenu("End turn", ActionEndTurn);
-					}
-					else if (_selectedUnit != null)
-					{
-						_selectedUnit = null;
-						_movePath = null;
-					}
-					else
-						SetContextMenu("End turn", ActionEndTurn);
+					var menu = _session.MenuForTile(_cursorPos);
+					if (menu != null)
+						ShowContextMenu(menu);
 				}
 	        }
         }
@@ -553,10 +332,10 @@ namespace TBS.Screens
 			spriteBatch.Draw(_backgroundTexture, new Rectangle(0, 0, graphics.Viewport.Width, graphics.Viewport.Height), Color.White);
 
 			// Draw terrain and bridges
-			for (var y = 0; y < _mapHeight; ++y)
-				for (var x = 0; x < _mapWidth; ++x)
+			for (var y = 0; y < _session.Height; ++y)
+				for (var x = 0; x < _session.Width; ++x)
 				{
-					var terrain = _mapTerrains[y, x];
+					var terrain = _session.Terrains[y, x];
 					var tex = terrain.Type == "Mist" || terrain.Type == "BridgeSea"
 						? _terrains[6].Texture
 						: (terrain.Type == "BridgeRiver"
@@ -566,44 +345,44 @@ namespace TBS.Screens
 								: terrain.Texture));
 					var number = 0;
 					if (terrain.Type == "Sea" || terrain.Type == "BridgeSea")
-						number = (y > 0 && !_mapTerrains[y - 1, x].IsSea() ? 8 : 0)
-								 + (x < _mapWidth - 1 && !_mapTerrains[y, x + 1].IsSea() ? 4 : 0)
-								 + (y < _mapHeight - 1 && !_mapTerrains[y + 1, x].IsSea() ? 2 : 0)
-								 + (x > 0 && !_mapTerrains[y, x - 1].IsSea() ? 1 : 0);
+						number = (y > 0 && !_session.Terrains[y - 1, x].IsSea() ? 8 : 0)
+								 + (x < _session.Width - 1 && !_session.Terrains[y, x + 1].IsSea() ? 4 : 0)
+								 + (y < _session.Height - 1 && !_session.Terrains[y + 1, x].IsSea() ? 2 : 0)
+								 + (x > 0 && !_session.Terrains[y, x - 1].IsSea() ? 1 : 0);
 					else if (terrain.Type == "River" || terrain.Type == "BridgeRiver")
-						number = (y > 0 && !_mapTerrains[y - 1, x].IsRiver() ? 8 : 0)
-								 + (x < _mapWidth - 1 && !_mapTerrains[y, x + 1].IsRiver() ? 4 : 0)
-								 + (y < _mapHeight - 1 && !_mapTerrains[y + 1, x].IsRiver() ? 2 : 0)
-								 + (x > 0 && !_mapTerrains[y, x - 1].IsRiver() ? 1 : 0);
+						number = (y > 0 && !_session.Terrains[y - 1, x].IsRiver() ? 8 : 0)
+								 + (x < _session.Width - 1 && !_session.Terrains[y, x + 1].IsRiver() ? 4 : 0)
+								 + (y < _session.Height - 1 && !_session.Terrains[y + 1, x].IsRiver() ? 2 : 0)
+								 + (x > 0 && !_session.Terrains[y, x - 1].IsRiver() ? 1 : 0);
 					tex.Draw(
 						spriteBatch,
 						y / 100f + 0.1f,
 						new Vector2(
 							_gridWidth * x - _camera.X,
-							_gridHeight * y - _camera.Y + _gridHeight - _mapTerrains[y, x].Texture.Height),
+							_gridHeight * y - _camera.Y + _gridHeight - _session.Terrains[y, x].Texture.Height),
 						number);
 					if ((terrain.Type == "Mist" || terrain.Type == "BridgeSea"
 						|| terrain.Type == "BridgeRiver" || terrain.Type == "Road")
-						&& _mapBuildings[y, x] == null)
-						_mapTerrains[y, x].Texture.Draw(
+						&& _session.Buildings[y, x] == null)
+						_session.Terrains[y, x].Texture.Draw(
 							spriteBatch,
 							y / 100f + 0.101f,
 							new Vector2(
 								_gridWidth * x - _camera.X,
-								_gridHeight * y - _camera.Y + _gridHeight - _mapTerrains[y, x].Texture.Height),
+								_gridHeight * y - _camera.Y + _gridHeight - _session.Terrains[y, x].Texture.Height),
 							terrain.Type == "Road" || terrain.Type == "BridgeSea" || terrain.Type == "BridgeRiver"
-								? (y > 0 && !_mapTerrains[y - 1, x].IsRoad() ? 8 : 0)
-								  + (x < _mapWidth - 1 && !_mapTerrains[y, x + 1].IsRoad() ? 4 : 0)
-								  + (y < _mapHeight - 1 && !_mapTerrains[y + 1, x].IsRoad() ? 2 : 0)
-								  + (x > 0 && !_mapTerrains[y, x - 1].IsRoad() ? 1 : 0)
+								? (y > 0 && !_session.Terrains[y - 1, x].IsRoad() ? 8 : 0)
+								  + (x < _session.Width - 1 && !_session.Terrains[y, x + 1].IsRoad() ? 4 : 0)
+								  + (y < _session.Height - 1 && !_session.Terrains[y + 1, x].IsRoad() ? 2 : 0)
+								  + (x > 0 && !_session.Terrains[y, x - 1].IsRoad() ? 1 : 0)
 								: 0);
 				}
 
 	        // Draw available displacements
-			if (_selectedUnit != null && !_selectedUnit.Moved)
-				for (var y = 0; y < _mapHeight; ++y)
-					for (var x = 0; x < _mapWidth; ++x)
-						if (_availableMoves[y, x])
+			if (_session.SelectedUnit != null && !_session.SelectedUnit.Moved)
+				for (var y = 0; y < _session.Height; ++y)
+					for (var x = 0; x < _session.Width; ++x)
+						if (_session.AvailableMoves[y, x])
 							_move.Draw(
 								spriteBatch,
 								0.80f,
@@ -612,10 +391,10 @@ namespace TBS.Screens
 									_gridHeight * y - _camera.Y));
 
 			// Draw available attacks
-			for (var y = 0; y < _mapHeight; ++y)
-				for (var x = 0; x < _mapWidth; ++x)
-					if (_attacksShowing != null && _availableAttacksOther[y, x] != 0 && (_selectedUnit != _attacksShowing || _selectedUnit != null && _selectedUnit.Moved || !_availableMoves[y, x])
-						|| _selectedUnit != null && _availableAttacks[y, x] == 2)
+			for (var y = 0; y < _session.Height; ++y)
+				for (var x = 0; x < _session.Width; ++x)
+					if (_attacksShowing != null && _availableAttacksOther[y, x] != 0 && (_session.SelectedUnit != _attacksShowing || _session.SelectedUnit != null && _session.SelectedUnit.Moved || !_session.AvailableMoves[y, x])
+						|| _session.SelectedUnit != null && _session.AvailableAttacks[y, x] == 2)
 						_attack.Draw(
 							spriteBatch,
 							0.81f,
@@ -624,8 +403,8 @@ namespace TBS.Screens
 								_gridHeight * y - _camera.Y));
 
 			// Draw current moving path
-			if (_movePath != null && _selectedUnit != null && _movePath != null && (_movePath.Any() && !_movePath.Last().Occupied || _selectedUnit.CanMoveAndAttack()))
-				foreach (var n in _movePath.Where(n => _availableMoves[n.Position.Y, n.Position.X] || _availableAttacks[n.Position.Y, n.Position.X] == 2))
+			if (_session.MovePath != null && _session.SelectedUnit != null && (_session.MovePath.Any() && !_session.MovePath.Last().Occupied || _session.SelectedUnit.CanMoveAndAttack()))
+				foreach (var n in _session.MovePath.Where(n => _session.AvailableMoves[n.Position.Y, n.Position.X] || _session.AvailableAttacks[n.Position.Y, n.Position.X] == 2))
 				{
 					spriteBatch.DrawString(_fontPopup, "" + n.DistanceTraveled,
 						new Vector2(
@@ -642,11 +421,11 @@ namespace TBS.Screens
 				}
 
 			// Draw buildings
-			for (var y = 0; y < _mapHeight; ++y)
-				for (var x = 0; x < _mapWidth; ++x)
-					if (_mapBuildings[y, x] != null)
+			for (var y = 0; y < _session.Height; ++y)
+				for (var x = 0; x < _session.Width; ++x)
+					if (_session.Buildings[y, x] != null)
 					{
-						var texture = _texturesBuildings[_mapBuildings[y, x].Type];
+						var texture = _texturesBuildings[_session.Buildings[y, x].Type];
 						var pos = new Vector2(
 							_gridWidth * x - _camera.X + (int)Math.Floor((double)(_gridWidth + texture.Width) / 2) - _gridWidth,
 							_gridHeight * y - texture.Height + _gridHeight - _camera.Y);
@@ -654,15 +433,15 @@ namespace TBS.Screens
 							spriteBatch,
 							y / 100f + 0.103f,
 							pos,
-							_mapBuildings[y, x].Player == null ? 0 : _mapBuildings[y, x].Player.Version);
-						if (_mapBuildings[y, x].CaptureStatus < 20)
+							_session.Buildings[y, x].Player == null ? 0 : _session.Buildings[y, x].Player.Version);
+						if (_session.Buildings[y, x].CaptureStatus < 20)
 							_capturing.Draw(spriteBatch, 0.91f, pos + new Vector2(0, texture.Height - 8));
 					}
 
 	        // Draw units
-	        foreach (var u in _units)
+	        foreach (var u in _session.Units)
 	        {
-		        if (u == _selectedUnit)
+		        if (u == _session.SelectedUnit)
 		        {
 			        var texture = _texturesUnitsBig[u.Type];
 					var pos = _gridWidth * u.Position - _camera - new Vector2(
@@ -674,7 +453,7 @@ namespace TBS.Screens
 						pos,
 						u.Position.Y / 100f + 0.106f,
 				        3 * (u.Player.Version - 1),
-				        u.Moved && u.Player.Number == _currentPlayer ? new Color(.6f, .6f, .6f) : Color.White,
+				        u.Moved && u.Player.Number == _session.CurrentPlayerNumber ? new Color(.6f, .6f, .6f) : Color.White,
 				        u.Player.Number == 1 ? SpriteEffects.FlipHorizontally : SpriteEffects.None);
 		        }
 		        else
@@ -683,7 +462,7 @@ namespace TBS.Screens
 				        u.Position.Y / 100f + 0.106f,
 				        _gridWidth * u.Position - _camera,
 						u.Player.Version - 1,
-				        u.Moved && u.Player.Number == _currentPlayer ? new Color(.6f, .6f, .6f) : Color.White,
+				        u.Moved && u.Player.Number == _session.CurrentPlayerNumber ? new Color(.6f, .6f, .6f) : Color.White,
 				        u.Player.Number == 1 ? SpriteEffects.FlipHorizontally : SpriteEffects.None);
 				if (u.Life <= 90)
 					_fontLife.Draw(
@@ -696,11 +475,9 @@ namespace TBS.Screens
 			// Draw current case info
 	        if (_cursorPos != _nullCursor)
 	        {
-		        var unitUnder = _units.FirstOrDefault(t =>
-			        Math.Abs(t.Position.X - _cursorPos.X) < 0.1
-			        && Math.Abs(t.Position.Y - _cursorPos.Y) < 0.1);
-		        var terrainUnder = _mapTerrains[(int)_cursorPos.Y, (int)_cursorPos.X];
-				var buildingUnder = _mapBuildings[(int)_cursorPos.Y, (int)_cursorPos.X];
+		        var unitUnder = _session.UnitAt(_cursorPos);
+		        var terrainUnder = _session.Terrains[(int)_cursorPos.Y, (int)_cursorPos.X];
+				var buildingUnder = _session.Buildings[(int)_cursorPos.Y, (int)_cursorPos.X];
 		        var topy = graphics.Viewport.Height - 58;
 		        spriteBatch.Draw(
 			        Color2Texture2D(Color.Black),
@@ -754,12 +531,12 @@ namespace TBS.Screens
 	        }
 
 	        // User Interface (15px per number)
-			var day = string.Format(Strings.Hud_Day, _turn);
+			var day = string.Format(Strings.Hud_Day, _session.Turn);
 			spriteBatch.DrawString(_font, day, new Vector2(13, 9), Color.Black, 0f, Vector2.Zero, 1.0f, SpriteEffects.None, 0.90f);
 			spriteBatch.DrawString(_font, day, new Vector2(12, 8), Color.White, 0f, Vector2.Zero, 1.0f, SpriteEffects.None, 0.91f);
-			for (var i = 0; i < _players.Length; ++i)
+			for (var i = 0; i < _session.Players.Length; ++i)
 			{
-				var money = string.Format(Strings.Hud_PlayerMoney, _players[i].Number, _players[i].Money) + " €";
+				var money = string.Format(Strings.Hud_PlayerMoney, _session.Players[i].Number, _session.Players[i].Money) + " €";
 				spriteBatch.DrawString(_font, money, new Vector2(graphics.Viewport.Width - 220, 9 + 30 * i), Color.Black, 0f, Vector2.Zero, 1.0f, SpriteEffects.None, 0.90f);
 				spriteBatch.DrawString(_font, money, new Vector2(graphics.Viewport.Width - 221, 8 + 30 * i), Color.White, 0f, Vector2.Zero, 1.0f, SpriteEffects.None, 0.91f);
 			}
@@ -782,7 +559,7 @@ namespace TBS.Screens
 
 			// FPS Counter
 			_fpsFrameCounter++;
-			var str = string.Format("fps: {0} mem: {1} cam: ({2},{3}) trv: {4}", _fpsFrameRate, GC.GetTotalMemory(false), _camera.X, _camera.Y, _movePath != null && _movePath.Any() ? _movePath.Last().DistanceTraveled : -1);
+			var str = string.Format("fps: {0} mem: {1} cam: ({2},{3}) trv: {4}", _fpsFrameRate, GC.GetTotalMemory(false), _camera.X, _camera.Y, _session.MovePath != null && _session.MovePath.Any() ? _session.MovePath.Last().DistanceTraveled : -1);
 			spriteBatch.DrawString(_fontDebug, str, new Vector2(graphics.Viewport.Width / 2f, graphics.Viewport.Height - 27), Color.Black, 0f, Vector2.Zero, 1.0f, SpriteEffects.None, 0.999f);
 			spriteBatch.DrawString(_fontDebug, str, new Vector2(graphics.Viewport.Width / 2f - 1, graphics.Viewport.Height - 28), Color.Orange, 0f, Vector2.Zero, 1.0f, SpriteEffects.None, 1.0f);
 
@@ -827,26 +604,23 @@ namespace TBS.Screens
 	    }*/
 
 		/// <summary>
-		/// Opens the context menu with the given actions (Action* constants).
+		/// Opens a context menu at the mouse position.
 		/// </summary>
-		private void SetContextMenu(string context, params string[] actions)
+		private void ShowContextMenu(ContextMenuRequest menu)
 		{
-			SetContextMenu(context, actions, actions.Select(ActionLabel).ToArray());
-		}
-
-		/// <summary>
-		/// Opens the context menu with entry IDs and the text to show for each.
-		/// </summary>
-		private void SetContextMenu(string context, string[] ids, string[] labels)
-		{
-			_contextMenuContext = context;
-			_contextMenus = ids;
-			_contextMenuLabels = labels;
+			_contextMenuContext = menu.Context;
+			_contextMenus = menu.Actions.ToArray();
+			_contextMenuLabels = menu.Prices != null
+				// Build menu: localized unit name and price
+				? menu.Actions.Select(a => a == GameSession.ActionCancel
+					? Strings.Action_Cancel
+					: DisplayNames.Unit(a) + " - " + menu.Prices[a] + " €").ToArray()
+				: menu.Actions.Select(ActionLabel).ToArray();
 			_showContextMenu = true;
 			_contextMenuPos = new Point(Souris.Get().X + (int)_camera.X, Souris.Get().Y + (int)_camera.Y);
 
 			_contextMaxWidth = 0;
-			foreach (var m in labels)
+			foreach (var m in _contextMenuLabels)
 			{
 				var len = (int)_fontPopup.MeasureString(m).X;
 				if (len > _contextMaxWidth)
@@ -858,162 +632,15 @@ namespace TBS.Screens
 		{
 			switch (action)
 			{
-				case ActionMove: return Strings.Action_Move;
-				case ActionAttack: return Strings.Action_Attack;
-				case ActionCapture: return Strings.Action_Capture;
-				case ActionWait: return Strings.Action_Wait;
-				case ActionMerge: return Strings.Action_Merge;
-				case ActionCancel: return Strings.Action_Cancel;
-				case ActionEndTurn: return Strings.Action_EndTurn;
+				case GameSession.ActionMove: return Strings.Action_Move;
+				case GameSession.ActionAttack: return Strings.Action_Attack;
+				case GameSession.ActionCapture: return Strings.Action_Capture;
+				case GameSession.ActionWait: return Strings.Action_Wait;
+				case GameSession.ActionMerge: return Strings.Action_Merge;
+				case GameSession.ActionCancel: return Strings.Action_Cancel;
+				case GameSession.ActionEndTurn: return Strings.Action_EndTurn;
 				default: return action;
 			}
 		}
-
-		/// <summary>
-		/// Takes defeated players out of play and decides whether the game is over:
-		/// when only one player is left, or no human player is left.
-		/// </summary>
-		/// <returns>True once the game is over.</returns>
-		private bool CheckForGameOver()
-		{
-			if (_gameOver)
-				return true;
-
-			// Losing the HQ defeats a player immediately (see Building.Player). Otherwise a
-			// player is out once they have no units and no way to build more.
-			foreach (var player in _players.Where(p => !p.Defeated))
-			{
-				var reason = player.GetEliminationReason();
-				if (reason != null)
-					player.Defeat(reason);
-			}
-
-			var defeated = _players.Where(p => p.Defeated).ToList();
-			foreach (var player in defeated)
-				RemoveFromPlay(player);
-
-			var remaining = _players.Where(p => !p.Defeated).ToList();
-			var reasons = string.Join("\n", defeated.Select(p => p.DefeatReason));
-			if (remaining.Count == 1)
-				_gameOverMessage = string.Format(Strings.GameOver_Win, remaining[0].Number, _turn) + "\n" + reasons;
-			else if (remaining.Count == 0)
-				_gameOverMessage = string.Format(Strings.GameOver_Draw, _turn) + "\n" + reasons;
-			else if (remaining.All(p => p.IsAI))
-				_gameOverMessage = string.Format(Strings.GameOver_Defeat, _turn) + "\n" + reasons;
-			else
-				return false;
-
-			_gameOver = true;
-			return true;
-		}
-
-		/// <summary>
-		/// Removes a defeated player's units from the map and makes their buildings neutral.
-		/// </summary>
-		private void RemoveFromPlay(Player player)
-		{
-			foreach (var u in player.Units)
-				if (u.Capturing != null)
-					u.Capturing.StopCapture();
-			_units.RemoveAll(u => u.Player == player);
-			player.Units.Clear();
-			foreach (var b in player.Buildings.ToList())
-				b.Player = null;
-		}
-
-	    private void NextTurn()
-	    {
-			if (_gameOver)
-				return;
-
-			// Clean units
-		    _units.RemoveAll(u => u.Life <= 0);
-
-			// Next player, skipping players who are out of the game
-			do
-			{
-				_currentPlayer++;
-				if (_currentPlayer > _players.Length)
-				{
-					_currentPlayer = 1;
-					_turn++;
-				}
-			} while (_players[_currentPlayer - 1].Defeated);
-
-			// Update buildings capture count
-		    for (var y = 0; y < _mapHeight; ++y)
-				for (var x = 0; x < _mapWidth; ++x)
-					if (_mapBuildings[y, x] != null)
-						_mapBuildings[y, x].NextTurn();
-
-			// Heal units on friendly buildings
-			foreach (var u in _units.Where(u => 
-					u.Player.Number == _currentPlayer
-					&& _mapBuildings[(int)u.Position.Y, (int)u.Position.X] != null
-					&& _mapBuildings[(int)u.Position.Y, (int)u.Position.X].Player == u.Player
-					&& (_mapBuildings[(int)u.Position.Y, (int)u.Position.X].Type == u.Building
-					|| u.Building == "Factory")))
-				u.Heal();
-
-			// Next turn
-		    _players[_currentPlayer - 1].NextTurn();
-		    _showContextMenu = false;
-
-			// IA thinking
-		    if (_players[_currentPlayer - 1].IsAI)
-		    {
-			    var ai = _players[_currentPlayer - 1] as PlayerAI;
-			    if (ai == null)
-				    return;
-				ai.Think(_mapTerrains, _mapBuildings, _units);
-				if (CheckForGameOver())
-					return;
-			    NextTurn();
-		    }
-	    }
-
-	    private void SetAvailableAttacks(Unit unit, bool other = false, bool real = true)
-		{
-			// Resets the array before filling it
-			if (other)
-				_availableAttacksOther = new int[_mapHeight, _mapWidth];
-			else
-				_availableAttacks = new int[_mapHeight, _mapWidth];
-
-			var pf = new AStar(_mapTerrains, _units, unit);
-			for (var y = (int)Math.Max(unit.Position.Y - unit.MovingDistance, 0); y <= (int)Math.Min(unit.Position.Y + unit.MovingDistance, _mapHeight - 1); ++y)
-				for (var x = (int)Math.Max(unit.Position.X - unit.MovingDistance, 0); x <= (int)Math.Min(unit.Position.X + unit.MovingDistance, _mapWidth - 1); ++x)
-				{
-					var nodes = pf.FindPath(new Point((int)unit.Position.X, (int)unit.Position.Y), new Point(x, y));
-					if ((nodes == null || !nodes.Any()
-						 || !(nodes.Last().DistanceTraveled <= unit.MovingDistance)
-						 || !unit.CanMoveAndAttack()) && (y != (int)unit.Position.Y || x != (int)unit.Position.X))
-						continue;
-					if (nodes != null && nodes.Any() && (nodes.Last().Occupied || nodes.Last().Friendly && nodes.Last().Unit == 2 && real))
-						continue;
-					var ymin = Math.Max(y - unit.RangeMax, 0);
-					var ymax = Math.Min(y + unit.RangeMax, _mapHeight - 1);
-					var xmin = Math.Max(x - unit.RangeMax, 0);
-					var xmax = Math.Min(x + unit.RangeMax, _mapWidth - 1);
-					for (var iy = ymin; iy <= ymax; ++iy)
-						for (var ix = xmin; ix <= xmax; ++ix)
-						{
-							var diff = Math.Abs(y - iy) + Math.Abs(x - ix);
-							if (diff >= unit.RangeMin && diff <= unit.RangeMax)
-							{
-								var data = _units.Any(t =>
-									t.Player != unit.Player
-									&& Math.Abs(t.Position.X - ix) < 0.1
-									&& Math.Abs(t.Position.Y - iy) < 0.1)
-									? 2
-									: 1;
-								if (other)
-									_availableAttacksOther[iy, ix] = data;
-								else
-									_availableAttacks[iy, ix] = data;
-							}
-						}
-				}
-	    }
     }
 }

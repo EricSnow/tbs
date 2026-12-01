@@ -43,7 +43,8 @@ namespace TBS
 			AntiAirGun,
 			AntiAirMissiles,
 			AirToGroundMissile,
-			Bomb
+			Bomb,
+			Missile
 		}
 
 		public string Type { get; private set; }

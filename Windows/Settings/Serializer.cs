@@ -3,30 +3,21 @@ using System.Xml.Serialization;
 
 namespace TBS.Settings
 {
+	/// <summary>
+	/// Reads and writes objects as XML.
+	/// </summary>
 	public static class Serializer
 	{
-		public static T Read<T>(string file)
+		public static T Read<T>(Stream stream)
 		{
-			using (var stream = new FileStream(file, FileMode.Open, FileAccess.Read))
-			{
-				var serializer = new XmlSerializer(typeof(T));
-				return (T)serializer.Deserialize(stream);
-			}
+			var serializer = new XmlSerializer(typeof(T));
+			return (T)serializer.Deserialize(stream);
 		}
 
-		public static void Write<T>(T item, string file)
+		public static void Write<T>(T item, Stream stream)
 		{
-			var directory = Path.GetDirectoryName(file);
-			if (!string.IsNullOrEmpty(directory))
-				Directory.CreateDirectory(directory);
-
-			// FileMode.Create truncates an existing file; OpenOrCreate would leave the tail
-			// of a longer previous file behind and corrupt the XML.
-			using (var stream = new FileStream(file, FileMode.Create, FileAccess.Write))
-			{
-				var serializer = new XmlSerializer(item.GetType());
-				serializer.Serialize(stream, item);
-			}
+			var serializer = new XmlSerializer(item.GetType());
+			serializer.Serialize(stream, item);
 		}
 	}
 }

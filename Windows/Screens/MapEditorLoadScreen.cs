@@ -10,13 +10,14 @@ namespace TBS.Screens
 	{
 		readonly MenuEntry _mapMenuEntry;
 
+		readonly MapStore _store = new MapStore();
 		readonly List<string> _maps;
 		int _currentMap;
 
 		public MapEditorLoadScreen()
 			: base(Strings.LoadMap_Title)
 		{
-			_maps = GamePaths.GetMapNames().ToList();
+			_maps = _store.GetMapNames().ToList();
 
 			// Create our menu entries.
 			_mapMenuEntry = new MenuEntry(string.Empty);
@@ -85,7 +86,7 @@ namespace TBS.Screens
 		{
 			try
 			{
-				File.Delete(GamePaths.MapFile(_maps[_currentMap]));
+				_store.Delete(_maps[_currentMap]);
 			}
 			catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
 			{

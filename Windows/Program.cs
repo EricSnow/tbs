@@ -1,10 +1,12 @@
 ﻿using System;
+using System.Diagnostics.CodeAnalysis;
 
 namespace TBS
 {
 	/// <summary>
 	/// The main class.
 	/// </summary>
+	[ExcludeFromCodeCoverage(Justification = "Entry point that starts the game.")]
 	public static class Program
 	{
 		/// <summary>

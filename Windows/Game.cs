@@ -2,9 +2,11 @@
 using Microsoft.Xna.Framework.Graphics;
 using TBS.Screens;
 using TBS.Localization;
+using System.Diagnostics.CodeAnalysis;
 
 namespace TBS
 {
+	[ExcludeFromCodeCoverage(Justification = "The MonoGame host; needs a window and a graphics device.")]
 	public class GameStateManagementGame : Game
 	{
 		public GraphicsDeviceManager GraphicsDeviceManager;

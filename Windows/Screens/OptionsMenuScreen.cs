@@ -18,59 +18,15 @@ namespace TBS.Screens
 		private int _currentResolution;
 		private readonly List<Point> _resolutions;
 
-		private static readonly Point[] AvailableResolutions =
-		{
-			new Point(640, 480),
-			new Point(800, 480),
-			new Point(800, 600),
-			new Point(854, 480),
-			new Point(1024, 600),
-			new Point(1024, 768),
-			new Point(1152, 768),
-			new Point(1280, 720),
-			new Point(1280, 768),
-			new Point(1280, 800),
-			new Point(1280, 854),
-			new Point(1280, 960),
-			new Point(1280, 1024),
-			new Point(1366, 768),
-			new Point(1400, 1050),
-			new Point(1440, 900),
-			new Point(1440, 960),
-			new Point(1600, 1200),
-			new Point(1680, 1050),
-			new Point(1920, 1080),
-			new Point(1920, 1200),
-			new Point(2048, 1080),
-			new Point(2048, 1536),
-			new Point(2560, 1440),
-			new Point(2560, 1600),
-			new Point(2560, 2048),
-			new Point(3840, 2160)
-		};
-
 		public OptionsMenuScreen() : base(Strings.Options_Title)
 		{
 			var settings = new Settings.SettingsManager().Load<Settings.GeneralSettings>();
 			_fullScreen = settings.Fullscreen;
 			_currentLanguage = IndexOf(Languages.Find(settings.Language));
 
-			// Offer window sizes that fit on the display and share its aspect ratio, plus 800x600.
 			var display = GraphicsAdapter.DefaultAdapter.CurrentDisplayMode;
-			var ratio = (float)display.Width / display.Height;
-			_resolutions = AvailableResolutions
-				.Where(res => Math.Abs((float)res.X / res.Y - ratio) < 0.001f && res.X <= display.Width && res.Y <= display.Height
-					|| res.X == 800 && res.Y == 600)
-				.ToList();
-
-			// Start on the saved window size, adding it to the list if needed, so that
-			// leaving this screen doesn't silently change the resolution.
 			var saved = new Point(settings.Width, settings.Height);
-			if (!_resolutions.Contains(saved))
-			{
-				_resolutions.Add(saved);
-				_resolutions.Sort((a, b) => a.X != b.X ? a.X.CompareTo(b.X) : a.Y.CompareTo(b.Y));
-			}
+			_resolutions = DisplayResolutions.ForDisplay(display.Width, display.Height, saved);
 			_currentResolution = _resolutions.IndexOf(saved);
 
 			// Create our menu entries.
