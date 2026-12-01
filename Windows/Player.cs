@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Linq;
 
 namespace TBS
 {
@@ -14,7 +15,8 @@ namespace TBS
 		public List<Unit> Units { get; protected set; }
 
 		/// <summary>
-		/// Whether the player has lost: their HQ was captured or their last unit was destroyed.
+		/// Whether the player has lost: their HQ was captured, or they have no units
+		/// and no way to build more (see <see cref="GetEliminationReason"/>).
 		/// </summary>
 		public bool Defeated { get; private set; }
 
@@ -33,6 +35,33 @@ namespace TBS
 			Units = new List<Unit>();
 		}
 
+		/// <summary>
+		/// Money earned at the start of each of the player's turns.
+		/// </summary>
+		public int Income
+		{
+			get { return Math.Min(Buildings.Count * 1000, 99000); }
+		}
+
+		/// <summary>
+		/// Why the player is out of the game, or null if they can still fight.
+		/// A player with no units stays in the game while they own a building that
+		/// produces units (Factory, Port or Airport) and either can afford one of its
+		/// units now or has an income to save up for one.
+		/// </summary>
+		public string GetEliminationReason()
+		{
+			if (Units.Count > 0)
+				return null;
+
+			var prices = Buildings.SelectMany(b => UnitCreator.GetPrices(b.Type).Values).ToList();
+			if (prices.Count == 0)
+				return "Player " + Number + " has no units and no factory to build more.";
+			if (Money < prices.Min() && Income <= 0)
+				return "Player " + Number + " has no units and can't afford to build more.";
+			return null;
+		}
+
 		public void Defeat(string reason)
 		{
 			if (Defeated)
@@ -43,7 +72,7 @@ namespace TBS
 
 		public void NextTurn()
 		{
-			Money += Math.Min(Buildings.Count * 1000, 99000);
+			Money += Income;
 			foreach (var t in Units)
 				t.Moved = false;
 		}
