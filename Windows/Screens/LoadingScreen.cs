@@ -1,6 +1,7 @@
 using System;
 using Microsoft.Xna.Framework;
 using TBS.ScreenManager;
+using TBS.Localization;
 
 namespace TBS.Screens
 {
@@ -111,7 +112,7 @@ namespace TBS.Screens
 	        var spriteBatch = ScreenManager.SpriteBatch;
 	        var font = ScreenManager.Font;
 
-	        const string message = "Loading...";
+	        var message = Strings.Loading;
 
 	        // Center the text in the viewport.
 	        var viewport = ScreenManager.GraphicsDevice.Viewport;

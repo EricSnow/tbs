@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
+using TBS.Localization;
 
 namespace TBS.Screens
 {
@@ -12,9 +13,7 @@ namespace TBS.Screens
 		private readonly MenuEntry _fullScreenMenuEntry;
 		private readonly MenuEntry _resolutionMenuEntry;
 
-		private static readonly string[] Languages = {"English"};
-		private static int _currentLanguage;
-
+		private int _currentLanguage;
 		private bool _fullScreen;
 		private int _currentResolution;
 		private readonly List<Point> _resolutions;
@@ -50,10 +49,11 @@ namespace TBS.Screens
 			new Point(3840, 2160)
 		};
 
-		public OptionsMenuScreen() : base("Options")
+		public OptionsMenuScreen() : base(Strings.Options_Title)
 		{
 			var settings = new Settings.SettingsManager().Load<Settings.GeneralSettings>();
 			_fullScreen = settings.Fullscreen;
+			_currentLanguage = IndexOf(Languages.Find(settings.Language));
 
 			// Offer window sizes that fit on the display and share its aspect ratio, plus 800x600.
 			var display = GraphicsAdapter.DefaultAdapter.CurrentDisplayMode;
@@ -78,7 +78,7 @@ namespace TBS.Screens
 			_fullScreenMenuEntry = new MenuEntry(string.Empty);
 			_resolutionMenuEntry = new MenuEntry(string.Empty);
 			SetMenuEntryText();
-			var back = new MenuEntry("Back");
+			var back = new MenuEntry(Strings.Common_Back);
 
 			// Hook up menu event handlers.
 			_languageMenuEntry.Selected += LanguageMenuEntrySelected;
@@ -98,20 +98,39 @@ namespace TBS.Screens
 		/// </summary>
 		protected override void OnCancel(PlayerIndex playerIndex)
 		{
+			SaveSettings();
+			base.OnCancel(playerIndex);
+		}
+
+		void SaveSettings()
+		{
 			var manager = new Settings.SettingsManager();
 			var settings = manager.Load<Settings.GeneralSettings>();
 			settings.Fullscreen = _fullScreen;
 			settings.Width = _resolutions[_currentResolution].X;
 			settings.Height = _resolutions[_currentResolution].Y;
+			settings.Language = Languages.Available[_currentLanguage].CultureName;
 			manager.Save(settings);
-
-			base.OnCancel(playerIndex);
 		}
 
 		void LanguageMenuEntrySelected(object sender, PlayerIndexEventArgs e)
 		{
-			_currentLanguage = (_currentLanguage + 1) % Languages.Length;
-			SetMenuEntryText();
+			_currentLanguage = (_currentLanguage + 1) % Languages.Available.Count;
+			SaveSettings();
+			Languages.Apply(Languages.Available[_currentLanguage].CultureName);
+
+			// Every screen reads its text when it is created, so rebuild the menus
+			// (keeping the Options screen open) to show them in the new language.
+			LoadingScreen.Load(ScreenManager, false, null,
+				new BackgroundScreen(), new MainMenuScreen(), new OptionsMenuScreen());
+		}
+
+		static int IndexOf(Languages.Language language)
+		{
+			for (var i = 0; i < Languages.Available.Count; ++i)
+				if (Languages.Available[i] == language)
+					return i;
+			return 0;
 		}
 
 		void ResolutionMenuEntrySelected(object sender, PlayerIndexEventArgs e)
@@ -139,9 +158,9 @@ namespace TBS.Screens
 
 		void SetMenuEntryText()
 		{
-			_languageMenuEntry.Text = "Language: " + Languages[_currentLanguage];
-			_fullScreenMenuEntry.Text = "Full screen: " + (_fullScreen ? "True" : "False");
-			_resolutionMenuEntry.Text = "Resolution: " + _resolutions[_currentResolution].X + "x" + _resolutions[_currentResolution].Y;
+			_languageMenuEntry.Text = string.Format(Strings.Options_Language, Languages.Available[_currentLanguage].DisplayName);
+			_fullScreenMenuEntry.Text = string.Format(Strings.Options_FullScreen, _fullScreen ? Strings.Common_Yes : Strings.Common_No);
+			_resolutionMenuEntry.Text = string.Format(Strings.Options_Resolution, _resolutions[_currentResolution].X, _resolutions[_currentResolution].Y);
 		}
 	}
 }

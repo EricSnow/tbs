@@ -6,6 +6,7 @@ using Microsoft.Xna.Framework.Content;
 using Microsoft.Xna.Framework.Graphics;
 using Microsoft.Xna.Framework.Input;
 using TBS.ScreenManager;
+using TBS.Localization;
 
 namespace TBS.Screens
 {
@@ -55,7 +56,17 @@ namespace TBS.Screens
 
 		private bool _showContextMenu;
 	    private string _contextMenuContext;
-	    private string[] _contextMenus;
+
+		// Context menu action IDs (internal; the text shown comes from Strings.Action_*).
+		private const string ActionMove = "Move";
+		private const string ActionAttack = "Attack";
+		private const string ActionCapture = "Capture";
+		private const string ActionWait = "Wait";
+		private const string ActionMerge = "Merge";
+		private const string ActionCancel = "Cancel";
+		private const string ActionEndTurn = "End turn";
+	    private string[] _contextMenus;      // action IDs, compared against the Action* constants
+	    private string[] _contextMenuLabels; // localized text shown for each entry
 		private Point _contextMenuPos;
 	    private int _contextMaxWidth;
 
@@ -224,10 +235,10 @@ namespace TBS.Screens
 					var selected = _contextMenus[index];
 				    if (_contextMenuContext == "Build")
 					{
-						if (selected != "Cancel")
+						if (selected != ActionCancel)
 						{
 							var unit = UnitCreator.Unit(
-								selected.Substring(0, selected.IndexOf(" - ", StringComparison.Ordinal)),
+								selected,
 								_players[_currentPlayer - 1],
 								_cursorPos,
 								true);
@@ -238,7 +249,7 @@ namespace TBS.Screens
 							}
 						}
 					}
-					else if (selected == "Move")
+					else if (selected == ActionMove)
 					{
 						var texture = _texturesUnitsBig[_selectedUnit.Type];
 						_selectedUnit.Animate(_gridWidth * _selectedUnit.Position - _camera - new Vector2(
@@ -250,7 +261,7 @@ namespace TBS.Screens
 						_selectedUnit = null;
 						_movePath = null;
 					}
-					else if (selected == "Attack")
+					else if (selected == ActionAttack)
 					{
 						var unitUnder = _units.FirstOrDefault(t =>
 							Math.Abs(t.Position.X - _cursorPos.X) < 0.1
@@ -272,7 +283,7 @@ namespace TBS.Screens
 						_selectedUnit = null;
 						_movePath = null;
 					}
-					else if (selected == "Capture")
+					else if (selected == ActionCapture)
 					{
 						_selectedUnit.Move(_cursorPos);
 						_availableMoves = new bool[_mapHeight, _mapWidth];
@@ -280,14 +291,14 @@ namespace TBS.Screens
 						_selectedUnit = null;
 						_movePath = null;
 					}
-					else if (selected == "Wait")
+					else if (selected == ActionWait)
 					{
 						_selectedUnit.Wait();
 						_availableMoves = new bool[_mapHeight, _mapWidth];
 						_selectedUnit = null;
 						_movePath = null;
 					}
-					else if (selected == "End turn")
+					else if (selected == ActionEndTurn)
 						NextTurn();
 			    }
 				_showContextMenu = false;
@@ -426,18 +437,18 @@ namespace TBS.Screens
 			        if (unitUnder == null)
 			        {
 						if (buildingUnder != null && buildingUnder.Player != _selectedUnit.Player && _selectedUnit.CanCapture)
-							SetContextMenu("Capture", "Capture", "Move", "Cancel");
+							SetContextMenu("Capture", ActionCapture, ActionMove, ActionCancel);
 						else
-							SetContextMenu("Move", "Move", "Cancel");
+							SetContextMenu("Move", ActionMove, ActionCancel);
 					}
 					else if (unitUnder.Player != _selectedUnit.Player && _selectedUnit.CanMoveAndAttack())
-						SetContextMenu("Direct", "Attack", "Cancel");
+						SetContextMenu("Direct", ActionAttack, ActionCancel);
 					else if (unitUnder.Player != _selectedUnit.Player && _availableAttacks[(int)_cursorPos.Y, (int)_cursorPos.X] == 2)
-						SetContextMenu("Distance", "Attack", "Cancel");
+						SetContextMenu("Distance", ActionAttack, ActionCancel);
 			        else if (unitUnder == _selectedUnit)
 			        {
 				        if (buildingUnder != null && buildingUnder.Player != _selectedUnit.Player && _selectedUnit.CanCapture)
-					        SetContextMenu("Capture", "Capture", "Wait", "Cancel");
+					        SetContextMenu("Capture", ActionCapture, ActionWait, ActionCancel);
 				        else
 				        {
 					        var inRange = false;
@@ -449,13 +460,13 @@ namespace TBS.Screens
 										break;
 									}
 					        if (inRange)
-								SetContextMenu("Wait", "Attack", "Wait", "Cancel");
+								SetContextMenu("Wait", ActionAttack, ActionWait, ActionCancel);
 							else
-								SetContextMenu("Wait", "Wait", "Cancel");
+								SetContextMenu("Wait", ActionWait, ActionCancel);
 				        }
 			        }
 			        else if (unitUnder.Type == _selectedUnit.Type)
-						SetContextMenu("Merge", "Merge", "Cancel");
+						SetContextMenu("Merge", ActionMerge, ActionCancel);
 				}
 				else if (!oldShow && !_showContextMenu && Souris.Get().Clicked(MouseButton.Left)
 					&& (unitUnder == null || unitUnder.Moved || unitUnder.Player.Number != _currentPlayer))
@@ -466,14 +477,14 @@ namespace TBS.Screens
 						var prices = UnitCreator.GetPrices(buildingUnder.Type);
 						if (prices.Count > 0)
 						{
-							var buy = new string[prices.Count + 1];
-							for (var i = 0; i < prices.Count; ++i)
-								buy[i] = prices.Keys.ElementAt(i) + " - " + prices.Values.ElementAt(i) + " €";
-							buy[prices.Count] = "Cancel";
-							SetContextMenu("Build", buy);
+							// Entries are unit IDs; labels show the localized name and price.
+							var ids = prices.Keys.Concat(new[] { ActionCancel }).ToArray();
+							var labels = prices.Select(p => DisplayNames.Unit(p.Key) + " - " + p.Value + " €")
+								.Concat(new[] { Strings.Action_Cancel }).ToArray();
+							SetContextMenu("Build", ids, labels);
 						}
 						else
-							SetContextMenu("End turn", "End turn");
+							SetContextMenu("End turn", ActionEndTurn);
 					}
 					else if (_selectedUnit != null)
 					{
@@ -481,7 +492,7 @@ namespace TBS.Screens
 						_movePath = null;
 					}
 					else
-						SetContextMenu("End turn", "End turn");
+						SetContextMenu("End turn", ActionEndTurn);
 				}
 	        }
         }
@@ -711,8 +722,8 @@ namespace TBS.Screens
 				        3*(unitUnder.Player.Version - 1),
 						Color.White,
 						SpriteEffects.FlipHorizontally);
-					spriteBatch.DrawString(_fontPopup, unitUnder.Type, new Vector2(34, topy + 2), Color.Black, 0f, Vector2.Zero, 1.0f, SpriteEffects.None, 0.98f);
-					spriteBatch.DrawString(_fontPopup, unitUnder.Type, new Vector2(34, topy + 2), Color.White, 0f, Vector2.Zero, 1.0f, SpriteEffects.None, 0.99f);
+					spriteBatch.DrawString(_fontPopup, DisplayNames.Unit(unitUnder.Type), new Vector2(34, topy + 2), Color.Black, 0f, Vector2.Zero, 1.0f, SpriteEffects.None, 0.98f);
+					spriteBatch.DrawString(_fontPopup, DisplayNames.Unit(unitUnder.Type), new Vector2(34, topy + 2), Color.White, 0f, Vector2.Zero, 1.0f, SpriteEffects.None, 0.99f);
 		        }
 
 				// Terrain info
@@ -730,24 +741,25 @@ namespace TBS.Screens
 					_texturesBuildings[buildingUnder.Type].Draw(spriteBatch, 0.99f, new Vector2(4, topy + 30 + +_gridHeight - _texturesBuildings[buildingUnder.Type].Height), buildingUnder.Player == null ? 0 : buildingUnder.Player.Version);
 					for (var i = 0; i < 4; ++i)
 						_star.Draw(spriteBatch, 0.99f, new Vector2(34 + 12 * i, topy + 44), 1);
-					spriteBatch.DrawString(_fontPopup, buildingUnder.Type, new Vector2(34, topy + 30), Color.Black, 0f, Vector2.Zero, 1.0f, SpriteEffects.None, 0.98f);
-					spriteBatch.DrawString(_fontPopup, buildingUnder.Type, new Vector2(34, topy + 30), Color.White, 0f, Vector2.Zero, 1.0f, SpriteEffects.None, 0.99f);
+					spriteBatch.DrawString(_fontPopup, DisplayNames.Building(buildingUnder.Type), new Vector2(34, topy + 30), Color.Black, 0f, Vector2.Zero, 1.0f, SpriteEffects.None, 0.98f);
+					spriteBatch.DrawString(_fontPopup, DisplayNames.Building(buildingUnder.Type), new Vector2(34, topy + 30), Color.White, 0f, Vector2.Zero, 1.0f, SpriteEffects.None, 0.99f);
 		        }
 		        else
 				{
 					for (var i = 0; i < 4; ++i)
 						_star.Draw(spriteBatch, 0.99f, new Vector2(34 + 12 * i, topy + 44), i < terrainUnder.Defense ? 1 : 0);
-					spriteBatch.DrawString(_fontPopup, terrainUnder.Type, new Vector2(34, topy + 30), Color.Black, 0f, Vector2.Zero, 1.0f, SpriteEffects.None, 0.98f);
-					spriteBatch.DrawString(_fontPopup, terrainUnder.Type, new Vector2(34, topy + 30), Color.White, 0f, Vector2.Zero, 1.0f, SpriteEffects.None, 0.99f);
+					spriteBatch.DrawString(_fontPopup, DisplayNames.Terrain(terrainUnder.Type), new Vector2(34, topy + 30), Color.Black, 0f, Vector2.Zero, 1.0f, SpriteEffects.None, 0.98f);
+					spriteBatch.DrawString(_fontPopup, DisplayNames.Terrain(terrainUnder.Type), new Vector2(34, topy + 30), Color.White, 0f, Vector2.Zero, 1.0f, SpriteEffects.None, 0.99f);
 		        }
 	        }
 
 	        // User Interface (15px per number)
-			spriteBatch.DrawString(_font, "Day " + _turn, new Vector2(13, 9), Color.Black, 0f, Vector2.Zero, 1.0f, SpriteEffects.None, 0.90f);
-			spriteBatch.DrawString(_font, "Day " + _turn, new Vector2(12, 8), Color.White, 0f, Vector2.Zero, 1.0f, SpriteEffects.None, 0.91f);
+			var day = string.Format(Strings.Hud_Day, _turn);
+			spriteBatch.DrawString(_font, day, new Vector2(13, 9), Color.Black, 0f, Vector2.Zero, 1.0f, SpriteEffects.None, 0.90f);
+			spriteBatch.DrawString(_font, day, new Vector2(12, 8), Color.White, 0f, Vector2.Zero, 1.0f, SpriteEffects.None, 0.91f);
 			for (var i = 0; i < _players.Length; ++i)
 			{
-				var money = "Player " + _players[i].Number + ": " + _players[i].Money + " €";
+				var money = string.Format(Strings.Hud_PlayerMoney, _players[i].Number, _players[i].Money) + " €";
 				spriteBatch.DrawString(_font, money, new Vector2(graphics.Viewport.Width - 220, 9 + 30 * i), Color.Black, 0f, Vector2.Zero, 1.0f, SpriteEffects.None, 0.90f);
 				spriteBatch.DrawString(_font, money, new Vector2(graphics.Viewport.Width - 221, 8 + 30 * i), Color.White, 0f, Vector2.Zero, 1.0f, SpriteEffects.None, 0.91f);
 			}
@@ -763,8 +775,8 @@ namespace TBS.Screens
 					for (var j = 0; j < _contextMaxWidth + 2; ++j)
 						(on ? _popupMidOn : _popupMid).Draw(spriteBatch, 0.94f + dec, new Vector2(_contextMenuPos.X + j + _popupLeft.Width, _contextMenuPos.Y + 16 * i) - _camera);
 					(on ? _popupRightOn : _popupRight).Draw(spriteBatch, 0.94f + dec, new Vector2(_contextMenuPos.X + _contextMaxWidth + 2 + _popupLeft.Width, _contextMenuPos.Y + 16 * i) - _camera);
-					spriteBatch.DrawString(_fontPopup, _contextMenus[i], new Vector2(_contextMenuPos.X + 9, _contextMenuPos.Y + 16 * i + 3) - _camera, Color.Black, 0f, Vector2.Zero, 1.0f, SpriteEffects.None, 0.95f);
-					spriteBatch.DrawString(_fontPopup, _contextMenus[i], new Vector2(_contextMenuPos.X + 8, _contextMenuPos.Y + 16 * i + 2) - _camera, Color.White, 0f, Vector2.Zero, 1.0f, SpriteEffects.None, 0.96f);
+					spriteBatch.DrawString(_fontPopup, _contextMenuLabels[i], new Vector2(_contextMenuPos.X + 9, _contextMenuPos.Y + 16 * i + 3) - _camera, Color.Black, 0f, Vector2.Zero, 1.0f, SpriteEffects.None, 0.95f);
+					spriteBatch.DrawString(_fontPopup, _contextMenuLabels[i], new Vector2(_contextMenuPos.X + 8, _contextMenuPos.Y + 16 * i + 2) - _camera, Color.White, 0f, Vector2.Zero, 1.0f, SpriteEffects.None, 0.96f);
 				}
 	        }
 
@@ -814,19 +826,46 @@ namespace TBS.Screens
 				10 + 30 * _contextMenus.Length - dec * 2);
 	    }*/
 
-		private void SetContextMenu(string context, params string[] menus)
+		/// <summary>
+		/// Opens the context menu with the given actions (Action* constants).
+		/// </summary>
+		private void SetContextMenu(string context, params string[] actions)
+		{
+			SetContextMenu(context, actions, actions.Select(ActionLabel).ToArray());
+		}
+
+		/// <summary>
+		/// Opens the context menu with entry IDs and the text to show for each.
+		/// </summary>
+		private void SetContextMenu(string context, string[] ids, string[] labels)
 		{
 			_contextMenuContext = context;
-			_contextMenus = menus;
+			_contextMenus = ids;
+			_contextMenuLabels = labels;
 			_showContextMenu = true;
 			_contextMenuPos = new Point(Souris.Get().X + (int)_camera.X, Souris.Get().Y + (int)_camera.Y);
 
 			_contextMaxWidth = 0;
-			foreach (var m in menus)
+			foreach (var m in labels)
 			{
 				var len = (int)_fontPopup.MeasureString(m).X;
 				if (len > _contextMaxWidth)
 					_contextMaxWidth = len;
+			}
+		}
+
+		private static string ActionLabel(string action)
+		{
+			switch (action)
+			{
+				case ActionMove: return Strings.Action_Move;
+				case ActionAttack: return Strings.Action_Attack;
+				case ActionCapture: return Strings.Action_Capture;
+				case ActionWait: return Strings.Action_Wait;
+				case ActionMerge: return Strings.Action_Merge;
+				case ActionCancel: return Strings.Action_Cancel;
+				case ActionEndTurn: return Strings.Action_EndTurn;
+				default: return action;
 			}
 		}
 
@@ -856,11 +895,11 @@ namespace TBS.Screens
 			var remaining = _players.Where(p => !p.Defeated).ToList();
 			var reasons = string.Join("\n", defeated.Select(p => p.DefeatReason));
 			if (remaining.Count == 1)
-				_gameOverMessage = "Player " + remaining[0].Number + " wins on day " + _turn + "!\n" + reasons;
+				_gameOverMessage = string.Format(Strings.GameOver_Win, remaining[0].Number, _turn) + "\n" + reasons;
 			else if (remaining.Count == 0)
-				_gameOverMessage = "Draw on day " + _turn + ".\n" + reasons;
+				_gameOverMessage = string.Format(Strings.GameOver_Draw, _turn) + "\n" + reasons;
 			else if (remaining.All(p => p.IsAI))
-				_gameOverMessage = "You were defeated on day " + _turn + ".\n" + reasons;
+				_gameOverMessage = string.Format(Strings.GameOver_Defeat, _turn) + "\n" + reasons;
 			else
 				return false;
 

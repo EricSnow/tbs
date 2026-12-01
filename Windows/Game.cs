@@ -1,6 +1,7 @@
 ﻿using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using TBS.Screens;
+using TBS.Localization;
 
 namespace TBS
 {
@@ -26,6 +27,7 @@ namespace TBS
 			Content.RootDirectory = "Content";
 
 			_settings = new Settings.SettingsManager().Load<Settings.GeneralSettings>();
+			Languages.Apply(_settings.Language);
 
 			GraphicsDeviceManager = new GraphicsDeviceManager(this)
 			{

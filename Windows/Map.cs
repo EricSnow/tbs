@@ -4,6 +4,7 @@ using System.Globalization;
 using System.IO;
 using System.Linq;
 using Microsoft.Xna.Framework;
+using TBS.Localization;
 
 namespace TBS
 {
@@ -57,14 +58,14 @@ namespace TBS
 			catch (Exception e) when (e is FormatException || e is OverflowException
 				|| e is IndexOutOfRangeException || e is ArgumentOutOfRangeException)
 			{
-				throw new InvalidDataException("The map \"" + mapName + "\" is not valid: " + e.Message, e);
+				throw new InvalidDataException(string.Format(Strings.MapError_Invalid, mapName, e.Message), e);
 			}
 		}
 
 		private static Map Parse(List<string> lines, Terrain[] terrainTypes, Func<int, int, Player> createPlayer)
 		{
 			if (lines.Count < HeaderLines)
-				throw new InvalidDataException("The map header is incomplete.");
+				throw new InvalidDataException(Strings.MapError_HeaderIncomplete);
 
 			var map = new Map
 			{
@@ -73,14 +74,14 @@ namespace TBS
 				Height = ParseInt(lines[2])
 			};
 			if (map.Width <= 0 || map.Height <= 0)
-				throw new InvalidDataException("The map size must be positive.");
+				throw new InvalidDataException(Strings.MapError_SizeNotPositive);
 			if (lines.Count < HeaderLines + map.Height)
-				throw new InvalidDataException("The map has fewer terrain rows than its height.");
+				throw new InvalidDataException(Strings.MapError_TooFewRows);
 
 			// Players
 			var versions = lines.GetRange(3, PlayerSlots).Where(l => !l.StartsWith("0")).ToArray();
 			if (versions.Length == 0)
-				throw new InvalidDataException("The map has no players.");
+				throw new InvalidDataException(Strings.MapError_NoPlayers);
 			map.Players = new Player[versions.Length];
 			for (var i = 0; i < versions.Length; ++i)
 				map.Players[i] = createPlayer(i, ParseInt(versions[i]));
@@ -91,13 +92,13 @@ namespace TBS
 			{
 				var row = lines[HeaderLines + y].Trim();
 				if (row.Length < map.Width)
-					throw new InvalidDataException("Terrain row " + (y + 1) + " is shorter than the map width.");
+					throw new InvalidDataException(string.Format(Strings.MapError_RowTooShort, y + 1));
 				for (var x = 0; x < map.Width; ++x)
 				{
 					var c = row[x];
 					var type = c >= '0' && c <= '9' ? c - '0' : c - 'a' + 10;
 					if (type < 0 || type >= terrainTypes.Length)
-						throw new InvalidDataException("Unknown terrain '" + c + "' at row " + (y + 1) + ".");
+						throw new InvalidDataException(string.Format(Strings.MapError_UnknownTerrain, c, y + 1));
 					map.Terrains[y, x] = terrainTypes[type];
 				}
 			}
@@ -115,17 +116,17 @@ namespace TBS
 				var x = ParseInt(data[1]);
 				var p = ParseInt(data[2]);
 				if (x < 0 || y < 0 || x >= map.Width || y >= map.Height)
-					throw new InvalidDataException("An entity is outside the map: " + line);
+					throw new InvalidDataException(string.Format(Strings.MapError_EntityOutside, line));
 				if (p < 0 || p > map.Players.Length)
-					throw new InvalidDataException("An entity belongs to an unknown player: " + line);
+					throw new InvalidDataException(string.Format(Strings.MapError_UnknownPlayer, line));
 
 				if (data.Length == 5)
 				{
 					if (p == 0)
-						throw new InvalidDataException("A unit has no owner: " + line);
+						throw new InvalidDataException(string.Format(Strings.MapError_UnitNoOwner, line));
 					var unit = UnitCreator.Unit(data[3], map.Players[p - 1], new Vector2(x, y));
 					if (unit == null)
-						throw new InvalidDataException("Unknown unit type \"" + data[3] + "\".");
+						throw new InvalidDataException(string.Format(Strings.MapError_UnknownUnit, data[3]));
 					unit.Life = ParseInt(data[4]) * 10;
 					map.Units.Add(unit);
 				}
@@ -133,7 +134,7 @@ namespace TBS
 				{
 					var type = ParseInt(data[3]);
 					if (type < 0 || type >= GameData.BuildingTypes.Length)
-						throw new InvalidDataException("Unknown building type: " + line);
+						throw new InvalidDataException(string.Format(Strings.MapError_UnknownBuilding, line));
 					map.Buildings[y, x] = new Building(GameData.BuildingTypes[type], p == 0 ? null : map.Players[p - 1], new Vector2(x, y));
 				}
 			}

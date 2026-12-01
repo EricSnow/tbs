@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using TBS.Localization;
 
 namespace TBS.Screens
 {
@@ -11,15 +12,15 @@ namespace TBS.Screens
 		int _currentMap;
 
 		public GameSelectScreen()
-			: base("Play")
+			: base(Strings.Play_Title)
 		{
 			_maps = GamePaths.GetMapNames();
 
 			// Create our menu entries.
 			_mapMenuEntry = new MenuEntry(string.Empty);
 			SetMenuEntryText();
-			var start = new MenuEntry("Start");
-			var back = new MenuEntry("Back");
+			var start = new MenuEntry(Strings.Play_Start);
+			var back = new MenuEntry(Strings.Common_Back);
 
 			// Hook up menu event handlers.
 			_mapMenuEntry.Selected += MapMenuEntrySelected;
@@ -52,7 +53,7 @@ namespace TBS.Screens
 			}
 			catch (Exception ex) when (ex is IOException || ex is InvalidDataException || ex is UnauthorizedAccessException)
 			{
-				ScreenManager.AddScreen(new MessageBoxScreen("Could not load the map:\n" + ex.Message), e.PlayerIndex);
+				ScreenManager.AddScreen(new MessageBoxScreen(string.Format(Strings.Error_LoadMap, ex.Message)), e.PlayerIndex);
 				return;
 			}
 
@@ -61,7 +62,7 @@ namespace TBS.Screens
 
 		void SetMenuEntryText()
 		{
-			_mapMenuEntry.Text = "Map: " + (_maps.Length == 0 ? "(none)" : _maps[_currentMap]);
+			_mapMenuEntry.Text = string.Format(Strings.MapSelect_Map, _maps.Length == 0 ? Strings.MapSelect_None : _maps[_currentMap]);
 		}
 	}
 }

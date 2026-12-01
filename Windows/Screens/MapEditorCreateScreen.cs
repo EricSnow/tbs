@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using TBS.Localization;
 
 namespace TBS.Screens
 {
@@ -12,16 +13,16 @@ namespace TBS.Screens
 		private readonly MenuEntry _mapWidthMenuEntry, _mapHeightMenuEntry;
 
 		public MapEditorCreateScreen()
-			: base("Create map")
+			: base(Strings.CreateMap_Title)
 		{
-			_mapName = "NewMap";
+			_mapName = Strings.CreateMap_DefaultName;
 
 			// Create our menu entries.
-			_mapNameMenuEntry = new MenuEntry("Name: " + _mapName);
-			_mapWidthMenuEntry = new MenuEntry("Width: " + _mapWidth);
-			_mapHeightMenuEntry = new MenuEntry("Height: " + _mapHeight);
-			var create = new MenuEntry("Create");
-			var back = new MenuEntry("Back");
+			_mapNameMenuEntry = new MenuEntry(string.Format(Strings.CreateMap_Name, _mapName));
+			_mapWidthMenuEntry = new MenuEntry(string.Format(Strings.CreateMap_Width, _mapWidth));
+			_mapHeightMenuEntry = new MenuEntry(string.Format(Strings.CreateMap_Height, _mapHeight));
+			var create = new MenuEntry(Strings.CreateMap_Create);
+			var back = new MenuEntry(Strings.Common_Back);
 
 			// Hook up menu event handlers.
 			_mapNameMenuEntry.Focus += MapNameMenuEntryFocus;
@@ -68,22 +69,22 @@ namespace TBS.Screens
 		{
 			if (Clavier.Get().GetText)
 				_mapName = Clavier.Get().Text;
-			_mapNameMenuEntry.Text = "Name: " + _mapName;
-			_mapWidthMenuEntry.Text = "Width: " + _mapWidth;
-			_mapHeightMenuEntry.Text = "Height: " + _mapHeight;
+			_mapNameMenuEntry.Text = string.Format(Strings.CreateMap_Name, _mapName);
+			_mapWidthMenuEntry.Text = string.Format(Strings.CreateMap_Width, _mapWidth);
+			_mapHeightMenuEntry.Text = string.Format(Strings.CreateMap_Height, _mapHeight);
 		}
 
 		void CreateMenuEntrySelected(object sender, PlayerIndexEventArgs e)
 		{
 			if (!GamePaths.IsValidMapName(_mapName))
 			{
-				ScreenManager.AddScreen(new MessageBoxScreen("The map name is empty or contains\ncharacters that can't be used in a file name."), e.PlayerIndex);
+				ScreenManager.AddScreen(new MessageBoxScreen(Strings.CreateMap_InvalidName), e.PlayerIndex);
 				return;
 			}
 			var file = GamePaths.MapFile(_mapName);
 			if (File.Exists(file))
 			{
-				ScreenManager.AddScreen(new MessageBoxScreen("A map named \"" + _mapName + "\" already exists."), e.PlayerIndex);
+				ScreenManager.AddScreen(new MessageBoxScreen(string.Format(Strings.CreateMap_AlreadyExists, _mapName)), e.PlayerIndex);
 				return;
 			}
 
@@ -109,7 +110,7 @@ namespace TBS.Screens
 			}
 			catch (Exception ex) when (ex is IOException || ex is InvalidDataException || ex is UnauthorizedAccessException)
 			{
-				ScreenManager.AddScreen(new MessageBoxScreen("Could not create the map:\n" + ex.Message), e.PlayerIndex);
+				ScreenManager.AddScreen(new MessageBoxScreen(string.Format(Strings.Error_CreateMap, ex.Message)), e.PlayerIndex);
 				return;
 			}
 

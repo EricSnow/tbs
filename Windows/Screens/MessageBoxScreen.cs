@@ -2,6 +2,7 @@ using System;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using TBS.ScreenManager;
+using TBS.Localization;
 
 namespace TBS.Screens
 {
@@ -43,8 +44,7 @@ namespace TBS.Screens
         /// </summary>
         public MessageBoxScreen(string message, bool includeUsageText)
         {
-            const string usageText = "\nEnter = ok" +
-                                     "\nEsc = cancel"; 
+            var usageText = Strings.MessageBox_Usage;
             
             if (includeUsageText)
                 _message = message + usageText;

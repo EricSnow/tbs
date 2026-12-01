@@ -1,14 +1,16 @@
+using TBS.Localization;
+
 namespace TBS.Screens
 {
 	class MapEditorMenuScreen : MenuScreen
 	{
 		public MapEditorMenuScreen()
-			: base("Map Editor")
+			: base(Strings.MapEditor_Title)
 		{
 			// Create our menu entries.
-			var load = new MenuEntry("Load map");
-			var create = new MenuEntry("New map");
-			var back = new MenuEntry("Back");
+			var load = new MenuEntry(Strings.MapEditor_LoadMap);
+			var create = new MenuEntry(Strings.MapEditor_NewMap);
+			var back = new MenuEntry(Strings.Common_Back);
 
 			// Hook up menu event handlers.
 			load.Selected += LoadMenuEntrySelected;

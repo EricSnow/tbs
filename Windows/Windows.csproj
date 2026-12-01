@@ -8,6 +8,8 @@
     <MonoGamePlatform>WindowsDX12</MonoGamePlatform>
     <RootNamespace>TBS</RootNamespace>
     <AssemblyName>TBS</AssemblyName>
+    <!-- English text lives in the main assembly; other languages in satellite assemblies. -->
+    <NeutralLanguage>en</NeutralLanguage>
   </PropertyGroup>
   <PropertyGroup>
     <Product>TBS</Product>
@@ -24,6 +26,16 @@
     <PackageReference Include="MonoGame.Framework.Native" Version="3.8.6.1" />
     <PackageReference Include="MonoGame.Runtime.Windows.DX12" Version="3.8.6.1" />
     <PackageReference Include="MonoGame.Content.Builder.Task" Version="3.8.6.1" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Localized text. The build generates the strongly typed TBS.Localization.Strings
+         class from Strings.resx; translations are Strings.<culture>.resx files beside it. -->
+    <EmbeddedResource Update="Localization\Strings.resx">
+      <StronglyTypedFileName>$(IntermediateOutputPath)Strings.Designer.cs</StronglyTypedFileName>
+      <StronglyTypedLanguage>CSharp</StronglyTypedLanguage>
+      <StronglyTypedNamespace>TBS.Localization</StronglyTypedNamespace>
+      <StronglyTypedClassName>Strings</StronglyTypedClassName>
+    </EmbeddedResource>
   </ItemGroup>
   <ItemGroup>
     <!-- Raw (non-pipeline) content read directly from disk at runtime. -->

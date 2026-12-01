@@ -1,0 +1,36 @@
+﻿using System.Linq;
+
+namespace TBS.Localization
+{
+	/// <summary>
+	/// Localized names for game data. Units, terrains and buildings are identified
+	/// by fixed IDs (in Units.xml, the map files and the code); these methods look
+	/// up the name to show for an ID in Strings.resx, falling back to the ID itself.
+	/// </summary>
+	static class DisplayNames
+	{
+		/// <summary>Name of a unit type such as "Battle Copter" (key Unit_BattleCopter).</summary>
+		public static string Unit(string id)
+		{
+			return Lookup("Unit_", id);
+		}
+
+		/// <summary>Name of a terrain type such as "Rough Sea" (key Terrain_RoughSea).</summary>
+		public static string Terrain(string id)
+		{
+			return Lookup("Terrain_", id);
+		}
+
+		/// <summary>Name of a building type such as "Headquarter" (key Building_Headquarter).</summary>
+		public static string Building(string id)
+		{
+			return Lookup("Building_", id);
+		}
+
+		private static string Lookup(string prefix, string id)
+		{
+			var key = prefix + new string(id.Where(char.IsLetterOrDigit).ToArray());
+			return Strings.ResourceManager.GetString(key, Strings.Culture) ?? id;
+		}
+	}
+}

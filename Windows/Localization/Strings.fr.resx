@@ -1,0 +1,412 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:import namespace="http://www.w3.org/XML/1998/namespace" />
+    <xsd:element name="root" msdata:IsDataSet="true">
+      <xsd:complexType>
+        <xsd:choice maxOccurs="unbounded">
+          <xsd:element name="metadata">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" />
+              </xsd:sequence>
+              <xsd:attribute name="name" use="required" type="xsd:string" />
+              <xsd:attribute name="type" type="xsd:string" />
+              <xsd:attribute name="mimetype" type="xsd:string" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="assembly">
+            <xsd:complexType>
+              <xsd:attribute name="alias" type="xsd:string" />
+              <xsd:attribute name="name" type="xsd:string" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="data">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+                <xsd:element name="comment" type="xsd:string" minOccurs="0" msdata:Ordinal="2" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" msdata:Ordinal="1" />
+              <xsd:attribute name="type" type="xsd:string" msdata:Ordinal="3" />
+              <xsd:attribute name="mimetype" type="xsd:string" msdata:Ordinal="4" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="resheader">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" />
+            </xsd:complexType>
+          </xsd:element>
+        </xsd:choice>
+      </xsd:complexType>
+    </xsd:element>
+  </xsd:schema>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Common_Back" xml:space="preserve">
+    <value>Retour</value>
+  </data>
+  <data name="Common_Yes" xml:space="preserve">
+    <value>Oui</value>
+  </data>
+  <data name="Common_No" xml:space="preserve">
+    <value>Non</value>
+  </data>
+  <data name="MessageBox_Usage" xml:space="preserve">
+    <value>
+Entrée = OK
+Échap = annuler</value>
+  </data>
+  <data name="Loading" xml:space="preserve">
+    <value>Chargement...</value>
+  </data>
+  <data name="MainMenu_Title" xml:space="preserve">
+    <value>Menu principal</value>
+  </data>
+  <data name="MainMenu_PlayGame" xml:space="preserve">
+    <value>Jouer</value>
+  </data>
+  <data name="MainMenu_MapEditor" xml:space="preserve">
+    <value>Éditeur de cartes</value>
+  </data>
+  <data name="MainMenu_Options" xml:space="preserve">
+    <value>Options</value>
+  </data>
+  <data name="MainMenu_Exit" xml:space="preserve">
+    <value>Quitter</value>
+  </data>
+  <data name="MainMenu_ConfirmExit" xml:space="preserve">
+    <value>Voulez-vous vraiment quitter ?</value>
+  </data>
+  <data name="Pause_Title" xml:space="preserve">
+    <value>Pause</value>
+  </data>
+  <data name="Pause_Resume" xml:space="preserve">
+    <value>Reprendre la partie</value>
+  </data>
+  <data name="Pause_Quit" xml:space="preserve">
+    <value>Quitter la partie</value>
+  </data>
+  <data name="Pause_ConfirmQuit" xml:space="preserve">
+    <value>Voulez-vous vraiment quitter cette partie ?</value>
+  </data>
+  <data name="Options_Title" xml:space="preserve">
+    <value>Options</value>
+  </data>
+  <data name="Options_Language" xml:space="preserve">
+    <value>Langue : {0}</value>
+  </data>
+  <data name="Options_LanguageSystem" xml:space="preserve">
+    <value>Langue du système</value>
+  </data>
+  <data name="Options_FullScreen" xml:space="preserve">
+    <value>Plein écran : {0}</value>
+  </data>
+  <data name="Options_Resolution" xml:space="preserve">
+    <value>Résolution : {0}x{1}</value>
+  </data>
+  <data name="Play_Title" xml:space="preserve">
+    <value>Jouer</value>
+  </data>
+  <data name="Play_Start" xml:space="preserve">
+    <value>Commencer</value>
+  </data>
+  <data name="MapSelect_Map" xml:space="preserve">
+    <value>Carte : {0}</value>
+  </data>
+  <data name="MapSelect_None" xml:space="preserve">
+    <value>(aucune)</value>
+  </data>
+  <data name="Error_LoadMap" xml:space="preserve">
+    <value>Impossible de charger la carte :
+{0}</value>
+  </data>
+  <data name="MapEditor_Title" xml:space="preserve">
+    <value>Éditeur de cartes</value>
+  </data>
+  <data name="MapEditor_LoadMap" xml:space="preserve">
+    <value>Charger une carte</value>
+  </data>
+  <data name="MapEditor_NewMap" xml:space="preserve">
+    <value>Nouvelle carte</value>
+  </data>
+  <data name="LoadMap_Title" xml:space="preserve">
+    <value>Charger une carte</value>
+  </data>
+  <data name="LoadMap_Load" xml:space="preserve">
+    <value>Charger</value>
+  </data>
+  <data name="LoadMap_Delete" xml:space="preserve">
+    <value>Supprimer</value>
+  </data>
+  <data name="LoadMap_ConfirmDelete" xml:space="preserve">
+    <value>Voulez-vous vraiment supprimer « {0} » ?</value>
+  </data>
+  <data name="Error_DeleteMap" xml:space="preserve">
+    <value>Impossible de supprimer la carte :
+{0}</value>
+  </data>
+  <data name="CreateMap_Title" xml:space="preserve">
+    <value>Créer une carte</value>
+  </data>
+  <data name="CreateMap_DefaultName" xml:space="preserve">
+    <value>NouvelleCarte</value>
+  </data>
+  <data name="CreateMap_Name" xml:space="preserve">
+    <value>Nom : {0}</value>
+  </data>
+  <data name="CreateMap_Width" xml:space="preserve">
+    <value>Largeur : {0}</value>
+  </data>
+  <data name="CreateMap_Height" xml:space="preserve">
+    <value>Hauteur : {0}</value>
+  </data>
+  <data name="CreateMap_Create" xml:space="preserve">
+    <value>Créer</value>
+  </data>
+  <data name="CreateMap_InvalidName" xml:space="preserve">
+    <value>Le nom de la carte est vide ou contient
+des caractères interdits dans un nom de fichier.</value>
+  </data>
+  <data name="CreateMap_AlreadyExists" xml:space="preserve">
+    <value>Une carte nommée « {0} » existe déjà.</value>
+  </data>
+  <data name="Error_CreateMap" xml:space="preserve">
+    <value>Impossible de créer la carte :
+{0}</value>
+  </data>
+  <data name="MapError_Invalid" xml:space="preserve">
+    <value>La carte « {0} » n'est pas valide : {1}</value>
+  </data>
+  <data name="MapError_HeaderIncomplete" xml:space="preserve">
+    <value>L'en-tête de la carte est incomplet.</value>
+  </data>
+  <data name="MapError_SizeNotPositive" xml:space="preserve">
+    <value>La taille de la carte doit être positive.</value>
+  </data>
+  <data name="MapError_TooFewRows" xml:space="preserve">
+    <value>La carte a moins de lignes de terrain que sa hauteur.</value>
+  </data>
+  <data name="MapError_NoPlayers" xml:space="preserve">
+    <value>La carte n'a aucun joueur.</value>
+  </data>
+  <data name="MapError_RowTooShort" xml:space="preserve">
+    <value>La ligne de terrain {0} est plus courte que la largeur de la carte.</value>
+  </data>
+  <data name="MapError_UnknownTerrain" xml:space="preserve">
+    <value>Terrain inconnu « {0} » à la ligne {1}.</value>
+  </data>
+  <data name="MapError_EntityOutside" xml:space="preserve">
+    <value>Un élément est hors de la carte : {0}</value>
+  </data>
+  <data name="MapError_UnknownPlayer" xml:space="preserve">
+    <value>Un élément appartient à un joueur inconnu : {0}</value>
+  </data>
+  <data name="MapError_UnitNoOwner" xml:space="preserve">
+    <value>Une unité n'a pas de propriétaire : {0}</value>
+  </data>
+  <data name="MapError_UnknownUnit" xml:space="preserve">
+    <value>Type d'unité inconnu « {0} ».</value>
+  </data>
+  <data name="MapError_UnknownBuilding" xml:space="preserve">
+    <value>Type de bâtiment inconnu : {0}</value>
+  </data>
+  <data name="Hud_Day" xml:space="preserve">
+    <value>Jour {0}</value>
+  </data>
+  <data name="Hud_PlayerMoney" xml:space="preserve">
+    <value>Joueur {0} : {1}</value>
+  </data>
+  <data name="Action_Move" xml:space="preserve">
+    <value>Déplacer</value>
+  </data>
+  <data name="Action_Attack" xml:space="preserve">
+    <value>Attaquer</value>
+  </data>
+  <data name="Action_Capture" xml:space="preserve">
+    <value>Capturer</value>
+  </data>
+  <data name="Action_Wait" xml:space="preserve">
+    <value>Attendre</value>
+  </data>
+  <data name="Action_Merge" xml:space="preserve">
+    <value>Fusionner</value>
+  </data>
+  <data name="Action_Cancel" xml:space="preserve">
+    <value>Annuler</value>
+  </data>
+  <data name="Action_EndTurn" xml:space="preserve">
+    <value>Fin du tour</value>
+  </data>
+  <data name="GameOver_Win" xml:space="preserve">
+    <value>Le joueur {0} gagne au jour {1} !</value>
+  </data>
+  <data name="GameOver_Draw" xml:space="preserve">
+    <value>Match nul au jour {0}.</value>
+  </data>
+  <data name="GameOver_Defeat" xml:space="preserve">
+    <value>Vous avez été vaincu au jour {0}.</value>
+  </data>
+  <data name="GameOver_ReturnToMenu" xml:space="preserve">
+    <value>Appuyez sur Entrée pour revenir au menu principal.</value>
+  </data>
+  <data name="Defeat_HqCaptured" xml:space="preserve">
+    <value>Le joueur {0} a capturé le QG du joueur {1}.</value>
+  </data>
+  <data name="Defeat_NoFactory" xml:space="preserve">
+    <value>Le joueur {0} n'a plus d'unités ni d'usine pour en produire.</value>
+  </data>
+  <data name="Defeat_CannotAfford" xml:space="preserve">
+    <value>Le joueur {0} n'a plus d'unités ni assez d'argent pour en produire.</value>
+  </data>
+  <data name="Building_Headquarter" xml:space="preserve">
+    <value>QG</value>
+  </data>
+  <data name="Building_City" xml:space="preserve">
+    <value>Ville</value>
+  </data>
+  <data name="Building_Factory" xml:space="preserve">
+    <value>Usine</value>
+  </data>
+  <data name="Building_Port" xml:space="preserve">
+    <value>Port</value>
+  </data>
+  <data name="Building_Airport" xml:space="preserve">
+    <value>Aéroport</value>
+  </data>
+  <data name="Terrain_Plains" xml:space="preserve">
+    <value>Plaine</value>
+  </data>
+  <data name="Terrain_Road" xml:space="preserve">
+    <value>Route</value>
+  </data>
+  <data name="Terrain_Wood" xml:space="preserve">
+    <value>Bois</value>
+  </data>
+  <data name="Terrain_Mountain" xml:space="preserve">
+    <value>Montagne</value>
+  </data>
+  <data name="Terrain_Wasteland" xml:space="preserve">
+    <value>Friche</value>
+  </data>
+  <data name="Terrain_Ruins" xml:space="preserve">
+    <value>Ruines</value>
+  </data>
+  <data name="Terrain_Sea" xml:space="preserve">
+    <value>Mer</value>
+  </data>
+  <data name="Terrain_BridgeSea" xml:space="preserve">
+    <value>Pont</value>
+  </data>
+  <data name="Terrain_BridgeRiver" xml:space="preserve">
+    <value>Pont</value>
+  </data>
+  <data name="Terrain_River" xml:space="preserve">
+    <value>Rivière</value>
+  </data>
+  <data name="Terrain_Beach" xml:space="preserve">
+    <value>Plage</value>
+  </data>
+  <data name="Terrain_RoughSea" xml:space="preserve">
+    <value>Mer agitée</value>
+  </data>
+  <data name="Terrain_Mist" xml:space="preserve">
+    <value>Brume</value>
+  </data>
+  <data name="Terrain_Reef" xml:space="preserve">
+    <value>Récif</value>
+  </data>
+  <data name="Unit_Infantry" xml:space="preserve">
+    <value>Infanterie</value>
+  </data>
+  <data name="Unit_Mech" xml:space="preserve">
+    <value>Bazooka</value>
+  </data>
+  <data name="Unit_Bike" xml:space="preserve">
+    <value>Moto</value>
+  </data>
+  <data name="Unit_Recon" xml:space="preserve">
+    <value>Éclaireur</value>
+  </data>
+  <data name="Unit_Flare" xml:space="preserve">
+    <value>Fusée éclairante</value>
+  </data>
+  <data name="Unit_AntiAir" xml:space="preserve">
+    <value>DCA</value>
+  </data>
+  <data name="Unit_Tank" xml:space="preserve">
+    <value>Tank</value>
+  </data>
+  <data name="Unit_MediumTank" xml:space="preserve">
+    <value>Tank moyen</value>
+  </data>
+  <data name="Unit_WarTank" xml:space="preserve">
+    <value>Méga tank</value>
+  </data>
+  <data name="Unit_Artillery" xml:space="preserve">
+    <value>Artillerie</value>
+  </data>
+  <data name="Unit_AntiTank" xml:space="preserve">
+    <value>Antichar</value>
+  </data>
+  <data name="Unit_Rockets" xml:space="preserve">
+    <value>Lance-roquettes</value>
+  </data>
+  <data name="Unit_Missiles" xml:space="preserve">
+    <value>Lance-missiles</value>
+  </data>
+  <data name="Unit_Rig" xml:space="preserve">
+    <value>Ravitailleur</value>
+  </data>
+  <data name="Unit_Fighter" xml:space="preserve">
+    <value>Chasseur</value>
+  </data>
+  <data name="Unit_Bomber" xml:space="preserve">
+    <value>Bombardier</value>
+  </data>
+  <data name="Unit_Seaplane" xml:space="preserve">
+    <value>Hydravion</value>
+  </data>
+  <data name="Unit_Duster" xml:space="preserve">
+    <value>Avion léger</value>
+  </data>
+  <data name="Unit_BattleCopter" xml:space="preserve">
+    <value>Hélico de combat</value>
+  </data>
+  <data name="Unit_TransportCopter" xml:space="preserve">
+    <value>Hélico de transport</value>
+  </data>
+  <data name="Unit_Gunboat" xml:space="preserve">
+    <value>Canonnière</value>
+  </data>
+  <data name="Unit_Cruiser" xml:space="preserve">
+    <value>Croiseur</value>
+  </data>
+  <data name="Unit_Submarine" xml:space="preserve">
+    <value>Sous-marin</value>
+  </data>
+  <data name="Unit_Carrier" xml:space="preserve">
+    <value>Porte-avions</value>
+  </data>
+  <data name="Unit_Battleship" xml:space="preserve">
+    <value>Cuirassé</value>
+  </data>
+  <data name="Unit_Lander" xml:space="preserve">
+    <value>Barge</value>
+  </data>
+</root>
