@@ -1,5 +1,6 @@
 ﻿using Microsoft.Xna.Framework;
 using TBS.ScreenManager;
+using TBS.Localization;
 
 namespace TBS.Screens
 {
@@ -11,7 +12,7 @@ namespace TBS.Screens
 	class GameOverScreen : MessageBoxScreen
 	{
 		public GameOverScreen(string message)
-			: base(message + "\n\nPress Enter to return to the main menu.", false)
+			: base(message + "\n\n" + Strings.GameOver_ReturnToMenu, false)
 		{ }
 
 		public override void HandleInput(InputState input)

@@ -11,6 +11,18 @@
 				<Start>&#32;</Start>
 				<End>&#255;</End>
 			</CharacterRegion>
+			<CharacterRegion>
+				<Start>&#338;</Start> <!-- Œ œ (French) -->
+				<End>&#339;</End>
+			</CharacterRegion>
+			<CharacterRegion>
+				<Start>&#8216;</Start> <!-- typographic single quotes ‘ ’ -->
+				<End>&#8217;</End>
+			</CharacterRegion>
+			<CharacterRegion>
+				<Start>&#8220;</Start> <!-- typographic double quotes “ ” -->
+				<End>&#8221;</End>
+			</CharacterRegion>
 		</CharacterRegions>
 	</Asset>
 </XnaContent>

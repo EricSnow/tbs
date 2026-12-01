@@ -1,17 +1,18 @@
 using Microsoft.Xna.Framework;
+using TBS.Localization;
 
 namespace TBS.Screens
 {
     class MainMenuScreen : MenuScreen
     {
         public MainMenuScreen()
-            : base("Main Menu")
+            : base(Strings.MainMenu_Title)
         {
 			// Create our menu entries.
-			var playGameMenuEntry = new MenuEntry("Play Game");
-			var mapEditorMenuEntry = new MenuEntry("Map Editor");
-            var optionsMenuEntry = new MenuEntry("Options");
-            var exitMenuEntry = new MenuEntry("Exit");
+			var playGameMenuEntry = new MenuEntry(Strings.MainMenu_PlayGame);
+			var mapEditorMenuEntry = new MenuEntry(Strings.MainMenu_MapEditor);
+            var optionsMenuEntry = new MenuEntry(Strings.MainMenu_Options);
+            var exitMenuEntry = new MenuEntry(Strings.MainMenu_Exit);
 
 			// Hook up menu event handlers.
 			playGameMenuEntry.Selected += PlayGameMenuEntrySelected;
@@ -43,7 +44,7 @@ namespace TBS.Screens
 
         protected override void OnCancel(PlayerIndex playerIndex)
         {
-            const string message = "Are you sure you want to quit?";
+            var message = Strings.MainMenu_ConfirmExit;
 
             var confirmExitMessageBox = new MessageBoxScreen(message);
 

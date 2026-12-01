@@ -1,3 +1,5 @@
+using TBS.Localization;
+
 namespace TBS.Screens
 {
     /// <summary>
@@ -13,11 +15,11 @@ namespace TBS.Screens
         /// Constructor.
         /// </summary>
         public PauseMenuScreen()
-            : base("Paused")
+            : base(Strings.Pause_Title)
         {
             // Create our menu entries.
-            var resumeGameMenuEntry = new MenuEntry("Resume Game");
-            var quitGameMenuEntry = new MenuEntry("Quit Game");
+            var resumeGameMenuEntry = new MenuEntry(Strings.Pause_Resume);
+            var quitGameMenuEntry = new MenuEntry(Strings.Pause_Quit);
             
             // Hook up menu event handlers.
             resumeGameMenuEntry.Selected += OnCancel;
@@ -39,7 +41,7 @@ namespace TBS.Screens
         /// </summary>
         void QuitGameMenuEntrySelected(object sender, PlayerIndexEventArgs e)
         {
-            const string message = "Are you sure you want to quit this game?";
+            var message = Strings.Pause_ConfirmQuit;
 
             var confirmQuitMessageBox = new MessageBoxScreen(message);
 

@@ -61,3 +61,15 @@ To edit content, run `dotnet mgcb-editor Windows/Content/Content.mgcb`.
 ## Update 2026-11-30: Win condition
 * A player loses immediately when their HQ is captured. A player with no units also loses if they own no building that can produce units (Factory, Port or Airport), or if they can't afford any unit those buildings offer and have no income to save up for one. When one player is left, an overlay announces the winner and the day, and Enter returns to the main menu.
 * On maps with 3 or 4 players, a defeated player's units are removed, their buildings become neutral and their turns are skipped until one player remains. If the human player is knocked out first, the game ends with a defeat message.
+
+## Update 2026-12-01: Localization
+* All text shown to the player now comes from .NET resource files in `Windows/Localization`: menus, messages, the in-game HUD and context menu, game over messages, map loading errors, and the names of units, terrains and buildings. The currency symbol is still part of the code.
+* English is the neutral language (`Strings.resx`). A French translation (`Strings.fr.resx`) is included; it was machine-assisted and should be reviewed by a native speaker.
+* Options → Language switches between the Windows display language (the default), English and French. The choice is saved in the settings.
+
+### Adding a language
+1. Copy `Windows/Localization/Strings.fr.resx` to `Strings.<culture>.resx` (for example `Strings.de.resx`) and translate the values. Keep `{0}`, `{1}` placeholders and `\n` line breaks. The comments in `Strings.resx` explain each placeholder.
+2. Add the language to `Languages.Available` in `Windows/Localization/Languages.cs`, with its name written in that language.
+3. The fonts in `Windows/Content/Fonts` contain Latin-1 characters (plus €, Œ/œ and typographic quotes). For other scripts, add the needed character ranges to the `.spritefont` files and make sure the font has those glyphs.
+
+Unit, terrain and building names use the keys `Unit_`, `Terrain_` and `Building_` followed by the ID from `Units.xml` or the map files, with spaces and hyphens removed (for example `Unit_BattleCopter`). The build generates the `TBS.Localization.Strings` class from `Strings.resx`; there is no designer file to update.

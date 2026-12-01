@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using TBS.Localization;
 
 namespace TBS.Screens
 {
@@ -13,16 +14,16 @@ namespace TBS.Screens
 		int _currentMap;
 
 		public MapEditorLoadScreen()
-			: base("Load map")
+			: base(Strings.LoadMap_Title)
 		{
 			_maps = GamePaths.GetMapNames().ToList();
 
 			// Create our menu entries.
 			_mapMenuEntry = new MenuEntry(string.Empty);
 			SetMenuEntryText();
-			var load = new MenuEntry("Load");
-			var delete = new MenuEntry("Delete");
-			var back = new MenuEntry("Back");
+			var load = new MenuEntry(Strings.LoadMap_Load);
+			var delete = new MenuEntry(Strings.LoadMap_Delete);
+			var back = new MenuEntry(Strings.Common_Back);
 
 			// Hook up menu event handlers.
 			_mapMenuEntry.Selected += MapMenuEntrySelected;
@@ -57,7 +58,7 @@ namespace TBS.Screens
 			}
 			catch (Exception ex) when (ex is IOException || ex is InvalidDataException || ex is UnauthorizedAccessException)
 			{
-				ScreenManager.AddScreen(new MessageBoxScreen("Could not load the map:\n" + ex.Message), e.PlayerIndex);
+				ScreenManager.AddScreen(new MessageBoxScreen(string.Format(Strings.Error_LoadMap, ex.Message)), e.PlayerIndex);
 				return;
 			}
 
@@ -66,7 +67,7 @@ namespace TBS.Screens
 
 		void SetMenuEntryText()
 		{
-			_mapMenuEntry.Text = "Map: " + (_maps.Count == 0 ? "(none)" : _maps[_currentMap]);
+			_mapMenuEntry.Text = string.Format(Strings.MapSelect_Map, _maps.Count == 0 ? Strings.MapSelect_None : _maps[_currentMap]);
 		}
 
 		protected void DeleteMenuEntrySelected(object sender, PlayerIndexEventArgs e)
@@ -74,7 +75,7 @@ namespace TBS.Screens
 			if (_maps.Count == 0)
 				return;
 
-			var message = "Are you sure you want to delete \"" + _maps[_currentMap] + "\"?";
+			var message = string.Format(Strings.LoadMap_ConfirmDelete, _maps[_currentMap]);
 			var confirmDeleteMessageBox = new MessageBoxScreen(message);
 			confirmDeleteMessageBox.Accepted += ConfirmDeleteMessageBoxAccepted;
 			ScreenManager.AddScreen(confirmDeleteMessageBox, e.PlayerIndex);
@@ -88,7 +89,7 @@ namespace TBS.Screens
 			}
 			catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
 			{
-				ScreenManager.AddScreen(new MessageBoxScreen("Could not delete the map:\n" + ex.Message), e.PlayerIndex);
+				ScreenManager.AddScreen(new MessageBoxScreen(string.Format(Strings.Error_DeleteMap, ex.Message)), e.PlayerIndex);
 				return;
 			}
 

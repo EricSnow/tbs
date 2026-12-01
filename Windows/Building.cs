@@ -1,5 +1,6 @@
 ﻿using System;
 using Microsoft.Xna.Framework;
+using TBS.Localization;
 
 namespace TBS
 {
@@ -25,7 +26,7 @@ namespace TBS
 						_player.Headquarter = null;
 						// Losing the HQ to another player loses the game.
 						if (value != null)
-							_player.Defeat("Player " + value.Number + " captured Player " + _player.Number + "'s HQ.");
+							_player.Defeat(string.Format(Strings.Defeat_HqCaptured, value.Number, _player.Number));
 					}
 				}
 				_player = value;

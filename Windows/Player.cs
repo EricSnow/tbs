@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Linq;
+using TBS.Localization;
 
 namespace TBS
 {
@@ -56,9 +57,9 @@ namespace TBS
 
 			var prices = Buildings.SelectMany(b => UnitCreator.GetPrices(b.Type).Values).ToList();
 			if (prices.Count == 0)
-				return "Player " + Number + " has no units and no factory to build more.";
+				return string.Format(Strings.Defeat_NoFactory, Number);
 			if (Money < prices.Min() && Income <= 0)
-				return "Player " + Number + " has no units and can't afford to build more.";
+				return string.Format(Strings.Defeat_CannotAfford, Number);
 			return null;
 		}
 
