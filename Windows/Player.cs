@@ -13,6 +13,16 @@ namespace TBS
 		public List<Building> Buildings { get; protected set; }
 		public List<Unit> Units { get; protected set; }
 
+		/// <summary>
+		/// Whether the player has lost: their HQ was captured or their last unit was destroyed.
+		/// </summary>
+		public bool Defeated { get; private set; }
+
+		/// <summary>
+		/// Describes how the player was defeated, for the game over message.
+		/// </summary>
+		public string DefeatReason { get; private set; }
+
 		public Player(int number, int version, int money = 0)
 		{
 			Number = number;
@@ -21,6 +31,14 @@ namespace TBS
 			Money = money;
 			Buildings = new List<Building>();
 			Units = new List<Unit>();
+		}
+
+		public void Defeat(string reason)
+		{
+			if (Defeated)
+				return;
+			Defeated = true;
+			DefeatReason = reason;
 		}
 
 		public void NextTurn()

@@ -37,6 +37,9 @@ namespace TBS.Screens
 		private Unit _selectedUnit;
 		private int _currentPlayer;
 		private int _turn;
+		private bool _gameOver;
+		private bool _gameOverShown;
+		private string _gameOverMessage;
 	    private readonly int _mapHeight, _mapWidth;
 
 		private Sprite _popupLeft, _popupMid, _popupRight, _popupLeftOn, _popupMidOn, _popupRightOn;
@@ -194,6 +197,20 @@ namespace TBS.Screens
 			}
 		    if (_isAnimating)
 			    return;
+
+			// Once the last move has finished animating, show who won.
+			if (CheckForGameOver())
+			{
+				if (!_gameOverShown)
+				{
+					_gameOverShown = true;
+					_showContextMenu = false;
+					_selectedUnit = null;
+					_movePath = null;
+					ScreenManager.AddScreen(new GameOverScreen(_gameOverMessage), ControllingPlayer);
+				}
+				return;
+			}
 
 		    // Context menu
 		    var oldShow = _showContextMenu;
@@ -813,18 +830,67 @@ namespace TBS.Screens
 			}
 		}
 
+		/// <summary>
+		/// Takes defeated players out of play and decides whether the game is over:
+		/// when only one player is left, or no human player is left.
+		/// </summary>
+		/// <returns>True once the game is over.</returns>
+		private bool CheckForGameOver()
+		{
+			if (_gameOver)
+				return true;
+
+			var defeated = _players.Where(p => p.Defeated).ToList();
+			foreach (var player in defeated)
+				RemoveFromPlay(player);
+
+			var remaining = _players.Where(p => !p.Defeated).ToList();
+			var reasons = string.Join("\n", defeated.Select(p => p.DefeatReason));
+			if (remaining.Count == 1)
+				_gameOverMessage = "Player " + remaining[0].Number + " wins on day " + _turn + "!\n" + reasons;
+			else if (remaining.Count == 0)
+				_gameOverMessage = "Draw on day " + _turn + ".\n" + reasons;
+			else if (remaining.All(p => p.IsAI))
+				_gameOverMessage = "You were defeated on day " + _turn + ".\n" + reasons;
+			else
+				return false;
+
+			_gameOver = true;
+			return true;
+		}
+
+		/// <summary>
+		/// Removes a defeated player's units from the map and makes their buildings neutral.
+		/// </summary>
+		private void RemoveFromPlay(Player player)
+		{
+			foreach (var u in player.Units)
+				if (u.Capturing != null)
+					u.Capturing.StopCapture();
+			_units.RemoveAll(u => u.Player == player);
+			player.Units.Clear();
+			foreach (var b in player.Buildings.ToList())
+				b.Player = null;
+		}
+
 	    private void NextTurn()
 	    {
+			if (_gameOver)
+				return;
+
 			// Clean units
 		    _units.RemoveAll(u => u.Life <= 0);
 
-			// Next player
-			_currentPlayer++;
-		    if (_currentPlayer > _players.Length)
-		    {
-			    _currentPlayer = 1;
-			    _turn++;
-		    }
+			// Next player, skipping players who are out of the game
+			do
+			{
+				_currentPlayer++;
+				if (_currentPlayer > _players.Length)
+				{
+					_currentPlayer = 1;
+					_turn++;
+				}
+			} while (_players[_currentPlayer - 1].Defeated);
 
 			// Update buildings capture count
 		    for (var y = 0; y < _mapHeight; ++y)
@@ -852,6 +918,8 @@ namespace TBS.Screens
 			    if (ai == null)
 				    return;
 				ai.Think(_mapTerrains, _mapBuildings, _units);
+				if (CheckForGameOver())
+					return;
 			    NextTurn();
 		    }
 	    }

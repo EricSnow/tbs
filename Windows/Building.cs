@@ -15,8 +15,19 @@ namespace TBS
 			get { return _player; }
 			set
 			{
+				if (_player == value)
+					return;
 				if (_player != null)
+				{
 					_player.Buildings.Remove(this);
+					if (Type == "Headquarter")
+					{
+						_player.Headquarter = null;
+						// Losing the HQ to another player loses the game.
+						if (value != null)
+							_player.Defeat("Player " + value.Number + " captured Player " + _player.Number + "'s HQ.");
+					}
+				}
 				_player = value;
 				if (value != null)
 					value.Buildings.Add(this);
