@@ -19,8 +19,8 @@ Wanting to learn more about MonoGame I pulled down TBS.  To start out I decided 
 * Moved content to use the MonoGame Pipeline Tool and the Content.mgcb file.
 * Update Menu.spritefont to use Arial font rather than Segoe UI Mono which wasn't available on my system.
 
-MonoGame 3.6 will need to be installed to get the MonoGame Pipeline Tool and to build this code:
-http://www.monogame.net/2017/03/01/monogame-3-6/
+~~MonoGame 3.6 will need to be installed to get the MonoGame Pipeline Tool and to build this code:
+http://www.monogame.net/2017/03/01/monogame-3-6/~~
 
 ## Update 2026-11-30: MonoGame 3.8.6.1
 * Upgraded from MonoGame 3.6 to MonoGame 3.8.6.1 (`MonoGame.Framework.WindowsDX`).
