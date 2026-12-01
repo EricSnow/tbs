@@ -57,3 +57,7 @@ dotnet run --project Windows/Windows.csproj
 ```
 
 To edit content, run `dotnet mgcb-editor Windows/Content/Content.mgcb`.
+
+## Update 2026-11-30: Win condition
+* A player loses when their HQ is captured or their last unit is destroyed. When one player is left, an overlay announces the winner and the day, and Enter returns to the main menu.
+* On maps with 3 or 4 players, a defeated player's units are removed, their buildings become neutral and their turns are skipped until one player remains. If the human player is knocked out first, the game ends with a defeat message.

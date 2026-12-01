@@ -1,0 +1,29 @@
+﻿using Microsoft.Xna.Framework;
+using TBS.ScreenManager;
+
+namespace TBS.Screens
+{
+	/// <summary>
+	/// Popup shown over the gameplay screen when the game ends, saying who won and on
+	/// which day. Enter (or Space, or A/Start on a gamepad) returns to the main menu;
+	/// Escape does nothing, so the game can't be left in a finished state.
+	/// </summary>
+	class GameOverScreen : MessageBoxScreen
+	{
+		public GameOverScreen(string message)
+			: base(message + "\n\nPress Enter to return to the main menu.", false)
+		{ }
+
+		public override void HandleInput(InputState input)
+		{
+			// Ignore input while the popup fades in, so a key held down from the
+			// winning move doesn't skip the message.
+			if (ScreenState != ScreenState.Active)
+				return;
+
+			PlayerIndex playerIndex;
+			if (input.IsMenuSelect(ControllingPlayer, out playerIndex))
+				LoadingScreen.Load(ScreenManager, false, null, new BackgroundScreen(), new MainMenuScreen());
+		}
+	}
+}
