@@ -1,14 +1,13 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
-    <TargetFramework>net9.0-windows</TargetFramework>
+    <TargetFramework>net11.0-windows</TargetFramework>
     <RollForward>Major</RollForward>
     <PublishReadyToRun>false</PublishReadyToRun>
     <TieredCompilation>false</TieredCompilation>
-    <UseWindowsForms>true</UseWindowsForms>
+    <MonoGamePlatform>WindowsDX12</MonoGamePlatform>
     <RootNamespace>TBS</RootNamespace>
     <AssemblyName>TBS</AssemblyName>
-    <DefineConstants>$(DefineConstants);WINDOWS</DefineConstants>
   </PropertyGroup>
   <PropertyGroup>
     <Product>TBS</Product>
@@ -21,7 +20,9 @@
     <ApplicationIcon>Icon.ico</ApplicationIcon>
   </PropertyGroup>
   <ItemGroup>
-    <PackageReference Include="MonoGame.Framework.WindowsDX" Version="3.8.6.1" />
+    <!-- MonoGame's native backend with the Direct3D 12 runtime (WindowsDX12 platform). -->
+    <PackageReference Include="MonoGame.Framework.Native" Version="3.8.6.1" />
+    <PackageReference Include="MonoGame.Runtime.Windows.DX12" Version="3.8.6.1" />
     <PackageReference Include="MonoGame.Content.Builder.Task" Version="3.8.6.1" />
   </ItemGroup>
   <ItemGroup>

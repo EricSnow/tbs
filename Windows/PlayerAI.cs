@@ -173,7 +173,7 @@ namespace TBS
 							continue;
 						}
 					}
-					else if (ennemyBase != null && dist < 0.1)
+					else if (ennemyBase != null && dist < 0.1 && Headquarter != null)
 					{
 						var pf = new AStar(terrain, allUnits, u);
 						var nodes = pf.FindIntermediatePath(

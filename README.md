@@ -29,7 +29,7 @@ http://www.monogame.net/2017/03/01/monogame-3-6/~~
 * Removed committed content-pipeline build output (`Content/bin`, `Content/obj`) and fixed `.gitignore` so it stays out.
 
 ### Building
-Requirements: the [.NET 9 SDK](https://dotnet.microsoft.com/download) (or newer) on Windows, plus the [DirectX June 2010 runtime](https://www.microsoft.com/en-us/download/details.aspx?id=8109) for audio and gamepad support. No separate MonoGame installer is needed.
+~~Requirements: the [.NET 9 SDK](https://dotnet.microsoft.com/download) (or newer) on Windows, plus the [DirectX June 2010 runtime](https://www.microsoft.com/en-us/download/details.aspx?id=8109) for audio and gamepad support. No separate MonoGame installer is needed.~~ See the .NET 11 section below.
 
 ```
 dotnet tool restore
@@ -37,3 +37,23 @@ dotnet run --project Windows/Windows.csproj
 ```
 
 To edit content, run `dotnet mgcb-editor Windows/Content/Content.mgcb`. Visual Studio 2022 or newer can also open `TBS.sln` directly.
+
+## Update 2026-11-30: .NET 11 and DirectX 12
+* Retargeted from .NET 9 (which reached end of support on 2026-11-10) to .NET 11 (`net11.0-windows`).
+* Switched graphics from Direct3D 11 (`MonoGame.Framework.WindowsDX`) to Direct3D 12, using MonoGame's new native backend (`MonoGame.Framework.Native` + `MonoGame.Runtime.Windows.DX12`, platform `WindowsDX12`). Window and input now go through SDL2 and audio through XAudio2.
+* Full screen is now MonoGame's borderless full screen at the desktop resolution, so the game no longer depends on Windows Forms.
+* Code audit fixes, including a crash in the map editor on maps with ships, the "Attack" option being missed on wide maps, and the currency symbol, which was saved in a legacy encoding. See the pull request for the full list.
+
+### Building
+Requirements:
+* Windows 10 or 11 with a Direct3D 12 GPU (feature level 11_0 or higher).
+* The [.NET 11 SDK](https://dotnet.microsoft.com/download/dotnet/11.0). Visual Studio 2026 or newer can open `TBS.sln` directly.
+
+No MonoGame installer is needed, and the old DirectX June 2010 runtime is no longer required.
+
+```
+dotnet tool restore
+dotnet run --project Windows/Windows.csproj
+```
+
+To edit content, run `dotnet mgcb-editor Windows/Content/Content.mgcb`.

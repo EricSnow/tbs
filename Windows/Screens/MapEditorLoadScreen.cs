@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -8,15 +9,13 @@ namespace TBS.Screens
 	{
 		readonly MenuEntry _mapMenuEntry;
 
-		static List<string> _maps;
-		static int _currentMap;
+		readonly List<string> _maps;
+		int _currentMap;
 
 		public MapEditorLoadScreen()
 			: base("Load map")
 		{
-			_maps = Directory.GetFiles("Content/Maps").ToList();
-			for (var i = 0; i < _maps.Count; ++i)
-				_maps[i] = _maps[i].Substring(13, _maps[i].Length - 17);
+			_maps = GamePaths.GetMapNames().ToList();
 
 			// Create our menu entries.
 			_mapMenuEntry = new MenuEntry(string.Empty);
@@ -40,33 +39,61 @@ namespace TBS.Screens
 
 		void MapMenuEntrySelected(object sender, PlayerIndexEventArgs e)
 		{
+			if (_maps.Count == 0)
+				return;
 			_currentMap = (_currentMap + 1) % _maps.Count;
 			SetMenuEntryText();
 		}
+
 		void LoadMenuEntrySelected(object sender, PlayerIndexEventArgs e)
 		{
-			LoadingScreen.Load(ScreenManager, true, e.PlayerIndex,
-							   new MapEditorScreen(_maps[_currentMap]));
+			if (_maps.Count == 0)
+				return;
+
+			MapEditorScreen editor;
+			try
+			{
+				editor = new MapEditorScreen(_maps[_currentMap]);
+			}
+			catch (Exception ex) when (ex is IOException || ex is InvalidDataException || ex is UnauthorizedAccessException)
+			{
+				ScreenManager.AddScreen(new MessageBoxScreen("Could not load the map:\n" + ex.Message), e.PlayerIndex);
+				return;
+			}
+
+			LoadingScreen.Load(ScreenManager, true, e.PlayerIndex, editor);
 		}
 
 		void SetMenuEntryText()
 		{
-			_mapMenuEntry.Text = "Map: " + _maps[_currentMap];
+			_mapMenuEntry.Text = "Map: " + (_maps.Count == 0 ? "(none)" : _maps[_currentMap]);
 		}
 
 		protected void DeleteMenuEntrySelected(object sender, PlayerIndexEventArgs e)
 		{
-			const string message = "Are you sure you want to delete this map?";
-			var confirmExitMessageBox = new MessageBoxScreen(message);
-			confirmExitMessageBox.Accepted += ConfirmExitMessageBoxAccepted;
-			ScreenManager.AddScreen(confirmExitMessageBox, e.PlayerIndex);
+			if (_maps.Count == 0)
+				return;
+
+			var message = "Are you sure you want to delete \"" + _maps[_currentMap] + "\"?";
+			var confirmDeleteMessageBox = new MessageBoxScreen(message);
+			confirmDeleteMessageBox.Accepted += ConfirmDeleteMessageBoxAccepted;
+			ScreenManager.AddScreen(confirmDeleteMessageBox, e.PlayerIndex);
 		}
 
-		void ConfirmExitMessageBoxAccepted(object sender, PlayerIndexEventArgs e)
+		void ConfirmDeleteMessageBoxAccepted(object sender, PlayerIndexEventArgs e)
 		{
-			File.Delete("Content/Maps/" + _maps[_currentMap] + ".txt");
+			try
+			{
+				File.Delete(GamePaths.MapFile(_maps[_currentMap]));
+			}
+			catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
+			{
+				ScreenManager.AddScreen(new MessageBoxScreen("Could not delete the map:\n" + ex.Message), e.PlayerIndex);
+				return;
+			}
+
 			_maps.RemoveAt(_currentMap);
-			_currentMap = _currentMap % _maps.Count;
+			_currentMap = _maps.Count == 0 ? 0 : _currentMap % _maps.Count;
 			SetMenuEntryText();
 		}
 	}

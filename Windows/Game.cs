@@ -1,6 +1,5 @@
-﻿using System.Linq;
-using System.Windows.Forms;
-using Microsoft.Xna.Framework;
+﻿using Microsoft.Xna.Framework;
+using Microsoft.Xna.Framework.Graphics;
 using TBS.Screens;
 
 namespace TBS
@@ -9,42 +8,38 @@ namespace TBS
 	{
 		public GraphicsDeviceManager GraphicsDeviceManager;
 
+		private readonly Settings.GeneralSettings _settings;
+
 		// By preloading any assets used by UI rendering, we avoid framerate glitches
 		// when they suddenly need to be loaded in the middle of a menu transition.
 		static readonly string[] PreloadAssets =
-        {
-            "Menu/Gradient"
-        };
+		{
+			"Menu/Gradient"
+		};
 
 		/// <summary>
 		/// The main game constructor.
 		/// </summary>
 		public GameStateManagementGame()
 		{
+			Static.Game = this;
 			Content.RootDirectory = "Content";
 
-			var manager = new Settings.SettingsManager();
-			var settings = manager.Load<Settings.GeneralSettings>();
+			_settings = new Settings.SettingsManager().Load<Settings.GeneralSettings>();
 
 			GraphicsDeviceManager = new GraphicsDeviceManager(this)
 			{
-				PreferredBackBufferWidth = settings.Width,
-				PreferredBackBufferHeight = settings.Height,
-				IsFullScreen = settings.Fullscreen,
+				PreferredBackBufferWidth = _settings.Width,
+				PreferredBackBufferHeight = _settings.Height,
+				// Borderless "windowed" full screen rather than an exclusive display mode change.
+				HardwareModeSwitch = false,
+				IsFullScreen = _settings.Fullscreen,
 				SynchronizeWithVerticalRetrace = false
 			};
 			IsFixedTimeStep = true;
 			IsMouseVisible = true;
 
-			if (settings.Fullscreen)
-			{
-				var screen = Screen.AllScreens.First(n => n.Primary);
-				Window.IsBorderless = true;
-				Window.Position = new Point(screen.Bounds.X, screen.Bounds.Y);
-				GraphicsDeviceManager.PreferredBackBufferWidth = screen.Bounds.Width;
-				GraphicsDeviceManager.PreferredBackBufferHeight = screen.Bounds.Height;
-				GraphicsDeviceManager.ApplyChanges();
-			}
+			Clavier.Get().Attach(Window);
 
 			// Create the screen manager component
 			var screenManager = new ScreenManager.ScreenManager(this);
@@ -53,8 +48,28 @@ namespace TBS
 			// Activate the first screens.
 			screenManager.AddScreen(new BackgroundScreen(), null);
 			screenManager.AddScreen(new MainMenuScreen(), null);
+		}
 
-			Static.Game = this;
+		protected override void Initialize()
+		{
+			// The graphics device exists at this point, so the display size is known.
+			ApplyDisplaySettings(_settings.Fullscreen, _settings.Width, _settings.Height);
+			base.Initialize();
+		}
+
+		/// <summary>
+		/// Switches between windowed mode at the given size and borderless full screen
+		/// at the desktop resolution of the current display.
+		/// </summary>
+		public void ApplyDisplaySettings(bool fullscreen, int windowedWidth, int windowedHeight)
+		{
+			var displayMode = GraphicsAdapter.DefaultAdapter.CurrentDisplayMode;
+
+			GraphicsDeviceManager.HardwareModeSwitch = false;
+			GraphicsDeviceManager.IsFullScreen = fullscreen;
+			GraphicsDeviceManager.PreferredBackBufferWidth = fullscreen ? displayMode.Width : windowedWidth;
+			GraphicsDeviceManager.PreferredBackBufferHeight = fullscreen ? displayMode.Height : windowedHeight;
+			GraphicsDeviceManager.ApplyChanges();
 		}
 
 		/// <summary>
@@ -73,7 +88,7 @@ namespace TBS
 		/// </summary>
 		protected override void Draw(GameTime gameTime)
 		{
-			GraphicsDeviceManager.GraphicsDevice.Clear(Color.Black);
+			GraphicsDevice.Clear(Color.Black);
 			base.Draw(gameTime);
 		}
 	}

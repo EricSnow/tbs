@@ -1,4 +1,5 @@
 ﻿using System;
+using System.IO;
 
 namespace TBS.Settings
 {
@@ -7,11 +8,16 @@ namespace TBS.Settings
 		const string Extension = ".xml";
 		public string Directory { get; protected set; }
 
-		public SettingsManager(string directory = "Content/Settings/")
+		public SettingsManager()
+			: this(GamePaths.SettingsDirectory)
+		{
+		}
+
+		public SettingsManager(string directory)
 		{
 			Directory = directory;
 		}
-			
+
 		/// <summary>
 		/// Load a settings file
 		/// </summary>
@@ -21,14 +27,14 @@ namespace TBS.Settings
 			return Load<T>(t.Name);
 		}
 
+		/// <summary>
+		/// Load a settings file, or return default settings if it is missing or unreadable.
+		/// </summary>
 		public T Load<T>(string name)
 		{
 			try
 			{
-				return Serializer.Read<T>(
-					Directory +
-					name +
-					Extension);
+				return Serializer.Read<T>(PathFor(name));
 			}
 			catch (Exception)
 			{
@@ -45,7 +51,12 @@ namespace TBS.Settings
 
 		public void Save<T>(T o, string name)
 		{
-			Serializer.Write(o, Directory + name + Extension);
+			Serializer.Write(o, PathFor(name));
+		}
+
+		private string PathFor(string name)
+		{
+			return Path.Combine(Directory, name + Extension);
 		}
 	}
 }
