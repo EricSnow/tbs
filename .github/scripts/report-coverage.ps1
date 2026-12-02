@@ -1,7 +1,13 @@
 # Reports Cobertura code coverage of the game assembly (TBS) as GitHub Actions
-# annotations and a job summary. "Game logic" leaves out the screens and screen
-# manager (drawing and menus), which need a running game and aren't unit tested.
-param([Parameter(Mandatory)][string]$ResultsDirectory)
+# annotations and a job summary, and fails if the game logic's line coverage is
+# below the minimum. "Game logic" leaves out the screens and screen manager
+# (drawing and menus), which need a running game and aren't unit tested, and code
+# marked [ExcludeFromCodeCoverage].
+param(
+    [Parameter(Mandatory)][string]$ResultsDirectory,
+    # Minimum line coverage of the game logic, in percent. 0 = report only.
+    [double]$MinimumLineCoverage = 0
+)
 
 function Escape-Annotation([string]$text) {
     return $text.Replace('%', '%25').Replace("`r", '%0D').Replace("`n", '%0A')
@@ -11,7 +17,11 @@ function Percent([int]$covered, [int]$total) {
     return '{0:N1}%' -f (100.0 * $covered / $total)
 }
 
-$file = Get-ChildItem -Path $ResultsDirectory -Filter *.cobertura.xml -Recurse | Select-Object -First 1
+$file = Get-ChildItem -Path $ResultsDirectory -Filter *.cobertura.xml -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1
+if (-not $file) {
+    Write-Output "::error title=Code coverage::No coverage report was found in $ResultsDirectory, so coverage can't be checked."
+    exit 1
+}
 [xml]$cobertura = Get-Content -Raw -Path $file.FullName
 
 # Lines per class (compiler-generated nested classes count towards their parent),
@@ -62,4 +72,15 @@ Write-Output "::notice title=Coverage by class (game logic)::$(Escape-Annotation
 foreach ($r in ($rows | Sort-Object Class)) {
     "| $($r.Class) | $($r.Covered)/$($r.Total) | $(Percent $r.Covered $r.Total) |" |
         Out-File -Append -FilePath $env:GITHUB_STEP_SUMMARY -Encoding utf8
+}
+
+# Enforce the minimum.
+if ($MinimumLineCoverage -gt 0) {
+    $actual = if ($logicTotal) { 100.0 * $logicCovered / $logicTotal } else { 0 }
+    $message = 'Game logic line coverage is {0:N1}%; the minimum is {1:N1}%.' -f $actual, $MinimumLineCoverage
+    "`n**$message**" | Out-File -Append -FilePath $env:GITHUB_STEP_SUMMARY -Encoding utf8
+    if ($actual -lt $MinimumLineCoverage) {
+        Write-Output "::error title=Code coverage below the minimum::$message Add tests for the new code, or see the 'Coverage by class' notice for where coverage dropped."
+        exit 1
+    }
 }

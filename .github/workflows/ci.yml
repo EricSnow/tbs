@@ -9,6 +9,11 @@ on:
 permissions:
   contents: read
 
+env:
+  # CI fails if the game logic's line coverage drops below this percentage.
+  # Raise it as coverage improves; see "Code coverage" in the README.
+  MINIMUM_LINE_COVERAGE: 95
+
 jobs:
   build-and-test:
     name: Build and test
@@ -29,6 +34,7 @@ jobs:
         run: ./.github/scripts/run-step.ps1 -Title "Build" -Command "dotnet build TBS.sln --configuration Release"
 
       - name: Test
+        id: test
         shell: pwsh
         run: >
           ./.github/scripts/run-step.ps1 -Title "Test" -Command "dotnet test
@@ -38,12 +44,14 @@ jobs:
 
       # Failed tests and the coverage figures are reported as annotations on the
       # run (and in the job summary), so they show up on the pull request.
+      # Any failed test fails the Test step, and so the job. The coverage step
+      # fails the job if coverage is below MINIMUM_LINE_COVERAGE.
       - name: Report test results
         if: always() && hashFiles('TestResults/**/*.trx') != ''
         shell: pwsh
         run: ./.github/scripts/report-tests.ps1 -ResultsDirectory TestResults
 
-      - name: Report coverage
-        if: always() && hashFiles('TestResults/**/*.cobertura.xml') != ''
+      - name: Check coverage
+        if: always() && steps.test.outcome != 'skipped'
         shell: pwsh
-        run: ./.github/scripts/report-coverage.ps1 -ResultsDirectory TestResults
+        run: ./.github/scripts/report-coverage.ps1 -ResultsDirectory TestResults -MinimumLineCoverage ${{ env.MINIMUM_LINE_COVERAGE }}
