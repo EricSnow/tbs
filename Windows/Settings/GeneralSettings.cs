@@ -12,12 +12,20 @@
 		/// </summary>
 		public string Language;
 
+		/// <summary>Show the frame rate during battles (F3).</summary>
+		public bool ShowFps;
+
+		/// <summary>Show debug information (memory, camera, path length) during battles (F4).</summary>
+		public bool ShowDebugInfo;
+
 		public GeneralSettings()
 		{
 			Fullscreen = false;
 			Width = 800;
 			Height = 480;
 			Language = "";
+			ShowFps = false;
+			ShowDebugInfo = false;
 		}
 	}
 }

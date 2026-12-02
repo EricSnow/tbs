@@ -51,9 +51,7 @@ namespace TBS.Screens
 		private Point _contextMenuPos;
 	    private int _contextMaxWidth;
 
-		private int _fpsFrameRate;
-		private int _fpsFrameCounter;
-		private TimeSpan _fpsElapsed = TimeSpan.Zero;
+		private readonly DebugOverlay _overlay;
 		private readonly Dictionary<Color, Texture2D> _colors = new Dictionary<Color, Texture2D>();
 
 	    public GameplayScreen(string mapName)
@@ -73,6 +71,7 @@ namespace TBS.Screens
 			_session = new GameSession(map);
 			_availableAttacksOther = new int[_session.Height, _session.Width];
 			_camera = new Vector2(-50, -80);
+			_overlay = DebugOverlay.FromSettings(new Settings.SettingsManager().Load<Settings.GeneralSettings>());
         }
 
         /// <summary>
@@ -149,14 +148,8 @@ namespace TBS.Screens
 		    if (!IsActive)
 			    return;
 
-		    // FPS counter
-		    _fpsElapsed += gameTime.ElapsedGameTime;
-		    if (_fpsElapsed > TimeSpan.FromSeconds(1))
-		    {
-			    _fpsElapsed -= TimeSpan.FromSeconds(1);
-			    _fpsFrameRate = _fpsFrameCounter;
-			    _fpsFrameCounter = 0;
-			}
+		    // Frame rate counter
+		    _overlay.Update(gameTime.ElapsedGameTime);
 
 			// Update textures for animations
 			foreach (var terrain in _terrains)
@@ -301,6 +294,9 @@ namespace TBS.Screens
                 ScreenManager.AddScreen(new PauseMenuScreen(), ControllingPlayer);
             else
             {
+				// F3 / F4: show or hide the frame rate and debug information
+				_overlay.HandleInput(Clavier.Get(), new Settings.SettingsManager());
+
 				// Camera movement
 				var movement = Vector2.Zero;
 				movement.X += gamePadState.ThumbSticks.Left.X;
@@ -557,11 +553,16 @@ namespace TBS.Screens
 				}
 	        }
 
-			// FPS Counter
-			_fpsFrameCounter++;
-			var str = string.Format("fps: {0} mem: {1} cam: ({2},{3}) trv: {4}", _fpsFrameRate, GC.GetTotalMemory(false), _camera.X, _camera.Y, _session.MovePath != null && _session.MovePath.Any() ? _session.MovePath.Last().DistanceTraveled : -1);
-			spriteBatch.DrawString(_fontDebug, str, new Vector2(graphics.Viewport.Width / 2f, graphics.Viewport.Height - 27), Color.Black, 0f, Vector2.Zero, 1.0f, SpriteEffects.None, 0.999f);
-			spriteBatch.DrawString(_fontDebug, str, new Vector2(graphics.Viewport.Width / 2f - 1, graphics.Viewport.Height - 28), Color.Orange, 0f, Vector2.Zero, 1.0f, SpriteEffects.None, 1.0f);
+			// Frame rate (under the day) and debug information (bottom centre), when enabled
+			_overlay.FrameDrawn();
+			if (_overlay.ShowFps)
+				DrawOverlayText(spriteBatch, _overlay.FpsText, new Vector2(12, 40));
+			if (_overlay.ShowDebugInfo)
+			{
+				var pathLength = _session.MovePath != null && _session.MovePath.Any() ? _session.MovePath.Last().DistanceTraveled : -1;
+				var info = DebugOverlay.DebugInfoText(GC.GetTotalMemory(false), _camera, pathLength);
+				DrawOverlayText(spriteBatch, info, new Vector2(graphics.Viewport.Width / 2f, graphics.Viewport.Height - 28));
+			}
 
 			// Cursor
 			if (_cursorPos != _nullCursor)
@@ -573,6 +574,12 @@ namespace TBS.Screens
             if (TransitionPosition > 0 || _pauseAlpha > 0)
 				ScreenManager.FadeBackBufferToBlack(MathHelper.Lerp(1f - TransitionAlpha, 1f, _pauseAlpha / 2));
         }
+
+		private void DrawOverlayText(SpriteBatch spriteBatch, string text, Vector2 position)
+		{
+			spriteBatch.DrawString(_fontDebug, text, position + Vector2.One, Color.Black, 0f, Vector2.Zero, 1.0f, SpriteEffects.None, 0.999f);
+			spriteBatch.DrawString(_fontDebug, text, position, Color.Orange, 0f, Vector2.Zero, 1.0f, SpriteEffects.None, 1.0f);
+		}
 
 		private Texture2D Color2Texture2D(Color color)
 		{

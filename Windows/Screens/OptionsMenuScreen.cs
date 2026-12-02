@@ -12,16 +12,22 @@ namespace TBS.Screens
 		private readonly MenuEntry _languageMenuEntry;
 		private readonly MenuEntry _fullScreenMenuEntry;
 		private readonly MenuEntry _resolutionMenuEntry;
+		private readonly MenuEntry _showFpsMenuEntry;
+		private readonly MenuEntry _showDebugInfoMenuEntry;
 
 		private int _currentLanguage;
 		private bool _fullScreen;
 		private int _currentResolution;
+		private bool _showFps;
+		private bool _showDebugInfo;
 		private readonly List<Point> _resolutions;
 
 		public OptionsMenuScreen() : base(Strings.Options_Title)
 		{
 			var settings = new Settings.SettingsManager().Load<Settings.GeneralSettings>();
 			_fullScreen = settings.Fullscreen;
+			_showFps = settings.ShowFps;
+			_showDebugInfo = settings.ShowDebugInfo;
 			_currentLanguage = IndexOf(Languages.Find(settings.Language));
 
 			var display = GraphicsAdapter.DefaultAdapter.CurrentDisplayMode;
@@ -33,6 +39,8 @@ namespace TBS.Screens
 			_languageMenuEntry = new MenuEntry(string.Empty);
 			_fullScreenMenuEntry = new MenuEntry(string.Empty);
 			_resolutionMenuEntry = new MenuEntry(string.Empty);
+			_showFpsMenuEntry = new MenuEntry(string.Empty);
+			_showDebugInfoMenuEntry = new MenuEntry(string.Empty);
 			SetMenuEntryText();
 			var back = new MenuEntry(Strings.Common_Back);
 
@@ -40,12 +48,16 @@ namespace TBS.Screens
 			_languageMenuEntry.Selected += LanguageMenuEntrySelected;
 			_fullScreenMenuEntry.Selected += FullScreenMenuEntrySelected;
 			_resolutionMenuEntry.Selected += ResolutionMenuEntrySelected;
+			_showFpsMenuEntry.Selected += ShowFpsMenuEntrySelected;
+			_showDebugInfoMenuEntry.Selected += ShowDebugInfoMenuEntrySelected;
 			back.Selected += OnCancel;
 
 			// Add entries to the menu.
 			MenuEntries.Add(_languageMenuEntry);
 			MenuEntries.Add(_fullScreenMenuEntry);
 			MenuEntries.Add(_resolutionMenuEntry);
+			MenuEntries.Add(_showFpsMenuEntry);
+			MenuEntries.Add(_showDebugInfoMenuEntry);
 			MenuEntries.Add(back);
 		}
 
@@ -66,6 +78,8 @@ namespace TBS.Screens
 			settings.Width = _resolutions[_currentResolution].X;
 			settings.Height = _resolutions[_currentResolution].Y;
 			settings.Language = Languages.Available[_currentLanguage].CultureName;
+			settings.ShowFps = _showFps;
+			settings.ShowDebugInfo = _showDebugInfo;
 			manager.Save(settings);
 		}
 
@@ -99,6 +113,18 @@ namespace TBS.Screens
 			SetMenuEntryText();
 		}
 
+		void ShowFpsMenuEntrySelected(object sender, PlayerIndexEventArgs e)
+		{
+			_showFps = !_showFps;
+			SetMenuEntryText();
+		}
+
+		void ShowDebugInfoMenuEntrySelected(object sender, PlayerIndexEventArgs e)
+		{
+			_showDebugInfo = !_showDebugInfo;
+			SetMenuEntryText();
+		}
+
 		void FullScreenMenuEntrySelected(object sender, PlayerIndexEventArgs e)
 		{
 			_fullScreen = !_fullScreen;
@@ -117,6 +143,8 @@ namespace TBS.Screens
 			_languageMenuEntry.Text = string.Format(Strings.Options_Language, Languages.Available[_currentLanguage].DisplayName);
 			_fullScreenMenuEntry.Text = string.Format(Strings.Options_FullScreen, _fullScreen ? Strings.Common_Yes : Strings.Common_No);
 			_resolutionMenuEntry.Text = string.Format(Strings.Options_Resolution, _resolutions[_currentResolution].X, _resolutions[_currentResolution].Y);
+			_showFpsMenuEntry.Text = string.Format(Strings.Options_ShowFps, _showFps ? Strings.Common_Yes : Strings.Common_No);
+			_showDebugInfoMenuEntry.Text = string.Format(Strings.Options_ShowDebugInfo, _showDebugInfo ? Strings.Common_Yes : Strings.Common_No);
 		}
 	}
 }

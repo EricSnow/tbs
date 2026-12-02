@@ -120,6 +120,18 @@ Entrée = OK
   <data name="Options_Resolution" xml:space="preserve">
     <value>Résolution : {0}x{1}</value>
   </data>
+  <data name="Options_ShowFps" xml:space="preserve">
+    <value>Afficher les IPS : {0}</value>
+  </data>
+  <data name="Options_ShowDebugInfo" xml:space="preserve">
+    <value>Informations de débogage : {0}</value>
+  </data>
+  <data name="Overlay_Fps" xml:space="preserve">
+    <value>IPS : {0}</value>
+  </data>
+  <data name="Overlay_DebugInfo" xml:space="preserve">
+    <value>Mémoire : {0:N0} Ko  Caméra : ({1}, {2})  Chemin : {3}</value>
+  </data>
   <data name="Play_Title" xml:space="preserve">
     <value>Jouer</value>
   </data>

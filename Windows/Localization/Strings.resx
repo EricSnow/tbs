@@ -125,6 +125,22 @@ Esc = cancel</value>
     <value>Resolution: {0}x{1}</value>
     <comment>{0} = width, {1} = height in pixels</comment>
   </data>
+  <data name="Options_ShowFps" xml:space="preserve">
+    <value>Show FPS: {0}</value>
+    <comment>Frames per second counter during battles. {0} = Yes or No</comment>
+  </data>
+  <data name="Options_ShowDebugInfo" xml:space="preserve">
+    <value>Debug information: {0}</value>
+    <comment>Memory, camera and path details during battles. {0} = Yes or No</comment>
+  </data>
+  <data name="Overlay_Fps" xml:space="preserve">
+    <value>FPS: {0}</value>
+    <comment>{0} = frames drawn in the last second</comment>
+  </data>
+  <data name="Overlay_DebugInfo" xml:space="preserve">
+    <value>Memory: {0:N0} KB  Camera: ({1}, {2})  Path: {3}</value>
+    <comment>{0} = managed memory in KB, {1},{2} = camera offset in pixels, {3} = movement points used by the path to the cursor (-1 = none)</comment>
+  </data>
   <data name="Play_Title" xml:space="preserve">
     <value>Play</value>
   </data>
