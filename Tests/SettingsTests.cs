@@ -23,12 +23,26 @@ namespace TBS.Tests
 			Assert.AreEqual(800, settings.Width);
 			Assert.AreEqual(480, settings.Height);
 			Assert.AreEqual("", settings.Language);
+			Assert.IsFalse(settings.ShowFps, "the frame rate is hidden by default");
+			Assert.IsFalse(settings.ShowDebugInfo, "debug information is hidden by default");
+		}
+
+		[TestMethod]
+		public void SettingsFromBeforeTheOverlayOptions_LoadWithTheOverlayOff()
+		{
+			const string oldFile = "<?xml version=\"1.0\"?><GeneralSettings><Fullscreen>true</Fullscreen><Width>1024</Width><Height>768</Height><Language>fr</Language></GeneralSettings>";
+
+			var settings = Serializer.Read<GeneralSettings>(new MemoryStream(Encoding.UTF8.GetBytes(oldFile)));
+
+			Assert.AreEqual(1024, settings.Width);
+			Assert.IsFalse(settings.ShowFps);
+			Assert.IsFalse(settings.ShowDebugInfo);
 		}
 
 		[TestMethod]
 		public void Serializer_RoundTrip()
 		{
-			var original = new GeneralSettings { Fullscreen = true, Width = 1920, Height = 1080, Language = "fr" };
+			var original = new GeneralSettings { Fullscreen = true, Width = 1920, Height = 1080, Language = "fr", ShowFps = true, ShowDebugInfo = true };
 			var stream = new MemoryStream();
 
 			Serializer.Write(original, stream);
@@ -39,6 +53,8 @@ namespace TBS.Tests
 			Assert.AreEqual(1920, copy.Width);
 			Assert.AreEqual(1080, copy.Height);
 			Assert.AreEqual("fr", copy.Language);
+			Assert.IsTrue(copy.ShowFps);
+			Assert.IsTrue(copy.ShowDebugInfo);
 		}
 
 		[TestMethod]

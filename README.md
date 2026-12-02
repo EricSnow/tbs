@@ -100,3 +100,7 @@ To see coverage locally:
 dotnet test --project Tests/TBS.Tests.csproj --coverage --coverage-output-format cobertura --coverage-output coverage.cobertura.xml --results-directory TestResults
 ```
 Then open `TestResults/coverage.cobertura.xml` in a coverage viewer (for example the [ReportGenerator](https://github.com/danielpalme/ReportGenerator) tool), or run `./.github/scripts/report-coverage.ps1 -ResultsDirectory TestResults` in PowerShell for the same summary CI prints.
+
+## Update 2026-12-02: FPS and debug overlay options
+* The battle screen's frame rate and debug information (memory, camera position, path length) are now hidden by default. Turn them on with **Options → Show FPS** and **Options → Debug information**; both choices are saved with the other settings.
+* During a battle, **F3** shows or hides the frame rate and **F4** shows or hides the debug information. These keys change the same saved settings as the Options page.
