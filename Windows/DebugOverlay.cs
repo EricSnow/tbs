@@ -88,7 +88,7 @@ namespace TBS
 		/// <param name="memory">Managed memory in use, in bytes.</param>
 		/// <param name="camera">The camera's offset in pixels.</param>
 		/// <param name="pathLength">Movement points used by the path to the cursor, or -1 when there is none.</param>
-		public static string DebugInfoText(long memory, Vector2 camera, int pathLength) =>
+		public static string DebugInfoText(long memory, Vector2 camera, float pathLength) =>
 			string.Format(Strings.Overlay_DebugInfo, memory / 1024, camera.X, camera.Y, pathLength);
 	}
 }
