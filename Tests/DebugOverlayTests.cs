@@ -169,9 +169,9 @@ namespace TBS.Tests
 		[TestMethod]
 		public void DebugInfoText()
 		{
-			var text = DebugOverlay.DebugInfoText(512 * 1024, new Vector2(-50, 80), 3);
+			var text = DebugOverlay.DebugInfoText(512 * 1024, new Vector2(-50, 80), 3.5f);
 
-			Assert.AreEqual("Memory: 512 KB  Camera: (-50, 80)  Path: 3", text);
+			Assert.AreEqual("Memory: 512 KB  Camera: (-50, 80)  Path: 3.5", text);
 		}
 	}
 }
