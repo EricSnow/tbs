@@ -86,3 +86,17 @@ dotnet test --project Tests/TBS.Tests.csproj
 Add `--coverage --coverage-output-format cobertura` to also measure code coverage. Visual Studio's Test Explorer runs them too.
 
 Test data comes from the game itself: `Units.xml`, the maps in `Content/Maps` and the `.resx` files are copied next to the tests.
+
+## Update 2026-12-01: CI gates
+* A pull request into `master` can only be merged once the **Build and test** check passes. That check fails if the solution doesn't build, if any unit test fails, or if code coverage drops below the minimum.
+
+### Code coverage
+* CI measures line coverage of the **game logic**: the `TBS` assembly without the screens and screen manager (menus and drawing, which need a running game) and without code marked `[ExcludeFromCodeCoverage]` (graphics calls and the MonoGame host).
+* The minimum is **95%**, set by `MINIMUM_LINE_COVERAGE` in `.github/workflows/ci.yml`. Raise it as coverage improves.
+* Each CI run shows the coverage overall and per class, as notices on the pull request and in the run's summary.
+
+To see coverage locally:
+```
+dotnet test --project Tests/TBS.Tests.csproj --coverage --coverage-output-format cobertura --coverage-output coverage.cobertura.xml --results-directory TestResults
+```
+Then open `TestResults/coverage.cobertura.xml` in a coverage viewer (for example the [ReportGenerator](https://github.com/danielpalme/ReportGenerator) tool), or run `./.github/scripts/report-coverage.ps1 -ResultsDirectory TestResults` in PowerShell for the same summary CI prints.
