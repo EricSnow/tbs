@@ -1,7 +1,25 @@
 ﻿namespace TBS.Settings
 {
+	/// <summary>
+	/// The options the player chooses, saved in <c>%LOCALAPPDATA%\TBS\settings.xml</c>.
+	/// </summary>
+	/// <remarks>
+	/// Version history:
+	/// <list type="bullet">
+	/// <item>0: no version recorded (kept in the game's install folder).</item>
+	/// <item>1: version recorded; window position added.</item>
+	/// </list>
+	/// When changing the format, raise <see cref="CurrentVersion"/> and convert
+	/// older files in <see cref="SettingsBase.UpgradeFrom"/>.
+	/// </remarks>
+	[SettingsFile("settings")]
 	public class GeneralSettings : SettingsBase
 	{
+		public const int DefaultWidth = 800;
+		public const int DefaultHeight = 480;
+
+		public override int CurrentVersion => 1;
+
 		public bool Fullscreen;
 		public int Width;
 		public int Height;
@@ -18,14 +36,22 @@
 		/// <summary>Show debug information (memory, camera, path length) during battles (F4).</summary>
 		public bool ShowDebugInfo;
 
+		/// <summary>Whether <see cref="WindowX"/> and <see cref="WindowY"/> hold a saved window position.</summary>
+		public bool HasWindowPosition;
+
+		/// <summary>The window's top-left corner on the desktop, when <see cref="HasWindowPosition"/>.</summary>
+		public int WindowX;
+		public int WindowY;
+
 		public GeneralSettings()
 		{
 			Fullscreen = false;
-			Width = 800;
-			Height = 480;
+			Width = DefaultWidth;
+			Height = DefaultHeight;
 			Language = "";
 			ShowFps = false;
 			ShowDebugInfo = false;
+			HasWindowPosition = false;
 		}
 	}
 }

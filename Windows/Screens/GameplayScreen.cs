@@ -305,7 +305,8 @@ namespace TBS.Screens
             else
             {
 				// F3 / F4: show or hide the frame rate and debug information
-				_overlay.HandleInput(Clavier.Get(), new Settings.SettingsManager());
+				if (_overlay.HandleInput(Clavier.Get(), new Settings.SettingsManager()) && _overlay.LastSaveError != null)
+					ScreenManager.AddScreen(new MessageBoxScreen(string.Format(Strings.Settings_SaveFailed, _overlay.LastSaveError), false), ControllingPlayer);
 
 				// Camera movement
 				var movement = Vector2.Zero;
