@@ -35,7 +35,7 @@ namespace TBS.Screens
 		public void Begin(SpriteBatch spriteBatch, BoardView view)
 		{
 			var size = view.RenderTargetSize;
-			if (_target == null || _target.IsContentLost || _target.Width != size.X || _target.Height != size.Y)
+			if (_target == null || _target.IsDisposed || _target.Width != size.X || _target.Height != size.Y)
 			{
 				_target?.Dispose();
 				_target = new RenderTarget2D(_device, size.X, size.Y);
