@@ -43,6 +43,11 @@ namespace TBS
 			IsFixedTimeStep = true;
 			IsMouseVisible = true;
 
+			// The window can be resized by dragging its edges; the screens re-fit to it.
+			Window.AllowUserResizing = true;
+			Window.ClientSizeChanged += OnClientSizeChanged;
+			Exiting += (sender, args) => RememberWindowSize();
+
 			Clavier.Get().Attach(Window);
 
 			// Create the screen manager component
@@ -74,6 +79,48 @@ namespace TBS
 			GraphicsDeviceManager.PreferredBackBufferWidth = fullscreen ? displayMode.Width : windowedWidth;
 			GraphicsDeviceManager.PreferredBackBufferHeight = fullscreen ? displayMode.Height : windowedHeight;
 			GraphicsDeviceManager.ApplyChanges();
+		}
+
+		private bool _resizing;
+
+		/// <summary>
+		/// Matches the back buffer to the window after the user resizes it.
+		/// </summary>
+		private void OnClientSizeChanged(object sender, System.EventArgs e)
+		{
+			var size = Window.ClientBounds;
+			if (_resizing || GraphicsDeviceManager.IsFullScreen || size.Width <= 0 || size.Height <= 0
+				|| (size.Width == GraphicsDeviceManager.PreferredBackBufferWidth && size.Height == GraphicsDeviceManager.PreferredBackBufferHeight))
+				return;
+
+			// ApplyChanges can raise ClientSizeChanged again.
+			_resizing = true;
+			try
+			{
+				GraphicsDeviceManager.PreferredBackBufferWidth = size.Width;
+				GraphicsDeviceManager.PreferredBackBufferHeight = size.Height;
+				GraphicsDeviceManager.ApplyChanges();
+			}
+			finally
+			{
+				_resizing = false;
+			}
+		}
+
+		/// <summary>
+		/// Saves the window size when the game closes, so it reopens at the same size.
+		/// </summary>
+		private void RememberWindowSize()
+		{
+			try
+			{
+				Settings.WindowSize.Remember(new Settings.SettingsManager(), GraphicsDeviceManager.IsFullScreen,
+					GraphicsDeviceManager.PreferredBackBufferWidth, GraphicsDeviceManager.PreferredBackBufferHeight);
+			}
+			catch (System.Exception)
+			{
+				// Not being able to save the size must not stop the game from closing.
+			}
 		}
 
 		/// <summary>

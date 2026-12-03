@@ -32,7 +32,8 @@ namespace TBS.Screens
 
 		private Sprite _popupLeft, _popupMid, _popupRight, _popupLeftOn, _popupMidOn, _popupRightOn;
 
-	    private Vector2 _camera;
+	    private BoardView _view;
+	    private BoardRenderer _renderer;
 		private readonly Player[] _players;
 		private readonly Terrain[,] _mapTerrains;
 		private readonly Building[,] _mapBuildings;
@@ -41,7 +42,7 @@ namespace TBS.Screens
 		private bool _showContextMenu;
 	    private string _contextMenuContext;
 	    private string[] _contextMenus;
-		private Point _contextMenuPos;
+		private Vector2 _contextMenuAnchor;  // world position the context menu was opened at
 	    private int _contextMaxWidth;
 
 	    public MapEditorScreen(string mapName)
@@ -62,8 +63,6 @@ namespace TBS.Screens
 			_mapTerrains = map.Terrains;
 			_mapBuildings = map.Buildings;
 			_units = map.Units;
-
-			_camera = new Vector2(-50, -80);
         }
 
         /// <summary>
@@ -108,6 +107,14 @@ namespace TBS.Screens
 			_popupRight = new Sprite(_content.Load<Texture2D>("Popup/Right"));
 			_popupRightOn = new Sprite(_content.Load<Texture2D>("Popup/RightOn"));
 
+			// The map fills the window (see FitView).
+			_renderer = new BoardRenderer(ScreenManager.GraphicsDevice);
+			_view = new BoardView(BoardRenderer.WorldFor(_mapWidth, _mapHeight, new Point(_gridWidth, _gridHeight),
+				_terrains.Select(t => t.Texture)
+					.Concat(_texturesBuildings.Values)
+					.Concat(_texturesUnitsPreview.Values)));
+			FitView();
+
 			GC.Collect();
             ScreenManager.Game.ResetElapsedTime();
         }
@@ -117,6 +124,7 @@ namespace TBS.Screens
         /// </summary>
         public override void UnloadContent()
         {
+			_renderer?.Dispose();
             _content.Unload();
         }
 
@@ -138,6 +146,9 @@ namespace TBS.Screens
 		    if (!IsActive)
 			    return;
 
+			// The window may have been resized.
+			FitView();
+
 			// Update textures for animations
 			foreach (var terrain in _terrains)
 				terrain.Texture.Update(gameTime);
@@ -153,7 +164,7 @@ namespace TBS.Screens
 		    var noSelect = false;
 		    if (_showContextMenu && Souris.Get().Clicked(MouseButton.Left))
 		    {
-				var rect = new Rectangle(_contextMenuPos.X + 2 - (int)_camera.X, _contextMenuPos.Y + 2 - (int)_camera.Y, _contextMaxWidth + 2 + _popupLeft.Width + _popupRight.Width, 16 * _contextMenus.Length);
+				var rect = ContextMenuHitBox();
 			    if (rect.Contains(Souris.Get().Position))
 			    {
 				    var index = (int)Math.Floor((double)(Souris.Get().Y - rect.Y) / 16f);
@@ -166,11 +177,8 @@ namespace TBS.Screens
 			// Update cursor position
 	        if (!_showContextMenu)
 	        {
-		        var curPos = new Vector2((int)((Souris.Get().X + _camera.X) / _gridWidth), (int)((Souris.Get().Y + _camera.Y) / _gridHeight));
-		        _cursorPos = Souris.Get().X + _camera.X >= 0 && Souris.Get().Y + _camera.Y >= 0
-		                     && curPos.X < _mapWidth && curPos.Y < _mapHeight
-						   ? curPos
-						   : _nullCursor;
+		        var tile = _view.TileAt(Souris.Get().Position, new Point(_gridWidth, _gridHeight), new Point(_mapWidth, _mapHeight));
+		        _cursorPos = tile.HasValue ? tile.Value.ToVector2() : _nullCursor;
 	        }
 
 		    // Mouse click
@@ -220,120 +228,66 @@ namespace TBS.Screens
 					movement.Y--;
 				if (Clavier.Get().Pressed(Keys.Down))
 					movement.Y++;
-				_camera += movement * CameraSpeed;
+				// Only scrolls when the map is too big to show whole.
+				_view.Scroll(movement * CameraSpeed);
             }
         }
 
 
         /// <summary>
-        /// Draws the gameplay screen.
+        /// Draws the editor: the map, scaled to fill the window.
         /// </summary>
         public override void Draw(GameTime gameTime)
         {
 			var graphics = ScreenManager.GraphicsDevice;
 			var spriteBatch = ScreenManager.SpriteBatch;
-			
-			graphics.Clear(ClearOptions.Target, Color.CornflowerBlue, 0, 0);
-			spriteBatch.Begin(SpriteSortMode.FrontToBack, BlendState.AlphaBlend);
+			FitView();
 
-			spriteBatch.Draw(_backgroundTexture, new Rectangle(0, 0, graphics.Viewport.Width, graphics.Viewport.Height), Color.White);
+			// The map, in world pixels
+			_renderer.Begin(spriteBatch, _view);
 
-			// Draw terrain and bridges
-			for (var y = 0; y < _mapHeight; ++y)
-				for (var x = 0; x < _mapWidth; ++x)
-				{
-					var terrain = _mapTerrains[y, x];
-					var tex = terrain.Type == "Mist" || terrain.Type == "BridgeSea"
-						? _terrains[6].Texture
-						: (terrain.Type == "BridgeRiver"
-							? _terrains[9].Texture
-							: (terrain.Type == "Road"
-								? _terrains[0].Texture
-								: terrain.Texture));
-					var number = 0;
-					if (terrain.Type == "Sea" || terrain.Type == "BridgeSea")
-						number = (y > 0 && !_mapTerrains[y - 1, x].IsSea() ? 8 : 0)
-								 + (x < _mapWidth - 1 && !_mapTerrains[y, x + 1].IsSea() ? 4 : 0)
-								 + (y < _mapHeight - 1 && !_mapTerrains[y + 1, x].IsSea() ? 2 : 0)
-								 + (x > 0 && !_mapTerrains[y, x - 1].IsSea() ? 1 : 0);
-					else if (terrain.Type == "River" || terrain.Type == "BridgeRiver")
-						number = (y > 0 && !_mapTerrains[y - 1, x].IsRiver() ? 8 : 0)
-								 + (x < _mapWidth - 1 && !_mapTerrains[y, x + 1].IsRiver() ? 4 : 0)
-								 + (y < _mapHeight - 1 && !_mapTerrains[y + 1, x].IsRiver() ? 2 : 0)
-								 + (x > 0 && !_mapTerrains[y, x - 1].IsRiver() ? 1 : 0);
-					tex.Draw(
-						spriteBatch,
-						y / 100f + 0.1f,
-						new Vector2(
-							_gridWidth * x - _camera.X,
-							_gridHeight * y - _camera.Y + _gridHeight - _mapTerrains[y, x].Texture.Height),
-						number);
-					if ((terrain.Type == "Mist" || terrain.Type == "BridgeSea"
-						|| terrain.Type == "BridgeRiver" || terrain.Type == "Road")
-						&& _mapBuildings[y, x] == null)
-						_mapTerrains[y, x].Texture.Draw(
-							spriteBatch,
-							y / 100f + 0.101f,
-							new Vector2(
-								_gridWidth * x - _camera.X,
-								_gridHeight * y - _camera.Y + _gridHeight - _mapTerrains[y, x].Texture.Height),
-							terrain.Type == "Road" || terrain.Type == "BridgeSea" || terrain.Type == "BridgeRiver"
-								? (y > 0 && !_mapTerrains[y - 1, x].IsRoad() ? 8 : 0)
-								  + (x < _mapWidth - 1 && !_mapTerrains[y, x + 1].IsRoad() ? 4 : 0)
-								  + (y < _mapHeight - 1 && !_mapTerrains[y + 1, x].IsRoad() ? 2 : 0)
-								  + (x > 0 && !_mapTerrains[y, x - 1].IsRoad() ? 1 : 0)
-								: 0);
-				}
-
-			// Draw buildings
-			for (var y = 0; y < _mapHeight; ++y)
-				for (var x = 0; x < _mapWidth; ++x)
-					if (_mapBuildings[y, x] != null)
-					{
-						var texture = _texturesBuildings[_mapBuildings[y, x].Type];
-						var pos = new Vector2(
-							_gridWidth * x - _camera.X + (int)Math.Floor((double)(_gridWidth + texture.Width) / 2) - _gridWidth,
-							_gridHeight * y - texture.Height + _gridHeight - _camera.Y);
-						texture.Draw(
-							spriteBatch,
-							y / 100f + 0.103f,
-							pos,
-							_mapBuildings[y, x].Player == null ? 0 : _mapBuildings[y, x].Player.Version);
-						if (_mapBuildings[y, x].CaptureStatus < 20)
-							_capturing.Draw(spriteBatch, 0.91f, pos + new Vector2(0, texture.Height - 8));
-					}
+			BoardRenderer.DrawTerrain(spriteBatch, _terrains, _mapTerrains, _mapBuildings, _gridWidth, _gridHeight);
+			BoardRenderer.DrawBuildings(spriteBatch, _mapBuildings, _texturesBuildings, _capturing, _gridWidth, _gridHeight);
 
 	        // Draw units
 	        foreach (var u in _units)
 				_texturesUnitsPreview[u.Type].Draw(
 					spriteBatch,
 					u.Position.Y / 100f + 0.106f,
-					_gridWidth * u.Position - _camera,
+					_gridWidth * u.Position,
 					u.Player.Version - 1,
 					Color.White,
 					u.Player.Number == 1 ? SpriteEffects.FlipHorizontally : SpriteEffects.None);
 
-	        // User Interface (15px per number)
-			
+			// Cursor
+			if (_cursorPos != _nullCursor)
+				_cursor.Draw(spriteBatch, 0.899f, _cursorPos * _gridWidth);
+
+			_renderer.End(spriteBatch);
+
+			// The window: background, the map, and menus at screen size
+			graphics.Clear(ClearOptions.Target, Color.CornflowerBlue, 0, 0);
+			spriteBatch.Begin(SpriteSortMode.FrontToBack, BlendState.AlphaBlend, SamplerState.LinearClamp);
+
+			spriteBatch.Draw(_backgroundTexture, new Rectangle(0, 0, graphics.Viewport.Width, graphics.Viewport.Height), Color.White);
+			_renderer.Present(spriteBatch, _view, 0.05f);
+
 			// Context menu (popup)
 	        if (_showContextMenu)
 			{
+				var pos = ContextMenuPosition();
 				for (var i = 0; i < _contextMenus.Length; ++i)
 				{
-					var on = new Rectangle(_contextMenuPos.X + 2 - (int)_camera.X, _contextMenuPos.Y + 2 + 16 * i - (int)_camera.Y, _contextMaxWidth + 2 + _popupLeft.Width + _popupRight.Width, 16).Contains(Souris.Get().Position);
+					var on = new Rectangle(pos.X + 2, pos.Y + 2 + 16 * i, _contextMaxWidth + 2 + _popupLeft.Width + _popupRight.Width, 16).Contains(Souris.Get().Position);
 					var dec = on ? 0.001f : 0;
-					(on ? _popupLeftOn : _popupLeft).Draw(spriteBatch, 0.94f + dec, new Vector2(_contextMenuPos.X, _contextMenuPos.Y + 16 * i) - _camera);
+					(on ? _popupLeftOn : _popupLeft).Draw(spriteBatch, 0.94f + dec, new Vector2(pos.X, pos.Y + 16 * i));
 					for (var j = 0; j < _contextMaxWidth + 2; ++j)
-						(on ? _popupMidOn : _popupMid).Draw(spriteBatch, 0.94f + dec, new Vector2(_contextMenuPos.X + j + _popupLeft.Width, _contextMenuPos.Y + 16 * i) - _camera);
-					(on ? _popupRightOn : _popupRight).Draw(spriteBatch, 0.94f + dec, new Vector2(_contextMenuPos.X + _contextMaxWidth + 2 + _popupLeft.Width, _contextMenuPos.Y + 16 * i) - _camera);
-					spriteBatch.DrawString(_fontPopup, _contextMenus[i], new Vector2(_contextMenuPos.X + 9, _contextMenuPos.Y + 16 * i + 3) - _camera, Color.Black, 0f, Vector2.Zero, 1.0f, SpriteEffects.None, 0.95f);
-					spriteBatch.DrawString(_fontPopup, _contextMenus[i], new Vector2(_contextMenuPos.X + 8, _contextMenuPos.Y + 16 * i + 2) - _camera, Color.White, 0f, Vector2.Zero, 1.0f, SpriteEffects.None, 0.96f);
+						(on ? _popupMidOn : _popupMid).Draw(spriteBatch, 0.94f + dec, new Vector2(pos.X + j + _popupLeft.Width, pos.Y + 16 * i));
+					(on ? _popupRightOn : _popupRight).Draw(spriteBatch, 0.94f + dec, new Vector2(pos.X + _contextMaxWidth + 2 + _popupLeft.Width, pos.Y + 16 * i));
+					spriteBatch.DrawString(_fontPopup, _contextMenus[i], new Vector2(pos.X + 9, pos.Y + 16 * i + 3), Color.Black, 0f, Vector2.Zero, 1.0f, SpriteEffects.None, 0.95f);
+					spriteBatch.DrawString(_fontPopup, _contextMenus[i], new Vector2(pos.X + 8, pos.Y + 16 * i + 2), Color.White, 0f, Vector2.Zero, 1.0f, SpriteEffects.None, 0.96f);
 				}
 	        }
-
-			// Cursor
-			if (_cursorPos != _nullCursor)
-				_cursor.Draw(spriteBatch, 0.899f, _cursorPos * _gridWidth - _camera);
 
 			spriteBatch.End();
 
@@ -342,12 +296,33 @@ namespace TBS.Screens
 				ScreenManager.FadeBackBufferToBlack(MathHelper.Lerp(1f - TransitionAlpha, 1f, _pauseAlpha / 2));
         }
 
+		/// <summary>Fits the map into the window. The editor has no HUD bars yet.</summary>
+		private void FitView()
+		{
+			var viewport = ScreenManager.GraphicsDevice.Viewport;
+			_view.Fit(HudLayout.MapArea(viewport.Bounds, 0, 0));
+		}
+
+		/// <summary>Top-left of the context menu on screen, kept inside the window.</summary>
+		private Point ContextMenuPosition()
+		{
+			var size = new Point(_contextMaxWidth + 2 + _popupLeft.Width + _popupRight.Width + 2, 16 * _contextMenus.Length + 2);
+			return BoardView.KeepInside(_view.WorldToScreen(_contextMenuAnchor).ToPoint(), size, ScreenManager.GraphicsDevice.Viewport.Bounds);
+		}
+
+		/// <summary>The clickable part of the context menu, one 16-pixel row per entry.</summary>
+		private Rectangle ContextMenuHitBox()
+		{
+			var pos = ContextMenuPosition();
+			return new Rectangle(pos.X + 2, pos.Y + 2, _contextMaxWidth + 2 + _popupLeft.Width + _popupRight.Width, 16 * _contextMenus.Length);
+		}
+
 		private void SetContextMenu(string context, params string[] menus)
 		{
 			_contextMenuContext = context;
 			_contextMenus = menus;
 			_showContextMenu = true;
-			_contextMenuPos = new Point(Souris.Get().X + (int)_camera.X, Souris.Get().Y + (int)_camera.Y);
+			_contextMenuAnchor = _view.ScreenToWorld(Souris.Get().Position);
 
 			_contextMaxWidth = 0;
 			foreach (var m in menus)
