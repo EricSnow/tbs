@@ -20,6 +20,9 @@ namespace TBS.IO
 		void WriteAllText(string path, string contents);
 		void DeleteFile(string path);
 
+		/// <summary>Moves a file, replacing the destination if <paramref name="overwrite"/> is true.</summary>
+		void MoveFile(string source, string destination, bool overwrite);
+
 		/// <summary>Opens an existing file for reading.</summary>
 		Stream OpenRead(string path);
 

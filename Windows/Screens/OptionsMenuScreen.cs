@@ -22,8 +22,18 @@ namespace TBS.Screens
 		private bool _showDebugInfo;
 		private readonly List<Point> _resolutions;
 
-		public OptionsMenuScreen() : base(Strings.Options_Title)
+		// A save error to show once the screen is up (set when the menus were rebuilt).
+		private string _pendingSaveError;
+
+		public OptionsMenuScreen() : this(null)
 		{
+		}
+
+		/// <param name="saveError">Why the settings couldn't be saved just before this screen was opened, or null.</param>
+		public OptionsMenuScreen(string saveError) : base(Strings.Options_Title)
+		{
+			_pendingSaveError = saveError;
+
 			var settings = new Settings.SettingsManager().Load<Settings.GeneralSettings>();
 			_fullScreen = settings.Fullscreen;
 			_showFps = settings.ShowFps;
@@ -46,6 +56,7 @@ namespace TBS.Screens
 			_showFpsMenuEntry = new MenuEntry(string.Empty);
 			_showDebugInfoMenuEntry = new MenuEntry(string.Empty);
 			SetMenuEntryText();
+			var reset = new MenuEntry(Strings.Options_ResetDefaults);
 			var back = new MenuEntry(Strings.Common_Back);
 
 			// Hook up menu event handlers.
@@ -54,6 +65,7 @@ namespace TBS.Screens
 			_resolutionMenuEntry.Selected += ResolutionMenuEntrySelected;
 			_showFpsMenuEntry.Selected += ShowFpsMenuEntrySelected;
 			_showDebugInfoMenuEntry.Selected += ShowDebugInfoMenuEntrySelected;
+			reset.Selected += ResetMenuEntrySelected;
 			back.Selected += OnCancel;
 
 			// Add entries to the menu.
@@ -62,6 +74,7 @@ namespace TBS.Screens
 			MenuEntries.Add(_resolutionMenuEntry);
 			MenuEntries.Add(_showFpsMenuEntry);
 			MenuEntries.Add(_showDebugInfoMenuEntry);
+			MenuEntries.Add(reset);
 			MenuEntries.Add(back);
 		}
 
@@ -70,11 +83,30 @@ namespace TBS.Screens
 		/// </summary>
 		protected override void OnCancel(PlayerIndex playerIndex)
 		{
-			SaveSettings();
+			ReportSaveError(SaveSettings(), playerIndex);
 			base.OnCancel(playerIndex);
 		}
 
-		void SaveSettings()
+		public override void Update(GameTime gameTime, bool otherScreenHasFocus, bool coveredByOtherScreen)
+		{
+			base.Update(gameTime, otherScreenHasFocus, coveredByOtherScreen);
+			if (_pendingSaveError != null)
+			{
+				ReportSaveError(_pendingSaveError, ControllingPlayer ?? PlayerIndex.One);
+				_pendingSaveError = null;
+			}
+		}
+
+		/// <summary>Tells the player their settings couldn't be saved, if <paramref name="error"/> is set.</summary>
+		void ReportSaveError(string error, PlayerIndex playerIndex)
+		{
+			if (error != null)
+				ScreenManager.AddScreen(new MessageBoxScreen(string.Format(Strings.Settings_SaveFailed, error), false), playerIndex);
+		}
+
+		/// <summary>Saves the choices on this screen.</summary>
+		/// <returns>Null, or why the settings couldn't be saved.</returns>
+		string SaveSettings()
 		{
 			var manager = new Settings.SettingsManager();
 			var settings = manager.Load<Settings.GeneralSettings>();
@@ -84,19 +116,42 @@ namespace TBS.Screens
 			settings.Language = Languages.Available[_currentLanguage].CultureName;
 			settings.ShowFps = _showFps;
 			settings.ShowDebugInfo = _showDebugInfo;
-			manager.Save(settings);
+			manager.TrySave(settings, out var error);
+			return error;
+		}
+
+		void ResetMenuEntrySelected(object sender, PlayerIndexEventArgs e)
+		{
+			var confirm = new MessageBoxScreen(Strings.Options_ResetConfirm);
+			confirm.Accepted += ConfirmResetAccepted;
+			ScreenManager.AddScreen(confirm, e.PlayerIndex);
+		}
+
+		/// <summary>
+		/// Puts every option back to its default (including the window size and
+		/// position), applies them, and reopens Options in the default language.
+		/// </summary>
+		void ConfirmResetAccepted(object sender, PlayerIndexEventArgs e)
+		{
+			var defaults = new Settings.GeneralSettings();
+			new Settings.SettingsManager().TrySave(defaults, out var error);
+			Languages.Apply(defaults.Language);
+			Static.Game.ApplyDisplaySettings(defaults.Fullscreen, defaults.Width, defaults.Height);
+
+			LoadingScreen.Load(ScreenManager, false, null,
+				new BackgroundScreen(), new MainMenuScreen(), new OptionsMenuScreen(error));
 		}
 
 		void LanguageMenuEntrySelected(object sender, PlayerIndexEventArgs e)
 		{
 			_currentLanguage = (_currentLanguage + 1) % Languages.Available.Count;
-			SaveSettings();
+			var error = SaveSettings();
 			Languages.Apply(Languages.Available[_currentLanguage].CultureName);
 
 			// Every screen reads its text when it is created, so rebuild the menus
 			// (keeping the Options screen open) to show them in the new language.
 			LoadingScreen.Load(ScreenManager, false, null,
-				new BackgroundScreen(), new MainMenuScreen(), new OptionsMenuScreen());
+				new BackgroundScreen(), new MainMenuScreen(), new OptionsMenuScreen(error));
 		}
 
 		static int IndexOf(Languages.Language language)

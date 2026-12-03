@@ -11,8 +11,47 @@ namespace TBS.Tests
 	[TestClass]
 	public class SettingsTests
 	{
-		private const string Folder = @"C:\Game\Settings";
-		private static readonly string SettingsFile = Path.Combine(Folder, "GeneralSettings.xml");
+		private const string Folder = @"C:\Users\Player\AppData\Local\TBS";
+		private const string LegacyFolder = @"C:\Game\Content\Settings";
+		private static readonly string SettingsFile = Path.Combine(Folder, "settings.xml");
+		private static readonly string TemporaryFile = SettingsFile + ".tmp";
+		private static readonly string LegacyFile = Path.Combine(LegacyFolder, "GeneralSettings.xml");
+
+		private IFileSystem _fileSystem;
+		private SettingsManager _manager;
+
+		[TestInitialize]
+		public void SetUp()
+		{
+			_fileSystem = A.Fake<IFileSystem>();
+			A.CallTo(() => _fileSystem.OpenRead(A<string>._)).Throws(new FileNotFoundException());
+			_manager = new SettingsManager(_fileSystem, Folder, LegacyFolder);
+		}
+
+		private static byte[] Xml(GeneralSettings settings)
+		{
+			var stream = new MemoryStream();
+			Serializer.Write(settings, stream);
+			return stream.ToArray();
+		}
+
+		private void FileContains(string path, byte[] bytes)
+		{
+			A.CallTo(() => _fileSystem.FileExists(path)).Returns(true);
+			A.CallTo(() => _fileSystem.OpenRead(path)).ReturnsLazily(() => new MemoryStream(bytes));
+		}
+
+		private void FileContains(string path, string text) => FileContains(path, Encoding.UTF8.GetBytes(text));
+
+		private MemoryStream CaptureSave()
+		{
+			var written = new MemoryStream();
+			A.CallTo(() => _fileSystem.Create(TemporaryFile)).Returns(written);
+			return written;
+		}
+
+		private static GeneralSettings Read(MemoryStream written) =>
+			Serializer.Read<GeneralSettings>(new MemoryStream(written.ToArray()));
 
 		[TestMethod]
 		public void GeneralSettings_Defaults()
@@ -25,29 +64,40 @@ namespace TBS.Tests
 			Assert.AreEqual("", settings.Language);
 			Assert.IsFalse(settings.ShowFps, "the frame rate is hidden by default");
 			Assert.IsFalse(settings.ShowDebugInfo, "debug information is hidden by default");
+			Assert.IsFalse(settings.HasWindowPosition);
+			Assert.AreEqual(1, settings.CurrentVersion);
 		}
 
 		[TestMethod]
-		public void SettingsFromBeforeTheOverlayOptions_LoadWithTheOverlayOff()
+		public void GeneralSettings_AreSavedAsSettingsXml()
 		{
-			const string oldFile = "<?xml version=\"1.0\"?><GeneralSettings><Fullscreen>true</Fullscreen><Width>1024</Width><Height>768</Height><Language>fr</Language></GeneralSettings>";
+			Assert.AreEqual("settings", SettingsManager.FileNameFor(typeof(GeneralSettings)));
+			Assert.AreEqual("String", SettingsManager.FileNameFor(typeof(string)), "types without the attribute use their name");
+		}
 
-			var settings = Serializer.Read<GeneralSettings>(new MemoryStream(Encoding.UTF8.GetBytes(oldFile)));
+		[TestMethod]
+		public void TheSettingsFolder_IsPerUser()
+		{
+			Assert.IsTrue(GamePaths.SettingsDirectory.EndsWith(Path.DirectorySeparatorChar + "TBS"));
+			Assert.IsTrue(GamePaths.SettingsDirectory.StartsWith(
+				Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData, Environment.SpecialFolderOption.DoNotVerify)));
+			Assert.AreEqual(Path.Combine(GamePaths.ContentDirectory, "Settings"), GamePaths.LegacySettingsDirectory);
 
-			Assert.AreEqual(1024, settings.Width);
-			Assert.IsFalse(settings.ShowFps);
-			Assert.IsFalse(settings.ShowDebugInfo);
+			var manager = new SettingsManager();
+			Assert.AreEqual(GamePaths.SettingsDirectory, manager.Directory);
+			Assert.AreEqual(GamePaths.LegacySettingsDirectory, manager.LegacyDirectory);
 		}
 
 		[TestMethod]
 		public void Serializer_RoundTrip()
 		{
-			var original = new GeneralSettings { Fullscreen = true, Width = 1920, Height = 1080, Language = "fr", ShowFps = true, ShowDebugInfo = true };
-			var stream = new MemoryStream();
+			var original = new GeneralSettings
+			{
+				Fullscreen = true, Width = 1920, Height = 1080, Language = "fr", ShowFps = true, ShowDebugInfo = true,
+				HasWindowPosition = true, WindowX = -1200, WindowY = 40, Version = 1
+			};
 
-			Serializer.Write(original, stream);
-			stream.Position = 0;
-			var copy = Serializer.Read<GeneralSettings>(stream);
+			var copy = Serializer.Read<GeneralSettings>(new MemoryStream(Xml(original)));
 
 			Assert.IsTrue(copy.Fullscreen);
 			Assert.AreEqual(1920, copy.Width);
@@ -55,71 +105,201 @@ namespace TBS.Tests
 			Assert.AreEqual("fr", copy.Language);
 			Assert.IsTrue(copy.ShowFps);
 			Assert.IsTrue(copy.ShowDebugInfo);
+			Assert.IsTrue(copy.HasWindowPosition);
+			Assert.AreEqual(-1200, copy.WindowX);
+			Assert.AreEqual(40, copy.WindowY);
+			Assert.AreEqual(1, copy.Version);
 		}
 
 		[TestMethod]
 		public void Load_ReadsTheSettingsFile()
 		{
-			var fileSystem = A.Fake<IFileSystem>();
-			var stream = new MemoryStream();
-			Serializer.Write(new GeneralSettings { Width = 1280, Height = 720 }, stream);
-			var bytes = stream.ToArray();
-			A.CallTo(() => fileSystem.OpenRead(SettingsFile)).ReturnsLazily(() => new MemoryStream(bytes));
-			var manager = new SettingsManager(fileSystem, Folder);
+			FileContains(SettingsFile, Xml(new GeneralSettings { Width = 1280, Height = 720, Version = 1 }));
 
-			var settings = manager.Load<GeneralSettings>();
+			var settings = _manager.Load<GeneralSettings>();
 
 			Assert.AreEqual(1280, settings.Width);
 			Assert.AreEqual(720, settings.Height);
-			Assert.AreEqual(Folder, manager.Directory);
+			Assert.AreEqual(Folder, _manager.Directory);
+			A.CallTo(() => _fileSystem.Create(A<string>._)).MustNotHaveHappened();
 		}
 
 		[TestMethod]
-		public void Load_MissingFile_ReturnsDefaults()
+		public void Load_NoFileAnywhere_ReturnsCurrentDefaults()
 		{
-			var fileSystem = A.Fake<IFileSystem>();
-			A.CallTo(() => fileSystem.OpenRead(A<string>._)).Throws(new FileNotFoundException());
-
-			var settings = new SettingsManager(fileSystem, Folder).Load<GeneralSettings>();
+			var settings = _manager.Load<GeneralSettings>();
 
 			Assert.AreEqual(800, settings.Width);
+			Assert.AreEqual(1, settings.Version);
+			A.CallTo(() => _fileSystem.Create(A<string>._)).MustNotHaveHappened();
 		}
 
 		[TestMethod]
-		public void Load_CorruptFile_ReturnsDefaults()
+		public void Load_NoLegacyFolder_ReturnsDefaults()
 		{
-			var fileSystem = A.Fake<IFileSystem>();
-			A.CallTo(() => fileSystem.OpenRead(SettingsFile))
-				.ReturnsLazily(() => new MemoryStream(Encoding.UTF8.GetBytes("<GeneralSettings><Width>12")));
+			A.CallTo(() => _fileSystem.OpenRead(SettingsFile)).Throws(new DirectoryNotFoundException());
 
-			var settings = new SettingsManager(fileSystem, Folder).Load<GeneralSettings>();
+			var settings = new SettingsManager(_fileSystem, Folder).Load<GeneralSettings>();
 
 			Assert.AreEqual(800, settings.Width);
+			A.CallTo(() => _fileSystem.FileExists(A<string>._)).MustNotHaveHappened();
 		}
 
 		[TestMethod]
-		public void Save_CreatesTheFolderAndWritesTheFile()
+		public void Load_UnreachableFile_ReturnsDefaultsAndLeavesTheFileAlone()
 		{
-			var fileSystem = A.Fake<IFileSystem>();
-			var written = new MemoryStream();
-			A.CallTo(() => fileSystem.Create(SettingsFile)).Returns(written);
+			A.CallTo(() => _fileSystem.OpenRead(SettingsFile)).Throws(new UnauthorizedAccessException());
 
-			new SettingsManager(fileSystem, Folder).Save(new GeneralSettings { Language = "fr" });
+			var settings = _manager.Load<GeneralSettings>();
 
-			A.CallTo(() => fileSystem.CreateDirectory(Folder)).MustHaveHappenedOnceExactly()
-				.Then(A.CallTo(() => fileSystem.Create(SettingsFile)).MustHaveHappenedOnceExactly());
-			var copy = Serializer.Read<GeneralSettings>(new MemoryStream(written.ToArray()));
+			Assert.AreEqual(800, settings.Width);
+			A.CallTo(() => _fileSystem.MoveFile(A<string>._, A<string>._, A<bool>._)).MustNotHaveHappened();
+			A.CallTo(() => _fileSystem.FileExists(LegacyFile)).MustNotHaveHappened();
+		}
+
+		[TestMethod]
+		public void Load_CorruptFile_IsKeptAside_AndDefaultsAreUsed()
+		{
+			FileContains(SettingsFile, "<GeneralSettings><Width>12");
+
+			var settings = _manager.Load<GeneralSettings>();
+
+			Assert.AreEqual(800, settings.Width);
+			A.CallTo(() => _fileSystem.MoveFile(SettingsFile, SettingsFile + ".corrupt", true)).MustHaveHappenedOnceExactly();
+		}
+
+		[TestMethod]
+		public void Load_CorruptFileThatCantBeMoved_StillReturnsDefaults()
+		{
+			FileContains(SettingsFile, "not xml");
+			A.CallTo(() => _fileSystem.MoveFile(A<string>._, A<string>._, A<bool>._)).Throws(new IOException());
+
+			Assert.AreEqual(800, _manager.Load<GeneralSettings>().Width);
+		}
+
+		[TestMethod]
+		public void Load_MigratesTheOldFileFromTheGameFolder()
+		{
+			// Written by an older version: no Version element, kept in the install folder.
+			FileContains(LegacyFile, "<?xml version=\"1.0\"?><GeneralSettings><Fullscreen>true</Fullscreen><Width>1024</Width><Height>768</Height><Language>fr</Language></GeneralSettings>");
+			var written = CaptureSave();
+
+			var settings = _manager.Load<GeneralSettings>();
+
+			Assert.IsTrue(settings.Fullscreen);
+			Assert.AreEqual(1024, settings.Width);
+			Assert.AreEqual("fr", settings.Language);
+			Assert.IsFalse(settings.ShowFps, "fields added later have their defaults");
+			Assert.AreEqual(1, settings.Version, "upgraded to the current version");
+
+			A.CallTo(() => _fileSystem.CreateDirectory(Folder)).MustHaveHappenedOnceExactly();
+			A.CallTo(() => _fileSystem.MoveFile(TemporaryFile, SettingsFile, true)).MustHaveHappenedOnceExactly();
+			var copy = Read(written);
+			Assert.AreEqual(1024, copy.Width);
+			Assert.AreEqual(1, copy.Version);
+		}
+
+		[TestMethod]
+		public void Load_MigrationThatCantBeSaved_StillUsesTheOldSettings()
+		{
+			FileContains(LegacyFile, Xml(new GeneralSettings { Width = 1024 }));
+			A.CallTo(() => _fileSystem.Create(A<string>._)).Throws(new UnauthorizedAccessException());
+
+			Assert.AreEqual(1024, _manager.Load<GeneralSettings>().Width);
+		}
+
+		[TestMethod]
+		public void Load_UnreadableOldFile_ReturnsDefaults()
+		{
+			FileContains(LegacyFile, "garbage");
+
+			var settings = _manager.Load<GeneralSettings>();
+
+			Assert.AreEqual(800, settings.Width);
+			A.CallTo(() => _fileSystem.Create(A<string>._)).MustNotHaveHappened();
+		}
+
+		[TestMethod]
+		public void Load_AnUnversionedFile_IsUpgraded()
+		{
+			FileContains(SettingsFile, Xml(new GeneralSettings { Width = 1024, Version = 0 }));
+
+			var settings = _manager.Load<GeneralSettings>();
+
+			Assert.AreEqual(1, settings.Version);
+			Assert.AreEqual(1024, settings.Width);
+		}
+
+		[TestMethod]
+		public void Load_AFileFromANewerGame_KeepsItsVersion()
+		{
+			FileContains(SettingsFile, Xml(new GeneralSettings { Width = 1024, Version = 7 }));
+
+			Assert.AreEqual(7, _manager.Load<GeneralSettings>().Version);
+		}
+
+		[TestMethod]
+		public void Save_WritesATemporaryFileThenReplacesTheOldOne()
+		{
+			var written = CaptureSave();
+
+			_manager.Save(new GeneralSettings { Language = "fr" });
+
+			A.CallTo(() => _fileSystem.CreateDirectory(Folder)).MustHaveHappenedOnceExactly()
+				.Then(A.CallTo(() => _fileSystem.Create(TemporaryFile)).MustHaveHappenedOnceExactly())
+				.Then(A.CallTo(() => _fileSystem.MoveFile(TemporaryFile, SettingsFile, true)).MustHaveHappenedOnceExactly());
+			var copy = Read(written);
 			Assert.AreEqual("fr", copy.Language);
+			Assert.AreEqual(1, copy.Version, "the current version is recorded");
 		}
 
 		[TestMethod]
-		public void Save_PassesOnWriteErrors()
+		public void Save_Failure_RemovesTheTemporaryFile_AndPassesTheErrorOn()
 		{
-			var fileSystem = A.Fake<IFileSystem>();
-			A.CallTo(() => fileSystem.Create(A<string>._)).Throws(new UnauthorizedAccessException());
+			CaptureSave();
+			A.CallTo(() => _fileSystem.MoveFile(TemporaryFile, SettingsFile, true)).Throws(new IOException("Disk full."));
 
-			Assert.ThrowsExactly<UnauthorizedAccessException>(() =>
-				new SettingsManager(fileSystem, Folder).Save(new GeneralSettings()));
+			Assert.ThrowsExactly<IOException>(() => _manager.Save(new GeneralSettings()));
+
+			A.CallTo(() => _fileSystem.DeleteFile(TemporaryFile)).MustHaveHappenedOnceExactly();
+		}
+
+		[TestMethod]
+		public void Save_FailureCleanupErrors_DontHideTheRealError()
+		{
+			A.CallTo(() => _fileSystem.Create(A<string>._)).Throws(new UnauthorizedAccessException("Access denied."));
+			A.CallTo(() => _fileSystem.DeleteFile(A<string>._)).Throws(new IOException());
+
+			Assert.ThrowsExactly<UnauthorizedAccessException>(() => _manager.Save(new GeneralSettings()));
+		}
+
+		[TestMethod]
+		public void TrySave_ReportsWhyItFailed()
+		{
+			A.CallTo(() => _fileSystem.Create(A<string>._)).Throws(new UnauthorizedAccessException("Access denied."));
+
+			Assert.IsFalse(_manager.TrySave(new GeneralSettings(), out var error));
+			Assert.AreEqual("Access denied.", error);
+		}
+
+		[TestMethod]
+		public void TrySave_Succeeds()
+		{
+			CaptureSave();
+
+			Assert.IsTrue(_manager.TrySave(new GeneralSettings(), out var error));
+			Assert.IsNull(error);
+		}
+
+		[TestMethod]
+		public void PlainTypes_CanBeSavedToo()
+		{
+			var written = new MemoryStream();
+			A.CallTo(() => _fileSystem.Create(Path.Combine(Folder, "String.xml.tmp"))).Returns(written);
+
+			_manager.Save("hello");
+
+			Assert.AreEqual("hello", Serializer.Read<string>(new MemoryStream(written.ToArray())));
 		}
 	}
 }

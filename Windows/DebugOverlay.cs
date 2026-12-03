@@ -74,13 +74,19 @@ namespace TBS
 			return changed;
 		}
 
+		/// <summary>Why the last save failed, or null if it worked.</summary>
+		public string LastSaveError { get; private set; }
+
 		/// <summary>Stores both choices in the general settings, keeping the other settings.</summary>
-		public void Save(SettingsManager settings)
+		/// <returns>Whether they were saved; if not, <see cref="LastSaveError"/> says why.</returns>
+		public bool Save(SettingsManager settings)
 		{
 			var general = settings.Load<GeneralSettings>();
 			general.ShowFps = ShowFps;
 			general.ShowDebugInfo = ShowDebugInfo;
-			settings.Save(general);
+			var saved = settings.TrySave(general, out var error);
+			LastSaveError = error;
+			return saved;
 		}
 
 		public string FpsText => string.Format(Strings.Overlay_Fps, FrameRate);

@@ -23,6 +23,7 @@ namespace TBS.IO
 		public IEnumerable<string> ReadLines(string path) => File.ReadLines(path);
 		public void WriteAllText(string path, string contents) => File.WriteAllText(path, contents);
 		public void DeleteFile(string path) => File.Delete(path);
+		public void MoveFile(string source, string destination, bool overwrite) => File.Move(source, destination, overwrite);
 		public Stream OpenRead(string path) => new FileStream(path, FileMode.Open, FileAccess.Read);
 		public Stream Create(string path) => new FileStream(path, FileMode.Create, FileAccess.Write);
 	}

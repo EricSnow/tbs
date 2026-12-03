@@ -2,7 +2,9 @@
 using Microsoft.Xna.Framework.Graphics;
 using TBS.Screens;
 using TBS.Localization;
+using System;
 using System.Diagnostics.CodeAnalysis;
+using System.Runtime.InteropServices;
 
 namespace TBS
 {
@@ -46,7 +48,7 @@ namespace TBS
 			// The window can be resized by dragging its edges; the screens re-fit to it.
 			Window.AllowUserResizing = true;
 			Window.ClientSizeChanged += OnClientSizeChanged;
-			Exiting += (sender, args) => RememberWindowSize();
+			Exiting += (sender, args) => RememberWindowPlacement();
 
 			Clavier.Get().Attach(Window);
 
@@ -63,6 +65,14 @@ namespace TBS
 		{
 			// The graphics device exists at this point, so the display size is known.
 			ApplyDisplaySettings(_settings.Fullscreen, _settings.Width, _settings.Height);
+
+			// Reopen where the window was last time, if that is still on a monitor.
+			var display = GraphicsAdapter.DefaultAdapter.CurrentDisplayMode;
+			var position = Settings.WindowPlacement.StartPosition(_settings, new Point(_settings.Width, _settings.Height),
+				new Rectangle(0, 0, display.Width, display.Height), NativeMethods.IsOnAMonitor);
+			if (position.HasValue)
+				Window.Position = position.Value;
+
 			base.Initialize();
 		}
 
@@ -108,14 +118,16 @@ namespace TBS
 		}
 
 		/// <summary>
-		/// Saves the window size when the game closes, so it reopens at the same size.
+		/// Saves the window size and position when the game closes, so it reopens
+		/// the same way.
 		/// </summary>
-		private void RememberWindowSize()
+		private void RememberWindowPlacement()
 		{
 			try
 			{
-				Settings.WindowSize.Remember(new Settings.SettingsManager(), GraphicsDeviceManager.IsFullScreen,
-					GraphicsDeviceManager.PreferredBackBufferWidth, GraphicsDeviceManager.PreferredBackBufferHeight);
+				Settings.WindowPlacement.Remember(new Settings.SettingsManager(), GraphicsDeviceManager.IsFullScreen,
+					GraphicsDeviceManager.PreferredBackBufferWidth, GraphicsDeviceManager.PreferredBackBufferHeight,
+					Window.Position);
 			}
 			catch (System.Exception)
 			{
@@ -141,6 +153,35 @@ namespace TBS
 		{
 			GraphicsDevice.Clear(Color.Black);
 			base.Draw(gameTime);
+		}
+	}
+
+	[ExcludeFromCodeCoverage(Justification = "Calls Windows.")]
+	internal static class NativeMethods
+	{
+		[StructLayout(LayoutKind.Sequential)]
+		private struct NativePoint
+		{
+			public int X;
+			public int Y;
+		}
+
+		private const uint MonitorDefaultToNull = 0;
+
+		[DllImport("user32.dll")]
+		private static extern IntPtr MonitorFromPoint(NativePoint point, uint flags);
+
+		/// <summary>Whether a desktop point is on any connected monitor.</summary>
+		public static bool IsOnAMonitor(Point point)
+		{
+			try
+			{
+				return MonitorFromPoint(new NativePoint { X = point.X, Y = point.Y }, MonitorDefaultToNull) != IntPtr.Zero;
+			}
+			catch (Exception)
+			{
+				return false;
+			}
 		}
 	}
 }

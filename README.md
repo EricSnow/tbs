@@ -110,3 +110,10 @@ Then open `TestResults/coverage.cobertura.xml` in a coverage viewer (for example
 * Maps are never shrunk below their normal size: a map that doesn't fit scrolls with the arrow keys, and the camera stops at the map's edges.
 * The battle HUD is in bars along the top (day and each player's money, wrapping onto more rows in a narrow window) and the bottom (tile information, frame rate, debug information), so it never covers the map (`HudLayout`). The context menu stays at normal size next to the tile it was opened on, and is kept inside the window.
 * The window can be resized by dragging its edges; the map re-fits straight away, and the size is remembered for the next run.
+
+## Update 2026-12-02: Settings saved per user
+* Settings are now saved per user in `%LOCALAPPDATA%\TBS\settings.xml`, so they survive rebuilding or reinstalling the game and work when the game folder isn't writable. On first run, settings from older versions (`Content\Settings\GeneralSettings.xml` in the game folder) are copied over.
+* Settings are written to a temporary file that then replaces the old one, so a failed save never leaves a half-written file. If saving fails, the game says why. A settings file that can't be read is kept as `settings.xml.corrupt` and the defaults are used.
+* The file records a format version (`Version`). When the format changes, raise `GeneralSettings.CurrentVersion` and convert older files in `UpgradeFrom` (see `Settings/SettingsBase.cs`).
+* The window reopens at the size and position it had when the game was closed. If that position is no longer on a monitor (for example after a second monitor was unplugged), the window is moved onto the main display.
+* **Options → Reset to defaults** (with a confirmation) puts every option back to its default, including the language and window size.

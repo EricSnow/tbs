@@ -14,7 +14,13 @@ namespace TBS
 
 		public static string ContentDirectory { get; } = Path.Combine(AppContext.BaseDirectory, "Content");
 		public static string MapsDirectory { get; } = Path.Combine(ContentDirectory, "Maps");
-		public static string SettingsDirectory { get; } = Path.Combine(ContentDirectory, "Settings");
+
+		/// <summary>The user's own settings folder: <c>%LOCALAPPDATA%\TBS</c>.</summary>
+		public static string SettingsDirectory { get; } = Path.Combine(
+			Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData, Environment.SpecialFolderOption.DoNotVerify), "TBS");
+
+		/// <summary>Where older versions kept settings, inside the game's folder; migrated on first run.</summary>
+		public static string LegacySettingsDirectory { get; } = Path.Combine(ContentDirectory, "Settings");
 		public static string UnitsFile { get; } = Path.Combine(ContentDirectory, "Units.xml");
 
 		/// <summary>

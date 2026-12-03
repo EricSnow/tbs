@@ -14,7 +14,7 @@ namespace TBS.Tests
 	public class DebugOverlayTests
 	{
 		private const string Folder = @"C:\Game\Settings";
-		private static readonly string SettingsFile = Path.Combine(Folder, "GeneralSettings.xml");
+		private static readonly string SettingsFile = Path.Combine(Folder, "settings.xml");
 
 		private IFileSystem _fileSystem;
 		private SettingsManager _settings;
@@ -27,7 +27,7 @@ namespace TBS.Tests
 			_fileSystem = A.Fake<IFileSystem>();
 			_settings = new SettingsManager(_fileSystem, Folder);
 			_written = null;
-			A.CallTo(() => _fileSystem.Create(SettingsFile)).ReturnsLazily(() => _written = new MemoryStream());
+			A.CallTo(() => _fileSystem.Create(SettingsFile + ".tmp")).ReturnsLazily(() => _written = new MemoryStream());
 
 			var activity = A.Fake<IGameActivity>();
 			A.CallTo(() => activity.IsActive).Returns(true);
@@ -153,6 +153,23 @@ namespace TBS.Tests
 			Assert.IsFalse(overlay.ShowFps);
 			Assert.IsFalse(overlay.ShowDebugInfo);
 			A.CallTo(() => _fileSystem.Create(A<string>._)).MustNotHaveHappened();
+		}
+
+		[TestMethod]
+		public void SaveFailures_AreReported()
+		{
+			A.CallTo(() => _fileSystem.Create(A<string>._)).Throws(new UnauthorizedAccessException("Access denied."));
+			var overlay = new DebugOverlay(false, false);
+
+			Press(Keys.F3);
+			Assert.IsTrue(overlay.HandleInput(_keyboard, _settings), "the overlay still changes");
+
+			Assert.IsTrue(overlay.ShowFps);
+			Assert.AreEqual("Access denied.", overlay.LastSaveError);
+
+			A.CallTo(() => _fileSystem.Create(A<string>._)).ReturnsLazily(() => new MemoryStream());
+			Assert.IsTrue(overlay.Save(_settings));
+			Assert.IsNull(overlay.LastSaveError);
 		}
 
 		[TestMethod]

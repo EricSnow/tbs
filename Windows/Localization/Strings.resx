@@ -133,6 +133,17 @@ Esc = cancel</value>
     <value>Debug information: {0}</value>
     <comment>Memory, camera and path details during battles. {0} = Yes or No</comment>
   </data>
+  <data name="Options_ResetDefaults" xml:space="preserve">
+    <value>Reset to defaults</value>
+  </data>
+  <data name="Options_ResetConfirm" xml:space="preserve">
+    <value>Reset all options to their defaults?</value>
+  </data>
+  <data name="Settings_SaveFailed" xml:space="preserve">
+    <value>Your settings could not be saved:
+{0}</value>
+    <comment>{0} = the reason given by Windows</comment>
+  </data>
   <data name="Overlay_Fps" xml:space="preserve">
     <value>FPS: {0}</value>
     <comment>{0} = frames drawn in the last second</comment>

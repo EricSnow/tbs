@@ -126,6 +126,16 @@ Entrée = OK
   <data name="Options_ShowDebugInfo" xml:space="preserve">
     <value>Informations de débogage : {0}</value>
   </data>
+  <data name="Options_ResetDefaults" xml:space="preserve">
+    <value>Rétablir les valeurs par défaut</value>
+  </data>
+  <data name="Options_ResetConfirm" xml:space="preserve">
+    <value>Rétablir toutes les options par défaut ?</value>
+  </data>
+  <data name="Settings_SaveFailed" xml:space="preserve">
+    <value>Impossible d'enregistrer vos paramètres :
+{0}</value>
+  </data>
   <data name="Overlay_Fps" xml:space="preserve">
     <value>IPS : {0}</value>
   </data>
