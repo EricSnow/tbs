@@ -40,7 +40,8 @@ namespace TBS.Screens
 
 		private Sprite _popupLeft, _popupMid, _popupRight, _popupLeftOn, _popupMidOn, _popupRightOn;
 
-	    private Vector2 _camera;
+	    private BoardView _view;
+	    private BoardRenderer _renderer;
 		private int[,] _availableAttacksOther;
 	    private Unit _attacksShowing;
 
@@ -48,7 +49,7 @@ namespace TBS.Screens
 	    private string _contextMenuContext;
 	    private string[] _contextMenus;      // entry IDs (GameSession.Action* constants or unit types)
 	    private string[] _contextMenuLabels; // localized text shown for each entry
-		private Point _contextMenuPos;
+		private Vector2 _contextMenuAnchor;  // world position the context menu was opened at
 	    private int _contextMaxWidth;
 
 		private readonly DebugOverlay _overlay;
@@ -70,7 +71,6 @@ namespace TBS.Screens
 				: new PlayerAI(index + 1, version));
 			_session = new GameSession(map);
 			_availableAttacksOther = new int[_session.Height, _session.Width];
-			_camera = new Vector2(-50, -80);
 			_overlay = DebugOverlay.FromSettings(new Settings.SettingsManager().Load<Settings.GeneralSettings>());
         }
 
@@ -118,6 +118,15 @@ namespace TBS.Screens
 			_popupRightOn = new Sprite(_content.Load<Texture2D>("Popup/RightOn"));
 			_star = new Sprite(_content.Load<Texture2D>("Star"), 2);
 
+			// The map fills the space between the HUD bars (see FitView).
+			_renderer = new BoardRenderer(ScreenManager.GraphicsDevice);
+			_view = new BoardView(BoardRenderer.WorldFor(_session.Width, _session.Height, new Point(_gridWidth, _gridHeight),
+				_terrains.Select(t => t.Texture)
+					.Concat(_texturesBuildings.Values)
+					.Concat(_texturesUnitsBig.Values)
+					.Concat(_texturesUnitsPreview.Values)));
+			FitView();
+
 			GC.Collect();
             ScreenManager.Game.ResetElapsedTime();
         }
@@ -127,6 +136,7 @@ namespace TBS.Screens
         /// </summary>
         public override void UnloadContent()
         {
+			_renderer?.Dispose();
             _content.Unload();
         }
 
@@ -147,6 +157,9 @@ namespace TBS.Screens
 
 		    if (!IsActive)
 			    return;
+
+			// The window may have been resized, or the HUD grown (more digits of money).
+			FitView();
 
 		    // Frame rate counter
 		    _overlay.Update(gameTime.ElapsedGameTime);
@@ -187,7 +200,7 @@ namespace TBS.Screens
 		    var noSelect = false;
 		    if (_showContextMenu && Souris.Get().Clicked(MouseButton.Left))
 		    {
-				var rect = new Rectangle(_contextMenuPos.X + 2 - (int)_camera.X, _contextMenuPos.Y + 2 - (int)_camera.Y, _contextMaxWidth + 2 + _popupLeft.Width + _popupRight.Width, 16 * _contextMenus.Length);
+				var rect = ContextMenuHitBox();
 			    if (rect.Contains(Souris.Get().Position))
 			    {
 				    var index = (int)Math.Floor((double)(Souris.Get().Y - rect.Y) / 16f);
@@ -197,7 +210,7 @@ namespace TBS.Screens
 						// Slide the unit from where it is now to the new tile
 						var unit = _session.SelectedUnit;
 						var texture = _texturesUnitsBig[unit.Type];
-						unit.Animate(_gridWidth * unit.Position - _camera - new Vector2(
+						unit.Animate(_gridWidth * unit.Position - new Vector2(
 							(int)Math.Floor((double)(_gridWidth + texture.Width) / 2) - _gridWidth,
 							texture.Height - _gridHeight), 1000);
 						_isAnimating = true;
@@ -211,11 +224,8 @@ namespace TBS.Screens
 			// Update cursor position
 	        if (!_showContextMenu)
 	        {
-		        var curPos = new Vector2((int)((Souris.Get().X + _camera.X) / _gridWidth), (int)((Souris.Get().Y + _camera.Y) / _gridHeight));
-		        _cursorPos = Souris.Get().X + _camera.X >= 0 && Souris.Get().Y + _camera.Y >= 0
-		                     && curPos.X < _session.Width && curPos.Y < _session.Height
-						   ? curPos
-						   : _nullCursor;
+		        var tile = _view.TileAt(Souris.Get().Position, new Point(_gridWidth, _gridHeight), new Point(_session.Width, _session.Height));
+		        _cursorPos = tile.HasValue ? tile.Value.ToVector2() : _nullCursor;
 	        }
 
 			// Right click: show a unit's attack range while held, or deselect
@@ -309,70 +319,26 @@ namespace TBS.Screens
 					movement.Y--;
 				if (Clavier.Get().Pressed(Keys.Down))
 					movement.Y++;
-				_camera += movement * CameraSpeed;
+				// Only scrolls when the map is too big to show whole.
+				_view.Scroll(movement * CameraSpeed);
             }
         }
 
 
         /// <summary>
-        /// Draws the gameplay screen.
+        /// Draws the gameplay screen: the map, scaled to fill the space between
+        /// the HUD bars, then the HUD at screen size on top.
         /// </summary>
         public override void Draw(GameTime gameTime)
         {
 			var graphics = ScreenManager.GraphicsDevice;
 			var spriteBatch = ScreenManager.SpriteBatch;
-			
-			graphics.Clear(ClearOptions.Target, Color.CornflowerBlue, 0, 0);
-			spriteBatch.Begin(SpriteSortMode.FrontToBack, BlendState.AlphaBlend);
+			var topBar = FitView();
 
-			spriteBatch.Draw(_backgroundTexture, new Rectangle(0, 0, graphics.Viewport.Width, graphics.Viewport.Height), Color.White);
+			// The map, in world pixels
+			_renderer.Begin(spriteBatch, _view);
 
-			// Draw terrain and bridges
-			for (var y = 0; y < _session.Height; ++y)
-				for (var x = 0; x < _session.Width; ++x)
-				{
-					var terrain = _session.Terrains[y, x];
-					var tex = terrain.Type == "Mist" || terrain.Type == "BridgeSea"
-						? _terrains[6].Texture
-						: (terrain.Type == "BridgeRiver"
-							? _terrains[9].Texture
-							: (terrain.Type == "Road"
-								? _terrains[0].Texture
-								: terrain.Texture));
-					var number = 0;
-					if (terrain.Type == "Sea" || terrain.Type == "BridgeSea")
-						number = (y > 0 && !_session.Terrains[y - 1, x].IsSea() ? 8 : 0)
-								 + (x < _session.Width - 1 && !_session.Terrains[y, x + 1].IsSea() ? 4 : 0)
-								 + (y < _session.Height - 1 && !_session.Terrains[y + 1, x].IsSea() ? 2 : 0)
-								 + (x > 0 && !_session.Terrains[y, x - 1].IsSea() ? 1 : 0);
-					else if (terrain.Type == "River" || terrain.Type == "BridgeRiver")
-						number = (y > 0 && !_session.Terrains[y - 1, x].IsRiver() ? 8 : 0)
-								 + (x < _session.Width - 1 && !_session.Terrains[y, x + 1].IsRiver() ? 4 : 0)
-								 + (y < _session.Height - 1 && !_session.Terrains[y + 1, x].IsRiver() ? 2 : 0)
-								 + (x > 0 && !_session.Terrains[y, x - 1].IsRiver() ? 1 : 0);
-					tex.Draw(
-						spriteBatch,
-						y / 100f + 0.1f,
-						new Vector2(
-							_gridWidth * x - _camera.X,
-							_gridHeight * y - _camera.Y + _gridHeight - _session.Terrains[y, x].Texture.Height),
-						number);
-					if ((terrain.Type == "Mist" || terrain.Type == "BridgeSea"
-						|| terrain.Type == "BridgeRiver" || terrain.Type == "Road")
-						&& _session.Buildings[y, x] == null)
-						_session.Terrains[y, x].Texture.Draw(
-							spriteBatch,
-							y / 100f + 0.101f,
-							new Vector2(
-								_gridWidth * x - _camera.X,
-								_gridHeight * y - _camera.Y + _gridHeight - _session.Terrains[y, x].Texture.Height),
-							terrain.Type == "Road" || terrain.Type == "BridgeSea" || terrain.Type == "BridgeRiver"
-								? (y > 0 && !_session.Terrains[y - 1, x].IsRoad() ? 8 : 0)
-								  + (x < _session.Width - 1 && !_session.Terrains[y, x + 1].IsRoad() ? 4 : 0)
-								  + (y < _session.Height - 1 && !_session.Terrains[y + 1, x].IsRoad() ? 2 : 0)
-								  + (x > 0 && !_session.Terrains[y, x - 1].IsRoad() ? 1 : 0)
-								: 0);
-				}
+			BoardRenderer.DrawTerrain(spriteBatch, _terrains, _session.Terrains, _session.Buildings, _gridWidth, _gridHeight);
 
 	        // Draw available displacements
 			if (_session.SelectedUnit != null && !_session.SelectedUnit.Moved)
@@ -383,8 +349,8 @@ namespace TBS.Screens
 								spriteBatch,
 								0.80f,
 								new Vector2(
-									_gridWidth * x - _camera.X,
-									_gridHeight * y - _camera.Y));
+									_gridWidth * x,
+									_gridHeight * y));
 
 			// Draw available attacks
 			for (var y = 0; y < _session.Height; ++y)
@@ -395,8 +361,8 @@ namespace TBS.Screens
 							spriteBatch,
 							0.81f,
 							new Vector2(
-								_gridWidth * x - _camera.X,
-								_gridHeight * y - _camera.Y));
+								_gridWidth * x,
+								_gridHeight * y));
 
 			// Draw current moving path
 			if (_session.MovePath != null && _session.SelectedUnit != null && (_session.MovePath.Any() && !_session.MovePath.Last().Occupied || _session.SelectedUnit.CanMoveAndAttack()))
@@ -404,35 +370,19 @@ namespace TBS.Screens
 				{
 					spriteBatch.DrawString(_fontPopup, "" + n.DistanceTraveled,
 						new Vector2(
-							_gridWidth * n.Position.X - _camera.X,
-							_gridHeight * n.Position.Y - _camera.Y),
+							_gridWidth * n.Position.X,
+							_gridHeight * n.Position.Y),
 							n.Friendly ? Color.Green : (n.Occupied ? Color.Black : Color.White),
 							0f, Vector2.Zero, 1.0f, SpriteEffects.None, 1.0f);
 					_attack.Draw(
 						spriteBatch,
 						0.82f,
 						new Vector2(
-							_gridWidth * n.Position.X - _camera.X,
-							_gridHeight * n.Position.Y - _camera.Y));
+							_gridWidth * n.Position.X,
+							_gridHeight * n.Position.Y));
 				}
 
-			// Draw buildings
-			for (var y = 0; y < _session.Height; ++y)
-				for (var x = 0; x < _session.Width; ++x)
-					if (_session.Buildings[y, x] != null)
-					{
-						var texture = _texturesBuildings[_session.Buildings[y, x].Type];
-						var pos = new Vector2(
-							_gridWidth * x - _camera.X + (int)Math.Floor((double)(_gridWidth + texture.Width) / 2) - _gridWidth,
-							_gridHeight * y - texture.Height + _gridHeight - _camera.Y);
-						texture.Draw(
-							spriteBatch,
-							y / 100f + 0.103f,
-							pos,
-							_session.Buildings[y, x].Player == null ? 0 : _session.Buildings[y, x].Player.Version);
-						if (_session.Buildings[y, x].CaptureStatus < 20)
-							_capturing.Draw(spriteBatch, 0.91f, pos + new Vector2(0, texture.Height - 8));
-					}
+			BoardRenderer.DrawBuildings(spriteBatch, _session.Buildings, _texturesBuildings, _capturing, _gridWidth, _gridHeight);
 
 	        // Draw units
 	        foreach (var u in _session.Units)
@@ -440,7 +390,7 @@ namespace TBS.Screens
 		        if (u == _session.SelectedUnit)
 		        {
 			        var texture = _texturesUnitsBig[u.Type];
-					var pos = _gridWidth * u.Position - _camera - new Vector2(
+					var pos = _gridWidth * u.Position - new Vector2(
 						(int)Math.Floor((double)(_gridWidth + texture.Width) / 2) - _gridWidth,
 						texture.Height - _gridHeight);
 			        u.Draw(
@@ -456,7 +406,7 @@ namespace TBS.Screens
 			        _texturesUnitsPreview[u.Type].Draw(
 				        spriteBatch,
 				        u.Position.Y / 100f + 0.106f,
-				        _gridWidth * u.Position - _camera,
+				        _gridWidth * u.Position,
 						u.Player.Version - 1,
 				        u.Moved && u.Player.Number == _session.CurrentPlayerNumber ? new Color(.6f, .6f, .6f) : Color.White,
 				        u.Player.Number == 1 ? SpriteEffects.FlipHorizontally : SpriteEffects.None);
@@ -464,9 +414,27 @@ namespace TBS.Screens
 					_fontLife.Draw(
 						spriteBatch,
 						0.91f,
-						_gridWidth * u.Position - _camera + new Vector2(_gridWidth - 8, _gridHeight - 8),
+						_gridWidth * u.Position + new Vector2(_gridWidth - 8, _gridHeight - 8),
 						(int)Math.Ceiling((double)u.Life / 10));
 			}
+
+			// Cursor
+			if (_cursorPos != _nullCursor)
+				_cursor.Draw(spriteBatch, 0.899f, _cursorPos * _gridWidth);
+
+			_renderer.End(spriteBatch);
+
+			// The window: background, the map, and the HUD at screen size
+			graphics.Clear(ClearOptions.Target, Color.CornflowerBlue, 0, 0);
+			spriteBatch.Begin(SpriteSortMode.FrontToBack, BlendState.AlphaBlend, SamplerState.LinearClamp);
+
+			spriteBatch.Draw(_backgroundTexture, new Rectangle(0, 0, graphics.Viewport.Width, graphics.Viewport.Height), Color.White);
+			_renderer.Present(spriteBatch, _view, 0.05f);
+
+			// HUD bars
+			var barColor = new Color(0, 0, 0, 0.35f);
+			spriteBatch.Draw(Color2Texture2D(Color.White), new Rectangle(0, 0, graphics.Viewport.Width, topBar.Height), null, barColor, 0f, Vector2.Zero, SpriteEffects.None, 0.85f);
+			spriteBatch.Draw(Color2Texture2D(Color.White), new Rectangle(0, graphics.Viewport.Height - HudLayout.BottomBarHeight, graphics.Viewport.Width, HudLayout.BottomBarHeight), null, barColor, 0f, Vector2.Zero, SpriteEffects.None, 0.85f);
 
 			// Draw current case info
 	        if (_cursorPos != _nullCursor)
@@ -526,47 +494,48 @@ namespace TBS.Screens
 		        }
 	        }
 
-	        // User Interface (15px per number)
+	        // Day and money (top bar)
 			var day = string.Format(Strings.Hud_Day, _session.Turn);
-			spriteBatch.DrawString(_font, day, new Vector2(13, 9), Color.Black, 0f, Vector2.Zero, 1.0f, SpriteEffects.None, 0.90f);
-			spriteBatch.DrawString(_font, day, new Vector2(12, 8), Color.White, 0f, Vector2.Zero, 1.0f, SpriteEffects.None, 0.91f);
+			spriteBatch.DrawString(_font, day, topBar.Day + Vector2.One, Color.Black, 0f, Vector2.Zero, 1.0f, SpriteEffects.None, 0.90f);
+			spriteBatch.DrawString(_font, day, topBar.Day, Color.White, 0f, Vector2.Zero, 1.0f, SpriteEffects.None, 0.91f);
 			for (var i = 0; i < _session.Players.Length; ++i)
 			{
-				var money = string.Format(Strings.Hud_PlayerMoney, _session.Players[i].Number, _session.Players[i].Money) + " €";
-				spriteBatch.DrawString(_font, money, new Vector2(graphics.Viewport.Width - 220, 9 + 30 * i), Color.Black, 0f, Vector2.Zero, 1.0f, SpriteEffects.None, 0.90f);
-				spriteBatch.DrawString(_font, money, new Vector2(graphics.Viewport.Width - 221, 8 + 30 * i), Color.White, 0f, Vector2.Zero, 1.0f, SpriteEffects.None, 0.91f);
+				var money = MoneyText(_session.Players[i]);
+				spriteBatch.DrawString(_font, money, topBar.Money[i] + Vector2.One, Color.Black, 0f, Vector2.Zero, 1.0f, SpriteEffects.None, 0.90f);
+				spriteBatch.DrawString(_font, money, topBar.Money[i], Color.White, 0f, Vector2.Zero, 1.0f, SpriteEffects.None, 0.91f);
 			}
-			
-			// Context menu (popup)
+
+			// Context menu (popup), at screen size next to where it was opened
 	        if (_showContextMenu)
 			{
+				var pos = ContextMenuPosition();
 				for (var i = 0; i < _contextMenus.Length; ++i)
 				{
-					var on = new Rectangle(_contextMenuPos.X + 2 - (int)_camera.X, _contextMenuPos.Y + 2 + 16 * i - (int)_camera.Y, _contextMaxWidth + 2 + _popupLeft.Width + _popupRight.Width, 16).Contains(Souris.Get().Position);
+					var on = new Rectangle(pos.X + 2, pos.Y + 2 + 16 * i, _contextMaxWidth + 2 + _popupLeft.Width + _popupRight.Width, 16).Contains(Souris.Get().Position);
 					var dec = on ? 0.001f : 0;
-					(on ? _popupLeftOn : _popupLeft).Draw(spriteBatch, 0.94f + dec, new Vector2(_contextMenuPos.X, _contextMenuPos.Y + 16 * i) - _camera);
+					(on ? _popupLeftOn : _popupLeft).Draw(spriteBatch, 0.94f + dec, new Vector2(pos.X, pos.Y + 16 * i));
 					for (var j = 0; j < _contextMaxWidth + 2; ++j)
-						(on ? _popupMidOn : _popupMid).Draw(spriteBatch, 0.94f + dec, new Vector2(_contextMenuPos.X + j + _popupLeft.Width, _contextMenuPos.Y + 16 * i) - _camera);
-					(on ? _popupRightOn : _popupRight).Draw(spriteBatch, 0.94f + dec, new Vector2(_contextMenuPos.X + _contextMaxWidth + 2 + _popupLeft.Width, _contextMenuPos.Y + 16 * i) - _camera);
-					spriteBatch.DrawString(_fontPopup, _contextMenuLabels[i], new Vector2(_contextMenuPos.X + 9, _contextMenuPos.Y + 16 * i + 3) - _camera, Color.Black, 0f, Vector2.Zero, 1.0f, SpriteEffects.None, 0.95f);
-					spriteBatch.DrawString(_fontPopup, _contextMenuLabels[i], new Vector2(_contextMenuPos.X + 8, _contextMenuPos.Y + 16 * i + 2) - _camera, Color.White, 0f, Vector2.Zero, 1.0f, SpriteEffects.None, 0.96f);
+						(on ? _popupMidOn : _popupMid).Draw(spriteBatch, 0.94f + dec, new Vector2(pos.X + j + _popupLeft.Width, pos.Y + 16 * i));
+					(on ? _popupRightOn : _popupRight).Draw(spriteBatch, 0.94f + dec, new Vector2(pos.X + _contextMaxWidth + 2 + _popupLeft.Width, pos.Y + 16 * i));
+					spriteBatch.DrawString(_fontPopup, _contextMenuLabels[i], new Vector2(pos.X + 9, pos.Y + 16 * i + 3), Color.Black, 0f, Vector2.Zero, 1.0f, SpriteEffects.None, 0.95f);
+					spriteBatch.DrawString(_fontPopup, _contextMenuLabels[i], new Vector2(pos.X + 8, pos.Y + 16 * i + 2), Color.White, 0f, Vector2.Zero, 1.0f, SpriteEffects.None, 0.96f);
 				}
 	        }
 
-			// Frame rate (under the day) and debug information (bottom centre), when enabled
+			// Frame rate (bottom right) and debug information (bottom centre), when enabled
 			_overlay.FrameDrawn();
+			var overlayY = graphics.Viewport.Height - 28;
 			if (_overlay.ShowFps)
-				DrawOverlayText(spriteBatch, _overlay.FpsText, new Vector2(12, 40));
+			{
+				var fps = _overlay.FpsText;
+				DrawOverlayText(spriteBatch, fps, new Vector2(graphics.Viewport.Width - HudLayout.Margin - _fontDebug.MeasureString(fps).X, overlayY));
+			}
 			if (_overlay.ShowDebugInfo)
 			{
 				var pathLength = _session.MovePath != null && _session.MovePath.Any() ? _session.MovePath.Last().DistanceTraveled : -1;
-				var info = DebugOverlay.DebugInfoText(GC.GetTotalMemory(false), _camera, pathLength);
-				DrawOverlayText(spriteBatch, info, new Vector2(graphics.Viewport.Width / 2f, graphics.Viewport.Height - 28));
+				var debugInfo = DebugOverlay.DebugInfoText(GC.GetTotalMemory(false), _view.Camera.ToVector2(), pathLength);
+				DrawOverlayText(spriteBatch, debugInfo, new Vector2((float)Math.Floor((graphics.Viewport.Width - _fontDebug.MeasureString(debugInfo).X) / 2), overlayY));
 			}
-
-			// Cursor
-			if (_cursorPos != _nullCursor)
-				_cursor.Draw(spriteBatch, 0.899f, _cursorPos * _gridWidth - _camera);
 
 			spriteBatch.End();
 
@@ -574,6 +543,39 @@ namespace TBS.Screens
             if (TransitionPosition > 0 || _pauseAlpha > 0)
 				ScreenManager.FadeBackBufferToBlack(MathHelper.Lerp(1f - TransitionAlpha, 1f, _pauseAlpha / 2));
         }
+
+		private static string MoneyText(Player player) =>
+			string.Format(Strings.Hud_PlayerMoney, player.Number, player.Money) + " €";
+
+		/// <summary>
+		/// Lays out the HUD for the current window and fits the map into the space
+		/// left between the bars.
+		/// </summary>
+		private HudLayout.TopBar FitView()
+		{
+			var viewport = ScreenManager.GraphicsDevice.Viewport;
+			var topBar = HudLayout.LayoutTopBar(
+				viewport.Width,
+				_font.MeasureString(string.Format(Strings.Hud_Day, _session.Turn)).X,
+				_session.Players.Select(p => _font.MeasureString(MoneyText(p)).X).ToArray(),
+				_font.LineSpacing);
+			_view.Fit(HudLayout.MapArea(viewport.Bounds, topBar.Height, HudLayout.BottomBarHeight));
+			return topBar;
+		}
+
+		/// <summary>Top-left of the context menu on screen, kept inside the window.</summary>
+		private Point ContextMenuPosition()
+		{
+			var size = new Point(_contextMaxWidth + 2 + _popupLeft.Width + _popupRight.Width + 2, 16 * _contextMenus.Length + 2);
+			return BoardView.KeepInside(_view.WorldToScreen(_contextMenuAnchor).ToPoint(), size, ScreenManager.GraphicsDevice.Viewport.Bounds);
+		}
+
+		/// <summary>The clickable part of the context menu, one 16-pixel row per entry.</summary>
+		private Rectangle ContextMenuHitBox()
+		{
+			var pos = ContextMenuPosition();
+			return new Rectangle(pos.X + 2, pos.Y + 2, _contextMaxWidth + 2 + _popupLeft.Width + _popupRight.Width, 16 * _contextMenus.Length);
+		}
 
 		private void DrawOverlayText(SpriteBatch spriteBatch, string text, Vector2 position)
 		{
@@ -601,15 +603,6 @@ namespace TBS.Screens
 		    return CreateRectangle(width, height, col, col);
 	    }
 
-		/*private Rectangle ContextMenuRect(int dec = 0, Vector2? camera = null)
-	    {
-			return new Rectangle(
-				_contextMenuPos.X + dec - (camera.HasValue ? (int)camera.Value.X : 0),
-				_contextMenuPos.Y + dec - (camera.HasValue ? (int)camera.Value.Y : 0),
-				20 + _contextMaxWidth - dec * 2,
-				10 + 30 * _contextMenus.Length - dec * 2);
-	    }*/
-
 		/// <summary>
 		/// Opens a context menu at the mouse position.
 		/// </summary>
@@ -624,7 +617,7 @@ namespace TBS.Screens
 					: DisplayNames.Unit(a) + " - " + menu.Prices[a] + " €").ToArray()
 				: menu.Actions.Select(ActionLabel).ToArray();
 			_showContextMenu = true;
-			_contextMenuPos = new Point(Souris.Get().X + (int)_camera.X, Souris.Get().Y + (int)_camera.Y);
+			_contextMenuAnchor = _view.ScreenToWorld(Souris.Get().Position);
 
 			_contextMaxWidth = 0;
 			foreach (var m in _contextMenuLabels)

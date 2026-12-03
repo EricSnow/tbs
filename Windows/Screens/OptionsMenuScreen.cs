@@ -31,7 +31,11 @@ namespace TBS.Screens
 			_currentLanguage = IndexOf(Languages.Find(settings.Language));
 
 			var display = GraphicsAdapter.DefaultAdapter.CurrentDisplayMode;
-			var saved = new Point(settings.Width, settings.Height);
+			// In a window, start from its current size, which the user may have changed by dragging.
+			var graphics = Static.Game.GraphicsDeviceManager;
+			var saved = graphics.IsFullScreen
+				? new Point(settings.Width, settings.Height)
+				: new Point(graphics.PreferredBackBufferWidth, graphics.PreferredBackBufferHeight);
 			_resolutions = DisplayResolutions.ForDisplay(display.Width, display.Height, saved);
 			_currentResolution = _resolutions.IndexOf(saved);
 
