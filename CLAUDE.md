@@ -7,3 +7,5 @@ While an Issue Ticket is still in progress it is OK for the pull request to not 
 Commit to pull requests early and often so that it is easy to resume work if we run out of Tokens before an issue is complete.
 
 Favor software development and object oriented principals such as: SOLID, DRY, YAGNI, KISS, and TDD (though unit tests being added after the code is fine).
+
+Always ask any clarifying questions rather than assume or fabricate possible responses.
