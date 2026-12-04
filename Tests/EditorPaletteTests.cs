@@ -44,12 +44,12 @@ namespace TBS.Tests
 		[TestMethod]
 		public void Items_FillRowsThenWrap()
 		{
-			// (800 - 16 + 4) / 44 = 17 columns
+			// (800 - 16 + 4) / 44 = 17 columns, so two rows; the bar starts at 480 - 132 = 348.
 			var palette = Layout(20);
 
-			Assert.AreEqual(new Rectangle(8, 428, 40, 44), palette.Items[0]);
-			Assert.AreEqual(new Rectangle(52, 428, 40, 44), palette.Items[1]);
-			Assert.AreEqual(new Rectangle(8, 476, 40, 44), palette.Items[17]);
+			Assert.AreEqual(new Rectangle(8, 380, 40, 44), palette.Items[0]);
+			Assert.AreEqual(new Rectangle(52, 380, 40, 44), palette.Items[1]);
+			Assert.AreEqual(new Rectangle(8, 428, 40, 44), palette.Items[17]);
 			Assert.AreEqual(20, palette.Items.Length);
 			Assert.AreEqual(132, palette.Bar.Height, "two rows of items");
 		}
