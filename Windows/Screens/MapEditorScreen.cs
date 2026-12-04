@@ -133,11 +133,11 @@ namespace TBS.Screens
 
 		private static string[] TabLabels => new[] { Strings.Editor_TabTerrain, Strings.Editor_TabBuildings, Strings.Editor_TabUnits, Strings.Editor_TabErase };
 
-		private static int ItemCount(EditorTool tool)
+		private int ItemCount(EditorTool tool)
 		{
 			switch (tool)
 			{
-				case EditorTool.Terrain: return GameData.CreateTerrains().Length;
+				case EditorTool.Terrain: return _terrains.Length;
 				case EditorTool.Building: return GameData.BuildingTypes.Length;
 				case EditorTool.Unit: return UnitTypes.Length;
 				default: return 0;
