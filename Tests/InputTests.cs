@@ -144,6 +144,22 @@ namespace TBS.Tests
 		}
 
 		[TestMethod]
+		public void IsMenuLeftAndRight()
+		{
+			Press(Keys.Left);
+			Assert.IsTrue(_input.IsMenuLeft(null));
+			Assert.IsFalse(_input.IsMenuRight(null));
+			Press();
+			Press(Keys.Right);
+			Assert.IsTrue(_input.IsMenuRight(null));
+			Press();
+			PressButtons(PlayerIndex.One, Buttons.DPadLeft);
+			Assert.IsTrue(_input.IsMenuLeft(PlayerIndex.One));
+			PressButtons(PlayerIndex.One, Buttons.LeftThumbstickRight);
+			Assert.IsTrue(_input.IsMenuRight(PlayerIndex.One));
+		}
+
+		[TestMethod]
 		public void IsPauseGame()
 		{
 			Assert.IsFalse(_input.IsPauseGame(null));

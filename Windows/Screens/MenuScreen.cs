@@ -95,6 +95,12 @@ namespace TBS.Screens
 				OnFocusEntry(_selectedEntry, 0);
             }
 
+            // Change the selected entry's value?
+            if (input.IsMenuLeft(ControllingPlayer))
+                OnChangeEntry(_selectedEntry, -1);
+            else if (input.IsMenuRight(ControllingPlayer))
+                OnChangeEntry(_selectedEntry, 1);
+
             // Accept or cancel the menu? We pass in our ControllingPlayer, which may
             // either be null (to accept input from any player) or a specific index.
             // If we pass a null controlling player, the InputState helper returns to
@@ -118,6 +124,14 @@ namespace TBS.Screens
 		{
 			_menuEntries[entryIndex].OnSelectEntry(playerIndex);
 		}
+		/// <summary>
+		/// Handler for Left (step -1) and Right (step +1) on an entry, for entries
+		/// with a value such as a size or a colour. Does nothing by default.
+		/// </summary>
+		protected virtual void OnChangeEntry(int entryIndex, int step)
+		{
+		}
+
 		protected virtual void OnFocusEntry(int entryIndex, PlayerIndex playerIndex)
 		{
 			_menuEntries[entryIndex].OnFocusEntry(playerIndex);
