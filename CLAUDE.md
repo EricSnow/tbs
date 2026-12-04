@@ -1,11 +1,66 @@
-Always reason thoroughly and deeply. Treat every request as complex unless I explicitly say otherwise. Never optimize for brevity at thee expense of quality and code readability. Think step-by-step, consider tradeoffs, and provide comprehensive analysis.
+# CLAUDE.md
 
-Break project Features, Bugs, and Tasks (Issue Tickets) into as many small steps as you can, in order. Each step should take under 30 minutes and have a clear done-check. Put them in one writeup onto the Issue ticket with checkboxes I can come back to until the Issue is done.
+Guidance for Claude sessions working on **TBS**, a turn-based strategy game. Shared by everyone on the project: "the requester" is whoever started the session. `README.md` has the full history and details.
 
-While an Issue Ticket is still in progress it is OK for the pull request to not build 100%, it is OK for the unit test coverage to not be met in the CI rules, and it is OK if all unit tests do not pass- though in all of these we should strive to be as close as possible.
+## Project at a glance
 
-Commit to pull requests early and often so that it is easy to resume work if we run out of Tokens before an issue is complete.
+- **Stack:** C# on .NET 11 (`net11.0-windows`), MonoGame 3.8.6.1, DirectX 12 (`WindowsDX12`). Windows only.
+- **Layout:**
+  - `Windows/` is the game (assembly `TBS`). `Tests/` holds MSTest + FakeItEasy unit tests (`TBS.Tests`). `TBS.sln` contains both.
+- **Where code goes:**
+  - **Game rules:** `GameSession`, `Unit`, `Player`, `PlayerAI`, `Map`, `AStar` and similar. Must be testable without a window.
+  - **Layout and maths:** `BoardView`, `HudLayout`. Kept free of graphics so they can be tested.
+  - **Drawing and input wiring only:** `Screens/` and `ScreenManager/`. No rules here; move logic out so it can be tested.
+- **Outside world:** reach it only through interfaces that tests fake:
+  - `IO/IFileSystem` for files.
+  - `Input/IInputDevices` and `IGameActivity` for input.
+  - `SettingsManager` for settings, which live in `%LOCALAPPDATA%\TBS\settings.xml`.
+- **Data files:** `Content/Units.xml`, `Content/Maps/*.txt`; art via MGCB (`Content/Content.mgcb`).
 
-Favor software development and object oriented principals such as: SOLID, DRY, YAGNI, KISS, and TDD (though unit tests being added after the code is fine).
+## Build and test
 
-Always ask any clarifying questions rather than assume or fabricate possible responses.
+```powershell
+dotnet tool restore                                  # MGCB tools
+dotnet build TBS.sln --configuration Release
+dotnet test --project Tests/TBS.Tests.csproj         # README.md "Code coverage" shows the coverage options
+dotnet run --project Windows/Windows.csproj
+```
+
+- **CI** (`.github/workflows/ci.yml`, check name **Build and test**) builds, runs the tests and fails when *game logic* line coverage drops below **95%**. Game logic is everything except `TBS.Screens.*` and `TBS.ScreenManager.*`. `master` requires this check to pass.
+- **No SDK?** Without a local SDK (for example in a cloud session), push to the PR and read the results from the check run's annotations. Rendering and the screens can't be tested automatically, so list anything that needs a manual run in the PR.
+
+## Code conventions
+
+- **Formatting:** match the file you edit.
+  - `.cs` files use tabs and CRLF line endings; most have a UTF-8 BOM, so keep whichever the file has.
+  - Keep diffs minimal; don't reformat untouched code.
+- **User-facing text** goes in `Windows/Localization/Strings.resx` **and** `Strings.fr.resx`, with the same keys and placeholders (a test checks this). Add a `<comment>` explaining any placeholders. The money symbol is the only exception.
+- **Settings format:** when you change it, raise `GeneralSettings.CurrentVersion` and convert older files in `UpgradeFrom`.
+- **Tests:** every change to game logic comes with tests.
+  - Writing the test first is encouraged, but tests in the same PR are fine.
+  - Fake external dependencies with FakeItEasy; refactor behind an interface if needed.
+  - Use `[ExcludeFromCodeCoverage(Justification = "...")]` only for thin wrappers around the OS or graphics.
+- **Design:** favour SOLID, DRY, KISS and YAGNI.
+  - Prefer small, readable classes over clever code.
+  - Don't add features, options or abstractions nobody asked for.
+- **Comments:** explain *why*, not what. Public and internal members get XML doc comments when their purpose isn't obvious.
+
+## Working on an issue
+
+1. **Plan on the issue first.** Break the feature, bug or task into small, ordered steps (about 30 minutes each), each with a clear done-check. Post them as one task list (`- [ ]`) on the issue, and tick steps off as they land, so anyone can see where things stand and resume.
+2. **Open a draft PR early** that links the issue (`Fixes #N`, or `Part of #N` when the issue stays open). One issue per PR.
+3. **Commit and push early and often,** so work survives a session ending (for example, running out of tokens). At the end of a session, leave a short comment on the issue: done, next, open questions.
+4. **Keep the README current:** add a dated `## Update YYYY-MM-DD: <topic>` section to `README.md` describing user-visible changes.
+
+## Pull requests and CI
+
+- **Drafts may be red.** A *draft* PR may fail to build, miss the coverage gate or have failing tests while its issue is in progress. Keep it as close to green as possible.
+- **Before "Ready for review",** CI must be green.
+- **Never get to green by cheating:** don't lower the coverage threshold, skip or delete tests, or exclude code from coverage. If the gate itself seems wrong, raise it with the requester.
+- **PR descriptions** say what changed for the player, what changed in code, and what still needs a manual check in the game.
+
+## How to work with the requester
+
+- **Be thorough.** Think through trade-offs and edge cases before changing code. Never trade correctness or readability for a shorter answer. Keep explanations clear and to the point.
+- **Ask when it matters.** Before work that is ambiguous, conflicts with existing code, or would be expensive to redo, ask clarifying questions and offer a recommended option. For small, clear tasks, proceed and state any assumptions. Never invent requirements, data or results.
+- **Report honestly.** Say what was verified (CI, tests) and what wasn't (for example, "not run in-game").
