@@ -22,6 +22,53 @@ namespace TBS.Tests
 		}
 
 		[TestMethod]
+		public void Save_ChecksTheMap_WritesATemporaryFile_ThenReplacesTheOldOne()
+		{
+			var lines = MapDocumentTests.TwoPlayerDocument().ToLines();
+			var path = Path.Combine(Folder, "My map.txt");
+
+			_store.Save("My map", lines, GameData.CreateTerrains());
+
+			A.CallTo(() => _fileSystem.CreateDirectory(Folder)).MustHaveHappenedOnceExactly()
+				.Then(A.CallTo(() => _fileSystem.WriteAllText(path + ".tmp", string.Join("\r\n", lines) + "\r\n")).MustHaveHappenedOnceExactly())
+				.Then(A.CallTo(() => _fileSystem.MoveFile(path + ".tmp", path, true)).MustHaveHappenedOnceExactly());
+		}
+
+		[TestMethod]
+		public void Save_AnInvalidMap_WritesNothing()
+		{
+			var lines = MapTests.TwoPlayerMap();
+			lines[11] = "0z10"; // unknown terrain
+
+			Assert.ThrowsExactly<InvalidDataException>(() => _store.Save("My map", lines, GameData.CreateTerrains()));
+
+			A.CallTo(() => _fileSystem.WriteAllText(A<string>._, A<string>._)).MustNotHaveHappened();
+			A.CallTo(() => _fileSystem.MoveFile(A<string>._, A<string>._, A<bool>._)).MustNotHaveHappened();
+		}
+
+		[TestMethod]
+		public void Save_DiskError_RemovesTheTemporaryFile_AndLeavesTheOldOne()
+		{
+			var path = Path.Combine(Folder, "My map.txt");
+			A.CallTo(() => _fileSystem.MoveFile(A<string>._, A<string>._, A<bool>._)).Throws(new IOException("Disk full."));
+
+			var e = Assert.ThrowsExactly<IOException>(() => _store.Save("My map", MapTests.TwoPlayerMap(), GameData.CreateTerrains()));
+
+			Assert.AreEqual("Disk full.", e.Message);
+			A.CallTo(() => _fileSystem.DeleteFile(path + ".tmp")).MustHaveHappenedOnceExactly();
+			A.CallTo(() => _fileSystem.DeleteFile(path)).MustNotHaveHappened();
+		}
+
+		[TestMethod]
+		public void Save_CleanupErrors_DontHideTheRealError()
+		{
+			A.CallTo(() => _fileSystem.WriteAllText(A<string>._, A<string>._)).Throws(new UnauthorizedAccessException("Access denied."));
+			A.CallTo(() => _fileSystem.DeleteFile(A<string>._)).Throws(new IOException());
+
+			Assert.ThrowsExactly<UnauthorizedAccessException>(() => _store.Save("My map", MapTests.TwoPlayerMap(), GameData.CreateTerrains()));
+		}
+
+		[TestMethod]
 		public void PathFor_IsTheNameWithTheTxtExtensionInTheFolder()
 		{
 			Assert.AreEqual(Path.Combine(Folder, "My map.txt"), _store.PathFor("My map"));

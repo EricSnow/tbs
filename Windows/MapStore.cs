@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text;
@@ -7,7 +8,7 @@ using TBS.IO;
 namespace TBS
 {
 	/// <summary>
-	/// The map files in the maps folder: listing, loading, creating and deleting them.
+	/// The map files in the maps folder: listing, loading, creating, saving and deleting them.
 	/// </summary>
 	class MapStore
 	{
@@ -72,6 +73,42 @@ namespace TBS
 		{
 			_fileSystem.CreateDirectory(_directory);
 			_fileSystem.WriteAllText(PathFor(mapName), NewMapText(mapName, width, height));
+		}
+
+		/// <summary>
+		/// Saves a map, replacing its file. The lines are first checked with
+		/// <see cref="Map.Parse"/>, so an invalid map is never written; the file is
+		/// then written next to the old one and replaces it, so a failed save leaves
+		/// the old file as it was.
+		/// </summary>
+		/// <param name="lines">The map file's lines, for example from <see cref="MapDocument.ToLines"/>.</param>
+		/// <param name="terrainTypes">The terrain table, to check the terrain.</param>
+		/// <exception cref="InvalidDataException">The lines are not a valid map; nothing was written.</exception>
+		/// <exception cref="IOException">The file could not be written; the old file is unchanged.</exception>
+		public void Save(string mapName, IReadOnlyList<string> lines, Terrain[] terrainTypes)
+		{
+			Map.Parse(mapName, lines, terrainTypes, (index, version) => new Player(index + 1, version));
+
+			var path = PathFor(mapName);
+			var temporary = path + ".tmp";
+			_fileSystem.CreateDirectory(_directory);
+			try
+			{
+				_fileSystem.WriteAllText(temporary, string.Join("\r\n", lines) + "\r\n");
+				_fileSystem.MoveFile(temporary, path, true);
+			}
+			catch (Exception)
+			{
+				try
+				{
+					_fileSystem.DeleteFile(temporary);
+				}
+				catch (Exception)
+				{
+					// Leave it; the next save overwrites it.
+				}
+				throw;
+			}
 		}
 
 		public void Delete(string mapName)
