@@ -30,6 +30,9 @@ namespace TBS
 		public const int MinLife = 1;
 		public const int MaxLife = 10;
 
+		/// <summary>Index of the headquarters in <see cref="GameData.BuildingTypes"/>.</summary>
+		public const int HeadquartersType = 0;
+
 		private int[,] _terrain;
 		private readonly int _terrainTypeCount;
 		private readonly List<int> _colours;
@@ -155,6 +158,67 @@ namespace TBS
 			if (_units.Remove(tile) || _buildings.Remove(tile))
 				return Changed();
 			return false;
+		}
+
+		/// <summary>
+		/// What lowering the player count to <paramref name="count"/> would remove,
+		/// so the editor can warn first.
+		/// </summary>
+		/// <returns>The number of units removed, and of buildings that lose their owner.</returns>
+		public (int Units, int Buildings) RemovedWithPlayerCount(int count) =>
+			(_units.Values.Count(u => u.Owner > count), _buildings.Values.Count(b => b.Owner > count));
+
+		/// <summary>
+		/// Sets the number of players, from 1 to <see cref="MaxPlayers"/>. New players
+		/// get the first colour no one uses. Removed players lose their units; their
+		/// buildings become neutral, except headquarters, which are removed (a
+		/// headquarters must have an owner).
+		/// </summary>
+		/// <returns>Whether anything changed.</returns>
+		public bool SetPlayerCount(int count)
+		{
+			if (count < 1 || count > MaxPlayers)
+				throw new ArgumentOutOfRangeException(nameof(count));
+			if (count == PlayerCount)
+				return false;
+
+			while (_colours.Count < count)
+				_colours.Add(Enumerable.Range(1, ColourCount).First(c => !_colours.Contains(c)));
+			if (_colours.Count > count)
+			{
+				_colours.RemoveRange(count, _colours.Count - count);
+				foreach (var tile in _units.Where(u => u.Value.Owner > count).Select(u => u.Key).ToList())
+					_units.Remove(tile);
+				foreach (var building in _buildings.Where(b => b.Value.Owner > count).ToList())
+				{
+					if (building.Value.Type == HeadquartersType)
+						_buildings.Remove(building.Key);
+					else
+						_buildings[building.Key] = building.Value with { Owner = 0 };
+				}
+			}
+			return Changed();
+		}
+
+		/// <summary>
+		/// Sets a player's colour, from 1 to <see cref="ColourCount"/>. If another
+		/// player has that colour, the two swap, so colours stay unique.
+		/// </summary>
+		/// <returns>Whether anything changed.</returns>
+		public bool SetPlayerColour(int player, int colour)
+		{
+			CheckOwner(player, false);
+			if (colour < 1 || colour > ColourCount)
+				throw new ArgumentOutOfRangeException(nameof(colour));
+			var current = _colours[player - 1];
+			if (current == colour)
+				return false;
+
+			var other = _colours.IndexOf(colour);
+			if (other >= 0)
+				_colours[other] = current;
+			_colours[player - 1] = colour;
+			return Changed();
 		}
 
 		/// <summary>

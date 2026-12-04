@@ -152,6 +152,70 @@ namespace TBS.Tests
 		}
 
 		[TestMethod]
+		public void SetPlayerCount_AddsPlayersWithUnusedColours()
+		{
+			var document = TwoPlayerDocument();
+			document.SetPlayerColour(1, 3); // colours 3, 2
+
+			Assert.IsTrue(document.SetPlayerCount(4));
+
+			CollectionAssert.AreEqual(new[] { 3, 2, 1, 4 }, document.PlayerColours.ToArray());
+			Assert.IsTrue(document.HasUnsavedChanges);
+			Assert.IsTrue(document.PlaceUnit(new Point(1, 1), "Infantry", 4, 10), "player 4 now exists");
+		}
+
+		[TestMethod]
+		public void SetPlayerCount_RemovesTheExtraPlayersUnits_AndFreesTheirBuildings()
+		{
+			var document = TwoPlayerDocument();
+			document.PlaceBuilding(new Point(1, 1), 0, 2); // player 2's headquarters
+			Assert.AreEqual((1, 2), document.RemovedWithPlayerCount(1));
+			Assert.AreEqual((0, 0), document.RemovedWithPlayerCount(2));
+			document.MarkSaved();
+
+			Assert.IsTrue(document.SetPlayerCount(1));
+
+			CollectionAssert.AreEqual(new[] { 1 }, document.PlayerColours.ToArray());
+			Assert.IsNull(document.UnitAt(new Point(3, 1)), "player 2's tank is gone");
+			Assert.IsNotNull(document.UnitAt(new Point(0, 1)), "player 1's infantry stays");
+			Assert.AreEqual(new PlacedBuilding(2, 0), document.BuildingAt(new Point(3, 0)), "the factory becomes neutral");
+			Assert.IsNull(document.BuildingAt(new Point(1, 1)), "headquarters can't be neutral, so it goes");
+			Assert.AreEqual(new PlacedBuilding(0, 1), document.BuildingAt(new Point(0, 0)));
+			Assert.IsTrue(document.HasUnsavedChanges);
+		}
+
+		[TestMethod]
+		public void SetPlayerCount_SameOrOutOfRange()
+		{
+			var document = TwoPlayerDocument();
+
+			Assert.IsFalse(document.SetPlayerCount(2));
+			Assert.IsFalse(document.HasUnsavedChanges);
+			Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => document.SetPlayerCount(0));
+			Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => document.SetPlayerCount(5));
+		}
+
+		[TestMethod]
+		public void SetPlayerColour_SwapsWithThePlayerWhoHadIt()
+		{
+			var document = TwoPlayerDocument();
+
+			Assert.IsTrue(document.SetPlayerColour(1, 5));
+			CollectionAssert.AreEqual(new[] { 5, 2 }, document.PlayerColours.ToArray());
+
+			Assert.IsTrue(document.SetPlayerColour(2, 5));
+			CollectionAssert.AreEqual(new[] { 2, 5 }, document.PlayerColours.ToArray());
+
+			document.MarkSaved();
+			Assert.IsFalse(document.SetPlayerColour(2, 5));
+			Assert.IsFalse(document.HasUnsavedChanges);
+
+			Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => document.SetPlayerColour(3, 1));
+			Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => document.SetPlayerColour(1, 0));
+			Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => document.SetPlayerColour(1, 6));
+		}
+
+		[TestMethod]
 		public void Contains()
 		{
 			var document = TwoPlayerDocument();
