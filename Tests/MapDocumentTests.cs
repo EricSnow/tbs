@@ -215,14 +215,14 @@ namespace TBS.Tests
 			Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => document.SetPlayerColour(1, 6));
 		}
 
-		/// <summary>A 5x5 map with player 1's headquarters at the top-left and a unit at the bottom-right.</summary>
-		private static MapDocument FiveByFive()
+		/// <summary>A 6x6 map with a unit in the bottom-right corner and a city just above it.</summary>
+		private static MapDocument SixBySix()
 		{
 			var document = TwoPlayerDocument();
-			document.Resize(5, 5);
-			document.PlaceUnit(new Point(4, 4), "Infantry", 1, 10);
-			document.PlaceBuilding(new Point(4, 3), 1, 0);
-			document.PaintTerrain(new Point(1, 3), 4);
+			document.Resize(6, 6);
+			document.PlaceUnit(new Point(5, 5), "Infantry", 1, 10);
+			document.PlaceBuilding(new Point(5, 4), 1, 0);
+			document.PaintTerrain(new Point(1, 4), 4);
 			document.MarkSaved();
 			return document;
 		}
@@ -248,25 +248,28 @@ namespace TBS.Tests
 		[TestMethod]
 		public void Resize_Shrinks_RemovingWhatIsOutside()
 		{
-			var document = FiveByFive();
-			Assert.AreEqual((1, 1), document.RemovedByResize(5, 4));
-			Assert.AreEqual((1, 0), document.RemovedByResize(4, 5));
-			Assert.AreEqual((0, 0), document.RemovedByResize(5, 5));
+			var document = SixBySix();
+			Assert.AreEqual((1, 0), document.RemovedByResize(6, 5), "only the unit is on the last row");
+			Assert.AreEqual((1, 1), document.RemovedByResize(5, 6), "both are in the last column");
+			Assert.AreEqual((0, 0), document.RemovedByResize(6, 6));
 
-			Assert.IsTrue(document.Resize(5, 4));
+			Assert.IsTrue(document.Resize(5, 5));
 
-			Assert.AreEqual(4, document.Height);
-			Assert.IsNull(document.UnitAt(new Point(4, 4)));
-			Assert.IsNull(document.BuildingAt(new Point(4, 3)));
-			Assert.AreEqual(4, document.TerrainAt(new Point(1, 3)), "rows that stay keep their terrain");
+			Assert.AreEqual(5, document.Width);
+			Assert.AreEqual(5, document.Height);
+			Assert.IsNull(document.UnitAt(new Point(5, 5)));
+			Assert.IsNull(document.BuildingAt(new Point(5, 4)));
+			Assert.AreEqual(3, document.Buildings.Count, "the three original buildings stay");
+			Assert.AreEqual(2, document.Units.Count, "the two original units stay");
+			Assert.AreEqual(4, document.TerrainAt(new Point(1, 4)), "tiles that stay keep their terrain");
 		}
 
 		[TestMethod]
 		public void Resize_SameOrOutOfRange()
 		{
-			var document = FiveByFive();
+			var document = SixBySix();
 
-			Assert.IsFalse(document.Resize(5, 5));
+			Assert.IsFalse(document.Resize(6, 6));
 			Assert.IsFalse(document.HasUnsavedChanges);
 			Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => document.Resize(4, 5));
 			Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => document.Resize(5, 4));
