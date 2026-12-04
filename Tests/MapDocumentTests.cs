@@ -215,6 +215,66 @@ namespace TBS.Tests
 			Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => document.SetPlayerColour(1, 6));
 		}
 
+		/// <summary>A 5x5 map with player 1's headquarters at the top-left and a unit at the bottom-right.</summary>
+		private static MapDocument FiveByFive()
+		{
+			var document = TwoPlayerDocument();
+			document.Resize(5, 5);
+			document.PlaceUnit(new Point(4, 4), "Infantry", 1, 10);
+			document.PlaceBuilding(new Point(4, 3), 1, 0);
+			document.PaintTerrain(new Point(1, 3), 4);
+			document.MarkSaved();
+			return document;
+		}
+
+		[TestMethod]
+		public void Resize_Grows_WithPlainsAtTheBottomAndRight()
+		{
+			var document = TwoPlayerDocument();
+
+			Assert.IsTrue(document.Resize(6, 5));
+
+			Assert.AreEqual(6, document.Width);
+			Assert.AreEqual(5, document.Height);
+			Assert.AreEqual(11, document.TerrainAt(new Point(1, 2)), "existing terrain stays");
+			Assert.AreEqual(0, document.TerrainAt(new Point(5, 4)));
+			Assert.AreEqual(0, document.TerrainAt(new Point(5, 0)));
+			Assert.AreEqual(3, document.Buildings.Count);
+			Assert.AreEqual(2, document.Units.Count);
+			Assert.IsTrue(document.HasUnsavedChanges);
+			Assert.AreEqual(6, Reload(document).Width, "still a valid map");
+		}
+
+		[TestMethod]
+		public void Resize_Shrinks_RemovingWhatIsOutside()
+		{
+			var document = FiveByFive();
+			Assert.AreEqual((1, 1), document.RemovedByResize(5, 4));
+			Assert.AreEqual((1, 0), document.RemovedByResize(4, 5));
+			Assert.AreEqual((0, 0), document.RemovedByResize(5, 5));
+
+			Assert.IsTrue(document.Resize(5, 4));
+
+			Assert.AreEqual(4, document.Height);
+			Assert.IsNull(document.UnitAt(new Point(4, 4)));
+			Assert.IsNull(document.BuildingAt(new Point(4, 3)));
+			Assert.AreEqual(4, document.TerrainAt(new Point(1, 3)), "rows that stay keep their terrain");
+		}
+
+		[TestMethod]
+		public void Resize_SameOrOutOfRange()
+		{
+			var document = FiveByFive();
+
+			Assert.IsFalse(document.Resize(5, 5));
+			Assert.IsFalse(document.HasUnsavedChanges);
+			Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => document.Resize(4, 5));
+			Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => document.Resize(5, 4));
+			Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => document.Resize(31, 5));
+			Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => document.Resize(5, 21));
+			Assert.IsTrue(document.Resize(30, 20), "the largest size");
+		}
+
 		[TestMethod]
 		public void Contains()
 		{

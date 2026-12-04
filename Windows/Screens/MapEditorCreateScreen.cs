@@ -7,7 +7,7 @@ namespace TBS.Screens
 	class MapEditorCreateScreen : MenuScreen
 	{
 		private string _mapName = "";
-		private int _mapWidth = 5, _mapHeight = 5;
+		private int _mapWidth = MapDocument.MinSize, _mapHeight = MapDocument.MinSize;
 
 		private readonly MenuEntry _mapNameMenuEntry;
 		private readonly MenuEntry _mapWidthMenuEntry, _mapHeightMenuEntry;
@@ -43,13 +43,16 @@ namespace TBS.Screens
 		void MapWidthMenuEntrySelected(object sender, PlayerIndexEventArgs e)
 		{
 			Clavier.Get().GetText = false;
-			_mapWidth = (_mapWidth - 5 + 1) % 26 + 5;
+			_mapWidth = NextSize(_mapWidth, MapDocument.MaxWidth);
 			SetMenuEntryText();
 		}
+		/// <summary>The next size when cycling through sizes, wrapping back to the smallest.</summary>
+		static int NextSize(int size, int max) => size >= max ? MapDocument.MinSize : size + 1;
+
 		void MapHeightMenuEntrySelected(object sender, PlayerIndexEventArgs e)
 		{
 			Clavier.Get().GetText = false;
-			_mapHeight = (_mapHeight - 5 + 1) % 16 + 5;
+			_mapHeight = NextSize(_mapHeight, MapDocument.MaxHeight);
 			SetMenuEntryText();
 		}
 		void MapNameMenuEntryFocus(object sender, PlayerIndexEventArgs e)
