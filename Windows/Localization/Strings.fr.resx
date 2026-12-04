@@ -233,6 +233,79 @@ des caractères interdits dans un nom de fichier.</value>
   <data name="MapError_UnknownTerrain" xml:space="preserve">
     <value>Terrain inconnu « {0} » à la ligne {1}.</value>
   </data>
+  <data name="EditorMenu_Title" xml:space="preserve">
+    <value>Éditeur de cartes</value>
+  </data>
+  <data name="EditorMenu_Resume" xml:space="preserve">
+    <value>Reprendre</value>
+  </data>
+  <data name="EditorMenu_Save" xml:space="preserve">
+    <value>Enregistrer</value>
+  </data>
+  <data name="EditorMenu_Players" xml:space="preserve">
+    <value>Joueurs</value>
+  </data>
+  <data name="EditorMenu_Resize" xml:space="preserve">
+    <value>Redimensionner la carte</value>
+  </data>
+  <data name="EditorMenu_Quit" xml:space="preserve">
+    <value>Quitter l'éditeur</value>
+  </data>
+  <data name="Editor_Saved" xml:space="preserve">
+    <value>Carte enregistrée.</value>
+  </data>
+  <data name="Editor_SaveFailed" xml:space="preserve">
+    <value>Impossible d'enregistrer la carte :
+{0}</value>
+  </data>
+  <data name="Editor_CannotSave" xml:space="preserve">
+    <value>La carte ne peut pas encore être enregistrée :</value>
+  </data>
+  <data name="Editor_SaveAnyway" xml:space="preserve">
+    <value>Enregistrer quand même ?</value>
+  </data>
+  <data name="Editor_ConfirmQuit" xml:space="preserve">
+    <value>Quitter sans enregistrer vos modifications ?</value>
+  </data>
+  <data name="Players_Title" xml:space="preserve">
+    <value>Joueurs</value>
+  </data>
+  <data name="Players_Count" xml:space="preserve">
+    <value>Joueurs : {0}</value>
+  </data>
+  <data name="Players_Colour" xml:space="preserve">
+    <value>Joueur {0} : {1}</value>
+  </data>
+  <data name="Players_Unused" xml:space="preserve">
+    <value>Joueur {0} : -</value>
+  </data>
+  <data name="Players_ConfirmRemove" xml:space="preserve">
+    <value>Cela supprime {0} unité(s), et {1} bâtiment(s) perdent leur propriétaire (les QG sont supprimés). Continuer ?</value>
+  </data>
+  <data name="Colour_Red" xml:space="preserve">
+    <value>Rouge</value>
+  </data>
+  <data name="Colour_Blue" xml:space="preserve">
+    <value>Bleu</value>
+  </data>
+  <data name="Colour_Yellow" xml:space="preserve">
+    <value>Jaune</value>
+  </data>
+  <data name="Colour_Green" xml:space="preserve">
+    <value>Vert</value>
+  </data>
+  <data name="Colour_Grey" xml:space="preserve">
+    <value>Gris</value>
+  </data>
+  <data name="Resize_Title" xml:space="preserve">
+    <value>Redimensionner la carte</value>
+  </data>
+  <data name="Resize_Apply" xml:space="preserve">
+    <value>Appliquer</value>
+  </data>
+  <data name="Resize_ConfirmRemove" xml:space="preserve">
+    <value>Cela supprime {0} unité(s) et {1} bâtiment(s) hors de la nouvelle taille. Continuer ?</value>
+  </data>
   <data name="Editor_TabTerrain" xml:space="preserve">
     <value>Terrain</value>
   </data>

@@ -114,6 +114,12 @@ namespace TBS.Screens
 					.Concat(_texturesUnitsPreview.Values)));
 		}
 
+		/// <summary>The map being edited, for the editor's menus.</summary>
+		internal MapDocument Document => _document;
+
+		/// <summary>Called by the editor's menus after they change the document.</summary>
+		internal void DocumentChanged() => Rebuild();
+
 		/// <summary>Redraws the map from the document after a change.</summary>
 		private void Rebuild()
 		{
@@ -282,7 +288,7 @@ namespace TBS.Screens
 			if (input.IsPauseGame(ControllingPlayer))
 			{
 				_tools.EndStroke();
-				ScreenManager.AddScreen(new PauseMenuScreen(), ControllingPlayer);
+				ScreenManager.AddScreen(new MapEditorPauseScreen(this), ControllingPlayer);
 				return;
 			}
 
@@ -297,6 +303,72 @@ namespace TBS.Screens
 			if (Clavier.Get().Pressed(Keys.Down))
 				movement.Y++;
 			_view.Scroll(movement * CameraSpeed);
+		}
+
+		// ---- Saving and quitting ----
+
+		/// <summary>
+		/// Saves the map after checking it: errors are shown and stop the save,
+		/// warnings ask first.
+		/// </summary>
+		internal void Save(PlayerIndex playerIndex)
+		{
+			var problems = MapChecks.Check(_document, _terrains);
+			var errors = problems.Where(p => p.Severity == MapProblemSeverity.Error).Select(p => p.Message).ToList();
+			if (errors.Count > 0)
+			{
+				ScreenManager.AddScreen(new MessageBoxScreen(Strings.Editor_CannotSave + "\n" + string.Join("\n", errors), false), playerIndex);
+				return;
+			}
+
+			var warnings = problems.Where(p => p.Severity == MapProblemSeverity.Warning).Select(p => p.Message).ToList();
+			if (warnings.Count == 0)
+			{
+				WriteMap(playerIndex);
+				return;
+			}
+
+			var confirm = new MessageBoxScreen(string.Join("\n", warnings) + "\n" + Strings.Editor_SaveAnyway);
+			confirm.Accepted += (sender, e) => WriteMap(e.PlayerIndex);
+			ScreenManager.AddScreen(confirm, playerIndex);
+		}
+
+		private void WriteMap(PlayerIndex playerIndex)
+		{
+			try
+			{
+				new MapStore().Save(_mapName, _document.ToLines(), _terrains);
+			}
+			catch (Exception e) when (e is System.IO.IOException || e is UnauthorizedAccessException || e is System.IO.InvalidDataException)
+			{
+				ScreenManager.AddScreen(new MessageBoxScreen(string.Format(Strings.Editor_SaveFailed, e.Message), false), playerIndex);
+				return;
+			}
+
+			_document.MarkSaved();
+			ScreenManager.AddScreen(new MessageBoxScreen(Strings.Editor_Saved, false), playerIndex);
+		}
+
+		/// <summary>
+		/// Leaves the editor for the map editor menu, asking first when there are
+		/// unsaved changes.
+		/// </summary>
+		internal void Quit(PlayerIndex playerIndex)
+		{
+			if (!_document.HasUnsavedChanges)
+			{
+				LeaveEditor();
+				return;
+			}
+
+			var confirm = new MessageBoxScreen(Strings.Editor_ConfirmQuit);
+			confirm.Accepted += (sender, e) => LeaveEditor();
+			ScreenManager.AddScreen(confirm, playerIndex);
+		}
+
+		private void LeaveEditor()
+		{
+			LoadingScreen.Load(ScreenManager, false, null, new BackgroundScreen(), new MainMenuScreen(), new MapEditorMenuScreen());
 		}
 
 		// ---- Drawing ----

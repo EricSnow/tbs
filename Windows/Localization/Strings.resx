@@ -257,6 +257,87 @@ characters that can't be used in a file name.</value>
     <value>Unknown terrain '{0}' at row {1}.</value>
     <comment>{0} = terrain character, {1} = row number</comment>
   </data>
+  <data name="EditorMenu_Title" xml:space="preserve">
+    <value>Map editor</value>
+  </data>
+  <data name="EditorMenu_Resume" xml:space="preserve">
+    <value>Resume</value>
+  </data>
+  <data name="EditorMenu_Save" xml:space="preserve">
+    <value>Save</value>
+  </data>
+  <data name="EditorMenu_Players" xml:space="preserve">
+    <value>Players</value>
+  </data>
+  <data name="EditorMenu_Resize" xml:space="preserve">
+    <value>Resize map</value>
+  </data>
+  <data name="EditorMenu_Quit" xml:space="preserve">
+    <value>Quit editor</value>
+  </data>
+  <data name="Editor_Saved" xml:space="preserve">
+    <value>Map saved.</value>
+  </data>
+  <data name="Editor_SaveFailed" xml:space="preserve">
+    <value>The map could not be saved:
+{0}</value>
+    <comment>{0} = the reason given by Windows</comment>
+  </data>
+  <data name="Editor_CannotSave" xml:space="preserve">
+    <value>The map cannot be saved yet:</value>
+    <comment>Followed by one problem per line</comment>
+  </data>
+  <data name="Editor_SaveAnyway" xml:space="preserve">
+    <value>Save anyway?</value>
+    <comment>After a list of warnings</comment>
+  </data>
+  <data name="Editor_ConfirmQuit" xml:space="preserve">
+    <value>Quit without saving your changes?</value>
+  </data>
+  <data name="Players_Title" xml:space="preserve">
+    <value>Players</value>
+  </data>
+  <data name="Players_Count" xml:space="preserve">
+    <value>Players: {0}</value>
+    <comment>{0} = 1 to 4</comment>
+  </data>
+  <data name="Players_Colour" xml:space="preserve">
+    <value>Player {0}: {1}</value>
+    <comment>{0} = player number, {1} = colour name</comment>
+  </data>
+  <data name="Players_Unused" xml:space="preserve">
+    <value>Player {0}: -</value>
+    <comment>A player slot not in use</comment>
+  </data>
+  <data name="Players_ConfirmRemove" xml:space="preserve">
+    <value>This removes {0} unit(s), and {1} building(s) lose their owner (headquarters are removed). Continue?</value>
+    <comment>{0} = units, {1} = buildings</comment>
+  </data>
+  <data name="Colour_Red" xml:space="preserve">
+    <value>Red</value>
+  </data>
+  <data name="Colour_Blue" xml:space="preserve">
+    <value>Blue</value>
+  </data>
+  <data name="Colour_Yellow" xml:space="preserve">
+    <value>Yellow</value>
+  </data>
+  <data name="Colour_Green" xml:space="preserve">
+    <value>Green</value>
+  </data>
+  <data name="Colour_Grey" xml:space="preserve">
+    <value>Grey</value>
+  </data>
+  <data name="Resize_Title" xml:space="preserve">
+    <value>Resize map</value>
+  </data>
+  <data name="Resize_Apply" xml:space="preserve">
+    <value>Apply</value>
+  </data>
+  <data name="Resize_ConfirmRemove" xml:space="preserve">
+    <value>This removes {0} unit(s) and {1} building(s) outside the new size. Continue?</value>
+    <comment>{0} = units, {1} = buildings</comment>
+  </data>
   <data name="Editor_TabTerrain" xml:space="preserve">
     <value>Terrain</value>
     <comment>Map editor palette tab</comment>
