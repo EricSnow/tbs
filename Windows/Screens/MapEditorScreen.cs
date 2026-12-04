@@ -34,6 +34,7 @@ namespace TBS.Screens
 
 	    private BoardView _view;
 	    private BoardRenderer _renderer;
+		private UnitSheets _unitSheets;
 		private readonly Player[] _players;
 		private readonly Terrain[,] _mapTerrains;
 		private readonly Building[,] _mapBuildings;
@@ -89,10 +90,12 @@ namespace TBS.Screens
 			_texturesBuildings.Add("Port", new Sprite(_content.Load<Texture2D>("Buildings/Port"), 6, 4));
 			_texturesBuildings.Add("Airport", new Sprite(_content.Load<Texture2D>("Buildings/Airport"), 6, 4));
 
+			_unitSheets = new UnitSheets(ScreenManager.GraphicsDevice);
 			foreach (var u in GameData.UnitSpriteNames)
 			{
-				_texturesUnitsPreview.Add(u.Key, new Sprite(_content.Load<Texture2D>("Units/Preview/" + u.Value), 2, 3, 400));
-				_texturesUnitsBig.Add(u.Key, new Sprite(_content.Load<Texture2D>("Units/Big/" + u.Value), 6, 3, 200));
+				// Unit sheets have colours 1 and 2; add the other player colours (see UnitColours).
+				_texturesUnitsPreview.Add(u.Key, new Sprite(_unitSheets.WithAllColours(_content.Load<Texture2D>("Units/Preview/" + u.Value), 1), UnitColours.Count, 3, 400));
+				_texturesUnitsBig.Add(u.Key, new Sprite(_unitSheets.WithAllColours(_content.Load<Texture2D>("Units/Big/" + u.Value), 3), 3 * UnitColours.Count, 3, 200));
 			}
 
 			_font = _content.Load<SpriteFont>("Fonts/Game");
@@ -125,6 +128,7 @@ namespace TBS.Screens
         public override void UnloadContent()
         {
 			_renderer?.Dispose();
+			_unitSheets?.Dispose();
             _content.Unload();
         }
 
