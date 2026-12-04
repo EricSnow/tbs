@@ -257,6 +257,34 @@ characters that can't be used in a file name.</value>
     <value>Unknown terrain '{0}' at row {1}.</value>
     <comment>{0} = terrain character, {1} = row number</comment>
   </data>
+  <data name="Editor_TabTerrain" xml:space="preserve">
+    <value>Terrain</value>
+    <comment>Map editor palette tab</comment>
+  </data>
+  <data name="Editor_TabBuildings" xml:space="preserve">
+    <value>Buildings</value>
+  </data>
+  <data name="Editor_TabUnits" xml:space="preserve">
+    <value>Units</value>
+  </data>
+  <data name="Editor_TabErase" xml:space="preserve">
+    <value>Erase</value>
+  </data>
+  <data name="Editor_Owner" xml:space="preserve">
+    <value>Owner: {0}</value>
+    <comment>{0} = Editor_Neutral or Editor_Player</comment>
+  </data>
+  <data name="Editor_Neutral" xml:space="preserve">
+    <value>Neutral</value>
+  </data>
+  <data name="Editor_Player" xml:space="preserve">
+    <value>Player {0}</value>
+    <comment>{0} = player number</comment>
+  </data>
+  <data name="Editor_Life" xml:space="preserve">
+    <value>HP: {0}</value>
+    <comment>Starting health of placed units, {0} = 1 to 10</comment>
+  </data>
   <data name="MapCheck_InvalidName" xml:space="preserve">
     <value>The map name must not be empty or start with #.</value>
   </data>

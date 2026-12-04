@@ -5,256 +5,315 @@ using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Content;
 using Microsoft.Xna.Framework.Graphics;
 using Microsoft.Xna.Framework.Input;
+using TBS.Localization;
 using TBS.ScreenManager;
 
 namespace TBS.Screens
 {
-    class MapEditorScreen : GameScreen
-    {
-        ContentManager _content;
-		float _pauseAlpha;
-
+	/// <summary>
+	/// The map editor: the map, fitted above a tool palette. Click or drag on the
+	/// map to apply the selected tool; Esc opens the editor menu.
+	/// </summary>
+	/// <remarks>
+	/// The <see cref="MapDocument"/> is the map being edited; after each change a
+	/// <see cref="Map"/> is rebuilt from it for drawing. Editing rules live in
+	/// <see cref="MapDocument"/> and <see cref="EditorTools"/>, the layout in
+	/// <see cref="EditorPalette"/>; this screen only draws and wires input.
+	/// </remarks>
+	class MapEditorScreen : GameScreen
+	{
 		private const int CameraSpeed = 5;
-		private readonly Vector2 _nullCursor;
 
-		private Sprite _cursor, _move, _attack;
-	    private int _gridWidth, _gridHeight;
+		private static readonly string[] UnitTypes = GameData.UnitSpriteNames.Keys.OrderBy(k => k, StringComparer.Ordinal).ToArray();
+
+		private readonly string _mapName;
 		private readonly Terrain[] _terrains;
+		private readonly MapDocument _document;
+		private readonly EditorTools _tools = new EditorTools();
+		private Map _map;
+
+		private ContentManager _content;
+		private float _pauseAlpha;
+		private int _gridWidth, _gridHeight;
+		private Texture2D _backgroundTexture, _white;
+		private Sprite _cursor, _capturing, _fontLife;
+		private SpriteFont _font;
 		private readonly Dictionary<string, Sprite> _texturesBuildings = new Dictionary<string, Sprite>();
-		private readonly Dictionary<string, Sprite> _texturesUnitsSmall = new Dictionary<string, Sprite>();
 		private readonly Dictionary<string, Sprite> _texturesUnitsPreview = new Dictionary<string, Sprite>();
-		private readonly Dictionary<string, Sprite> _texturesUnitsBig = new Dictionary<string, Sprite>();
-		private Texture2D _backgroundTexture;
-		private SpriteFont _font, _fontDebug, _fontPopup;
-	    private Sprite _fontLife, _capturing;
-		private Vector2 _cursorPos;
-	    private readonly int _mapHeight, _mapWidth;
-
-		private Sprite _popupLeft, _popupMid, _popupRight, _popupLeftOn, _popupMidOn, _popupRightOn;
-
-	    private BoardView _view;
-	    private BoardRenderer _renderer;
 		private UnitSheets _unitSheets;
-		private readonly Player[] _players;
-		private readonly Terrain[,] _mapTerrains;
-		private readonly Building[,] _mapBuildings;
-	    private readonly List<Unit> _units;
+		private BoardView _view;
+		private BoardRenderer _renderer;
+		private EditorPalette _palette;
+		private Point? _cursorTile;
 
-		private bool _showContextMenu;
-	    private string _contextMenuContext;
-	    private string[] _contextMenus;
-		private Vector2 _contextMenuAnchor;  // world position the context menu was opened at
-	    private int _contextMaxWidth;
-
-	    public MapEditorScreen(string mapName)
-        {
-		    TransitionOnTime = TimeSpan.FromSeconds(1.5);
+		public MapEditorScreen(string mapName)
+		{
+			TransitionOnTime = TimeSpan.FromSeconds(1.5);
 			TransitionOffTime = TimeSpan.FromSeconds(0.5);
 
 			UnitCreator.Initialize();
 
-			_nullCursor = new Vector2(-1, -1);
+			_mapName = mapName;
 			_terrains = GameData.CreateTerrains();
+			_map = new MapStore().Load(mapName, _terrains, CreatePlayer);
+			_document = MapDocument.FromMap(_map, _terrains);
+		}
 
-			// Load map data from TXT file
-			var map = new MapStore().Load(mapName, _terrains, (index, version) => new Player(index + 1, version));
-			_mapWidth = map.Width;
-			_mapHeight = map.Height;
-			_players = map.Players;
-			_mapTerrains = map.Terrains;
-			_mapBuildings = map.Buildings;
-			_units = map.Units;
-        }
+		private static Player CreatePlayer(int index, int colour) => new Player(index + 1, colour);
 
-        /// <summary>
-        /// Load graphics content for the game.
-        /// </summary>
-        public override void LoadContent()
-        {
-            if (_content == null)
+		/// <summary>Load graphics content.</summary>
+		public override void LoadContent()
+		{
+			if (_content == null)
 				_content = new ContentManager(ScreenManager.Game.Services, "Content");
 
 			_backgroundTexture = _content.Load<Texture2D>("Menu/Background");
 			_cursor = new Sprite(_content.Load<Texture2D>("Terrains/Medium/Cursor"), 1, 2);
-			_move = new Sprite(_content.Load<Texture2D>("Terrains/Medium/Move"));
-			_attack = new Sprite(_content.Load<Texture2D>("Terrains/Medium/Attack"));
 			_capturing = new Sprite(_content.Load<Texture2D>("Capturing"));
+			_white = new Texture2D(ScreenManager.GraphicsDevice, 1, 1);
+			_white.SetData(new[] { Color.White });
 
 			GameData.LoadTerrainTextures(_terrains, _content);
 			_gridWidth = _terrains[0].Texture.Texture.Width;
 			_gridHeight = _terrains[0].Texture.Texture.Height;
 
-			_texturesBuildings.Add("Headquarter", new Sprite(_content.Load<Texture2D>("Buildings/Headquarter"), 6, 4));
-			_texturesBuildings.Add("City", new Sprite(_content.Load<Texture2D>("Buildings/City"), 6, 4));
-			_texturesBuildings.Add("Factory", new Sprite(_content.Load<Texture2D>("Buildings/Factory"), 6, 4));
-			_texturesBuildings.Add("Port", new Sprite(_content.Load<Texture2D>("Buildings/Port"), 6, 4));
-			_texturesBuildings.Add("Airport", new Sprite(_content.Load<Texture2D>("Buildings/Airport"), 6, 4));
+			foreach (var type in GameData.BuildingTypes)
+				_texturesBuildings.Add(type, new Sprite(_content.Load<Texture2D>("Buildings/" + type), 6, 4));
 
 			_unitSheets = new UnitSheets(ScreenManager.GraphicsDevice);
 			foreach (var u in GameData.UnitSpriteNames)
-			{
 				// Unit sheets have colours 1 and 2; add the other player colours (see UnitColours).
 				_texturesUnitsPreview.Add(u.Key, new Sprite(_unitSheets.WithAllColours(_content.Load<Texture2D>("Units/Preview/" + u.Value), 1), UnitColours.Count, 3, 400));
-				_texturesUnitsBig.Add(u.Key, new Sprite(_unitSheets.WithAllColours(_content.Load<Texture2D>("Units/Big/" + u.Value), 3), 3 * UnitColours.Count, 3, 200));
-			}
 
-			_font = _content.Load<SpriteFont>("Fonts/Game");
-			_fontDebug = _content.Load<SpriteFont>("Fonts/Debug");
-			_fontPopup = _content.Load<SpriteFont>("Fonts/Popup");
+			_font = _content.Load<SpriteFont>("Fonts/Popup");
 			_fontLife = new Sprite(_content.Load<Texture2D>("Fonts/Life"), 12);
 
-			_popupLeft = new Sprite(_content.Load<Texture2D>("Popup/Left"));
-			_popupLeftOn = new Sprite(_content.Load<Texture2D>("Popup/LeftOn"));
-			_popupMid = new Sprite(_content.Load<Texture2D>("Popup/Mid"));
-			_popupMidOn = new Sprite(_content.Load<Texture2D>("Popup/MidOn"));
-			_popupRight = new Sprite(_content.Load<Texture2D>("Popup/Right"));
-			_popupRightOn = new Sprite(_content.Load<Texture2D>("Popup/RightOn"));
-
-			// The map fills the window (see FitView).
 			_renderer = new BoardRenderer(ScreenManager.GraphicsDevice);
-			_view = new BoardView(BoardRenderer.WorldFor(_mapWidth, _mapHeight, new Point(_gridWidth, _gridHeight),
+			CreateView();
+			Layout();
+
+			GC.Collect();
+			ScreenManager.Game.ResetElapsedTime();
+		}
+
+		/// <summary>Unload graphics content.</summary>
+		public override void UnloadContent()
+		{
+			_renderer?.Dispose();
+			_unitSheets?.Dispose();
+			_white?.Dispose();
+			_content.Unload();
+		}
+
+		/// <summary>Makes a view for the map's current size (again after resizing).</summary>
+		private void CreateView()
+		{
+			_view = new BoardView(BoardRenderer.WorldFor(_document.Width, _document.Height, new Point(_gridWidth, _gridHeight),
 				_terrains.Select(t => t.Texture)
 					.Concat(_texturesBuildings.Values)
 					.Concat(_texturesUnitsPreview.Values)));
-			FitView();
+		}
 
-			GC.Collect();
-            ScreenManager.Game.ResetElapsedTime();
-        }
+		/// <summary>Redraws the map from the document after a change.</summary>
+		private void Rebuild()
+		{
+			var resized = _map.Width != _document.Width || _map.Height != _document.Height;
+			_map = _document.ToMap(_terrains, CreatePlayer);
+			if (resized)
+				CreateView();
+		}
 
-        /// <summary>
-        /// Unload graphics content used by the game.
-        /// </summary>
-        public override void UnloadContent()
-        {
-			_renderer?.Dispose();
-			_unitSheets?.Dispose();
-            _content.Unload();
-        }
+		// ---- Palette ----
 
-	    /// <summary>
-	    /// Updates the state of the game. This method checks the GameScreen.IsActive
-	    /// property, so the game will stop updating when the pause menu is active,
-	    /// or if you tab away to a different application.
-	    /// </summary>
-	    public override void Update(GameTime gameTime, bool otherScreenHasFocus,
-		    bool coveredByOtherScreen)
-	    {
-		    base.Update(gameTime, otherScreenHasFocus, false);
+		private static string[] TabLabels => new[] { Strings.Editor_TabTerrain, Strings.Editor_TabBuildings, Strings.Editor_TabUnits, Strings.Editor_TabErase };
 
-		    // Gradually fade in or out depending on whether we are covered by the pause screen.
-		    _pauseAlpha = coveredByOtherScreen
-			    ? Math.Min(_pauseAlpha + 1f / 32, 1)
-			    : Math.Max(_pauseAlpha - 1f / 32, 0);
+		private static int ItemCount(EditorTool tool)
+		{
+			switch (tool)
+			{
+				case EditorTool.Terrain: return GameData.CreateTerrains().Length;
+				case EditorTool.Building: return GameData.BuildingTypes.Length;
+				case EditorTool.Unit: return UnitTypes.Length;
+				default: return 0;
+			}
+		}
 
-		    if (!IsActive)
-			    return;
+		private int SelectedItem
+		{
+			get
+			{
+				switch (_tools.Tool)
+				{
+					case EditorTool.Terrain: return _tools.Terrain;
+					case EditorTool.Building: return _tools.Building;
+					case EditorTool.Unit: return Array.IndexOf(UnitTypes, _tools.Unit);
+					default: return -1;
+				}
+			}
+		}
 
-			// The window may have been resized.
-			FitView();
+		private void SelectItem(int index)
+		{
+			switch (_tools.Tool)
+			{
+				case EditorTool.Terrain: _tools.Terrain = index; break;
+				case EditorTool.Building: _tools.Building = index; break;
+				case EditorTool.Unit: _tools.Unit = UnitTypes[index]; break;
+			}
+		}
 
-			// Update textures for animations
+		private string ItemName(int index)
+		{
+			switch (_tools.Tool)
+			{
+				case EditorTool.Terrain: return DisplayNames.Terrain(_terrains[index].Type);
+				case EditorTool.Building: return DisplayNames.Building(GameData.BuildingTypes[index]);
+				case EditorTool.Unit: return DisplayNames.Unit(UnitTypes[index]);
+				default: return string.Empty;
+			}
+		}
+
+		private string OwnerText
+		{
+			get
+			{
+				var owner = Math.Min(_tools.Owner, _document.PlayerCount);
+				if (_tools.Tool == EditorTool.Unit)
+					owner = Math.Max(1, owner);
+				return string.Format(Strings.Editor_Owner, owner == 0 ? Strings.Editor_Neutral : string.Format(Strings.Editor_Player, owner));
+			}
+		}
+
+		private string LifeText => string.Format(Strings.Editor_Life, _tools.Life);
+
+		/// <summary>Lays out the palette for the window and fits the map above it.</summary>
+		private void Layout()
+		{
+			var window = ScreenManager.GraphicsDevice.Viewport.Bounds;
+			var mostItems = Enum.GetValues(typeof(EditorTool)).Cast<EditorTool>().Max(ItemCount);
+			_palette = EditorPalette.Layout(
+				window,
+				TabLabels.Select(t => _font.MeasureString(t).X).ToArray(),
+				_font.MeasureString(string.Format(Strings.Editor_Owner, Strings.Editor_Neutral)).X,
+				_font.MeasureString(string.Format(Strings.Editor_Life, MapDocument.MaxLife)).X,
+				_font.LineSpacing + 4,
+				ItemCount(_tools.Tool),
+				mostItems);
+			_view.Fit(_palette.MapArea(window));
+		}
+
+		// ---- Update and input ----
+
+		public override void Update(GameTime gameTime, bool otherScreenHasFocus, bool coveredByOtherScreen)
+		{
+			base.Update(gameTime, otherScreenHasFocus, false);
+
+			// Gradually fade in or out depending on whether we are covered by a menu.
+			_pauseAlpha = coveredByOtherScreen
+				? Math.Min(_pauseAlpha + 1f / 32, 1)
+				: Math.Max(_pauseAlpha - 1f / 32, 0);
+
+			if (!IsActive)
+			{
+				_tools.EndStroke();
+				return;
+			}
+
+			// The window may have been resized, or the tool changed.
+			Layout();
+
 			foreach (var terrain in _terrains)
 				terrain.Texture.Update(gameTime);
-			foreach (var sprite in _texturesBuildings.Values
-				.Concat(_texturesUnitsBig.Values)
-				.Concat(_texturesUnitsPreview.Values)
-				.Concat(_texturesUnitsSmall.Values))
+			foreach (var sprite in _texturesBuildings.Values.Concat(_texturesUnitsPreview.Values))
 				sprite.Update(gameTime);
 			_cursor.Update(gameTime);
 
-		    // Context menu
-		    var oldShow = _showContextMenu;
-		    var noSelect = false;
-		    if (_showContextMenu && Souris.Get().Clicked(MouseButton.Left))
-		    {
-				var rect = ContextMenuHitBox();
-			    if (rect.Contains(Souris.Get().Position))
-			    {
-				    var index = (int)Math.Floor((double)(Souris.Get().Y - rect.Y) / 16f);
-					var selected = _contextMenus[index];
-			    }
-				_showContextMenu = false;
-			    noSelect = true;
-		    }
+			var mouse = Souris.Get();
+			_cursorTile = _view.TileAt(mouse.Position, new Point(_gridWidth, _gridHeight), new Point(_document.Width, _document.Height));
 
-			// Update cursor position
-	        if (!_showContextMenu)
-	        {
-		        var tile = _view.TileAt(Souris.Get().Position, new Point(_gridWidth, _gridHeight), new Point(_mapWidth, _mapHeight));
-		        _cursorPos = tile.HasValue ? tile.Value.ToVector2() : _nullCursor;
-	        }
+			// Palette: clicks only (no dragging across buttons)
+			var (hit, index) = _palette.HitTest(mouse.Position);
+			if (hit != PaletteHit.None && !_tools.IsStroking)
+			{
+				if (mouse.Clicked(MouseButton.Left))
+					PaletteClicked(hit, index, false);
+				else if (mouse.Clicked(MouseButton.Right))
+					PaletteClicked(hit, index, true);
+				return;
+			}
 
-		    // Mouse click
-			if (Souris.Get().Clicked(MouseButton.Left) && _cursorPos != _nullCursor && !noSelect)
-	        {
-				var unitUnder = _units.FirstOrDefault(t =>
-					Math.Abs(t.Position.X - _cursorPos.X) < 0.1
-					&& Math.Abs(t.Position.Y - _cursorPos.Y) < 0.1);
-				var buildingUnder = _mapBuildings[(int)_cursorPos.Y, (int)_cursorPos.X];
-	        }
-        }
+			// Map: press and drag to apply the tool
+			if (mouse.Pressed(MouseButton.Left) && (_tools.IsStroking || mouse.Clicked(MouseButton.Left)))
+			{
+				if (_cursorTile.HasValue && _tools.Stroke(_document, _cursorTile.Value))
+					Rebuild();
+			}
+			else
+				_tools.EndStroke();
+		}
 
+		private void PaletteClicked(PaletteHit hit, int index, bool right)
+		{
+			switch (hit)
+			{
+				case PaletteHit.Tab:
+					_tools.Tool = (EditorTool)index;
+					break;
+				case PaletteHit.Item:
+					SelectItem(index);
+					break;
+				case PaletteHit.Owner:
+					_tools.NextOwner(_document.PlayerCount);
+					break;
+				case PaletteHit.Life when _tools.Tool == EditorTool.Unit:
+					// Left lowers, right raises; both wrap around.
+					_tools.Life = right
+						? (_tools.Life >= MapDocument.MaxLife ? MapDocument.MinLife : _tools.Life + 1)
+						: (_tools.Life <= MapDocument.MinLife ? MapDocument.MaxLife : _tools.Life - 1);
+					break;
+			}
+		}
 
-        /// <summary>
-        /// Lets the game respond to player input. Unlike the Update method,
-        /// this will only be called when the gameplay screen is active.
-        /// </summary>
-        public override void HandleInput(InputState input)
-        {
-            if (input == null)
-                throw new ArgumentNullException("input");
+		public override void HandleInput(InputState input)
+		{
+			if (input == null)
+				throw new ArgumentNullException(nameof(input));
 
-            // Look up inputs for the active player profile.
-            var playerIndex = ControllingPlayer != null ? (int)ControllingPlayer.Value : 0;
-            var gamePadState = input.CurrentGamePadStates[playerIndex];
+			if (input.IsPauseGame(ControllingPlayer))
+			{
+				_tools.EndStroke();
+				ScreenManager.AddScreen(new PauseMenuScreen(), ControllingPlayer);
+				return;
+			}
 
-            // The game pauses either if the user presses the pause button, or if
-            // they unplug the active gamepad. This requires us to keep track of
-            // whether a gamepad was ever plugged in, because we don't want to pause
-            // on PC if they are playing with a keyboard and have no gamepad at all!
-            var gamePadDisconnected = !gamePadState.IsConnected
-				&& input.GamePadWasConnected[playerIndex];
+			// Camera movement (only scrolls when the map is too big to show whole)
+			var movement = Vector2.Zero;
+			if (Clavier.Get().Pressed(Keys.Left))
+				movement.X--;
+			if (Clavier.Get().Pressed(Keys.Right))
+				movement.X++;
+			if (Clavier.Get().Pressed(Keys.Up))
+				movement.Y--;
+			if (Clavier.Get().Pressed(Keys.Down))
+				movement.Y++;
+			_view.Scroll(movement * CameraSpeed);
+		}
 
-            if (input.IsPauseGame(ControllingPlayer) || gamePadDisconnected)
-                ScreenManager.AddScreen(new PauseMenuScreen(), ControllingPlayer);
-            else
-            {
-				// Camera movement
-				var movement = Vector2.Zero;
-				movement.X += gamePadState.ThumbSticks.Left.X;
-				movement.Y += gamePadState.ThumbSticks.Left.Y;
-				if (Clavier.Get().Pressed(Keys.Left))
-					movement.X--;
-				if (Clavier.Get().Pressed(Keys.Right))
-					movement.X++;
-				if (Clavier.Get().Pressed(Keys.Up))
-					movement.Y--;
-				if (Clavier.Get().Pressed(Keys.Down))
-					movement.Y++;
-				// Only scrolls when the map is too big to show whole.
-				_view.Scroll(movement * CameraSpeed);
-            }
-        }
+		// ---- Drawing ----
 
-
-        /// <summary>
-        /// Draws the editor: the map, scaled to fill the window.
-        /// </summary>
-        public override void Draw(GameTime gameTime)
-        {
+		/// <summary>Draws the map, scaled to fill the space above the palette, then the palette.</summary>
+		public override void Draw(GameTime gameTime)
+		{
 			var graphics = ScreenManager.GraphicsDevice;
 			var spriteBatch = ScreenManager.SpriteBatch;
-			FitView();
+			Layout();
 
 			// The map, in world pixels
 			_renderer.Begin(spriteBatch, _view);
-
-			BoardRenderer.DrawTerrain(spriteBatch, _terrains, _mapTerrains, _mapBuildings, _gridWidth, _gridHeight);
-			BoardRenderer.DrawBuildings(spriteBatch, _mapBuildings, _texturesBuildings, _capturing, _gridWidth, _gridHeight);
-
-	        // Draw units
-	        foreach (var u in _units)
+			BoardRenderer.DrawTerrain(spriteBatch, _terrains, _map.Terrains, _map.Buildings, _gridWidth, _gridHeight);
+			BoardRenderer.DrawBuildings(spriteBatch, _map.Buildings, _texturesBuildings, _capturing, _gridWidth, _gridHeight);
+			foreach (var u in _map.Units)
+			{
 				_texturesUnitsPreview[u.Type].Draw(
 					spriteBatch,
 					u.Position.Y / 100f + 0.106f,
@@ -262,79 +321,103 @@ namespace TBS.Screens
 					u.Player.Version - 1,
 					Color.White,
 					u.Player.Number == 1 ? SpriteEffects.FlipHorizontally : SpriteEffects.None);
-
-			// Cursor
-			if (_cursorPos != _nullCursor)
-				_cursor.Draw(spriteBatch, 0.899f, _cursorPos * _gridWidth);
-
+				if (u.Life <= 90)
+					_fontLife.Draw(spriteBatch, 0.91f, _gridWidth * u.Position + new Vector2(_gridWidth - 8, _gridHeight - 8), (int)Math.Ceiling((double)u.Life / 10));
+			}
+			if (_cursorTile.HasValue)
+				_cursor.Draw(spriteBatch, 0.899f, new Vector2(_cursorTile.Value.X * _gridWidth, _cursorTile.Value.Y * _gridHeight));
 			_renderer.End(spriteBatch);
 
-			// The window: background, the map, and menus at screen size
+			// The window: background, the map, and the palette at screen size
 			graphics.Clear(ClearOptions.Target, Color.CornflowerBlue, 0, 0);
 			spriteBatch.Begin(SpriteSortMode.FrontToBack, BlendState.AlphaBlend, SamplerState.LinearClamp);
-
-			spriteBatch.Draw(_backgroundTexture, new Rectangle(0, 0, graphics.Viewport.Width, graphics.Viewport.Height), Color.White);
+			spriteBatch.Draw(_backgroundTexture, graphics.Viewport.Bounds, Color.White);
 			_renderer.Present(spriteBatch, _view, 0.05f);
-
-			// Context menu (popup)
-	        if (_showContextMenu)
-			{
-				var pos = ContextMenuPosition();
-				for (var i = 0; i < _contextMenus.Length; ++i)
-				{
-					var on = new Rectangle(pos.X + 2, pos.Y + 2 + 16 * i, _contextMaxWidth + 2 + _popupLeft.Width + _popupRight.Width, 16).Contains(Souris.Get().Position);
-					var dec = on ? 0.001f : 0;
-					(on ? _popupLeftOn : _popupLeft).Draw(spriteBatch, 0.94f + dec, new Vector2(pos.X, pos.Y + 16 * i));
-					for (var j = 0; j < _contextMaxWidth + 2; ++j)
-						(on ? _popupMidOn : _popupMid).Draw(spriteBatch, 0.94f + dec, new Vector2(pos.X + j + _popupLeft.Width, pos.Y + 16 * i));
-					(on ? _popupRightOn : _popupRight).Draw(spriteBatch, 0.94f + dec, new Vector2(pos.X + _contextMaxWidth + 2 + _popupLeft.Width, pos.Y + 16 * i));
-					spriteBatch.DrawString(_fontPopup, _contextMenus[i], new Vector2(pos.X + 9, pos.Y + 16 * i + 3), Color.Black, 0f, Vector2.Zero, 1.0f, SpriteEffects.None, 0.95f);
-					spriteBatch.DrawString(_fontPopup, _contextMenus[i], new Vector2(pos.X + 8, pos.Y + 16 * i + 2), Color.White, 0f, Vector2.Zero, 1.0f, SpriteEffects.None, 0.96f);
-				}
-	        }
-
+			DrawPalette(spriteBatch);
 			spriteBatch.End();
 
-            // If the game is transitioning on or off, fade it out to black.
-            if (TransitionPosition > 0 || _pauseAlpha > 0)
+			// If the editor is transitioning on or off, fade it out to black.
+			if (TransitionPosition > 0 || _pauseAlpha > 0)
 				ScreenManager.FadeBackBufferToBlack(MathHelper.Lerp(1f - TransitionAlpha, 1f, _pauseAlpha / 2));
-        }
-
-		/// <summary>Fits the map into the window. The editor has no HUD bars yet.</summary>
-		private void FitView()
-		{
-			var viewport = ScreenManager.GraphicsDevice.Viewport;
-			_view.Fit(HudLayout.MapArea(viewport.Bounds, 0, 0));
 		}
 
-		/// <summary>Top-left of the context menu on screen, kept inside the window.</summary>
-		private Point ContextMenuPosition()
+		private void Box(SpriteBatch spriteBatch, Rectangle rectangle, Color color, float layer) =>
+			spriteBatch.Draw(_white, rectangle, null, color, 0f, Vector2.Zero, SpriteEffects.None, layer);
+
+		private void Text(SpriteBatch spriteBatch, string text, Vector2 position, float layer)
 		{
-			var size = new Point(_contextMaxWidth + 2 + _popupLeft.Width + _popupRight.Width + 2, 16 * _contextMenus.Length + 2);
-			return BoardView.KeepInside(_view.WorldToScreen(_contextMenuAnchor).ToPoint(), size, ScreenManager.GraphicsDevice.Viewport.Bounds);
+			spriteBatch.DrawString(_font, text, position + Vector2.One, Color.Black, 0f, Vector2.Zero, 1f, SpriteEffects.None, layer);
+			spriteBatch.DrawString(_font, text, position, Color.White, 0f, Vector2.Zero, 1f, SpriteEffects.None, layer + 0.001f);
 		}
 
-		/// <summary>The clickable part of the context menu, one 16-pixel row per entry.</summary>
-		private Rectangle ContextMenuHitBox()
+		private void Button(SpriteBatch spriteBatch, Rectangle rectangle, string label, bool selected, bool hovered)
 		{
-			var pos = ContextMenuPosition();
-			return new Rectangle(pos.X + 2, pos.Y + 2, _contextMaxWidth + 2 + _popupLeft.Width + _popupRight.Width, 16 * _contextMenus.Length);
+			Box(spriteBatch, rectangle, selected ? new Color(255, 255, 255, 140) : new Color(0, 0, 0, hovered ? 140 : 90), 0.86f);
+			Text(spriteBatch, label, new Vector2(rectangle.X + EditorPalette.Gap, rectangle.Y + 2), 0.9f);
 		}
 
-		private void SetContextMenu(string context, params string[] menus)
+		private void DrawPalette(SpriteBatch spriteBatch)
 		{
-			_contextMenuContext = context;
-			_contextMenus = menus;
-			_showContextMenu = true;
-			_contextMenuAnchor = _view.ScreenToWorld(Souris.Get().Position);
+			var mouse = Souris.Get().Position;
+			var (hit, hitIndex) = _palette.HitTest(mouse);
+			Box(spriteBatch, _palette.Bar, new Color(0, 0, 0, 0.45f), 0.85f);
 
-			_contextMaxWidth = 0;
-			foreach (var m in menus)
+			var labels = TabLabels;
+			for (var i = 0; i < labels.Length; ++i)
+				Button(spriteBatch, _palette.Tabs[i], labels[i], (int)_tools.Tool == i, hit == PaletteHit.Tab && hitIndex == i);
+			if (_tools.Tool != EditorTool.Erase)
+				Button(spriteBatch, _palette.Owner, OwnerText, false, hit == PaletteHit.Owner);
+			if (_tools.Tool == EditorTool.Unit)
+				Button(spriteBatch, _palette.Life, LifeText, false, hit == PaletteHit.Life);
+
+			// The hovered item's name, otherwise the map's name (with * when there are unsaved changes)
+			var caption = hit == PaletteHit.Item
+				? ItemName(hitIndex)
+				: _document.Name + (_document.HasUnsavedChanges ? " *" : string.Empty);
+			var lastTab = _palette.Tabs[_palette.Tabs.Length - 1];
+			Text(spriteBatch, caption, new Vector2(lastTab.Right + 3 * EditorPalette.Gap, lastTab.Y + 2), 0.9f);
+
+			var selected = SelectedItem;
+			for (var i = 0; i < _palette.Items.Length; ++i)
 			{
-				var len = (int)_fontPopup.MeasureString(m).X;
-				if (len > _contextMaxWidth)
-					_contextMaxWidth = len;
+				var cell = _palette.Items[i];
+				Box(spriteBatch, cell, i == selected ? new Color(255, 255, 255, 140) : new Color(0, 0, 0, hit == PaletteHit.Item && hitIndex == i ? 140 : 70), 0.86f);
+				DrawItemIcon(spriteBatch, i, cell);
 			}
 		}
-    }
+
+		private void DrawItemIcon(SpriteBatch spriteBatch, int index, Rectangle cell)
+		{
+			var owner = Math.Min(_tools.Owner, _document.PlayerCount);
+			switch (_tools.Tool)
+			{
+				case EditorTool.Terrain:
+				{
+					var terrain = _terrains[index];
+					var position = BottomCentre(cell, terrain.Texture);
+					// Bridges and mist are drawn over the sea or river, as on the map.
+					var under = terrain.Type == "Mist" || terrain.Type == "BridgeSea" ? _terrains[6]
+						: terrain.Type == "BridgeRiver" ? _terrains[9] : null;
+					under?.Texture.Draw(spriteBatch, 0.87f, position, 0);
+					terrain.Texture.Draw(spriteBatch, 0.875f, position, 0);
+					break;
+				}
+				case EditorTool.Building:
+				{
+					var sprite = _texturesBuildings[GameData.BuildingTypes[index]];
+					sprite.Draw(spriteBatch, 0.87f, BottomCentre(cell, sprite), owner == 0 ? 0 : _document.PlayerColours[owner - 1]);
+					break;
+				}
+				case EditorTool.Unit:
+				{
+					var sprite = _texturesUnitsPreview[UnitTypes[index]];
+					sprite.Draw(spriteBatch, 0.87f, BottomCentre(cell, sprite), _document.PlayerColours[Math.Max(1, owner) - 1] - 1);
+					break;
+				}
+			}
+		}
+
+		private static Vector2 BottomCentre(Rectangle cell, Sprite sprite) =>
+			new Vector2(cell.X + (cell.Width - sprite.Width) / 2, cell.Bottom - 2 - sprite.Height);
+	}
 }

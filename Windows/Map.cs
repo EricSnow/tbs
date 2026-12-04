@@ -38,6 +38,22 @@ namespace TBS
 		public List<Unit> Units { get; private set; }
 
 		/// <summary>
+		/// Builds a map from data already checked by the caller (the map editor's
+		/// <see cref="MapDocument.ToMap"/>).
+		/// </summary>
+		internal static Map FromParts(string name, Player[] players, Terrain[,] terrains, Building[,] buildings, List<Unit> units) =>
+			new Map
+			{
+				Name = name,
+				Width = terrains.GetLength(1),
+				Height = terrains.GetLength(0),
+				Players = players,
+				Terrains = terrains,
+				Buildings = buildings,
+				Units = units,
+			};
+
+		/// <summary>
 		/// Reads a map from the lines of a map file. Use <see cref="MapStore.Load"/> to
 		/// load a map by name.
 		/// </summary>

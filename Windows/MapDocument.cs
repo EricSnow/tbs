@@ -263,6 +263,38 @@ namespace TBS
 		}
 
 		/// <summary>
+		/// A playable <see cref="Map"/> with the document's contents, for drawing it
+		/// in the editor. Unlike reading back <see cref="ToLines"/>, this works whatever
+		/// the name is.
+		/// </summary>
+		/// <param name="terrainTypes">The terrain table the document's terrain indexes refer to.</param>
+		/// <param name="createPlayer">Creates a player from its zero-based index and its colour.</param>
+		public Map ToMap(Terrain[] terrainTypes, Func<int, int, Player> createPlayer)
+		{
+			var players = _colours.Select((colour, index) => createPlayer(index, colour)).ToArray();
+			var terrains = new Terrain[Height, Width];
+			for (var y = 0; y < Height; ++y)
+				for (var x = 0; x < Width; ++x)
+					terrains[y, x] = terrainTypes[_terrain[y, x]];
+
+			var buildings = new Building[Height, Width];
+			foreach (var b in _buildings)
+				buildings[b.Key.Y, b.Key.X] = new Building(
+					GameData.BuildingTypes[b.Value.Type],
+					b.Value.Owner == 0 ? null : players[b.Value.Owner - 1],
+					b.Key.ToVector2());
+
+			var units = new List<Unit>();
+			foreach (var u in InRowOrder(_units))
+			{
+				var unit = UnitCreator.Unit(u.Value.Type, players[u.Value.Owner - 1], u.Key.ToVector2());
+				unit.Life = u.Value.Life * 10;
+				units.Add(unit);
+			}
+			return Map.FromParts(Name, players, terrains, buildings, units);
+		}
+
+		/// <summary>
 		/// The map as map-file lines, in the format documented on <see cref="Map"/>,
 		/// with section comments. Buildings and units are listed row by row.
 		/// </summary>
