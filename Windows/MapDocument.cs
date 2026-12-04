@@ -30,6 +30,11 @@ namespace TBS
 		public const int MinLife = 1;
 		public const int MaxLife = 10;
 
+		/// <summary>Size limits, in tiles, when creating or resizing a map.</summary>
+		public const int MinSize = 5;
+		public const int MaxWidth = 30;
+		public const int MaxHeight = 20;
+
 		/// <summary>Index of the headquarters in <see cref="GameData.BuildingTypes"/>.</summary>
 		public const int HeadquartersType = 0;
 
@@ -158,6 +163,42 @@ namespace TBS
 			if (_units.Remove(tile) || _buildings.Remove(tile))
 				return Changed();
 			return false;
+		}
+
+		/// <summary>
+		/// What resizing to <paramref name="width"/> x <paramref name="height"/> would
+		/// remove (everything placed outside the new size), so the editor can warn first.
+		/// </summary>
+		public (int Units, int Buildings) RemovedByResize(int width, int height) =>
+			(_units.Keys.Count(t => t.X >= width || t.Y >= height), _buildings.Keys.Count(t => t.X >= width || t.Y >= height));
+
+		/// <summary>
+		/// Resizes the map, keeping its top-left corner: rows and columns are added
+		/// or removed at the bottom and right. New tiles are plains; buildings and
+		/// units outside the new size are removed.
+		/// </summary>
+		/// <returns>Whether anything changed.</returns>
+		public bool Resize(int width, int height)
+		{
+			if (width < MinSize || width > MaxWidth)
+				throw new ArgumentOutOfRangeException(nameof(width));
+			if (height < MinSize || height > MaxHeight)
+				throw new ArgumentOutOfRangeException(nameof(height));
+			if (width == Width && height == Height)
+				return false;
+
+			var terrain = new int[height, width];
+			for (var y = 0; y < Math.Min(height, Height); ++y)
+				for (var x = 0; x < Math.Min(width, Width); ++x)
+					terrain[y, x] = _terrain[y, x];
+			_terrain = terrain;
+
+			var inside = new Rectangle(0, 0, width, height);
+			foreach (var tile in _units.Keys.Where(t => !inside.Contains(t)).ToList())
+				_units.Remove(tile);
+			foreach (var tile in _buildings.Keys.Where(t => !inside.Contains(t)).ToList())
+				_buildings.Remove(tile);
+			return Changed();
 		}
 
 		/// <summary>
