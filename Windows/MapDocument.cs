@@ -1,6 +1,8 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
+using System.Text;
 using Microsoft.Xna.Framework;
 
 namespace TBS
@@ -154,6 +156,54 @@ namespace TBS
 				return Changed();
 			return false;
 		}
+
+		/// <summary>
+		/// The map as map-file lines, in the format documented on <see cref="Map"/>,
+		/// with section comments. Buildings and units are listed row by row.
+		/// </summary>
+		public IReadOnlyList<string> ToLines()
+		{
+			var lines = new List<string>
+			{
+				"# General information",
+				"",
+				Name,
+				Width.ToString(CultureInfo.InvariantCulture),
+				Height.ToString(CultureInfo.InvariantCulture),
+			};
+			for (var slot = 0; slot < MaxPlayers; ++slot)
+				lines.Add(slot < _colours.Count ? _colours[slot].ToString(CultureInfo.InvariantCulture) : "0");
+
+			lines.Add("");
+			lines.Add("# Terrain");
+			lines.Add("");
+			for (var y = 0; y < Height; ++y)
+			{
+				var row = new StringBuilder(Width);
+				for (var x = 0; x < Width; ++x)
+					row.Append(TerrainCode(_terrain[y, x]));
+				lines.Add(row.ToString());
+			}
+
+			lines.Add("");
+			lines.Add("# Buildings (y,x,player,type)");
+			lines.Add("");
+			lines.AddRange(InRowOrder(_buildings).Select(b => Invariant($"{b.Key.Y},{b.Key.X},{b.Value.Owner},{b.Value.Type}")));
+
+			lines.Add("");
+			lines.Add("# Units (y,x,player,type,life)");
+			lines.Add("");
+			lines.AddRange(InRowOrder(_units).Select(u => Invariant($"{u.Key.Y},{u.Key.X},{u.Value.Owner},{u.Value.Type},{u.Value.Life}")));
+			return lines;
+		}
+
+		/// <summary>The character for a terrain index in map files: 0-9, then a-z.</summary>
+		internal static char TerrainCode(int terrain) => terrain < 10 ? (char)('0' + terrain) : (char)('a' + terrain - 10);
+
+		private static IEnumerable<KeyValuePair<Point, T>> InRowOrder<T>(Dictionary<Point, T> items) =>
+			items.OrderBy(i => i.Key.Y).ThenBy(i => i.Key.X);
+
+		private static string Invariant(FormattableString text) => FormattableString.Invariant(text);
 
 		/// <summary>Records that the document was saved.</summary>
 		public void MarkSaved() => HasUnsavedChanges = false;
