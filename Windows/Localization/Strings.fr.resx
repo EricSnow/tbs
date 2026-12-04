@@ -233,6 +233,24 @@ des caractères interdits dans un nom de fichier.</value>
   <data name="MapError_UnknownTerrain" xml:space="preserve">
     <value>Terrain inconnu « {0} » à la ligne {1}.</value>
   </data>
+  <data name="MapCheck_InvalidName" xml:space="preserve">
+    <value>Le nom de la carte ne doit pas être vide ni commencer par #.</value>
+  </data>
+  <data name="MapCheck_NeutralHeadquarters" xml:space="preserve">
+    <value>Le QG en colonne {0}, ligne {1} n'appartient à aucun joueur.</value>
+  </data>
+  <data name="MapCheck_NoHeadquarters" xml:space="preserve">
+    <value>Le joueur {0} n'a pas de QG.</value>
+  </data>
+  <data name="MapCheck_SeveralHeadquarters" xml:space="preserve">
+    <value>Le joueur {0} a {1} QG ; un seul est autorisé.</value>
+  </data>
+  <data name="MapCheck_UnitOnBadTerrain" xml:space="preserve">
+    <value>{0} en colonne {1}, ligne {2} ne peut pas se trouver sur {3}.</value>
+  </data>
+  <data name="MapCheck_NoFactoryNoUnits" xml:space="preserve">
+    <value>Le joueur {0} n'a ni usine ni unité : il perdrait immédiatement.</value>
+  </data>
   <data name="MapError_EntityOutside" xml:space="preserve">
     <value>Un élément est hors de la carte : {0}</value>
   </data>
