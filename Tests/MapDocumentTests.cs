@@ -143,6 +143,35 @@ namespace TBS.Tests
 		}
 
 		[TestMethod]
+		public void ToMap_BuildsAPlayableMap()
+		{
+			var document = TwoPlayerDocument();
+			document.SetPlayerColour(2, 4);
+			document.PlaceUnit(new Point(1, 1), "Mech", 2, 3);
+
+			var map = document.ToMap(TerrainTypes, (index, colour) => new Player(index + 1, colour));
+
+			Assert.AreEqual("Test map", map.Name);
+			Assert.AreEqual(4, map.Width);
+			Assert.AreEqual(3, map.Height);
+			Assert.AreEqual(2, map.Players.Length);
+			Assert.AreEqual(4, map.Players[1].Version);
+			Assert.AreSame(TerrainTypes[11], map.Terrains[2, 1]);
+			Assert.AreEqual("Headquarter", map.Buildings[0, 0].Type);
+			Assert.AreSame(map.Players[0], map.Buildings[0, 0].Player);
+			Assert.IsNull(map.Buildings[2, 0].Player, "neutral city");
+			Assert.AreEqual(3, map.Units.Count);
+			var mech = map.Units.Single(u => u.Type == "Mech");
+			Assert.AreEqual(new Vector2(1, 1), mech.Position);
+			Assert.AreSame(map.Players[1], mech.Player);
+			Assert.AreEqual(30, mech.Life);
+
+			// Same result as saving and loading the map.
+			var loaded = MapDocument.FromMap(map, TerrainTypes);
+			CollectionAssert.AreEqual(document.ToLines().ToArray(), loaded.ToLines().ToArray());
+		}
+
+		[TestMethod]
 		public void TerrainCode_UsesDigitsThenLetters()
 		{
 			Assert.AreEqual('0', MapDocument.TerrainCode(0));
