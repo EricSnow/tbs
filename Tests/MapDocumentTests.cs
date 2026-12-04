@@ -1,4 +1,5 @@
 ﻿using System;
+using System.IO;
 using System.Linq;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Microsoft.Xna.Framework;
@@ -63,6 +64,91 @@ namespace TBS.Tests
 			var map = Map.Parse("test", MapTests.TwoPlayerMap(), TerrainTypes, (index, version) => new Player(index + 1, version));
 
 			Assert.ThrowsExactly<ArgumentException>(() => MapDocument.FromMap(map, GameData.CreateTerrains()));
+		}
+
+		private static MapDocument Reload(MapDocument document)
+		{
+			var map = Map.Parse("reloaded", document.ToLines(), TerrainTypes, (index, version) => new Player(index + 1, version));
+			return MapDocument.FromMap(map, TerrainTypes);
+		}
+
+		[TestMethod]
+		public void ToLines_WritesTheMapFileFormat()
+		{
+			var document = TwoPlayerDocument();
+
+			CollectionAssert.AreEqual(new[]
+			{
+				"# General information",
+				"",
+				"Test map",
+				"4",
+				"3",
+				"1",
+				"2",
+				"0",
+				"0",
+				"",
+				"# Terrain",
+				"",
+				"0110",
+				"0230",
+				"6bdc",
+				"",
+				"# Buildings (y,x,player,type)",
+				"",
+				"0,0,1,0",
+				"0,3,2,2",
+				"2,0,0,1",
+				"",
+				"# Units (y,x,player,type,life)",
+				"",
+				"1,0,1,Infantry,10",
+				"1,3,2,Tank,7",
+			}, document.ToLines().ToArray());
+		}
+
+		[TestMethod]
+		public void ToLines_RoundTripsAnEditedMap()
+		{
+			var document = TwoPlayerDocument();
+			document.PaintTerrain(new Point(1, 1), 13);
+			document.PlaceBuilding(new Point(2, 1), 4, 0);
+			document.PlaceUnit(new Point(2, 0), "Mech", 2, 3);
+			document.Erase(new Point(0, 1));
+
+			var copy = Reload(document);
+
+			CollectionAssert.AreEqual(document.ToLines().ToArray(), copy.ToLines().ToArray());
+			Assert.AreEqual(13, copy.TerrainAt(new Point(1, 1)));
+			Assert.AreEqual(new PlacedUnit("Mech", 2, 3), copy.UnitAt(new Point(2, 0)));
+			Assert.IsNull(copy.UnitAt(new Point(0, 1)));
+		}
+
+		[TestMethod]
+		public void ToLines_RoundTripsEveryBundledMap()
+		{
+			var files = Directory.GetFiles(TestData.MapsDirectory, "*.txt");
+			Assert.IsTrue(files.Length > 0);
+			foreach (var file in files)
+			{
+				var map = Map.Parse(file, File.ReadAllLines(file), TerrainTypes, (index, version) => new Player(index + 1, version));
+				var document = MapDocument.FromMap(map, TerrainTypes);
+
+				var copy = Reload(document);
+
+				CollectionAssert.AreEqual(document.ToLines().ToArray(), copy.ToLines().ToArray(), file);
+				Assert.AreEqual(map.Units.Count, copy.Units.Count, file);
+			}
+		}
+
+		[TestMethod]
+		public void TerrainCode_UsesDigitsThenLetters()
+		{
+			Assert.AreEqual('0', MapDocument.TerrainCode(0));
+			Assert.AreEqual('9', MapDocument.TerrainCode(9));
+			Assert.AreEqual('a', MapDocument.TerrainCode(10));
+			Assert.AreEqual('d', MapDocument.TerrainCode(13));
 		}
 
 		[TestMethod]
