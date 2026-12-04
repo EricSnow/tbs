@@ -1,0 +1,179 @@
+﻿using System;
+using System.Collections.Generic;
+using System.Linq;
+using Microsoft.Xna.Framework;
+
+namespace TBS
+{
+	/// <summary>A building placed on a map in the editor.</summary>
+	/// <param name="Type">Index into <see cref="GameData.BuildingTypes"/>.</param>
+	/// <param name="Owner">Player number (1-based), or 0 for neutral.</param>
+	internal readonly record struct PlacedBuilding(int Type, int Owner);
+
+	/// <summary>A unit placed on a map in the editor.</summary>
+	/// <param name="Type">Unit type, as named in Units.xml.</param>
+	/// <param name="Owner">Player number (1-based).</param>
+	/// <param name="Life">Starting health from 1 to 10, as stored in map files.</param>
+	internal readonly record struct PlacedUnit(string Type, int Owner, int Life);
+
+	/// <summary>
+	/// A map being edited: plain data (terrain indexes, buildings, units and player
+	/// colours) that the map editor changes and saves. Unlike <see cref="Map"/>, it
+	/// has no game objects, so it can be changed freely and tested without graphics.
+	/// </summary>
+	internal sealed class MapDocument
+	{
+		public const int MaxPlayers = 4;
+		public const int ColourCount = 5;
+		public const int MinLife = 1;
+		public const int MaxLife = 10;
+
+		private int[,] _terrain;
+		private readonly int _terrainTypeCount;
+		private readonly List<int> _colours;
+		private readonly Dictionary<Point, PlacedBuilding> _buildings = new Dictionary<Point, PlacedBuilding>();
+		private readonly Dictionary<Point, PlacedUnit> _units = new Dictionary<Point, PlacedUnit>();
+
+		private MapDocument(string name, int[,] terrain, int terrainTypeCount, IEnumerable<int> colours)
+		{
+			Name = name;
+			_terrainTypeCount = terrainTypeCount;
+			_terrain = terrain;
+			_colours = colours.ToList();
+		}
+
+		public string Name { get; }
+		public int Width => _terrain.GetLength(1);
+		public int Height => _terrain.GetLength(0);
+
+		/// <summary>The colour (sprite version, 1 to <see cref="ColourCount"/>) of each player, in player order.</summary>
+		public IReadOnlyList<int> PlayerColours => _colours;
+
+		public int PlayerCount => _colours.Count;
+
+		/// <summary>Whether the document changed since it was opened or last saved.</summary>
+		public bool HasUnsavedChanges { get; private set; }
+
+		public IReadOnlyDictionary<Point, PlacedBuilding> Buildings => _buildings;
+		public IReadOnlyDictionary<Point, PlacedUnit> Units => _units;
+
+		/// <summary>
+		/// Copies a loaded map.
+		/// </summary>
+		/// <param name="terrainTypes">The terrain table the map was loaded with, to turn its terrain back into indexes.</param>
+		public static MapDocument FromMap(Map map, Terrain[] terrainTypes)
+		{
+			var terrain = new int[map.Height, map.Width];
+			for (var y = 0; y < map.Height; ++y)
+				for (var x = 0; x < map.Width; ++x)
+				{
+					var index = Array.IndexOf(terrainTypes, map.Terrains[y, x]);
+					if (index < 0)
+						throw new ArgumentException("The map was loaded with a different terrain table.", nameof(terrainTypes));
+					terrain[y, x] = index;
+				}
+
+			var document = new MapDocument(map.Name, terrain, terrainTypes.Length, map.Players.Select(p => p.Version));
+			for (var y = 0; y < map.Height; ++y)
+				for (var x = 0; x < map.Width; ++x)
+				{
+					var building = map.Buildings[y, x];
+					if (building != null)
+						document._buildings[new Point(x, y)] = new PlacedBuilding(
+							Array.IndexOf(GameData.BuildingTypes, building.Type),
+							building.Player?.Number ?? 0);
+				}
+			foreach (var unit in map.Units)
+				document._units[unit.Position.ToPoint()] = new PlacedUnit(
+					unit.Type, unit.Player.Number, Math.Max(MinLife, (unit.Life + 9) / 10));
+			return document;
+		}
+
+		public bool Contains(Point tile) => tile.X >= 0 && tile.Y >= 0 && tile.X < Width && tile.Y < Height;
+
+		public int TerrainAt(Point tile) => _terrain[tile.Y, tile.X];
+
+		public PlacedBuilding? BuildingAt(Point tile) => _buildings.TryGetValue(tile, out var b) ? b : (PlacedBuilding?)null;
+
+		public PlacedUnit? UnitAt(Point tile) => _units.TryGetValue(tile, out var u) ? u : (PlacedUnit?)null;
+
+		/// <summary>Sets a tile's terrain.</summary>
+		/// <returns>Whether anything changed.</returns>
+		public bool PaintTerrain(Point tile, int terrain)
+		{
+			CheckTile(tile);
+			if (terrain < 0 || terrain >= _terrainTypeCount)
+				throw new ArgumentOutOfRangeException(nameof(terrain));
+			if (_terrain[tile.Y, tile.X] == terrain)
+				return false;
+			_terrain[tile.Y, tile.X] = terrain;
+			return Changed();
+		}
+
+		/// <summary>Places a building, replacing any building already on the tile.</summary>
+		/// <returns>Whether anything changed.</returns>
+		public bool PlaceBuilding(Point tile, int type, int owner)
+		{
+			CheckTile(tile);
+			if (type < 0 || type >= GameData.BuildingTypes.Length)
+				throw new ArgumentOutOfRangeException(nameof(type));
+			CheckOwner(owner, true);
+			var building = new PlacedBuilding(type, owner);
+			if (_buildings.TryGetValue(tile, out var existing) && existing == building)
+				return false;
+			_buildings[tile] = building;
+			return Changed();
+		}
+
+		/// <summary>Places a unit, replacing any unit already on the tile.</summary>
+		/// <returns>Whether anything changed.</returns>
+		public bool PlaceUnit(Point tile, string type, int owner, int life)
+		{
+			CheckTile(tile);
+			if (type == null || !GameData.UnitSpriteNames.ContainsKey(type))
+				throw new ArgumentException("Unknown unit type: " + type, nameof(type));
+			CheckOwner(owner, false);
+			if (life < MinLife || life > MaxLife)
+				throw new ArgumentOutOfRangeException(nameof(life));
+			var unit = new PlacedUnit(type, owner, life);
+			if (_units.TryGetValue(tile, out var existing) && existing == unit)
+				return false;
+			_units[tile] = unit;
+			return Changed();
+		}
+
+		/// <summary>
+		/// Removes what is on top of a tile: its unit if it has one, otherwise its
+		/// building. Terrain stays (paint over it instead).
+		/// </summary>
+		/// <returns>Whether anything changed.</returns>
+		public bool Erase(Point tile)
+		{
+			CheckTile(tile);
+			if (_units.Remove(tile) || _buildings.Remove(tile))
+				return Changed();
+			return false;
+		}
+
+		/// <summary>Records that the document was saved.</summary>
+		public void MarkSaved() => HasUnsavedChanges = false;
+
+		private bool Changed()
+		{
+			HasUnsavedChanges = true;
+			return true;
+		}
+
+		private void CheckTile(Point tile)
+		{
+			if (!Contains(tile))
+				throw new ArgumentOutOfRangeException(nameof(tile), tile, "The tile is outside the map.");
+		}
+
+		private void CheckOwner(int owner, bool neutralAllowed)
+		{
+			if (owner < (neutralAllowed ? 0 : 1) || owner > PlayerCount)
+				throw new ArgumentOutOfRangeException(nameof(owner));
+		}
+	}
+}

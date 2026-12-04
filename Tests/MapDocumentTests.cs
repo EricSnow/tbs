@@ -1,0 +1,176 @@
+﻿using System;
+using System.Linq;
+using Microsoft.VisualStudio.TestTools.UnitTesting;
+using Microsoft.Xna.Framework;
+
+namespace TBS.Tests
+{
+	[TestClass]
+	public class MapDocumentTests
+	{
+		private static readonly Terrain[] TerrainTypes = GameData.CreateTerrains();
+
+		/// <summary>The 4x3 two-player map from <see cref="MapTests.TwoPlayerMap"/>.</summary>
+		internal static MapDocument TwoPlayerDocument()
+		{
+			var map = Map.Parse("test", MapTests.TwoPlayerMap(), TerrainTypes, (index, version) => new Player(index + 1, version));
+			return MapDocument.FromMap(map, TerrainTypes);
+		}
+
+		[TestMethod]
+		public void FromMap_CopiesEverything()
+		{
+			var document = TwoPlayerDocument();
+
+			Assert.AreEqual("Test map", document.Name);
+			Assert.AreEqual(4, document.Width);
+			Assert.AreEqual(3, document.Height);
+			CollectionAssert.AreEqual(new[] { 1, 2 }, document.PlayerColours.ToArray());
+			Assert.AreEqual(2, document.PlayerCount);
+
+			// Row "6bdc": Sea, Rough Sea, Reef, Mist
+			Assert.AreEqual(6, document.TerrainAt(new Point(0, 2)));
+			Assert.AreEqual(11, document.TerrainAt(new Point(1, 2)));
+			Assert.AreEqual(13, document.TerrainAt(new Point(2, 2)));
+			Assert.AreEqual(1, document.TerrainAt(new Point(1, 0)), "road");
+
+			Assert.AreEqual(3, document.Buildings.Count);
+			Assert.AreEqual(new PlacedBuilding(0, 1), document.BuildingAt(new Point(0, 0)));
+			Assert.AreEqual(new PlacedBuilding(1, 0), document.BuildingAt(new Point(0, 2)), "neutral city");
+			Assert.AreEqual(new PlacedBuilding(2, 2), document.BuildingAt(new Point(3, 0)));
+
+			Assert.AreEqual(2, document.Units.Count);
+			Assert.AreEqual(new PlacedUnit("Infantry", 1, 10), document.UnitAt(new Point(0, 1)));
+			Assert.AreEqual(new PlacedUnit("Tank", 2, 7), document.UnitAt(new Point(3, 1)));
+			Assert.IsNull(document.UnitAt(new Point(1, 1)));
+			Assert.IsNull(document.BuildingAt(new Point(1, 1)));
+
+			Assert.IsFalse(document.HasUnsavedChanges);
+		}
+
+		[TestMethod]
+		public void FromMap_RoundsPartialHealthUp()
+		{
+			var map = Map.Parse("test", MapTests.TwoPlayerMap(), TerrainTypes, (index, version) => new Player(index + 1, version));
+			map.Units[1].Life = 61;
+
+			Assert.AreEqual(7, MapDocument.FromMap(map, TerrainTypes).UnitAt(new Point(3, 1)).Value.Life);
+		}
+
+		[TestMethod]
+		public void FromMap_NeedsTheSameTerrainTable()
+		{
+			var map = Map.Parse("test", MapTests.TwoPlayerMap(), TerrainTypes, (index, version) => new Player(index + 1, version));
+
+			Assert.ThrowsExactly<ArgumentException>(() => MapDocument.FromMap(map, GameData.CreateTerrains()));
+		}
+
+		[TestMethod]
+		public void Contains()
+		{
+			var document = TwoPlayerDocument();
+
+			Assert.IsTrue(document.Contains(new Point(0, 0)));
+			Assert.IsTrue(document.Contains(new Point(3, 2)));
+			Assert.IsFalse(document.Contains(new Point(4, 0)));
+			Assert.IsFalse(document.Contains(new Point(0, 3)));
+			Assert.IsFalse(document.Contains(new Point(-1, 0)));
+			Assert.IsFalse(document.Contains(new Point(0, -1)));
+		}
+
+		[TestMethod]
+		public void PaintTerrain()
+		{
+			var document = TwoPlayerDocument();
+
+			Assert.IsFalse(document.PaintTerrain(new Point(0, 0), 0), "already plains");
+			Assert.IsFalse(document.HasUnsavedChanges);
+
+			Assert.IsTrue(document.PaintTerrain(new Point(0, 0), 3));
+			Assert.AreEqual(3, document.TerrainAt(new Point(0, 0)));
+			Assert.IsTrue(document.HasUnsavedChanges);
+
+			Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => document.PaintTerrain(new Point(0, 0), TerrainTypes.Length));
+			Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => document.PaintTerrain(new Point(0, 0), -1));
+			Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => document.PaintTerrain(new Point(9, 9), 0));
+		}
+
+		[TestMethod]
+		public void PlaceBuilding_AddsOrReplaces()
+		{
+			var document = TwoPlayerDocument();
+
+			Assert.IsTrue(document.PlaceBuilding(new Point(1, 1), 4, 2));
+			Assert.AreEqual(new PlacedBuilding(4, 2), document.BuildingAt(new Point(1, 1)));
+
+			Assert.IsTrue(document.PlaceBuilding(new Point(1, 1), 4, 0), "change of owner");
+			Assert.AreEqual(new PlacedBuilding(4, 0), document.BuildingAt(new Point(1, 1)));
+
+			document.MarkSaved();
+			Assert.IsFalse(document.PlaceBuilding(new Point(1, 1), 4, 0), "same building");
+			Assert.IsFalse(document.HasUnsavedChanges);
+		}
+
+		[TestMethod]
+		public void PlaceBuilding_RejectsBadValues()
+		{
+			var document = TwoPlayerDocument();
+
+			Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => document.PlaceBuilding(new Point(1, 1), 5, 1));
+			Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => document.PlaceBuilding(new Point(1, 1), -1, 1));
+			Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => document.PlaceBuilding(new Point(1, 1), 0, 3), "only two players");
+			Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => document.PlaceBuilding(new Point(1, 1), 0, -1));
+			Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => document.PlaceBuilding(new Point(4, 1), 0, 1));
+		}
+
+		[TestMethod]
+		public void PlaceUnit_AddsOrReplaces()
+		{
+			var document = TwoPlayerDocument();
+
+			Assert.IsTrue(document.PlaceUnit(new Point(0, 1), "Mech", 2, 5));
+			Assert.AreEqual(new PlacedUnit("Mech", 2, 5), document.UnitAt(new Point(0, 1)));
+			Assert.AreEqual(2, document.Units.Count);
+
+			document.MarkSaved();
+			Assert.IsFalse(document.PlaceUnit(new Point(0, 1), "Mech", 2, 5));
+			Assert.IsFalse(document.HasUnsavedChanges);
+
+			Assert.IsTrue(document.PlaceUnit(new Point(0, 0), "Infantry", 1, 10), "units can stand on buildings");
+			Assert.IsNotNull(document.BuildingAt(new Point(0, 0)));
+		}
+
+		[TestMethod]
+		public void PlaceUnit_RejectsBadValues()
+		{
+			var document = TwoPlayerDocument();
+
+			Assert.ThrowsExactly<ArgumentException>(() => document.PlaceUnit(new Point(1, 1), "Dragon", 1, 10));
+			Assert.ThrowsExactly<ArgumentException>(() => document.PlaceUnit(new Point(1, 1), null, 1, 10));
+			Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => document.PlaceUnit(new Point(1, 1), "Infantry", 0, 10), "units need an owner");
+			Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => document.PlaceUnit(new Point(1, 1), "Infantry", 3, 10));
+			Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => document.PlaceUnit(new Point(1, 1), "Infantry", 1, 0));
+			Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => document.PlaceUnit(new Point(1, 1), "Infantry", 1, 11));
+			Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => document.PlaceUnit(new Point(-1, 1), "Infantry", 1, 10));
+		}
+
+		[TestMethod]
+		public void Erase_RemovesTheUnitFirst_ThenTheBuilding()
+		{
+			var document = TwoPlayerDocument();
+			document.PlaceUnit(new Point(0, 0), "Infantry", 1, 10);
+
+			Assert.IsTrue(document.Erase(new Point(0, 0)));
+			Assert.IsNull(document.UnitAt(new Point(0, 0)));
+			Assert.IsNotNull(document.BuildingAt(new Point(0, 0)));
+
+			Assert.IsTrue(document.Erase(new Point(0, 0)));
+			Assert.IsNull(document.BuildingAt(new Point(0, 0)));
+
+			document.MarkSaved();
+			Assert.IsFalse(document.Erase(new Point(0, 0)), "nothing left; terrain stays");
+			Assert.IsFalse(document.HasUnsavedChanges);
+			Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => document.Erase(new Point(0, 5)));
+		}
+	}
+}
