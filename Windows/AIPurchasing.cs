@@ -50,17 +50,47 @@ namespace TBS
 			}
 		}
 
-		/// <summary>Every unit a building can make, from the unit data.</summary>
+		/// <summary>
+		/// Every unit a building can make, from the unit data, with the stats used to
+		/// choose between units of the same price.
+		/// </summary>
 		public static IReadOnlyList<UnitOption> Options()
 		{
 			var probe = new Player(0, 1);
 			return GameData.BuildingTypes
-				.SelectMany(building => UnitCreator.GetPrices(building).Select(price => new UnitOption(
-					price.Key,
-					CategoryOf(UnitCreator.Unit(price.Key, probe, Vector2.Zero).MovementType),
-					price.Value,
-					building)))
+				.SelectMany(building => UnitCreator.GetPrices(building).Select(price =>
+				{
+					var unit = UnitCreator.Unit(price.Key, probe, Vector2.Zero);
+					return new UnitOption(price.Key, CategoryOf(unit.MovementType), price.Value, building)
+					{
+						Attack = AttackValue(price.Key),
+						Toughness = Toughness(price.Key),
+						Movement = unit.MovingDistance,
+					};
+				}))
 				.ToList();
+		}
+
+		/// <summary>
+		/// How hard a unit type hits: the average base damage of its best weapon
+		/// against every unit type, counting 0 for those it can't hurt. Units have no
+		/// single attack value, so it comes from the damage chart.
+		/// </summary>
+		public static double AttackValue(string type)
+		{
+			var all = UnitCreator.Types.ToList();
+			return all.Count == 0 ? 0 : all.Average(defender => UnitCreator.BaseDamage(type, defender));
+		}
+
+		/// <summary>
+		/// How many hits a unit type can take: full health (100) divided by the
+		/// average base damage it takes from the unit types that can hurt it.
+		/// Units nothing can hurt get <see cref="double.MaxValue"/>.
+		/// </summary>
+		public static double Toughness(string type)
+		{
+			var damages = UnitCreator.Types.Select(attacker => UnitCreator.BaseDamage(attacker, type)).Where(d => d > 0).ToList();
+			return damages.Count == 0 ? double.MaxValue : 100.0 / damages.Average();
 		}
 
 		/// <summary>

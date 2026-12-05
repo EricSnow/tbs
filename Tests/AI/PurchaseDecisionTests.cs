@@ -151,14 +151,61 @@ namespace TBS.Tests.AI
 			Assert.AreEqual("no units, and the enemies have land units; nothing affordable at the Factory", response.Reason);
 		}
 
-		[TestMethod]
-		public void EqualPrices_AreBrokenByName()
+		/// <summary>What the decision buys at a factory for 7000 from two units of that price.</summary>
+		private static UnitOption Pick(UnitOption first, UnitOption second)
 		{
-			var antiAir = new UnitOption("Anti-Air", UnitCategory.Land, 7000, "Factory");
-			var request = new PurchaseRequest(7000, "Factory", new[] { "Factory" }, new[] { Tank, antiAir },
+			var request = new PurchaseRequest(7000, "Factory", new[] { "Factory" }, new[] { first, second },
 				OneLand, new UnitCounts(2, 0, 0), false);
+			return new PurchaseDecision().Decide(request).Unit;
+		}
 
-			Assert.AreEqual(antiAir, new PurchaseDecision().Decide(request).Unit);
+		private static UnitOption At7000(string type, double attack, double toughness, int movement) =>
+			new UnitOption(type, UnitCategory.Land, 7000, "Factory") { Attack = attack, Toughness = toughness, Movement = movement };
+
+		[TestMethod]
+		public void EqualPrices_HighestAttackFirst()
+		{
+			var strong = At7000("Zebra", 50, 1, 1);
+			var weak = At7000("Alpha", 40, 9, 9);
+
+			Assert.AreSame(strong, Pick(weak, strong));
+			Assert.AreSame(strong, Pick(strong, weak));
+		}
+
+		[TestMethod]
+		public void EqualPricesAndAttack_TheToughestFirst()
+		{
+			var tough = At7000("Zebra", 50, 2, 1);
+			var fragile = At7000("Alpha", 50, 1, 9);
+
+			Assert.AreSame(tough, Pick(fragile, tough));
+		}
+
+		[TestMethod]
+		public void EqualPricesAttackAndToughness_TheFastestFirst()
+		{
+			var fast = At7000("Zebra", 50, 2, 6);
+			var slow = At7000("Alpha", 50, 2, 5);
+
+			Assert.AreSame(fast, Pick(slow, fast));
+		}
+
+		[TestMethod]
+		public void AllEqual_ByName()
+		{
+			var a = At7000("Alpha", 50, 2, 6);
+			var z = At7000("Zebra", 50, 2, 6);
+
+			Assert.AreSame(a, Pick(z, a));
+		}
+
+		[TestMethod]
+		public void TieBreaks_NeverBeatAHigherPrice()
+		{
+			var cheapButStrong = new UnitOption("Strong", UnitCategory.Land, 6000, "Factory") { Attack = 99, Toughness = 9, Movement = 9 };
+			var dearButWeak = At7000("Weak", 1, 1, 1);
+
+			Assert.AreSame(dearButWeak, Pick(cheapButStrong, dearButWeak));
 		}
 
 		[TestMethod]

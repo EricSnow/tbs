@@ -36,6 +36,20 @@ namespace TBS.Tests.AI
 		}
 
 		[TestMethod]
+		public void UnitOption_StatsDefaultToZero()
+		{
+			Assert.AreEqual(0, Tank.Attack);
+			Assert.AreEqual(0, Tank.Toughness);
+			Assert.AreEqual(0, Tank.Movement);
+
+			var withStats = Tank with { Attack = 42.5, Toughness = 1.8, Movement = 6 };
+			Assert.AreEqual(42.5, withStats.Attack);
+			Assert.AreEqual(1.8, withStats.Toughness);
+			Assert.AreEqual(6, withStats.Movement);
+			Assert.AreNotEqual(Tank, withStats);
+		}
+
+		[TestMethod]
 		public void UnitCounts_CountByCategory()
 		{
 			var counts = UnitCounts.Of(new[] { UnitCategory.Land, UnitCategory.Air, UnitCategory.Land });
