@@ -6,9 +6,10 @@ Guidance for Claude sessions working on **TBS**, a turn-based strategy game. Sha
 
 - **Stack:** C# on .NET 11 (`net11.0-windows`), MonoGame 3.8.6.1, DirectX 12 (`WindowsDX12`). Windows only.
 - **Layout:**
-  - `Windows/` is the game (assembly `TBS`). `Tests/` holds MSTest + FakeItEasy unit tests (`TBS.Tests`). `TBS.sln` contains both.
+  - `Windows/` is the game (assembly `TBS`). `AI/` holds the AI decision rules (`TBS.AI`, plain .NET with no MonoGame). `Tests/` holds MSTest + FakeItEasy unit tests (`TBS.Tests`) for both. `TBS.sln` contains all three.
 - **Where code goes:**
   - **Game rules:** `GameSession`, `Unit`, `Player`, `PlayerAI`, `Map`, `AStar` and similar. Must be testable without a window.
+  - **AI decisions:** `TBS.AI`. Each `IDecision<TRequest, TResponse>` turns a plain-data request into a response; `DecisionFactory` creates them by name; a `DecisionHandler<TResponse>` (template method) carries responses out in the game (for example `AIPurchasing` / `PurchaseHandler`). Keep game types out of `TBS.AI`.
   - **Layout and maths:** `BoardView`, `HudLayout`. Kept free of graphics so they can be tested.
   - **Drawing and input wiring only:** `Screens/` and `ScreenManager/`. No rules here; move logic out so it can be tested.
 - **Outside world:** reach it only through interfaces that tests fake:
@@ -26,7 +27,7 @@ dotnet test --project Tests/TBS.Tests.csproj         # README.md "Code coverage"
 dotnet run --project Windows/Windows.csproj
 ```
 
-- **CI** (`.github/workflows/ci.yml`, check name **Build and test**) builds, runs the tests and fails when *game logic* line coverage drops below **95%**. Game logic is everything except `TBS.Screens.*` and `TBS.ScreenManager.*`. `master` requires this check to pass.
+- **CI** (`.github/workflows/ci.yml`, check name **Build and test**) builds, runs the tests and fails when *game logic* line coverage drops below **95%**. Game logic is everything in `TBS` and `TBS.AI` except `TBS.Screens.*` and `TBS.ScreenManager.*`. `master` requires this check to pass.
 - **No SDK?** Without a local SDK (for example in a cloud session), push to the PR and read the results from the check run's annotations. Rendering and the screens can't be tested automatically, so list anything that needs a manual run in the PR.
 
 ## Code conventions
