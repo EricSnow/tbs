@@ -1,0 +1,21 @@
+﻿namespace TBS.AI
+{
+	/// <summary>
+	/// The common part of every decision's response, so handlers and logs treat
+	/// all decisions the same way.
+	/// </summary>
+	public abstract class DecisionResponse
+	{
+		protected DecisionResponse(bool hasAction, string reason)
+		{
+			HasAction = hasAction;
+			Reason = reason ?? string.Empty;
+		}
+
+		/// <summary>Whether there is something to do; false means "do nothing".</summary>
+		public bool HasAction { get; }
+
+		/// <summary>Why the decision was made, for debugging and logs (not shown to players).</summary>
+		public string Reason { get; }
+	}
+}
