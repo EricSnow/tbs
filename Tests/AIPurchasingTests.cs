@@ -1,0 +1,323 @@
+﻿using System.Collections.Generic;
+using System.Linq;
+using FakeItEasy;
+using Microsoft.VisualStudio.TestTools.UnitTesting;
+using Microsoft.Xna.Framework;
+using TBS.AI;
+
+namespace TBS.Tests
+{
+	[TestClass]
+	public class AIPurchasingTests
+	{
+		private Player _human;
+		private PlayerAI _ai;
+		private Board _board;
+
+		[TestInitialize]
+		public void SetUp()
+		{
+			_human = new Player(1, 1);
+			_ai = new PlayerAI(2, 2);
+			_board = new Board(9, 9, _human, _ai);
+		}
+
+		private List<Unit> Buy() => AIPurchasing.BuyUnits(_ai, _board.Buildings, _board.Units, DecisionFactory.CreateDefault());
+
+		// ---- Step 6: requests from the game state ----
+
+		[TestMethod]
+		public void CategoryOf_FollowsHowUnitsMove()
+		{
+			Assert.AreEqual(UnitCategory.Land, AIPurchasing.CategoryOf(Unit.MoveType.Infantry));
+			Assert.AreEqual(UnitCategory.Land, AIPurchasing.CategoryOf(Unit.MoveType.Tank));
+			Assert.AreEqual(UnitCategory.Sea, AIPurchasing.CategoryOf(Unit.MoveType.Ship));
+			Assert.AreEqual(UnitCategory.Sea, AIPurchasing.CategoryOf(Unit.MoveType.Transport));
+			Assert.AreEqual(UnitCategory.Air, AIPurchasing.CategoryOf(Unit.MoveType.Air));
+		}
+
+		[TestMethod]
+		public void Options_AreTheUnitsBuildingsMake()
+		{
+			var options = AIPurchasing.Options();
+			UnitOption Find(string type) => options.Single(o => o.Type == type);
+
+			Assert.AreEqual(new UnitOption("Infantry", UnitCategory.Land, 1500, "Factory"), Find("Infantry") with { Attack = 0, Toughness = 0, Movement = 0 });
+			Assert.AreEqual(new UnitOption("Lander", UnitCategory.Sea, 10000, "Port"), Find("Lander") with { Attack = 0, Toughness = 0, Movement = 0 });
+			Assert.AreEqual(new UnitOption("Fighter", UnitCategory.Air, 20000, "Airport"), Find("Fighter") with { Attack = 0, Toughness = 0, Movement = 0 });
+			Assert.AreEqual(AIPurchasing.AttackValue("Tank"), Find("Tank").Attack);
+			Assert.AreEqual(AIPurchasing.Toughness("Tank"), Find("Tank").Toughness);
+			Assert.AreEqual(6, Find("Tank").Movement);
+			Assert.AreEqual(9, Find("Fighter").Movement);
+			Assert.IsFalse(options.Any(o => o.Type == "Seaplane"), "made by carriers, not buildings");
+			Assert.AreEqual(25, options.Count);
+		}
+
+		[TestMethod]
+		public void BaseDamage_IsTheBestWeaponsDamage()
+		{
+			Assert.AreEqual(75, UnitCreator.BaseDamage("Tank", "Infantry"), "machine gun");
+			Assert.AreEqual(85, UnitCreator.BaseDamage("Tank", "Recon"), "cannon beats machine gun");
+			Assert.AreEqual(0, UnitCreator.BaseDamage("Tank", "Fighter"), "can't hit aircraft");
+			Assert.AreEqual(0, UnitCreator.BaseDamage("Tank", "Dragon"), "unknown type");
+			Assert.AreEqual(26, UnitCreator.Types.Count());
+		}
+
+		[TestMethod]
+		public void AttackValue_IsTheAverageDamageAgainstEveryType()
+		{
+			Assert.AreEqual(UnitCreator.Types.Average(t => UnitCreator.BaseDamage("Tank", t)), AIPurchasing.AttackValue("Tank"));
+			Assert.AreEqual(0, AIPurchasing.AttackValue("Rig"), "no weapons");
+			Assert.IsTrue(AIPurchasing.AttackValue("Mech") > AIPurchasing.AttackValue("Bike"));
+			Assert.IsTrue(AIPurchasing.AttackValue("Medium Tank") > AIPurchasing.AttackValue("Missiles"));
+		}
+
+		[TestMethod]
+		public void Toughness_IsHowManyAverageHitsItTakes()
+		{
+			Assert.IsTrue(AIPurchasing.Toughness("War Tank") > AIPurchasing.Toughness("Tank"));
+			Assert.IsTrue(AIPurchasing.Toughness("Tank") > AIPurchasing.Toughness("Infantry"));
+			Assert.IsTrue(AIPurchasing.Toughness("Infantry") > 1, "it takes more than one average hit");
+			Assert.AreEqual(double.MaxValue, AIPurchasing.Toughness("Dragon"), "nothing can hurt an unknown type");
+		}
+
+		[TestMethod]
+		public void SamePriceUnits_AreChosenByTheirStats()
+		{
+			// At 7000 Anti-Air and Tank tie on price; Anti-Air's average attack is higher
+			// (it hits infantry and aircraft very hard), so it comes first.
+			Assert.IsTrue(AIPurchasing.AttackValue("Anti-Air") > AIPurchasing.AttackValue("Tank"));
+			_board.AddBuilding("Factory", _ai, 0, 0);
+			_board.AddUnit("Infantry", _human, 8, 8);
+			_board.AddUnit("Infantry", _human, 8, 7);
+			_board.AddUnit("Tank", _ai, 5, 5);
+			_ai.Money = 2500;
+
+			Assert.AreEqual("Mech", Buy().Single().Type, "Mech and Bike cost 2500; the mech hits harder");
+		}
+
+		[TestMethod]
+		public void FreeProductionBuildings_AreTheAIsFreeFactoriesPortsAndAirports()
+		{
+			var free = _board.AddBuilding("Factory", _ai, 0, 0);
+			var occupied = _board.AddBuilding("Port", _ai, 1, 0);
+			var deadOnIt = _board.AddBuilding("Airport", _ai, 2, 0);
+			_board.AddBuilding("City", _ai, 3, 0);
+			_board.AddBuilding("Factory", _human, 4, 0);
+			_board.AddBuilding("Factory", null, 5, 0);
+			_board.AddUnit("Lander", _ai, 1, 0);
+			_board.AddUnit("Fighter", _human, 2, 0).Life = 0;
+
+			var result = AIPurchasing.FreeProductionBuildings(_ai, _board.Buildings, _board.Units).ToList();
+
+			CollectionAssert.AreEqual(new[] { free, deadOnIt }, result);
+			Assert.IsFalse(result.Contains(occupied));
+		}
+
+		[TestMethod]
+		public void RequestFor_DescribesTheSituation()
+		{
+			var factory = _board.AddBuilding("Factory", _ai, 0, 0);
+			var port = _board.AddBuilding("Port", _ai, 1, 0);
+			_board.AddUnit("Tank", _ai, 5, 5);
+			_board.AddUnit("Fighter", _ai, 5, 6);
+			_board.AddUnit("Infantry", _human, 8, 8);
+			_board.AddUnit("Cruiser", _human, 8, 7);
+			_board.AddUnit("Tank", _human, 8, 6).Life = 0;
+			_ai.Money = 12000;
+
+			var request = AIPurchasing.RequestFor(_ai, factory, new[] { factory, port }, _board.Units, AIPurchasing.Options());
+
+			Assert.AreEqual(12000, request.Money);
+			Assert.AreEqual("Factory", request.Building);
+			CollectionAssert.AreEqual(new[] { "Factory", "Port" }, request.FreeBuildings.ToArray());
+			Assert.AreEqual(new UnitCounts(1, 0, 1), request.Own);
+			Assert.AreEqual(new UnitCounts(1, 1, 0), request.Enemies, "dead units don't count");
+			Assert.IsTrue(request.EnemyCanCapture);
+		}
+
+		[TestMethod]
+		public void RequestFor_EnemiesAreEveryOtherPlayerTogether()
+		{
+			var other = new PlayerAI(3, 3);
+			var board = new Board(9, 9, _human, _ai, other);
+			var factory = board.AddBuilding("Factory", _ai, 0, 0);
+			board.AddUnit("Tank", _human, 5, 5);
+			board.AddUnit("Tank", other, 5, 6);
+			board.AddUnit("Lander", other, 5, 7);
+
+			var request = AIPurchasing.RequestFor(_ai, factory, new[] { factory }, board.Units, AIPurchasing.Options());
+
+			Assert.AreEqual(new UnitCounts(2, 1, 0), request.Enemies);
+			Assert.IsFalse(request.EnemyCanCapture);
+		}
+
+		// ---- Step 7: buying ----
+
+		[TestMethod]
+		public void BuyUnits_BuysAtAFreeFactory_AndTheUnitWaitsUntilNextTurn()
+		{
+			_board.AddBuilding("Factory", _ai, 4, 4);
+			_board.AddUnit("Infantry", _human, 0, 0);
+			_ai.Money = 6000;
+
+			var bought = Buy();
+
+			Assert.AreEqual(1, bought.Count);
+			var unit = bought[0];
+			Assert.AreEqual("Artillery", unit.Type, "no units and an enemy can capture: the best land unit for 6000");
+			Assert.AreEqual(new Vector2(4, 4), unit.Position);
+			Assert.AreSame(_ai, unit.Player);
+			Assert.IsTrue(unit.Moved);
+			Assert.AreEqual(0, _ai.Money);
+			CollectionAssert.Contains(_board.Units, unit);
+			CollectionAssert.Contains(_ai.Units, unit);
+		}
+
+		[TestMethod]
+		public void BuyUnits_BuysAtEachFreeBuilding_WhileTheMoneyLasts()
+		{
+			_board.AddBuilding("Factory", _ai, 0, 0);
+			_board.AddBuilding("Factory", _ai, 1, 0);
+			_board.AddBuilding("Factory", _ai, 2, 0);
+			_board.AddUnit("Infantry", _human, 8, 8);
+			_board.AddUnit("Infantry", _human, 8, 7);
+			_board.AddUnit("Infantry", _human, 8, 6);
+			_ai.Money = 9000;
+
+			var bought = Buy();
+
+			// The best land unit for 9000 (Anti-Air and Tank cost 7000; Anti-Air hits harder),
+			// then infantry with the 2000 left, then 500 buys nothing.
+			CollectionAssert.AreEqual(new[] { "Anti-Air", "Infantry" }, bought.Select(u => u.Type).ToArray());
+			Assert.AreEqual(500, _ai.Money);
+		}
+
+		[TestMethod]
+		public void BuyUnits_StopsWhenNotOutnumbered()
+		{
+			_board.AddBuilding("Factory", _ai, 0, 0);
+			_board.AddBuilding("Factory", _ai, 1, 0);
+			_board.AddUnit("Infantry", _human, 8, 8);
+			_ai.Money = 9000;
+
+			var bought = Buy();
+
+			Assert.AreEqual(1, bought.Count, "one unit evens the numbers; the AI then saves its money");
+			Assert.AreEqual(2000, _ai.Money);
+		}
+
+		[TestMethod]
+		public void BuyUnits_SkipsOccupiedBuildings()
+		{
+			_board.AddBuilding("Factory", _ai, 0, 0);
+			_board.AddUnit("Infantry", _human, 0, 0);
+			_ai.Money = 9000;
+
+			Assert.AreEqual(0, Buy().Count);
+			Assert.AreEqual(9000, _ai.Money);
+		}
+
+		[TestMethod]
+		public void BuyUnits_WithoutMoney_BuysNothing()
+		{
+			_board.AddBuilding("Factory", _ai, 0, 0);
+			_board.AddUnit("Infantry", _human, 8, 8);
+
+			Assert.AreEqual(0, Buy().Count);
+		}
+
+		[TestMethod]
+		public void Handler_ChecksTheBuildingIsStillUsable()
+		{
+			var factory = _board.AddBuilding("Factory", _ai, 0, 0);
+			var tank = PurchaseResponse.Buy(new UnitOption("Tank", UnitCategory.Land, 7000, "Factory"), PurchasePriority.Land, "");
+			var lander = PurchaseResponse.Buy(new UnitOption("Lander", UnitCategory.Sea, 10000, "Port"), PurchasePriority.Sea, "");
+			_ai.Money = 20000;
+
+			Assert.IsFalse(new PurchaseHandler(_ai, factory, _board.Units).Handle(lander), "a factory doesn't make landers");
+
+			_ai.Money = 6000;
+			Assert.IsFalse(new PurchaseHandler(_ai, factory, _board.Units).Handle(tank), "too expensive");
+
+			_ai.Money = 20000;
+			factory.Player = _human;
+			Assert.IsFalse(new PurchaseHandler(_ai, factory, _board.Units).Handle(tank), "captured");
+
+			factory.Player = _ai;
+			var handler = new PurchaseHandler(_ai, factory, _board.Units);
+			Assert.IsTrue(handler.Handle(tank));
+			Assert.AreEqual("Tank", handler.Bought.Type);
+			Assert.IsFalse(new PurchaseHandler(_ai, factory, _board.Units).Handle(tank), "now occupied");
+		}
+
+		[TestMethod]
+		public void BuyUnits_UsesTheDecisionFromTheFactory()
+		{
+			_board.AddBuilding("Factory", _ai, 0, 0);
+			_ai.Money = 50000;
+			var decision = A.Fake<IDecision<PurchaseRequest, PurchaseResponse>>();
+			A.CallTo(() => decision.Decide(A<PurchaseRequest>._))
+				.Returns(PurchaseResponse.Buy(new UnitOption("Infantry", UnitCategory.Land, 1500, "Factory"), PurchasePriority.Land, "test"));
+			var factory = new DecisionFactory();
+			factory.Register(PurchaseDecision.DecisionName, () => decision);
+
+			var bought = AIPurchasing.BuyUnits(_ai, _board.Buildings, _board.Units, factory);
+
+			Assert.AreEqual("Infantry", bought.Single().Type);
+			A.CallTo(() => decision.Decide(A<PurchaseRequest>.That.Matches(r => r.Money == 50000 && r.Building == "Factory")))
+				.MustHaveHappenedOnceExactly();
+		}
+
+		[TestMethod]
+		public void Think_MovesUnitsFirst_ThenBuys_AndNewUnitsDontAct()
+		{
+			// The AI's infantry stands on its factory with a city to capture nearby,
+			// and an enemy right next to the factory.
+			_board.AddBuilding("Factory", _ai, 4, 4);
+			var city = _board.AddBuilding("City", null, 4, 6);
+			var infantry = _board.AddUnit("Infantry", _ai, 4, 4);
+			var enemy = _board.AddUnit("Infantry", _human, 5, 4);
+			_board.AddUnit("Infantry", _human, 8, 8); // outnumbered on land, so the AI buys
+			_ai.Money = 1500;
+
+			_ai.Think(_board.Terrains, _board.Buildings, _board.Units);
+
+			Assert.AreNotEqual(new Vector2(4, 4), infantry.Position, "the infantry left the factory");
+			var bought = _board.Units.Single(u => u.Player == _ai && u != infantry);
+			Assert.AreEqual(new Vector2(4, 4), bought.Position, "then a unit was bought there");
+			Assert.IsTrue(bought.Moved);
+			Assert.AreEqual(0, _ai.Money);
+			Assert.AreSame(city, infantry.Capturing, "the infantry went to capture the city");
+			Assert.AreEqual(100, enemy.Life, "the new unit didn't attack the enemy next to it");
+		}
+
+		[TestMethod]
+		public void PlayerAI_NeedsADecisionFactory()
+		{
+			Assert.ThrowsExactly<System.ArgumentNullException>(() => new PlayerAI(2, 2, 0, null));
+		}
+
+		// ---- Step 8: the bug from issue #23 ----
+
+		[TestMethod]
+		public void Issue23_AnAIWithAFactoryAndMoney_BuysAUnitOnItsTurn()
+		{
+			// The AI has lost all its units but has a factory and money.
+			var ai = new PlayerAI(2, 2, 5000);
+			var board = new Board(9, 9, _human, ai);
+			board.AddUnit("Infantry", _human, 0, 0);
+			board.AddBuilding("Factory", ai, 8, 8);
+			var session = board.Session();
+
+			session.EndTurn(); // the human passes; the AI plays and passes back
+
+			Assert.AreEqual(1, session.CurrentPlayerNumber);
+			var bought = board.Units.SingleOrDefault(u => u.Player == ai);
+			Assert.IsNotNull(bought, "the AI bought a unit");
+			Assert.AreEqual("Artillery", bought.Type, "5000 + 1000 income buys the best land unit for 6000");
+			Assert.AreEqual(new Vector2(8, 8), bought.Position);
+			Assert.AreEqual(0, ai.Money);
+		}
+	}
+}

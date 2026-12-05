@@ -2,24 +2,42 @@
 using System.Collections.Generic;
 using System.Linq;
 using Microsoft.Xna.Framework;
+using TBS.AI;
 
 namespace TBS
 {
 	class PlayerAI : Player
 	{
+		private readonly DecisionFactory _decisions;
+
 		public PlayerAI(int number, int version, int money = 0)
+			: this(number, version, money, DecisionFactory.CreateDefault())
+		{
+		}
+
+		/// <param name="decisions">Where the AI's decisions come from, such as what to buy.</param>
+		public PlayerAI(int number, int version, int money, DecisionFactory decisions)
 			: base(number, version, money)
 		{
 			IsAI = true;
+			_decisions = decisions ?? throw new ArgumentNullException(nameof(decisions));
 		}
 
+		/// <summary>
+		/// Plays the AI's turn: moves, attacks and captures with its units, then buys
+		/// new units with its free production buildings.
+		/// </summary>
 		public void Think(Terrain[,] terrain, Building[,] allBuildings, List<Unit> allUnits)
 		{
-			foreach (var b in Buildings.Where(n => n.Type != "City" && n.Type != "Headquarter"))
-			{
-				
-			}
+			MoveUnits(terrain, allBuildings, allUnits);
 
+			// Buy after moving, so new units wait until next turn and units that
+			// stood on a factory no longer block it.
+			AIPurchasing.BuyUnits(this, allBuildings, allUnits, _decisions);
+		}
+
+		private void MoveUnits(Terrain[,] terrain, Building[,] allBuildings, List<Unit> allUnits)
+		{
 			for (var i = 0; i < Units.Count; ++i)
 			{
 				var u = Units[i];
