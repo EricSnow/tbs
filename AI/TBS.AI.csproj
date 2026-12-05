@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- AI decision rules (#23). Plain .NET with no MonoGame or game types, so the
+       rules can be reused and tested on their own; the game turns its state into
+       the requests these decisions take. -->
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <RootNamespace>TBS.AI</RootNamespace>
+    <AssemblyName>TBS.AI</AssemblyName>
+    <NeutralLanguage>en</NeutralLanguage>
+  </PropertyGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="TBS.Tests" />
+    <InternalsVisibleTo Include="DynamicProxyGenAssembly2" />
+  </ItemGroup>
+</Project>
