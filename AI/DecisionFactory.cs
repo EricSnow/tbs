@@ -12,6 +12,14 @@ namespace TBS.AI
 	{
 		private readonly Dictionary<string, Func<object>> _creators = new Dictionary<string, Func<object>>(StringComparer.Ordinal);
 
+		/// <summary>A factory with the decisions built into the game.</summary>
+		public static DecisionFactory CreateDefault()
+		{
+			var factory = new DecisionFactory();
+			factory.Register<PurchaseRequest, PurchaseResponse>(PurchaseDecision.DecisionName, () => new PurchaseDecision());
+			return factory;
+		}
+
 		/// <summary>Registers (or replaces) how a decision is created.</summary>
 		public void Register<TRequest, TResponse>(string name, Func<IDecision<TRequest, TResponse>> create)
 			where TResponse : DecisionResponse
