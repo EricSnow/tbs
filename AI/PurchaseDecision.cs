@@ -21,6 +21,9 @@ namespace TBS.AI
 	/// <para>Part 2 buys the most expensive affordable unit of that priority this
 	/// building makes. If there is none (for example Air at a factory), it tries
 	/// Land, then Any. None buys nothing.</para>
+	/// <para>Units of the same price are ordered by <see cref="UnitOption.Attack"/>,
+	/// then <see cref="UnitOption.Toughness"/>, then <see cref="UnitOption.Movement"/>
+	/// (all highest first), then by name so the choice is always the same.</para>
 	/// </remarks>
 	public sealed class PurchaseDecision : IDecision<PurchaseRequest, PurchaseResponse>
 	{
@@ -42,6 +45,9 @@ namespace TBS.AI
 				var unit = request.Affordable
 					.Where(o => o.Matches(wanted))
 					.OrderByDescending(o => o.Price)
+					.ThenByDescending(o => o.Attack)
+					.ThenByDescending(o => o.Toughness)
+					.ThenByDescending(o => o.Movement)
 					.ThenBy(o => o.Type, StringComparer.Ordinal)
 					.FirstOrDefault();
 				if (unit != null)

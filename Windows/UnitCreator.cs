@@ -96,6 +96,20 @@ namespace TBS
 			return DamageChart[new ssTuple(u1.Type, u2.Type)];
 		}
 
+		/// <summary>
+		/// The base damage one unit type does to another with its best weapon (as a
+		/// percentage of the defender's health, at full health), or 0 if it can't hurt it.
+		/// </summary>
+		public static int BaseDamage(string attacker, string defender)
+		{
+			if (!DamageChart.TryGetValue(new ssTuple(attacker, defender), out var damage))
+				return 0;
+			return Math.Max(0, Math.Max(damage.Item1, damage.Item2));
+		}
+
+		/// <summary>Every unit type in the unit data.</summary>
+		public static IEnumerable<string> Types => Units.Keys;
+
 		public static int Price(string type)
 		{
 			if (!Units.ContainsKey(type))

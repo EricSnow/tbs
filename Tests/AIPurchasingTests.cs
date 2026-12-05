@@ -40,12 +40,60 @@ namespace TBS.Tests
 		public void Options_AreTheUnitsBuildingsMake()
 		{
 			var options = AIPurchasing.Options();
+			UnitOption Find(string type) => options.Single(o => o.Type == type);
 
-			CollectionAssert.Contains(options.ToList(), new UnitOption("Infantry", UnitCategory.Land, 1500, "Factory"));
-			CollectionAssert.Contains(options.ToList(), new UnitOption("Lander", UnitCategory.Sea, 10000, "Port"));
-			CollectionAssert.Contains(options.ToList(), new UnitOption("Fighter", UnitCategory.Air, 20000, "Airport"));
+			Assert.AreEqual(new UnitOption("Infantry", UnitCategory.Land, 1500, "Factory"), Find("Infantry") with { Attack = 0, Toughness = 0, Movement = 0 });
+			Assert.AreEqual(new UnitOption("Lander", UnitCategory.Sea, 10000, "Port"), Find("Lander") with { Attack = 0, Toughness = 0, Movement = 0 });
+			Assert.AreEqual(new UnitOption("Fighter", UnitCategory.Air, 20000, "Airport"), Find("Fighter") with { Attack = 0, Toughness = 0, Movement = 0 });
+			Assert.AreEqual(AIPurchasing.AttackValue("Tank"), Find("Tank").Attack);
+			Assert.AreEqual(AIPurchasing.Toughness("Tank"), Find("Tank").Toughness);
+			Assert.AreEqual(6, Find("Tank").Movement);
+			Assert.AreEqual(9, Find("Fighter").Movement);
 			Assert.IsFalse(options.Any(o => o.Type == "Seaplane"), "made by carriers, not buildings");
 			Assert.AreEqual(25, options.Count);
+		}
+
+		[TestMethod]
+		public void BaseDamage_IsTheBestWeaponsDamage()
+		{
+			Assert.AreEqual(75, UnitCreator.BaseDamage("Tank", "Infantry"), "machine gun");
+			Assert.AreEqual(85, UnitCreator.BaseDamage("Tank", "Recon"), "cannon beats machine gun");
+			Assert.AreEqual(0, UnitCreator.BaseDamage("Tank", "Fighter"), "can't hit aircraft");
+			Assert.AreEqual(0, UnitCreator.BaseDamage("Tank", "Dragon"), "unknown type");
+			Assert.AreEqual(26, UnitCreator.Types.Count());
+		}
+
+		[TestMethod]
+		public void AttackValue_IsTheAverageDamageAgainstEveryType()
+		{
+			Assert.AreEqual(UnitCreator.Types.Average(t => UnitCreator.BaseDamage("Tank", t)), AIPurchasing.AttackValue("Tank"));
+			Assert.AreEqual(0, AIPurchasing.AttackValue("Rig"), "no weapons");
+			Assert.IsTrue(AIPurchasing.AttackValue("Mech") > AIPurchasing.AttackValue("Bike"));
+			Assert.IsTrue(AIPurchasing.AttackValue("Medium Tank") > AIPurchasing.AttackValue("Missiles"));
+		}
+
+		[TestMethod]
+		public void Toughness_IsHowManyAverageHitsItTakes()
+		{
+			Assert.IsTrue(AIPurchasing.Toughness("War Tank") > AIPurchasing.Toughness("Tank"));
+			Assert.IsTrue(AIPurchasing.Toughness("Tank") > AIPurchasing.Toughness("Infantry"));
+			Assert.IsTrue(AIPurchasing.Toughness("Infantry") > 1, "it takes more than one average hit");
+			Assert.AreEqual(double.MaxValue, AIPurchasing.Toughness("Dragon"), "nothing can hurt an unknown type");
+		}
+
+		[TestMethod]
+		public void SamePriceUnits_AreChosenByTheirStats()
+		{
+			// At 7000 Anti-Air and Tank tie on price; Anti-Air's average attack is higher
+			// (it hits infantry and aircraft very hard), so it comes first.
+			Assert.IsTrue(AIPurchasing.AttackValue("Anti-Air") > AIPurchasing.AttackValue("Tank"));
+			_board.AddBuilding("Factory", _ai, 0, 0);
+			_board.AddUnit("Infantry", _human, 8, 8);
+			_board.AddUnit("Infantry", _human, 8, 7);
+			_board.AddUnit("Tank", _ai, 5, 5);
+			_ai.Money = 2500;
+
+			Assert.AreEqual("Mech", Buy().Single().Type, "Mech and Bike cost 2500; the mech hits harder");
 		}
 
 		[TestMethod]
@@ -139,7 +187,7 @@ namespace TBS.Tests
 
 			var bought = Buy();
 
-			// The best land unit for 9000 (Anti-Air and Tank cost 7000; ties go by name),
+			// The best land unit for 9000 (Anti-Air and Tank cost 7000; Anti-Air hits harder),
 			// then infantry with the 2000 left, then 500 buys nothing.
 			CollectionAssert.AreEqual(new[] { "Anti-Air", "Infantry" }, bought.Select(u => u.Type).ToArray());
 			Assert.AreEqual(500, _ai.Money);
