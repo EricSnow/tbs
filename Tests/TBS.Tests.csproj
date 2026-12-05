@@ -10,6 +10,7 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\Windows\Windows.csproj" />
+    <ProjectReference Include="..\AI\TBS.AI.csproj" />
     <PackageReference Include="FakeItEasy" Version="9.0.1" />
   </ItemGroup>
   <ItemGroup>

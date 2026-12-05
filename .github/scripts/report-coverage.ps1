@@ -1,4 +1,4 @@
-# Reports Cobertura code coverage of the game assembly (TBS) as GitHub Actions
+# Reports Cobertura code coverage of the game assemblies (TBS and TBS.AI) as GitHub Actions
 # annotations and a job summary, and fails if the game logic's line coverage is
 # below the minimum. "Game logic" leaves out the screens and screen manager
 # (drawing and menus), which need a running game and aren't unit tested, and code
@@ -28,7 +28,7 @@ if (-not $file) {
 # de-duplicated by file and line number.
 $classes = @{}
 foreach ($package in $cobertura.coverage.packages.package) {
-    if ($package.name -ne 'TBS') { continue }
+    if ($package.name -notin @('TBS', 'TBS.AI')) { continue }
     foreach ($class in $package.classes.class) {
         # Nested and compiler-generated classes (Outer/Inner, Outer.<>c, Outer+Inner) count towards Outer.
         $name = $class.name -replace '[/+].*$', '' -replace '\.?<.*$', ''
@@ -59,7 +59,7 @@ $logicTotal = ($logic | Where-Object Property -eq Total).Sum
 $logicCovered = ($logic | Where-Object Property -eq Covered).Sum
 
 $summary = "Game logic: $(Percent $logicCovered $logicTotal) of lines ($logicCovered/$logicTotal). " +
-           "Whole game assembly: $(Percent $allCovered $allTotal) ($allCovered/$allTotal). " +
+           "Whole game (both assemblies): $(Percent $allCovered $allTotal) ($allCovered/$allTotal). " +
            "Branch rate reported by the collector: $('{0:N1}%' -f (100 * [double]$cobertura.coverage.'branch-rate'))."
 Write-Output "::notice title=Code coverage::$summary"
 

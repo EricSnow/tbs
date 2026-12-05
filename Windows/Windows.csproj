@@ -28,6 +28,10 @@
     <PackageReference Include="MonoGame.Content.Builder.Task" Version="3.8.6.1" />
   </ItemGroup>
   <ItemGroup>
+    <!-- AI decision rules (#23), kept apart from the game so they can grow on their own. -->
+    <ProjectReference Include="..\AI\TBS.AI.csproj" />
+  </ItemGroup>
+  <ItemGroup>
     <!-- Game classes are internal; the unit tests need to see them. FakeItEasy's
          proxy generator needs to see the internal interfaces it fakes. -->
     <InternalsVisibleTo Include="TBS.Tests" />
