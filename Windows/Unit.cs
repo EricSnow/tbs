@@ -7,46 +7,6 @@ namespace TBS
 {
 	class Unit : Drawable
 	{
-		public enum MoveType
-		{
-			Infantry,
-			Bazooka,
-			TireA,
-			TireB,
-			Tank,
-			Transport,
-			Ship,
-			Air
-		}
-		public enum UnitType
-		{
-			Infantry,
-			Vehicle,
-			Ship,
-			Sub,
-			Helicopter,
-			Air
-		}
-		public enum Weapon
-		{
-			None,
-			MachineGun,
-			Bazooka,
-			VulcanCannon,
-			Cannon,
-			Rockets,
-			TankGun,
-			HeavyTankGun,
-			MegaGun,
-			AntiShipMissiles,
-			Torpedo,
-			AntiAirGun,
-			AntiAirMissiles,
-			AirToGroundMissile,
-			Bomb,
-			Missile
-		}
-
 		public string Type { get; private set; }
 		public int MovingDistance { get; private set; }
 		public int VisionDistance { get; private set; }

@@ -29,11 +29,11 @@ namespace TBS.Tests
 		[TestMethod]
 		public void CategoryOf_FollowsHowUnitsMove()
 		{
-			Assert.AreEqual(UnitCategory.Land, AIPurchasing.CategoryOf(Unit.MoveType.Infantry));
-			Assert.AreEqual(UnitCategory.Land, AIPurchasing.CategoryOf(Unit.MoveType.Tank));
-			Assert.AreEqual(UnitCategory.Sea, AIPurchasing.CategoryOf(Unit.MoveType.Ship));
-			Assert.AreEqual(UnitCategory.Sea, AIPurchasing.CategoryOf(Unit.MoveType.Transport));
-			Assert.AreEqual(UnitCategory.Air, AIPurchasing.CategoryOf(Unit.MoveType.Air));
+			Assert.AreEqual(UnitCategory.Land, AIPurchasing.CategoryOf(MoveType.Infantry));
+			Assert.AreEqual(UnitCategory.Land, AIPurchasing.CategoryOf(MoveType.Tank));
+			Assert.AreEqual(UnitCategory.Sea, AIPurchasing.CategoryOf(MoveType.Ship));
+			Assert.AreEqual(UnitCategory.Sea, AIPurchasing.CategoryOf(MoveType.Transport));
+			Assert.AreEqual(UnitCategory.Air, AIPurchasing.CategoryOf(MoveType.Air));
 		}
 
 		[TestMethod]

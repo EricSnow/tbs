@@ -35,14 +35,14 @@ namespace TBS
 		}
 
 		/// <summary>The category of a unit, from how it moves.</summary>
-		public static UnitCategory CategoryOf(Unit.MoveType movement)
+		public static UnitCategory CategoryOf(MoveType movement)
 		{
 			switch (movement)
 			{
-				case Unit.MoveType.Air:
+				case MoveType.Air:
 					return UnitCategory.Air;
-				case Unit.MoveType.Ship:
-				case Unit.MoveType.Transport:
+				case MoveType.Ship:
+				case MoveType.Transport:
 					return UnitCategory.Sea;
 				default:
 					return UnitCategory.Land;

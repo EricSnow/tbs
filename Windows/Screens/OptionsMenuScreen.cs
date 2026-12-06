@@ -154,7 +154,7 @@ namespace TBS.Screens
 				new BackgroundScreen(), new MainMenuScreen(), new OptionsMenuScreen(error));
 		}
 
-		static int IndexOf(Languages.Language language)
+		static int IndexOf(Language language)
 		{
 			for (var i = 0; i < Languages.Available.Count; ++i)
 				if (Languages.Available[i] == language)

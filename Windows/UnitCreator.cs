@@ -144,14 +144,14 @@ namespace TBS
 				Convert.ToInt32(u.Attribute("AttackRangeMin").Value),
 				Convert.ToInt32(u.Attribute("AttackRangeMax").Value),
 				Convert.ToInt32(u.Attribute("Gas").Value),
-				(Unit.MoveType)Enum.Parse(typeof(Unit.MoveType), u.Attribute("MovementType").Value, true),
-				(Unit.UnitType)Enum.Parse(typeof(Unit.UnitType), u.Attribute("UnitType").Value, true),
+				(MoveType)Enum.Parse(typeof(MoveType), u.Attribute("MovementType").Value, true),
+				(UnitType)Enum.Parse(typeof(UnitType), u.Attribute("UnitType").Value, true),
 				u.Attribute("MainWeapon").Value == ""
-					? TBS.Unit.Weapon.None
-					: (Unit.Weapon)Enum.Parse(typeof(Unit.Weapon), u.Attribute("MainWeapon").Value, true),
+					? TBS.Weapon.None
+					: (Weapon)Enum.Parse(typeof(Weapon), u.Attribute("MainWeapon").Value, true),
 				u.Attribute("SecondaryWeapon").Value == ""
-					? TBS.Unit.Weapon.None
-					: (Unit.Weapon)Enum.Parse(typeof(Unit.Weapon), u.Attribute("SecondaryWeapon").Value, true),
+					? TBS.Weapon.None
+					: (Weapon)Enum.Parse(typeof(Weapon), u.Attribute("SecondaryWeapon").Value, true),
 				u.Attribute("Building").Value);
 		}
 	}
