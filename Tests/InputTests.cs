@@ -172,17 +172,17 @@ namespace TBS.Tests
 	}
 
 	[TestClass]
-	public class SourisTests
+	public class MouseInputTests
 	{
 		private IGameActivity _activity;
-		private Souris _mouse;
+		private MouseInput _mouse;
 
 		[TestInitialize]
 		public void SetUp()
 		{
 			_activity = A.Fake<IGameActivity>();
 			A.CallTo(() => _activity.IsActive).Returns(true);
-			_mouse = new Souris(_activity);
+			_mouse = new MouseInput(_activity);
 		}
 
 		private static MouseState State(int x, int y, ButtonState left = ButtonState.Released, ButtonState middle = ButtonState.Released,
@@ -277,17 +277,17 @@ namespace TBS.Tests
 	}
 
 	[TestClass]
-	public class ClavierTests
+	public class KeyboardInputTests
 	{
 		private IGameActivity _activity;
-		private Clavier _keyboard;
+		private KeyboardInput _keyboard;
 
 		[TestInitialize]
 		public void SetUp()
 		{
 			_activity = A.Fake<IGameActivity>();
 			A.CallTo(() => _activity.IsActive).Returns(true);
-			_keyboard = new Clavier(_activity);
+			_keyboard = new KeyboardInput(_activity);
 		}
 
 		[TestMethod]

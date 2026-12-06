@@ -202,12 +202,12 @@ namespace TBS.Screens
 		    // Context menu
 		    var oldShow = _showContextMenu;
 		    var noSelect = false;
-		    if (_showContextMenu && Souris.Get().Clicked(MouseButton.Left))
+		    if (_showContextMenu && MouseInput.Get().Clicked(MouseButton.Left))
 		    {
 				var rect = ContextMenuHitBox();
-			    if (rect.Contains(Souris.Get().Position))
+			    if (rect.Contains(MouseInput.Get().Position))
 			    {
-				    var index = (int)Math.Floor((double)(Souris.Get().Y - rect.Y) / 16f);
+				    var index = (int)Math.Floor((double)(MouseInput.Get().Y - rect.Y) / 16f);
 					var selected = _contextMenus[index];
 					if (selected == GameSession.ActionMove && _contextMenuContext != GameSession.ContextBuild)
 					{
@@ -228,17 +228,17 @@ namespace TBS.Screens
 			// Update cursor position
 	        if (!_showContextMenu)
 	        {
-		        var tile = _view.TileAt(Souris.Get().Position, new Point(_gridWidth, _gridHeight), new Point(_session.Width, _session.Height));
+		        var tile = _view.TileAt(MouseInput.Get().Position, new Point(_gridWidth, _gridHeight), new Point(_session.Width, _session.Height));
 		        _cursorPos = tile.HasValue ? tile.Value.ToVector2() : _nullCursor;
 	        }
 
 			// Right click: show a unit's attack range while held, or deselect
-		    if (_attacksShowing != null && !Souris.Get().Pressed(MouseButton.Right))
+		    if (_attacksShowing != null && !MouseInput.Get().Pressed(MouseButton.Right))
 			{
 				_availableAttacksOther = new int[_session.Height, _session.Width];
 				_attacksShowing = null;
 		    }
-		    else if (Souris.Get().Clicked(MouseButton.Right))
+		    else if (MouseInput.Get().Clicked(MouseButton.Right))
 		    {
 			    if (_showContextMenu)
 				    _showContextMenu = false;
@@ -260,7 +260,7 @@ namespace TBS.Screens
 				_session.UpdateMovePath(_cursorPos);
 
 		    // Mouse click
-			if (Souris.Get().Clicked(MouseButton.Left) && _cursorPos != _nullCursor && !noSelect)
+			if (MouseInput.Get().Clicked(MouseButton.Left) && _cursorPos != _nullCursor && !noSelect)
 	        {
 				var unitUnder = _session.UnitAt(_cursorPos);
 				var selectedUnit = _session.SelectedUnit;
@@ -309,20 +309,20 @@ namespace TBS.Screens
             else
             {
 				// F3 / F4: show or hide the frame rate and debug information
-				if (_overlay.HandleInput(Clavier.Get(), new Settings.SettingsManager()) && _overlay.LastSaveError != null)
+				if (_overlay.HandleInput(KeyboardInput.Get(), new Settings.SettingsManager()) && _overlay.LastSaveError != null)
 					ScreenManager.AddScreen(new MessageBoxScreen(string.Format(Strings.Settings_SaveFailed, _overlay.LastSaveError), false), ControllingPlayer);
 
 				// Camera movement
 				var movement = Vector2.Zero;
 				movement.X += gamePadState.ThumbSticks.Left.X;
 				movement.Y += gamePadState.ThumbSticks.Left.Y;
-				if (Clavier.Get().Pressed(Keys.Left))
+				if (KeyboardInput.Get().Pressed(Keys.Left))
 					movement.X--;
-				if (Clavier.Get().Pressed(Keys.Right))
+				if (KeyboardInput.Get().Pressed(Keys.Right))
 					movement.X++;
-				if (Clavier.Get().Pressed(Keys.Up))
+				if (KeyboardInput.Get().Pressed(Keys.Up))
 					movement.Y--;
-				if (Clavier.Get().Pressed(Keys.Down))
+				if (KeyboardInput.Get().Pressed(Keys.Down))
 					movement.Y++;
 				// Only scrolls when the map is too big to show whole.
 				_view.Scroll(movement * CameraSpeed);
@@ -516,7 +516,7 @@ namespace TBS.Screens
 				var pos = ContextMenuPosition();
 				for (var i = 0; i < _contextMenus.Length; ++i)
 				{
-					var on = new Rectangle(pos.X + 2, pos.Y + 2 + 16 * i, _contextMaxWidth + 2 + _popupLeft.Width + _popupRight.Width, 16).Contains(Souris.Get().Position);
+					var on = new Rectangle(pos.X + 2, pos.Y + 2 + 16 * i, _contextMaxWidth + 2 + _popupLeft.Width + _popupRight.Width, 16).Contains(MouseInput.Get().Position);
 					var dec = on ? 0.001f : 0;
 					(on ? _popupLeftOn : _popupLeft).Draw(spriteBatch, 0.94f + dec, new Vector2(pos.X, pos.Y + 16 * i));
 					for (var j = 0; j < _contextMaxWidth + 2; ++j)
@@ -622,7 +622,7 @@ namespace TBS.Screens
 					: DisplayNames.Unit(a) + " - " + menu.Prices[a] + " €").ToArray()
 				: menu.Actions.Select(ActionLabel).ToArray();
 			_showContextMenu = true;
-			_contextMenuAnchor = _view.ScreenToWorld(Souris.Get().Position);
+			_contextMenuAnchor = _view.ScreenToWorld(MouseInput.Get().Position);
 
 			_contextMaxWidth = 0;
 			foreach (var m in _contextMenuLabels)

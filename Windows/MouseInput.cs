@@ -4,11 +4,11 @@ using TBS.Input;
 
 namespace TBS
 {
-	public class Souris
+	public class MouseInput
 	{
-		private static Souris _instance;
-		public static Souris Get()
-		{ return _instance ?? (_instance = new Souris(new GameActivity())); }
+		private static MouseInput _instance;
+		public static MouseInput Get()
+		{ return _instance ?? (_instance = new MouseInput(new GameActivity())); }
 
 		private readonly IGameActivity _activity;
 
@@ -16,7 +16,7 @@ namespace TBS
 		/// Creates a mouse helper. The game uses the shared instance from <see cref="Get"/>.
 		/// </summary>
 		/// <param name="activity">Whether the game has focus; input is ignored while it doesn't.</param>
-		internal Souris(IGameActivity activity)
+		internal MouseInput(IGameActivity activity)
 		{ _activity = activity; }
 
 		private MouseState _oldState, _newState;

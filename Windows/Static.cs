@@ -2,6 +2,6 @@
 {
 	class Static
 	{
-		public static GameStateManagementGame Game { get; set; }
+		public static TbsGame Game { get; set; }
 	}
 }
