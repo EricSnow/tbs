@@ -7,6 +7,7 @@ using Microsoft.Xna.Framework.Graphics;
 using Microsoft.Xna.Framework.Input;
 using TBS.Localization;
 using TBS.ScreenManager;
+using TBS.Rendering;
 
 namespace TBS.Screens
 {
@@ -28,6 +29,7 @@ namespace TBS.Screens
 
 		private readonly string _mapName;
 		private readonly Terrain[] _terrains;
+		private TerrainSprites _terrainSprites;
 		private readonly MapDocument _document;
 		private readonly EditorTools _tools = new EditorTools();
 		private Map _map;
@@ -73,9 +75,9 @@ namespace TBS.Screens
 			_white = new Texture2D(ScreenManager.GraphicsDevice, 1, 1);
 			_white.SetData(new[] { Color.White });
 
-			GameData.LoadTerrainTextures(_terrains, _content);
-			_gridWidth = _terrains[0].Texture.Texture.Width;
-			_gridHeight = _terrains[0].Texture.Texture.Height;
+			_terrainSprites = TerrainSprites.Load(_content);
+			_gridWidth = _terrainSprites.TileSize.X;
+			_gridHeight = _terrainSprites.TileSize.Y;
 
 			foreach (var type in GameData.BuildingTypes)
 				_texturesBuildings.Add(type, new Sprite(_content.Load<Texture2D>("Buildings/" + type), 6, 4));
@@ -109,7 +111,7 @@ namespace TBS.Screens
 		private void CreateView()
 		{
 			_view = new BoardView(BoardRenderer.WorldFor(_document.Width, _document.Height, new Point(_gridWidth, _gridHeight),
-				_terrains.Select(t => t.Texture)
+				_terrainSprites.All
 					.Concat(_texturesBuildings.Values)
 					.Concat(_texturesUnitsPreview.Values)));
 		}
@@ -228,8 +230,7 @@ namespace TBS.Screens
 			// The window may have been resized, or the tool changed.
 			Layout();
 
-			foreach (var terrain in _terrains)
-				terrain.Texture.Update(gameTime);
+			_terrainSprites.Update(gameTime);
 			foreach (var sprite in _texturesBuildings.Values.Concat(_texturesUnitsPreview.Values))
 				sprite.Update(gameTime);
 			_cursor.Update(gameTime);
@@ -382,7 +383,7 @@ namespace TBS.Screens
 
 			// The map, in world pixels
 			_renderer.Begin(spriteBatch, _view);
-			BoardRenderer.DrawTerrain(spriteBatch, _terrains, _map.Terrains, _map.Buildings, _gridWidth, _gridHeight);
+			BoardRenderer.DrawTerrain(spriteBatch, _terrainSprites, _map.Terrains, _map.Buildings, _gridWidth, _gridHeight);
 			BoardRenderer.DrawBuildings(spriteBatch, _map.Buildings, _texturesBuildings, _capturing, _gridWidth, _gridHeight);
 			foreach (var u in _map.Units)
 			{
@@ -465,13 +466,13 @@ namespace TBS.Screens
 			{
 				case EditorTool.Terrain:
 				{
-					var terrain = _terrains[index];
-					var position = BottomCentre(cell, terrain.Texture);
-					// Bridges and mist are drawn over the sea or river, as on the map.
-					var under = terrain.Type == "Mist" || terrain.Type == "BridgeSea" ? _terrains[6]
-						: terrain.Type == "BridgeRiver" ? _terrains[9] : null;
-					under?.Texture.Draw(spriteBatch, 0.87f, position, 0);
-					terrain.Texture.Draw(spriteBatch, 0.875f, position, 0);
+					var sprite = _terrainSprites.For(_terrains[index]);
+					var position = BottomCentre(cell, sprite);
+					// Roads, bridges and mist are drawn over what shows through them, as on the map.
+					var underlay = TerrainSprites.UnderlayFor(_terrains[index].Type);
+					if (underlay != null)
+						_terrainSprites.For(underlay).Draw(spriteBatch, 0.87f, position, 0);
+					sprite.Draw(spriteBatch, 0.875f, position, 0);
 					break;
 				}
 				case EditorTool.Building:
