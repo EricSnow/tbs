@@ -4,15 +4,6 @@ using Microsoft.Xna.Framework;
 
 namespace TBS
 {
-	internal enum PaletteHit
-	{
-		None,
-		Tab,
-		Item,
-		Owner,
-		Life,
-	}
-
 	/// <summary>
 	/// Layout of the map editor's tool palette: a bar along the bottom of the
 	/// window with the tool tabs and the owner and health selectors on its first

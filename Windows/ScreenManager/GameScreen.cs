@@ -5,18 +5,6 @@ using Microsoft.Xna.Framework.Input.Touch;
 namespace TBS.ScreenManager
 {
     /// <summary>
-    /// Enum describes the screen transition state.
-    /// </summary>
-    public enum ScreenState
-    {
-        TransitionOn,
-        Active,
-        TransitionOff,
-        Hidden,
-    }
-
-
-    /// <summary>
     /// A screen is a single layer that has update and draw logic, and which
     /// can be combined with other layers to build up a complex menu system.
     /// For instance the main menu, the options menu, the "are you sure you
@@ -42,13 +30,11 @@ namespace TBS.ScreenManager
 	    /// </summary>
 	    public TimeSpan TransitionOnTime { get; protected set; }
 
-
 	    /// <summary>
 	    /// Indicates how long the screen takes to
 	    /// transition off when it is deactivated.
 	    /// </summary>
 	    public TimeSpan TransitionOffTime { get; protected set; }
-
 
 	    /// <summary>
 	    /// Gets the current position of the screen transition, ranging
@@ -56,7 +42,6 @@ namespace TBS.ScreenManager
 	    /// fully off to nothing).
 	    /// </summary>
 	    public float TransitionPosition { get; protected set; }
-
 
 	    /// <summary>
         /// Gets the current alpha of the screen transition, ranging
@@ -68,12 +53,10 @@ namespace TBS.ScreenManager
             get { return 1f - TransitionPosition; }
         }
 
-
 	    /// <summary>
 	    /// Gets the current screen transition state.
 	    /// </summary>
 	    public ScreenState ScreenState { get; protected set; }
-
 
 	    /// <summary>
 	    /// There are two possible reasons why a screen might be transitioning
@@ -84,7 +67,6 @@ namespace TBS.ScreenManager
 	    /// transition finishes.
 	    /// </summary>
 	    public bool IsExiting { get; protected internal set; }
-
 
 	    /// <summary>
         /// Checks whether this screen is active and can respond to user input.
@@ -101,12 +83,10 @@ namespace TBS.ScreenManager
 
         bool _otherScreenHasFocus;
 
-
 	    /// <summary>
 	    /// Gets the manager that this screen belongs to.
 	    /// </summary>
 	    public ScreenManager ScreenManager { get; internal set; }
-
 
 	    /// <summary>
 	    /// Gets the index of the player who is currently controlling this screen,
@@ -117,7 +97,6 @@ namespace TBS.ScreenManager
 	    /// are inactive until the controlling player returns to the main menu.
 	    /// </summary>
 	    public PlayerIndex? ControllingPlayer { get; internal set; }
-
 
 	    /// <summary>
         /// Gets the gestures the screen is interested in. Screens should be as specific
@@ -158,23 +137,19 @@ namespace TBS.ScreenManager
 
         #region Initialization
 
-
         /// <summary>
         /// Load graphics content for the screen.
         /// </summary>
         public virtual void LoadContent() { }
-
 
         /// <summary>
         /// Unload content for the screen.
         /// </summary>
         public virtual void UnloadContent() { }
 
-
         #endregion
 
         #region Update and Draw
-
 
         /// <summary>
         /// Allows the screen to run logic, such as updating the transition position.
@@ -213,7 +188,6 @@ namespace TBS.ScreenManager
             }
         }
 
-
         /// <summary>
         /// Helper for updating the screen transition position.
         /// </summary>
@@ -243,7 +217,6 @@ namespace TBS.ScreenManager
             return true;
         }
 
-
         /// <summary>
         /// Allows the screen to handle user input. Unlike Update, this method
         /// is only called when the screen is active, and not when some other
@@ -251,17 +224,14 @@ namespace TBS.ScreenManager
         /// </summary>
         public virtual void HandleInput(InputState input) { }
 
-
         /// <summary>
         /// This is called when the screen should draw itself.
         /// </summary>
         public virtual void Draw(GameTime gameTime) { }
 
-
         #endregion
 
         #region Public Methods
-
 
         /// <summary>
         /// Tells the screen to go away. Unlike ScreenManager.RemoveScreen, which
@@ -281,7 +251,6 @@ namespace TBS.ScreenManager
                 IsExiting = true;
             }
         }
-
 
         #endregion
     }
