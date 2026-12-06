@@ -1,7 +1,4 @@
 ﻿using System.Collections.Generic;
-using Microsoft.Xna.Framework.Content;
-using Microsoft.Xna.Framework.Graphics;
-using System.Diagnostics.CodeAnalysis;
 
 namespace TBS
 {
@@ -34,28 +31,6 @@ namespace TBS
 				new Terrain("Mist", true, 0, -1, -1, -1, -1, -1, 1, 1, 1),
 				new Terrain("Reef", true, 0, -1, -1, -1, -1, -1, 1, 2, 2)
 			};
-		}
-
-		/// <summary>
-		/// Loads the sprite of each terrain created by <see cref="CreateTerrains"/>.
-		/// </summary>
-		[ExcludeFromCodeCoverage(Justification = "Loads textures through the content pipeline, which needs a graphics device.")]
-		public static void LoadTerrainTextures(Terrain[] terrains, ContentManager content)
-		{
-			terrains[0].Texture = new Sprite(content.Load<Texture2D>("Terrains/Medium/Plains"));
-			terrains[1].Texture = new Sprite(content.Load<Texture2D>("Terrains/Medium/Road"), 16);
-			terrains[2].Texture = new Sprite(content.Load<Texture2D>("Terrains/Medium/Wood"));
-			terrains[3].Texture = new Sprite(content.Load<Texture2D>("Terrains/Medium/Mountain"));
-			terrains[4].Texture = new Sprite(content.Load<Texture2D>("Terrains/Medium/Wasteland"));
-			terrains[5].Texture = new Sprite(content.Load<Texture2D>("Terrains/Medium/Ruins"));
-			terrains[6].Texture = new Sprite(content.Load<Texture2D>("Terrains/Medium/Sea"), 16);
-			terrains[7].Texture = new Sprite(content.Load<Texture2D>("Terrains/Medium/Bridge"), 16);
-			terrains[8].Texture = new Sprite(content.Load<Texture2D>("Terrains/Medium/Bridge"), 16);
-			terrains[9].Texture = new Sprite(content.Load<Texture2D>("Terrains/Medium/River"), 16);
-			terrains[10].Texture = new Sprite(content.Load<Texture2D>("Terrains/Medium/Beach"));
-			terrains[11].Texture = new Sprite(content.Load<Texture2D>("Terrains/Medium/RoughSea"));
-			terrains[12].Texture = new Sprite(content.Load<Texture2D>("Terrains/Medium/Mist"));
-			terrains[13].Texture = new Sprite(content.Load<Texture2D>("Terrains/Medium/Reef"));
 		}
 
 		/// <summary>

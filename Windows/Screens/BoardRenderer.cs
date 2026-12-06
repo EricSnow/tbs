@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
+using TBS.Rendering;
 
 namespace TBS.Screens
 {
@@ -82,8 +83,12 @@ namespace TBS.Screens
 				all.Max(s => s.Height), all.Max(s => s.Width));
 		}
 
-		/// <summary>Draws terrain, roads and bridges in world pixels.</summary>
-		public static void DrawTerrain(SpriteBatch spriteBatch, Terrain[] palette, Terrain[,] map, Building[,] buildings, int gridWidth, int gridHeight)
+		/// <summary>
+		/// Draws terrain, roads and bridges in world pixels. See-through terrain
+		/// (roads, bridges, mist) is drawn over what shows through it
+		/// (<see cref="TerrainSprites.UnderlayFor"/>), unless a building covers it.
+		/// </summary>
+		public static void DrawTerrain(SpriteBatch spriteBatch, TerrainSprites sprites, Terrain[,] map, Building[,] buildings, int gridWidth, int gridHeight)
 		{
 			var height = map.GetLength(0);
 			var width = map.GetLength(1);
@@ -91,13 +96,9 @@ namespace TBS.Screens
 				for (var x = 0; x < width; ++x)
 				{
 					var terrain = map[y, x];
-					var tex = terrain.Type == "Mist" || terrain.Type == "BridgeSea"
-						? palette[6].Texture
-						: (terrain.Type == "BridgeRiver"
-							? palette[9].Texture
-							: (terrain.Type == "Road"
-								? palette[0].Texture
-								: terrain.Texture));
+					var sprite = sprites.For(terrain);
+					var underlay = TerrainSprites.UnderlayFor(terrain.Type);
+					var tex = underlay == null ? sprite : sprites.For(underlay);
 					var number = 0;
 					if (terrain.Type == "Sea" || terrain.Type == "BridgeSea")
 						number = (y > 0 && !map[y - 1, x].IsSea() ? 8 : 0)
@@ -109,12 +110,10 @@ namespace TBS.Screens
 								 + (x < width - 1 && !map[y, x + 1].IsRiver() ? 4 : 0)
 								 + (y < height - 1 && !map[y + 1, x].IsRiver() ? 2 : 0)
 								 + (x > 0 && !map[y, x - 1].IsRiver() ? 1 : 0);
-					var position = new Vector2(gridWidth * x, gridHeight * y + gridHeight - terrain.Texture.Height);
+					var position = new Vector2(gridWidth * x, gridHeight * y + gridHeight - sprite.Height);
 					tex.Draw(spriteBatch, y / 100f + 0.1f, position, number);
-					if ((terrain.Type == "Mist" || terrain.Type == "BridgeSea"
-						|| terrain.Type == "BridgeRiver" || terrain.Type == "Road")
-						&& buildings[y, x] == null)
-						terrain.Texture.Draw(
+					if (underlay != null && buildings[y, x] == null)
+						sprite.Draw(
 							spriteBatch,
 							y / 100f + 0.101f,
 							position,

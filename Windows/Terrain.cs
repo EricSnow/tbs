@@ -7,7 +7,6 @@ namespace TBS
 		public string Type { get; private set; }
 		public int Defense { get; private set; }
 		public bool Hiding { get; private set; }
-		public Sprite Texture { get; set; }
 		public Dictionary<MoveType, int> MoveCosts { get; private set; }
 
 		public Terrain(string type, bool hiding, int defense, params int[] costs)

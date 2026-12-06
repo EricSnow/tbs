@@ -7,6 +7,7 @@ using Microsoft.Xna.Framework.Graphics;
 using Microsoft.Xna.Framework.Input;
 using TBS.ScreenManager;
 using TBS.Localization;
+using TBS.Rendering;
 
 namespace TBS.Screens
 {
@@ -27,6 +28,7 @@ namespace TBS.Screens
 	    private Sprite _cursor, _move, _attack;
 	    private int _gridWidth, _gridHeight;
 		private readonly Terrain[] _terrains;
+		private TerrainSprites _terrainSprites;
 		private readonly Dictionary<string, Sprite> _texturesBuildings = new Dictionary<string, Sprite>();
 		private readonly Dictionary<string, Sprite> _texturesUnitsSmall = new Dictionary<string, Sprite>();
 		private readonly Dictionary<string, Sprite> _texturesUnitsPreview = new Dictionary<string, Sprite>();
@@ -89,9 +91,9 @@ namespace TBS.Screens
 			_attack = new Sprite(_content.Load<Texture2D>("Terrains/Medium/Attack"));
 			_capturing = new Sprite(_content.Load<Texture2D>("Capturing"));
 
-			GameData.LoadTerrainTextures(_terrains, _content);
-			_gridWidth = _terrains[0].Texture.Texture.Width;
-			_gridHeight = _terrains[0].Texture.Texture.Height;
+			_terrainSprites = TerrainSprites.Load(_content);
+			_gridWidth = _terrainSprites.TileSize.X;
+			_gridHeight = _terrainSprites.TileSize.Y;
 
 			_texturesBuildings.Add("Headquarter", new Sprite(_content.Load<Texture2D>("Buildings/Headquarter"), 6, 4));
 			_texturesBuildings.Add("City", new Sprite(_content.Load<Texture2D>("Buildings/City"), 6, 4));
@@ -124,7 +126,7 @@ namespace TBS.Screens
 			// The map fills the space between the HUD bars (see FitView).
 			_renderer = new BoardRenderer(ScreenManager.GraphicsDevice);
 			_view = new BoardView(BoardRenderer.WorldFor(_session.Width, _session.Height, new Point(_gridWidth, _gridHeight),
-				_terrains.Select(t => t.Texture)
+				_terrainSprites.All
 					.Concat(_texturesBuildings.Values)
 					.Concat(_texturesUnitsBig.Values)
 					.Concat(_texturesUnitsPreview.Values)));
@@ -169,8 +171,7 @@ namespace TBS.Screens
 		    _overlay.Update(gameTime.ElapsedGameTime);
 
 			// Update textures for animations
-			foreach (var terrain in _terrains)
-				terrain.Texture.Update(gameTime);
+			_terrainSprites.Update(gameTime);
 			foreach (var sprite in _texturesBuildings.Values
 				.Concat(_texturesUnitsBig.Values)
 				.Concat(_texturesUnitsPreview.Values)
@@ -343,7 +344,7 @@ namespace TBS.Screens
 			// The map, in world pixels
 			_renderer.Begin(spriteBatch, _view);
 
-			BoardRenderer.DrawTerrain(spriteBatch, _terrains, _session.Terrains, _session.Buildings, _gridWidth, _gridHeight);
+			BoardRenderer.DrawTerrain(spriteBatch, _terrainSprites, _session.Terrains, _session.Buildings, _gridWidth, _gridHeight);
 
 	        // Draw available displacements
 			if (_session.SelectedUnit != null && !_session.SelectedUnit.Moved)
@@ -473,13 +474,11 @@ namespace TBS.Screens
 		        }
 
 				// Terrain info
-				if (terrainUnder.Type == "Mist" || terrainUnder.Type == "BridgeSea")
-					_terrains[6].Texture.Draw(spriteBatch, 0.97f, new Vector2(4, topy + 30));
-				else if (terrainUnder.Type == "BridgeRiver")
-					_terrains[9].Texture.Draw(spriteBatch, 0.97f, new Vector2(4, topy + 30));
-				else if (terrainUnder.Type == "Road")
-					_terrains[0].Texture.Draw(spriteBatch, 0.97f, new Vector2(4, topy + 30));
-				terrainUnder.Texture.Draw(spriteBatch, 0.98f, new Vector2(4, topy + 30 + _gridHeight - terrainUnder.Texture.Height));
+				var underlay = TerrainSprites.UnderlayFor(terrainUnder.Type);
+				if (underlay != null)
+					_terrainSprites.For(underlay).Draw(spriteBatch, 0.97f, new Vector2(4, topy + 30));
+				var terrainSprite = _terrainSprites.For(terrainUnder);
+				terrainSprite.Draw(spriteBatch, 0.98f, new Vector2(4, topy + 30 + _gridHeight - terrainSprite.Height));
 
 				// Building sprite
 		        if (buildingUnder != null)
