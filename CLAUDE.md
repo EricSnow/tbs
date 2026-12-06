@@ -11,7 +11,9 @@ Guidance for Claude sessions working on **TBS**, a turn-based strategy game. Sha
   - **Game rules:** `GameSession`, `Unit`, `Player`, `PlayerAI`, `Map`, `AStar` and similar. Must be testable without a window.
   - **AI decisions:** `TBS.AI`. Each `IDecision<TRequest, TResponse>` turns a plain-data request into a response; `DecisionFactory` creates them by name; a `DecisionHandler<TResponse>` (template method) carries responses out in the game (for example `AIPurchasing` / `PurchaseHandler`). Keep game types out of `TBS.AI`.
   - **Layout and maths:** `BoardView`, `HudLayout`. Kept free of graphics so they can be tested.
+  - **Drawing helpers:** `Rendering/` (`TBS.Rendering`): `Sprite`, `TerrainSprites`, `UnitAnimations`, `UnitColours`, `UnitSheets`, `UnitSpriteFiles`. Logic here is unit-tested; only code that touches the GPU or content pipeline is excluded from coverage.
   - **Drawing and input wiring only:** `Screens/` and `ScreenManager/`. No rules here; move logic out so it can be tested.
+- **Game rules never use graphics, content or raw input:** no `Microsoft.Xna.Framework.Graphics`, `.Content` or `.Input` types, and no types from `Screens`, `ScreenManager`, `Rendering` or `Input`. MonoGame's maths types (`Vector2`, `Point`, `Rectangle`) are fine. `ArchitectureTests` enforces this; for example, a terrain's sprite lives in `TerrainSprites`, not on `Terrain`.
 - **Outside world:** reach it only through interfaces that tests fake:
   - `IO/IFileSystem` for files.
   - `Input/IInputDevices` and `IGameActivity` for input.
