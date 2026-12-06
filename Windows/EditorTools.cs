@@ -32,7 +32,7 @@ namespace TBS
 		public string Unit
 		{
 			get => _unit;
-			set => _unit = value != null && GameData.UnitSpriteNames.ContainsKey(value)
+			set => _unit = UnitCreator.IsKnown(value)
 				? value
 				: throw new ArgumentException("Unknown unit type: " + value, nameof(value));
 		}

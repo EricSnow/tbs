@@ -1,8 +1,9 @@
 ﻿using System;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Microsoft.Xna.Framework;
+using TBS.Rendering;
 
-namespace TBS.Tests
+namespace TBS.Tests.Rendering
 {
 	[TestClass]
 	public class SpriteTests

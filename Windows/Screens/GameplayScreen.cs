@@ -103,7 +103,7 @@ namespace TBS.Screens
 			_texturesBuildings.Add("Airport", new Sprite(_content.Load<Texture2D>("Buildings/Airport"), 6, 4));
 
 			_unitSheets = new UnitSheets(ScreenManager.GraphicsDevice);
-			foreach (var u in GameData.UnitSpriteNames)
+			foreach (var u in UnitSpriteFiles.Names)
 			{
 				_texturesUnitsSmall.Add(u.Key, new Sprite(_content.Load<Texture2D>("Units/Small/" + u.Value), 6, 3, 200));
 				// Unit sheets have colours 1 and 2; add the other player colours (see UnitColours).

@@ -1,13 +1,15 @@
 ﻿using System.Collections.Generic;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
+using System.Diagnostics.CodeAnalysis;
 
-namespace TBS.Screens
+namespace TBS.Rendering
 {
 	/// <summary>
 	/// Builds unit textures with every player colour (see <see cref="UnitColours"/>)
 	/// and disposes them with the screen that loaded them.
 	/// </summary>
+	[ExcludeFromCodeCoverage(Justification = "Copies textures on the graphics device.")]
 	internal sealed class UnitSheets
 	{
 		private readonly GraphicsDevice _device;

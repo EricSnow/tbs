@@ -129,7 +129,7 @@ namespace TBS
 		public bool PlaceUnit(Point tile, string type, int owner, int life)
 		{
 			CheckTile(tile);
-			if (type == null || !GameData.UnitSpriteNames.ContainsKey(type))
+			if (!UnitCreator.IsKnown(type))
 				throw new ArgumentException("Unknown unit type: " + type, nameof(type));
 			CheckOwner(owner, false);
 			if (life < MinLife || life > MaxLife)

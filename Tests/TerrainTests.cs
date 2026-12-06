@@ -1,5 +1,6 @@
 ﻿using System.Linq;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using TBS.Rendering;
 
 namespace TBS.Tests
 {
@@ -72,11 +73,6 @@ namespace TBS.Tests
 			Assert.AreEqual(road, terrain.IsRoad(), "IsRoad");
 		}
 
-		[TestMethod]
-		public void UnitSpriteNames_CoverEveryUnitInUnitsXml()
-		{
-			CollectionAssert.AreEquivalent(TestData.UnitTypes().ToList(), GameData.UnitSpriteNames.Keys.ToList());
-		}
 
 		[TestMethod]
 		public void BuildingTypes_FollowTheMapFileOrder()

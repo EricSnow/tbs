@@ -2,7 +2,7 @@
 using Microsoft.Xna.Framework.Graphics;
 using System.Diagnostics.CodeAnalysis;
 
-namespace TBS
+namespace TBS.Rendering
 {
 	class Sprite
 	{
