@@ -7,28 +7,6 @@ using TBS.Localization;
 namespace TBS
 {
 	/// <summary>
-	/// A context menu the game wants to show: what it is for, and the entries in it.
-	/// </summary>
-	sealed class ContextMenuRequest
-	{
-		public ContextMenuRequest(string context, IReadOnlyList<string> actions, IReadOnlyDictionary<string, int> prices = null)
-		{
-			Context = context;
-			Actions = actions;
-			Prices = prices;
-		}
-
-		/// <summary>One of the GameSession.Context* constants.</summary>
-		public string Context { get; }
-
-		/// <summary>Entry IDs: GameSession.Action* constants, or unit types in a build menu.</summary>
-		public IReadOnlyList<string> Actions { get; }
-
-		/// <summary>For a build menu, the price of each unit type; otherwise null.</summary>
-		public IReadOnlyDictionary<string, int> Prices { get; }
-	}
-
-	/// <summary>
 	/// The state and rules of one game: the map, the players and their units, whose
 	/// turn it is, the selected unit and what it can do, and when the game ends.
 	/// The gameplay screen handles input, the camera and drawing, and calls into this.

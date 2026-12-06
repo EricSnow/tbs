@@ -5,18 +5,6 @@ using TBS.Localization;
 
 namespace TBS
 {
-	internal enum MapProblemSeverity
-	{
-		/// <summary>The map can't be played; saving is refused.</summary>
-		Error,
-
-		/// <summary>The map works but is probably not what the author wants; saving asks first.</summary>
-		Warning,
-	}
-
-	/// <summary>A problem found by <see cref="MapChecks"/>, with a message for the map's author.</summary>
-	internal readonly record struct MapProblem(MapProblemSeverity Severity, string Message);
-
 	/// <summary>
 	/// Checks a map in the editor before it is saved.
 	/// </summary>

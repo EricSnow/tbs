@@ -4,14 +4,6 @@ using Microsoft.Xna.Framework;
 
 namespace TBS
 {
-	internal enum EditorTool
-	{
-		Terrain,
-		Building,
-		Unit,
-		Erase,
-	}
-
 	/// <summary>
 	/// The map editor's current tool and its options, applied to tiles of a
 	/// <see cref="MapDocument"/> by clicking or dragging.
