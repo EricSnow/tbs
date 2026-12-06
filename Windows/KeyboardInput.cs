@@ -10,13 +10,21 @@ namespace TBS
 	class KeyboardInput
 	{
 		private static KeyboardInput _instance;
-		public static KeyboardInput Get()
-		{ return _instance ?? (_instance = new KeyboardInput(new GameActivity())); }
+
+		/// <summary>The game's keyboard, created by <see cref="Initialize"/> when the game starts.</summary>
+		/// <exception cref="InvalidOperationException"><see cref="Initialize"/> hasn't been called.</exception>
+		public static KeyboardInput Get() =>
+			_instance ?? throw new InvalidOperationException("KeyboardInput.Initialize must be called first; TbsGame does this when it starts.");
+
+		/// <summary>Creates the shared instance returned by <see cref="Get"/>.</summary>
+		/// <param name="activity">Whether the game has focus.</param>
+		internal static void Initialize(IGameActivity activity) => _instance = new KeyboardInput(activity);
 
 		private readonly IGameActivity _activity;
 
 		/// <summary>
-		/// Creates a keyboard helper. The game uses the shared instance from <see cref="Get"/>.
+		/// Creates a keyboard helper. The game uses the shared instance from <see cref="Get"/>;
+		/// tests create their own.
 		/// </summary>
 		/// <param name="activity">Whether the game has focus; input is ignored while it doesn't.</param>
 		internal KeyboardInput(IGameActivity activity)

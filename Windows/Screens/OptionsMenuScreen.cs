@@ -22,16 +22,21 @@ namespace TBS.Screens
 		private bool _showDebugInfo;
 		private readonly List<Point> _resolutions;
 
+		private readonly TbsGame _game;
+
 		// A save error to show once the screen is up (set when the menus were rebuilt).
 		private string _pendingSaveError;
 
-		public OptionsMenuScreen() : this(null)
+		/// <param name="game">The game, whose display settings this screen changes.</param>
+		public OptionsMenuScreen(TbsGame game) : this(game, null)
 		{
 		}
 
+		/// <param name="game">The game, whose display settings this screen changes.</param>
 		/// <param name="saveError">Why the settings couldn't be saved just before this screen was opened, or null.</param>
-		public OptionsMenuScreen(string saveError) : base(Strings.Options_Title)
+		public OptionsMenuScreen(TbsGame game, string saveError) : base(Strings.Options_Title)
 		{
+			_game = game ?? throw new ArgumentNullException(nameof(game));
 			_pendingSaveError = saveError;
 
 			var settings = new Settings.SettingsManager().Load<Settings.GeneralSettings>();
@@ -42,7 +47,7 @@ namespace TBS.Screens
 
 			var display = GraphicsAdapter.DefaultAdapter.CurrentDisplayMode;
 			// In a window, start from its current size, which the user may have changed by dragging.
-			var graphics = Static.Game.GraphicsDeviceManager;
+			var graphics = _game.GraphicsDeviceManager;
 			var saved = graphics.IsFullScreen
 				? new Point(settings.Width, settings.Height)
 				: new Point(graphics.PreferredBackBufferWidth, graphics.PreferredBackBufferHeight);
@@ -136,10 +141,10 @@ namespace TBS.Screens
 			var defaults = new Settings.GeneralSettings();
 			new Settings.SettingsManager().TrySave(defaults, out var error);
 			Languages.Apply(defaults.Language);
-			Static.Game.ApplyDisplaySettings(defaults.Fullscreen, defaults.Width, defaults.Height);
+			_game.ApplyDisplaySettings(defaults.Fullscreen, defaults.Width, defaults.Height);
 
 			LoadingScreen.Load(ScreenManager, false, null,
-				new BackgroundScreen(), new MainMenuScreen(), new OptionsMenuScreen(error));
+				new BackgroundScreen(), new MainMenuScreen(), new OptionsMenuScreen(_game, error));
 		}
 
 		void LanguageMenuEntrySelected(object sender, PlayerIndexEventArgs e)
@@ -151,7 +156,7 @@ namespace TBS.Screens
 			// Every screen reads its text when it is created, so rebuild the menus
 			// (keeping the Options screen open) to show them in the new language.
 			LoadingScreen.Load(ScreenManager, false, null,
-				new BackgroundScreen(), new MainMenuScreen(), new OptionsMenuScreen(error));
+				new BackgroundScreen(), new MainMenuScreen(), new OptionsMenuScreen(_game, error));
 		}
 
 		static int IndexOf(Language language)
@@ -194,7 +199,7 @@ namespace TBS.Screens
 		void ApplyDisplaySettings()
 		{
 			var resolution = _resolutions[_currentResolution];
-			Static.Game.ApplyDisplaySettings(_fullScreen, resolution.X, resolution.Y);
+			_game.ApplyDisplaySettings(_fullScreen, resolution.X, resolution.Y);
 		}
 
 		void SetMenuEntryText()

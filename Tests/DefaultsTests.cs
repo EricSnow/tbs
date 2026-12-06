@@ -1,5 +1,7 @@
 ﻿using System.IO;
+using FakeItEasy;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using TBS.Input;
 using TBS.Settings;
 
 namespace TBS.Tests
@@ -24,10 +26,17 @@ namespace TBS.Tests
 		}
 
 		[TestMethod]
-		public void InputHelpers_AreShared()
+		public void InputHelpers_AreSharedOnceInitialized()
 		{
+			var activity = A.Fake<IGameActivity>();
+			A.CallTo(() => activity.IsActive).Returns(true);
+
+			MouseInput.Initialize(activity);
+			KeyboardInput.Initialize(activity);
+
 			Assert.AreSame(MouseInput.Get(), MouseInput.Get());
 			Assert.AreSame(KeyboardInput.Get(), KeyboardInput.Get());
+			Assert.AreEqual(0, MouseInput.Get().X, "uses the activity it was given (active, so the mouse position counts)");
 		}
 
 		[TestMethod]

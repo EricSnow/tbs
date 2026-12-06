@@ -26,7 +26,11 @@ namespace TBS
 		/// </summary>
 		public TbsGame()
 		{
-			Static.Game = this;
+			// Mouse and keyboard input are ignored while the window doesn't have focus.
+			var activity = new Input.GameActivity(this);
+			MouseInput.Initialize(activity);
+			KeyboardInput.Initialize(activity);
+
 			Content.RootDirectory = "Content";
 
 			_settings = new Settings.SettingsManager().Load<Settings.GeneralSettings>();
