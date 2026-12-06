@@ -5,7 +5,7 @@ using Microsoft.Xna.Framework;
 
 namespace TBS
 {
-	class Unit : Drawable
+	class Unit
 	{
 		public string Type { get; private set; }
 		public int MovingDistance { get; private set; }

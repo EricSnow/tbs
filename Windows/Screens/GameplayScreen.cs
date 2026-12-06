@@ -29,6 +29,7 @@ namespace TBS.Screens
 	    private int _gridWidth, _gridHeight;
 		private readonly Terrain[] _terrains;
 		private TerrainSprites _terrainSprites;
+		private readonly UnitAnimations _animations = new UnitAnimations();
 		private readonly Dictionary<string, Sprite> _texturesBuildings = new Dictionary<string, Sprite>();
 		private readonly Dictionary<string, Sprite> _texturesUnitsSmall = new Dictionary<string, Sprite>();
 		private readonly Dictionary<string, Sprite> _texturesUnitsPreview = new Dictionary<string, Sprite>();
@@ -180,7 +181,7 @@ namespace TBS.Screens
 			_cursor.Update(gameTime);
 
 			// Update moving animations
-			if (_session.Units.Any(u => u.UpdateAnimation(gameTime)))
+			if (_animations.Update(gameTime.ElapsedGameTime))
 			{
 				_isAnimating = false;
 				return;
@@ -215,7 +216,7 @@ namespace TBS.Screens
 						// Slide the unit from where it is now to the new tile
 						var unit = _session.SelectedUnit;
 						var texture = _texturesUnitsBig[unit.Type];
-						unit.Animate(_gridWidth * unit.Position - new Vector2(
+						_animations.Start(unit, _gridWidth * unit.Position - new Vector2(
 							(int)Math.Floor((double)(_gridWidth + texture.Width) / 2) - _gridWidth,
 							texture.Height - _gridHeight), 1000);
 						_isAnimating = true;
@@ -399,11 +400,10 @@ namespace TBS.Screens
 					var pos = _gridWidth * u.Position - new Vector2(
 						(int)Math.Floor((double)(_gridWidth + texture.Width) / 2) - _gridWidth,
 						texture.Height - _gridHeight);
-			        u.Draw(
-						texture,
+			        texture.Draw(
 						spriteBatch,
-						pos,
 						u.Position.Y / 100f + 0.106f,
+						_animations.DrawPosition(u, pos),
 				        3 * (u.Player.Version - 1),
 				        u.Moved && u.Player.Number == _session.CurrentPlayerNumber ? new Color(.6f, .6f, .6f) : Color.White,
 				        u.Player.Number == 1 ? SpriteEffects.FlipHorizontally : SpriteEffects.None);
