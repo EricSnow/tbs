@@ -30,14 +30,14 @@ namespace TBS.Tests
 			Assert.AreEqual("Test", terrain.Type);
 			Assert.IsTrue(terrain.Hiding);
 			Assert.AreEqual(3, terrain.Defense);
-			Assert.AreEqual(1, terrain.MoveCosts[Unit.MoveType.Infantry]);
-			Assert.AreEqual(2, terrain.MoveCosts[Unit.MoveType.Bazooka]);
-			Assert.AreEqual(3, terrain.MoveCosts[Unit.MoveType.TireA]);
-			Assert.AreEqual(4, terrain.MoveCosts[Unit.MoveType.TireB]);
-			Assert.AreEqual(5, terrain.MoveCosts[Unit.MoveType.Tank]);
-			Assert.AreEqual(6, terrain.MoveCosts[Unit.MoveType.Air]);
-			Assert.AreEqual(7, terrain.MoveCosts[Unit.MoveType.Ship]);
-			Assert.AreEqual(8, terrain.MoveCosts[Unit.MoveType.Transport]);
+			Assert.AreEqual(1, terrain.MoveCosts[MoveType.Infantry]);
+			Assert.AreEqual(2, terrain.MoveCosts[MoveType.Bazooka]);
+			Assert.AreEqual(3, terrain.MoveCosts[MoveType.TireA]);
+			Assert.AreEqual(4, terrain.MoveCosts[MoveType.TireB]);
+			Assert.AreEqual(5, terrain.MoveCosts[MoveType.Tank]);
+			Assert.AreEqual(6, terrain.MoveCosts[MoveType.Air]);
+			Assert.AreEqual(7, terrain.MoveCosts[MoveType.Ship]);
+			Assert.AreEqual(8, terrain.MoveCosts[MoveType.Transport]);
 		}
 
 		[TestMethod]
@@ -45,10 +45,10 @@ namespace TBS.Tests
 		{
 			var sea = GameData.CreateTerrains().Single(t => t.Type == "Sea");
 
-			Assert.AreEqual(-1, sea.MoveCosts[Unit.MoveType.Infantry]);
-			Assert.AreEqual(-1, sea.MoveCosts[Unit.MoveType.Tank]);
-			Assert.AreEqual(1, sea.MoveCosts[Unit.MoveType.Air]);
-			Assert.AreEqual(1, sea.MoveCosts[Unit.MoveType.Ship]);
+			Assert.AreEqual(-1, sea.MoveCosts[MoveType.Infantry]);
+			Assert.AreEqual(-1, sea.MoveCosts[MoveType.Tank]);
+			Assert.AreEqual(1, sea.MoveCosts[MoveType.Air]);
+			Assert.AreEqual(1, sea.MoveCosts[MoveType.Ship]);
 		}
 
 		[TestMethod]

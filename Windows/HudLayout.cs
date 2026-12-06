@@ -27,29 +27,12 @@ namespace TBS
 		/// <summary>Space between the bars and the map.</summary>
 		public const int MapPadding = 4;
 
-		internal sealed class TopBar
-		{
-			public TopBar(Vector2 day, Vector2[] money, int height)
-			{
-				Day = day;
-				Money = money;
-				Height = height;
-			}
-
-			public Vector2 Day { get; }
-
-			/// <summary>Where each player's money is drawn, in player order.</summary>
-			public Vector2[] Money { get; }
-
-			public int Height { get; }
-		}
-
 		/// <summary>
 		/// Lays out the top bar. The money of all players goes on the first row,
 		/// right-aligned and after the day, as long as it fits; otherwise players
 		/// continue on further rows, which use the full width.
 		/// </summary>
-		public static TopBar LayoutTopBar(int windowWidth, float dayWidth, IReadOnlyList<float> moneyWidths, int rowHeight)
+		public static HudTopBar LayoutTopBar(int windowWidth, float dayWidth, IReadOnlyList<float> moneyWidths, int rowHeight)
 		{
 			var rows = new List<List<int>> { new List<int>() };
 			var firstRowWidth = windowWidth - 2 * Margin - dayWidth - Gap;
@@ -84,7 +67,7 @@ namespace TBS
 			}
 
 			var lines = moneyWidths.Count == 0 ? 1 : rows.Count;
-			return new TopBar(new Vector2(Margin, Margin), money, 2 * Margin + lines * rowHeight);
+			return new HudTopBar(new Vector2(Margin, Margin), money, 2 * Margin + lines * rowHeight);
 		}
 
 		/// <summary>The part of the window left for the map between the top and bottom bars.</summary>

@@ -67,10 +67,10 @@ namespace TBS.Tests
 			Assert.AreEqual(1, mech.RangeMin);
 			Assert.AreEqual(1, mech.RangeMax);
 			Assert.AreEqual(70, mech.Gas);
-			Assert.AreEqual(Unit.MoveType.Bazooka, mech.MovementType);
-			Assert.AreEqual(Unit.UnitType.Infantry, mech.UType);
-			Assert.AreEqual(Unit.Weapon.Bazooka, mech.MainWeapon);
-			Assert.AreEqual(Unit.Weapon.MachineGun, mech.SecondaryWeapon);
+			Assert.AreEqual(MoveType.Bazooka, mech.MovementType);
+			Assert.AreEqual(UnitType.Infantry, mech.UType);
+			Assert.AreEqual(Weapon.Bazooka, mech.MainWeapon);
+			Assert.AreEqual(Weapon.MachineGun, mech.SecondaryWeapon);
 			Assert.AreEqual("Factory", mech.Building);
 			Assert.IsFalse(mech.Moved);
 			Assert.IsNull(mech.Capturing);
@@ -81,8 +81,8 @@ namespace TBS.Tests
 		{
 			var rig = UnitCreator.Unit("Rig", new Player(1, 1), Vector2.Zero);
 
-			Assert.AreEqual(Unit.Weapon.None, rig.MainWeapon);
-			Assert.AreEqual(Unit.Weapon.None, rig.SecondaryWeapon);
+			Assert.AreEqual(Weapon.None, rig.MainWeapon);
+			Assert.AreEqual(Weapon.None, rig.SecondaryWeapon);
 		}
 
 		[TestMethod]

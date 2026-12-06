@@ -556,7 +556,7 @@ namespace TBS.Screens
 		/// Lays out the HUD for the current window and fits the map into the space
 		/// left between the bars.
 		/// </summary>
-		private HudLayout.TopBar FitView()
+		private HudTopBar FitView()
 		{
 			var viewport = ScreenManager.GraphicsDevice.Viewport;
 			var topBar = HudLayout.LayoutTopBar(
