@@ -1,0 +1,17 @@
+<Project>
+  <!-- Settings shared by every project in the solution. MSBuild imports this file
+       automatically for projects in this folder and below. Keep project-specific
+       settings (target framework, output type, packages) in the project files. -->
+  <PropertyGroup>
+    <Product>TBS</Product>
+    <Copyright>Copyright © 2013</Copyright>
+    <!-- English text lives in the main assemblies; other languages in satellite assemblies. -->
+    <NeutralLanguage>en</NeutralLanguage>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(MSBuildProjectName)' != 'TBS.Tests'">
+    <!-- The unit tests see internal types. FakeItEasy's proxy generator needs to see
+         the internal interfaces it fakes. -->
+    <InternalsVisibleTo Include="TBS.Tests" />
+    <InternalsVisibleTo Include="DynamicProxyGenAssembly2" />
+  </ItemGroup>
+</Project>

@@ -8,13 +8,9 @@
     <MonoGamePlatform>WindowsDX12</MonoGamePlatform>
     <RootNamespace>TBS</RootNamespace>
     <AssemblyName>TBS</AssemblyName>
-    <!-- English text lives in the main assembly; other languages in satellite assemblies. -->
-    <NeutralLanguage>en</NeutralLanguage>
   </PropertyGroup>
   <PropertyGroup>
-    <Product>TBS</Product>
     <AssemblyTitle>TBS</AssemblyTitle>
-    <Copyright>Copyright © 2013</Copyright>
     <Version>1.0.0.0</Version>
   </PropertyGroup>
   <PropertyGroup>
@@ -30,12 +26,6 @@
   <ItemGroup>
     <!-- AI decision rules (#23), kept apart from the game so they can grow on their own. -->
     <ProjectReference Include="..\AI\TBS.AI.csproj" />
-  </ItemGroup>
-  <ItemGroup>
-    <!-- Game classes are internal; the unit tests need to see them. FakeItEasy's
-         proxy generator needs to see the internal interfaces it fakes. -->
-    <InternalsVisibleTo Include="TBS.Tests" />
-    <InternalsVisibleTo Include="DynamicProxyGenAssembly2" />
   </ItemGroup>
   <ItemGroup>
     <!-- Localized text. The build generates the strongly typed TBS.Localization.Strings
