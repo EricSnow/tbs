@@ -1,0 +1,23 @@
+﻿using System.Collections.Generic;
+using System.Linq;
+
+namespace TBS.AI
+{
+	/// <summary>How many units someone has, by category.</summary>
+	public sealed record UnitCounts(int Land, int Sea, int Air)
+	{
+		public static readonly UnitCounts None = new UnitCounts(0, 0, 0);
+
+		public int Total => Land + Sea + Air;
+
+		/// <summary>Counts units by their category.</summary>
+		public static UnitCounts Of(IEnumerable<UnitCategory> units)
+		{
+			var list = units.ToList();
+			return new UnitCounts(
+				list.Count(c => c == UnitCategory.Land),
+				list.Count(c => c == UnitCategory.Sea),
+				list.Count(c => c == UnitCategory.Air));
+		}
+	}
+}
