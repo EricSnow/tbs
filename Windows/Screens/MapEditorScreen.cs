@@ -25,7 +25,7 @@ namespace TBS.Screens
 	{
 		private const int CameraSpeed = 5;
 
-		private static readonly string[] UnitTypes = GameData.UnitSpriteNames.Keys.OrderBy(k => k, StringComparer.Ordinal).ToArray();
+		private readonly string[] _unitTypes;
 
 		private readonly string _mapName;
 		private readonly Terrain[] _terrains;
@@ -54,6 +54,7 @@ namespace TBS.Screens
 			TransitionOffTime = TimeSpan.FromSeconds(0.5);
 
 			UnitCreator.Initialize();
+			_unitTypes = UnitCreator.Types.OrderBy(k => k, StringComparer.Ordinal).ToArray();
 
 			_mapName = mapName;
 			_terrains = GameData.CreateTerrains();
@@ -83,7 +84,7 @@ namespace TBS.Screens
 				_texturesBuildings.Add(type, new Sprite(_content.Load<Texture2D>("Buildings/" + type), 6, 4));
 
 			_unitSheets = new UnitSheets(ScreenManager.GraphicsDevice);
-			foreach (var u in GameData.UnitSpriteNames)
+			foreach (var u in UnitSpriteFiles.Names)
 				// Unit sheets have colours 1 and 2; add the other player colours (see UnitColours).
 				_texturesUnitsPreview.Add(u.Key, new Sprite(_unitSheets.WithAllColours(_content.Load<Texture2D>("Units/Preview/" + u.Value), 1), UnitColours.Count, 3, 400));
 
@@ -141,7 +142,7 @@ namespace TBS.Screens
 			{
 				case EditorTool.Terrain: return _terrains.Length;
 				case EditorTool.Building: return GameData.BuildingTypes.Length;
-				case EditorTool.Unit: return UnitTypes.Length;
+				case EditorTool.Unit: return _unitTypes.Length;
 				default: return 0;
 			}
 		}
@@ -154,7 +155,7 @@ namespace TBS.Screens
 				{
 					case EditorTool.Terrain: return _tools.Terrain;
 					case EditorTool.Building: return _tools.Building;
-					case EditorTool.Unit: return Array.IndexOf(UnitTypes, _tools.Unit);
+					case EditorTool.Unit: return Array.IndexOf(_unitTypes, _tools.Unit);
 					default: return -1;
 				}
 			}
@@ -166,7 +167,7 @@ namespace TBS.Screens
 			{
 				case EditorTool.Terrain: _tools.Terrain = index; break;
 				case EditorTool.Building: _tools.Building = index; break;
-				case EditorTool.Unit: _tools.Unit = UnitTypes[index]; break;
+				case EditorTool.Unit: _tools.Unit = _unitTypes[index]; break;
 			}
 		}
 
@@ -176,7 +177,7 @@ namespace TBS.Screens
 			{
 				case EditorTool.Terrain: return DisplayNames.Terrain(_terrains[index].Type);
 				case EditorTool.Building: return DisplayNames.Building(GameData.BuildingTypes[index]);
-				case EditorTool.Unit: return DisplayNames.Unit(UnitTypes[index]);
+				case EditorTool.Unit: return DisplayNames.Unit(_unitTypes[index]);
 				default: return string.Empty;
 			}
 		}
@@ -483,7 +484,7 @@ namespace TBS.Screens
 				}
 				case EditorTool.Unit:
 				{
-					var sprite = _texturesUnitsPreview[UnitTypes[index]];
+					var sprite = _texturesUnitsPreview[_unitTypes[index]];
 					sprite.Draw(spriteBatch, 0.87f, BottomCentre(cell, sprite), _document.PlayerColours[Math.Max(1, owner) - 1] - 1);
 					break;
 				}

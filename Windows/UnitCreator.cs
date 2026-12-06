@@ -110,6 +110,9 @@ namespace TBS
 		/// <summary>Every unit type in the unit data.</summary>
 		public static IEnumerable<string> Types => Units.Keys;
 
+		/// <summary>Whether the unit data has this unit type.</summary>
+		public static bool IsKnown(string type) => type != null && Units.ContainsKey(type);
+
 		public static int Price(string type)
 		{
 			if (!Units.ContainsKey(type))
