@@ -1,3 +1,4 @@
+using System;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Input;
 using TBS.Input;
@@ -7,13 +8,21 @@ namespace TBS
 	public class MouseInput
 	{
 		private static MouseInput _instance;
-		public static MouseInput Get()
-		{ return _instance ?? (_instance = new MouseInput(new GameActivity())); }
+
+		/// <summary>The game's mouse, created by <see cref="Initialize"/> when the game starts.</summary>
+		/// <exception cref="InvalidOperationException"><see cref="Initialize"/> hasn't been called.</exception>
+		public static MouseInput Get() =>
+			_instance ?? throw new InvalidOperationException("MouseInput.Initialize must be called first; TbsGame does this when it starts.");
+
+		/// <summary>Creates the shared instance returned by <see cref="Get"/>.</summary>
+		/// <param name="activity">Whether the game has focus.</param>
+		internal static void Initialize(IGameActivity activity) => _instance = new MouseInput(activity);
 
 		private readonly IGameActivity _activity;
 
 		/// <summary>
-		/// Creates a mouse helper. The game uses the shared instance from <see cref="Get"/>.
+		/// Creates a mouse helper. The game uses the shared instance from <see cref="Get"/>;
+		/// tests create their own.
 		/// </summary>
 		/// <param name="activity">Whether the game has focus; input is ignored while it doesn't.</param>
 		internal MouseInput(IGameActivity activity)

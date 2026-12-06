@@ -1,4 +1,5 @@
 ﻿using System.Diagnostics.CodeAnalysis;
+using Microsoft.Xna.Framework;
 
 namespace TBS.Input
 {
@@ -8,6 +9,13 @@ namespace TBS.Input
 	[ExcludeFromCodeCoverage(Justification = "Reads the running MonoGame Game instance.")]
 	sealed class GameActivity : IGameActivity
 	{
-		public bool IsActive => Static.Game.IsActive;
+		private readonly Game _game;
+
+		public GameActivity(Game game)
+		{
+			_game = game;
+		}
+
+		public bool IsActive => _game.IsActive;
 	}
 }
