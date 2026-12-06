@@ -32,9 +32,13 @@ dotnet run --project Windows/Windows.csproj
 
 ## Code conventions
 
-- **Formatting:** match the file you edit.
-  - `.cs` files use tabs and CRLF line endings; most have a UTF-8 BOM, so keep whichever the file has.
+- **Formatting:** `.editorconfig` holds the rules; editors apply them automatically.
+  - `.cs` files use tabs, CRLF line endings and a UTF-8 BOM. A few older files have no BOM; keep whichever the file has.
+  - `using` directives go `System` first, with no blank lines between groups.
   - Keep diffs minimal; don't reformat untouched code.
+- **One type per file**, named after the type: classes, records, interfaces, enums and delegates. Truly private helper classes may stay nested, like `AStar`'s `Node`.
+- **Names are in English.** No global state: pass dependencies in (for example `TbsGame` initialises `MouseInput`/`KeyboardInput`; screens get the game from `ScreenManager.Game`).
+- **Shared build settings** (product, neutral language, `InternalsVisibleTo` for the tests) live in `Directory.Build.props`. Project files keep only what is specific to them.
 - **User-facing text** goes in `Windows/Localization/Strings.resx` **and** `Strings.fr.resx`, with the same keys and placeholders (a test checks this). Add a `<comment>` explaining any placeholders. The money symbol is the only exception.
 - **Settings format:** when you change it, raise `GeneralSettings.CurrentVersion` and convert older files in `UpgradeFrom`.
 - **Tests:** every change to game logic comes with tests.
