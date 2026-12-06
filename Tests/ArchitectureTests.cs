@@ -35,7 +35,10 @@ namespace TBS.Tests
 				type = type.GetElementType();
 			if (type.IsGenericType && type.GetGenericArguments().Any(IsUiType))
 				return true;
-			return type.Namespace != null && UiNamespaces.Any(ns => type.Namespace == ns || type.Namespace.StartsWith(ns + "."));
+			if (type.Namespace == null)
+				return false;
+			return UiNamespaces.Concat(UiCode).Any(ns => type.Namespace == ns || type.Namespace.StartsWith(ns + "."))
+				|| (type.Namespace == "TBS" && UiClassesInTheRoot.Contains(type.Name));
 		}
 
 		private static IEnumerable<string> UiTypesUsedBy(Type type)
@@ -84,6 +87,10 @@ namespace TBS.Tests
 		{
 			// The drawing side does use them, so the check isn't vacuous.
 			Assert.IsTrue(UiTypesUsedBy(typeof(TBS.Rendering.Sprite)).Any());
+			Assert.IsTrue(IsUiType(typeof(TBS.Rendering.Sprite)), "our own drawing types count too (Terrain used to hold a Sprite)");
+			Assert.IsTrue(IsUiType(typeof(System.Collections.Generic.List<TBS.Rendering.Sprite>)), "inside generics too");
+			Assert.IsTrue(IsUiType(typeof(TbsGame)));
+			Assert.IsFalse(IsUiType(typeof(Microsoft.Xna.Framework.Vector2)), "maths types are fine (#34 keeps them)");
 			Assert.IsFalse(IsGameRule(typeof(TBS.Rendering.Sprite)));
 			Assert.IsTrue(IsGameRule(typeof(Terrain)));
 			Assert.IsTrue(IsGameRule(typeof(Unit)));
