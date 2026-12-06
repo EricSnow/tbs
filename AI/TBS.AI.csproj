@@ -6,10 +6,5 @@
     <TargetFramework>net11.0</TargetFramework>
     <RootNamespace>TBS.AI</RootNamespace>
     <AssemblyName>TBS.AI</AssemblyName>
-    <NeutralLanguage>en</NeutralLanguage>
   </PropertyGroup>
-  <ItemGroup>
-    <InternalsVisibleTo Include="TBS.Tests" />
-    <InternalsVisibleTo Include="DynamicProxyGenAssembly2" />
-  </ItemGroup>
 </Project>
