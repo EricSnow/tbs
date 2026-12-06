@@ -1,0 +1,45 @@
+# Code style for TBS. Visual Studio, Rider and VS Code (with the C# extension)
+# apply these settings automatically; `dotnet format` can apply them in bulk.
+# See CLAUDE.md "Code conventions" for the reasons.
+
+root = true
+
+[*]
+insert_final_newline = true
+trim_trailing_whitespace = true
+
+# C#: tabs, Windows line endings, UTF-8 with a byte order mark.
+[*.cs]
+indent_style = tab
+indent_size = 4
+tab_width = 4
+end_of_line = crlf
+charset = utf-8-bom
+
+# Namespaces match the folder structure under the project's root namespace
+# (for example TBS.IO for IO/). A suggestion for now; it becomes a warning once
+# the projects are reorganised (#37).
+dotnet_style_namespace_match_folder = true
+dotnet_diagnostic.IDE0130.severity = suggestion
+
+# using directives: System first, then the rest, without blank lines between groups.
+dotnet_sort_system_directives_first = true
+dotnet_separate_import_directive_groups = false
+
+# MSBuild, resources and other XML: two spaces.
+[*.{csproj,props,targets,resx,xml,config,manifest}]
+indent_style = space
+indent_size = 2
+
+# Workflows and scripts.
+[*.{yml,yaml}]
+indent_style = space
+indent_size = 2
+
+[*.ps1]
+indent_style = space
+indent_size = 4
+
+# Markdown uses trailing spaces for line breaks in places.
+[*.md]
+trim_trailing_whitespace = false
