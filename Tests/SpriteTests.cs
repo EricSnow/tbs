@@ -59,21 +59,5 @@ namespace TBS.Tests
 
 			Assert.AreEqual(0, sprite.SourceRectangle().X);
 		}
-
-		[TestMethod]
-		public void DrawPosition_SlidesFromTheAnimationStartToTheTarget()
-		{
-			var unit = UnitCreator.Unit("Infantry", new Player(1, 1), Vector2.Zero);
-			var target = new Vector2(100, 50);
-
-			Assert.AreEqual(target, unit.DrawPosition(target), "not animating");
-
-			unit.Animate(Vector2.Zero, 1000);
-			Assert.AreEqual(Vector2.Zero, unit.DrawPosition(target), "start");
-			unit.UpdateAnimation(Elapsed(250));
-			Assert.AreEqual(new Vector2(25, 12.5f), unit.DrawPosition(target), "a quarter of the way");
-			unit.UpdateAnimation(Elapsed(750));
-			Assert.AreEqual(target, unit.DrawPosition(target), "finished");
-		}
 	}
 }

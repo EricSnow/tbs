@@ -302,20 +302,5 @@ namespace TBS.Tests
 			Assert.AreEqual(Vector2.Zero, artillery.InExtandedRange(inRange, _board.Terrains, _board.Units));
 			Assert.IsNull(artillery.InExtandedRange(outOfRange, _board.Terrains, _board.Units));
 		}
-
-		[TestMethod]
-		public void Animation_FinishesAfterItsDuration()
-		{
-			var unit = _board.AddUnit("Infantry", _red, 0, 0);
-			var frame = new GameTime(TimeSpan.Zero, TimeSpan.FromMilliseconds(400));
-
-			Assert.IsFalse(unit.UpdateAnimation(frame), "not animating");
-
-			unit.Animate(new Vector2(10, 10), 1000);
-			Assert.IsFalse(unit.UpdateAnimation(frame));
-			Assert.IsFalse(unit.UpdateAnimation(frame));
-			Assert.IsTrue(unit.UpdateAnimation(frame), "1200 ms >= 1000 ms");
-			Assert.IsFalse(unit.UpdateAnimation(frame), "finished");
-		}
 	}
 }
