@@ -7,11 +7,11 @@ using TBS.Input;
 
 namespace TBS
 {
-	class Clavier
+	class KeyboardInput
 	{
-		private static Clavier _instance;
-		public static Clavier Get()
-		{ return _instance ?? (_instance = new Clavier(new GameActivity())); }
+		private static KeyboardInput _instance;
+		public static KeyboardInput Get()
+		{ return _instance ?? (_instance = new KeyboardInput(new GameActivity())); }
 
 		private readonly IGameActivity _activity;
 
@@ -19,7 +19,7 @@ namespace TBS
 		/// Creates a keyboard helper. The game uses the shared instance from <see cref="Get"/>.
 		/// </summary>
 		/// <param name="activity">Whether the game has focus; input is ignored while it doesn't.</param>
-		internal Clavier(IGameActivity activity)
+		internal KeyboardInput(IGameActivity activity)
 		{ _activity = activity; }
 
 		public EventHandler<PlayerIndexEventArgs> TextEntered { get; set; }

@@ -56,7 +56,7 @@ namespace TBS
 		/// pressed, and saves the change so the Options page shows the same choice.
 		/// </summary>
 		/// <returns>Whether anything changed.</returns>
-		public bool HandleInput(Clavier keyboard, SettingsManager settings)
+		public bool HandleInput(KeyboardInput keyboard, SettingsManager settings)
 		{
 			var changed = false;
 			if (keyboard.NewPress(ToggleFpsKey))

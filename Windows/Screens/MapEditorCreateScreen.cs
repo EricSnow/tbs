@@ -42,7 +42,7 @@ namespace TBS.Screens
 
 		void MapWidthMenuEntrySelected(object sender, PlayerIndexEventArgs e)
 		{
-			Clavier.Get().GetText = false;
+			KeyboardInput.Get().GetText = false;
 			_mapWidth = NextSize(_mapWidth, MapDocument.MaxWidth);
 			SetMenuEntryText();
 		}
@@ -51,27 +51,27 @@ namespace TBS.Screens
 
 		void MapHeightMenuEntrySelected(object sender, PlayerIndexEventArgs e)
 		{
-			Clavier.Get().GetText = false;
+			KeyboardInput.Get().GetText = false;
 			_mapHeight = NextSize(_mapHeight, MapDocument.MaxHeight);
 			SetMenuEntryText();
 		}
 		void MapNameMenuEntryFocus(object sender, PlayerIndexEventArgs e)
 		{
-			Clavier.Get().GetText = true;
-			Clavier.Get().Text = _mapName;
-			Clavier.Get().TextEntered = SetMenuEntryText;
+			KeyboardInput.Get().GetText = true;
+			KeyboardInput.Get().Text = _mapName;
+			KeyboardInput.Get().TextEntered = SetMenuEntryText;
 			SetMenuEntryText();
 		}
 
 		static void MapNameMenuEntryUnfocus(object sender, PlayerIndexEventArgs e)
 		{
-			Clavier.Get().GetText = false;
+			KeyboardInput.Get().GetText = false;
 		}
 
 		void SetMenuEntryText(object sender = null, PlayerIndexEventArgs e = null)
 		{
-			if (Clavier.Get().GetText)
-				_mapName = Clavier.Get().Text;
+			if (KeyboardInput.Get().GetText)
+				_mapName = KeyboardInput.Get().Text;
 			_mapNameMenuEntry.Text = string.Format(Strings.CreateMap_Name, _mapName);
 			_mapWidthMenuEntry.Text = string.Format(Strings.CreateMap_Width, _mapWidth);
 			_mapHeightMenuEntry.Text = string.Format(Strings.CreateMap_Height, _mapHeight);
@@ -103,7 +103,7 @@ namespace TBS.Screens
 				return;
 			}
 
-			Clavier.Get().GetText = false;
+			KeyboardInput.Get().GetText = false;
 			LoadingScreen.Load(ScreenManager, true, e.PlayerIndex, editor);
 		}
 	}

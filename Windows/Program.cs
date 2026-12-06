@@ -15,7 +15,7 @@ namespace TBS
 		[STAThread]
 		static void Main()
 		{
-			using (var game = new GameStateManagementGame())
+			using (var game = new TbsGame())
 				game.Run();
 		}
 	}

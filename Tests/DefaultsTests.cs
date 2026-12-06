@@ -26,8 +26,8 @@ namespace TBS.Tests
 		[TestMethod]
 		public void InputHelpers_AreShared()
 		{
-			Assert.AreSame(Souris.Get(), Souris.Get());
-			Assert.AreSame(Clavier.Get(), Clavier.Get());
+			Assert.AreSame(MouseInput.Get(), MouseInput.Get());
+			Assert.AreSame(KeyboardInput.Get(), KeyboardInput.Get());
 		}
 
 		[TestMethod]

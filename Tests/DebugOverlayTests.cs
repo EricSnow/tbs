@@ -19,7 +19,7 @@ namespace TBS.Tests
 		private IFileSystem _fileSystem;
 		private SettingsManager _settings;
 		private MemoryStream _written;
-		private Clavier _keyboard;
+		private KeyboardInput _keyboard;
 
 		[TestInitialize]
 		public void SetUp()
@@ -31,7 +31,7 @@ namespace TBS.Tests
 
 			var activity = A.Fake<IGameActivity>();
 			A.CallTo(() => activity.IsActive).Returns(true);
-			_keyboard = new Clavier(activity);
+			_keyboard = new KeyboardInput(activity);
 			_keyboard.Update(new KeyboardState());
 		}
 

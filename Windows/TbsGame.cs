@@ -8,7 +8,7 @@ using System.Diagnostics.CodeAnalysis;
 namespace TBS
 {
 	[ExcludeFromCodeCoverage(Justification = "The MonoGame host; needs a window and a graphics device.")]
-	public class GameStateManagementGame : Game
+	public class TbsGame : Game
 	{
 		public GraphicsDeviceManager GraphicsDeviceManager;
 
@@ -24,7 +24,7 @@ namespace TBS
 		/// <summary>
 		/// The main game constructor.
 		/// </summary>
-		public GameStateManagementGame()
+		public TbsGame()
 		{
 			Static.Game = this;
 			Content.RootDirectory = "Content";
@@ -49,7 +49,7 @@ namespace TBS
 			Window.ClientSizeChanged += OnClientSizeChanged;
 			Exiting += (sender, args) => RememberWindowPlacement();
 
-			Clavier.Get().Attach(Window);
+			KeyboardInput.Get().Attach(Window);
 
 			// Create the screen manager component
 			var screenManager = new ScreenManager.ScreenManager(this);
