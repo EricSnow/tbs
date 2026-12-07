@@ -33,10 +33,10 @@ http://www.monogame.net/2017/03/01/monogame-3-6/~~
 
 ```
 dotnet tool restore
-dotnet run --project Windows/Windows.csproj
+dotnet run --project UI/TBS.UI.csproj
 ```
 
-To edit content, run `dotnet mgcb-editor Windows/Content/Content.mgcb`. Visual Studio 2022 or newer can also open `TBS.sln` directly.
+To edit content, run `dotnet mgcb-editor UI/Content/Content.mgcb`. Visual Studio 2022 or newer can also open `TBS.sln` directly.
 
 ## Update 2026-11-30: .NET 11 and DirectX 12
 * Retargeted from .NET 9 (which reached end of support on 2026-11-10) to .NET 11 (`net11.0-windows`).
@@ -53,10 +53,10 @@ No MonoGame installer is needed, and the old DirectX June 2010 runtime is no lon
 
 ```
 dotnet tool restore
-dotnet run --project Windows/Windows.csproj
+dotnet run --project UI/TBS.UI.csproj
 ```
 
-To edit content, run `dotnet mgcb-editor Windows/Content/Content.mgcb`.
+To edit content, run `dotnet mgcb-editor UI/Content/Content.mgcb`.
 
 ## Update 2026-11-30: Win condition
 * A player loses immediately when their HQ is captured. A player with no units also loses if they own no building that can produce units (Factory, Port or Airport), or if they can't afford any unit those buildings offer and have no income to save up for one. When one player is left, an overlay announces the winner and the day, and Enter returns to the main menu.
@@ -68,9 +68,9 @@ To edit content, run `dotnet mgcb-editor Windows/Content/Content.mgcb`.
 * Options → Language switches between the Windows display language (the default), English and French. The choice is saved in the settings.
 
 ### Adding a language
-1. Copy `Windows/Localization/Strings.fr.resx` to `Strings.<culture>.resx` (for example `Strings.de.resx`) and translate the values. Keep `{0}`, `{1}` placeholders and `\n` line breaks. The comments in `Strings.resx` explain each placeholder.
-2. Add the language to `Languages.Available` in `Windows/Localization/Languages.cs`, with its name written in that language.
-3. The fonts in `Windows/Content/Fonts` contain Latin-1 characters (plus €, Œ/œ and typographic quotes). For other scripts, add the needed character ranges to the `.spritefont` files and make sure the font has those glyphs.
+1. Copy `Core/Localization/Strings.fr.resx` to `Strings.<culture>.resx` (for example `Strings.de.resx`) and translate the values. Keep `{0}`, `{1}` placeholders and `\n` line breaks. The comments in `Strings.resx` explain each placeholder.
+2. Add the language to `Languages.Available` in `Core/Localization/Languages.cs`, with its name written in that language.
+3. The fonts in `UI/Content/Fonts` contain Latin-1 characters (plus €, Œ/œ and typographic quotes). For other scripts, add the needed character ranges to the `.spritefont` files and make sure the font has those glyphs.
 
 Unit, terrain and building names use the keys `Unit_`, `Terrain_` and `Building_` followed by the ID from `Units.xml` or the map files, with spaces and hyphens removed (for example `Unit_BattleCopter`). The build generates the `TBS.Localization.Strings` class from `Strings.resx`; there is no designer file to update.
 
@@ -177,3 +177,19 @@ Second part of the project reorganisation (#34, #36), preparing the split into s
 * **`Sprite`, `UnitColours` and `UnitSheets`**, and the unit sprite file names (now `UnitSpriteFiles`), live in `Rendering/` (`TBS.Rendering`).
 * **Valid unit types** (editor palette, map checks) come from the unit data (`UnitCreator.IsKnown`/`Types`) rather than from sprite names.
 * **`ArchitectureTests`** fails the build if a game rule uses graphics, content loading or raw input types, or our own drawing and input types.
+
+## Update 2026-12-06: Separate projects for the rules and the game (refactor 3 of 4)
+Third part of the project reorganisation (#34, #37). Nothing changes for players; the game's executable is now `TBS.UI.exe`.
+* **Three projects:**
+  * **`TBS.Core`** (`Core/`): the game rules, as a class library. It only references MonoGame's framework, for its maths types.
+  * **`TBS.UI`** (`UI/`): the game itself. Start-up, screens, drawing, input and the MonoGame content (`UI/Content`).
+  * **`TBS.AI`** (`AI/`): unchanged.
+  * Run the game with `dotnet run --project UI/TBS.UI.csproj`.
+* **Folders group the code, and namespaces follow them**, rooted at the project name (for example `TBS.Core.Maps.MapStore`). The build warns when a namespace doesn't match its folder (IDE0130, enforced with `EnforceCodeStyleInBuild`).
+  * Core: `Units/`, `Maps/`, `Players/`, `Session/`, `Editor/`, `Pathfinding/`, `IO/`, `Settings/`, `Localization/`.
+  * UI: `Input/`, `Layout/`, `Rendering/`, `Screens/`, and `ScreenManagement/` (renamed from `ScreenManager/` so the namespace and the class don't share a name).
+* **`MouseInput` / `KeyboardInput` are now `MouseTracker` / `KeyboardTracker`.** MonoGame has its own `KeyboardInput` class, which clashed once our input classes had their own namespace.
+* **Tests mirror the projects:** `Tests/Core`, `Tests/UI`, `Tests/AI`.
+  * `ArchitectureTests` checks that `TBS.Core` uses no graphics, content, input or `TBS.UI` types, and doesn't reference `TBS.UI`.
+* **The CI coverage gate** measures `TBS.Core` + `TBS.UI` + `TBS.AI`, without `TBS.UI.Screens` and `TBS.UI.ScreenManagement`.
+* **Temporary:** `TBS.Core` lets `TBS.UI` see its internal types (`InternalsVisibleTo`). Part 4 (#38) replaces this with a public API.

@@ -5,20 +5,28 @@ Guidance for Claude sessions working on **TBS**, a turn-based strategy game. Sha
 ## Project at a glance
 
 - **Stack:** C# on .NET 11 (`net11.0-windows`), MonoGame 3.8.6.1, DirectX 12 (`WindowsDX12`). Windows only.
-- **Layout:**
-  - `Windows/` is the game (assembly `TBS`). `AI/` holds the AI decision rules (`TBS.AI`, plain .NET with no MonoGame). `Tests/` holds MSTest + FakeItEasy unit tests (`TBS.Tests`) for both. `TBS.sln` contains all three.
+- **Projects** (all in `TBS.sln`):
+  - `Core/` → **`TBS.Core`**: the game rules (a class library).
+  - `UI/` → **`TBS.UI`**: the game itself (the executable, `TBS.UI.exe`): start-up, screens, drawing, input and the MonoGame content.
+  - `AI/` → **`TBS.AI`**: AI decision rules (plain .NET, no MonoGame).
+  - `Tests/` → **`TBS.Tests`**: MSTest + FakeItEasy unit tests for all three, in `Tests/Core`, `Tests/UI` and `Tests/AI`.
+- **Namespaces follow folders**, rooted at the project name (for example `Core/Maps/MapStore.cs` is `TBS.Core.Maps.MapStore`). The build warns otherwise (IDE0130).
 - **Where code goes:**
-  - **Game rules:** `GameSession`, `Unit`, `Player`, `PlayerAI`, `Map`, `AStar` and similar. Must be testable without a window.
-  - **AI decisions:** `TBS.AI`. Each `IDecision<TRequest, TResponse>` turns a plain-data request into a response; `DecisionFactory` creates them by name; a `DecisionHandler<TResponse>` (template method) carries responses out in the game (for example `AIPurchasing` / `PurchaseHandler`). Keep game types out of `TBS.AI`.
-  - **Layout and maths:** `BoardView`, `HudLayout`. Kept free of graphics so they can be tested.
-  - **Drawing helpers:** `Rendering/` (`TBS.Rendering`): `Sprite`, `TerrainSprites`, `UnitAnimations`, `UnitColours`, `UnitSheets`, `UnitSpriteFiles`. Logic here is unit-tested; only code that touches the GPU or content pipeline is excluded from coverage.
-  - **Drawing and input wiring only:** `Screens/` and `ScreenManager/`. No rules here; move logic out so it can be tested.
-- **Game rules never use graphics, content or raw input:** no `Microsoft.Xna.Framework.Graphics`, `.Content` or `.Input` types, and no types from `Screens`, `ScreenManager`, `Rendering` or `Input`. MonoGame's maths types (`Vector2`, `Point`, `Rectangle`) are fine. `ArchitectureTests` enforces this; for example, a terrain's sprite lives in `TerrainSprites`, not on `Terrain`.
+  - **Game rules** (`TBS.Core`): `Units/` (`Unit`, `UnitCreator`), `Maps/` (`Map`, `MapStore`, `MapDocument`, `MapChecks`, `Terrain`, `Building`, `GameData`), `Players/` (`Player`, `PlayerAI`, `AIPurchasing`), `Session/` (`GameSession`), `Editor/` (`EditorTools`), `Pathfinding/` (`AStar`), plus `IO/`, `Settings/` and `Localization/`. Must be testable without a window.
+  - **AI decisions** (`TBS.AI`): each `IDecision<TRequest, TResponse>` turns a plain-data request into a response; `DecisionFactory` creates them by name; a `DecisionHandler<TResponse>` (template method) carries responses out in the game (for example `AIPurchasing` / `PurchaseHandler`). Keep game types out of `TBS.AI`.
+  - **UI logic** (`TBS.UI`, unit-tested):
+    - `Layout/`: `BoardView`, `HudLayout`, `EditorPalette`.
+    - `Rendering/`: `Sprite`, `TerrainSprites`, `UnitAnimations`, `UnitColours`, `UnitSheets`, `UnitSpriteFiles`.
+    - `Input/`: `MouseTracker`, `KeyboardTracker`, `IInputDevices`, `IGameActivity`.
+    - In the root: `DebugOverlay`, `DisplayResolutions`, `Cycle`.
+    - Only code that touches the GPU or content pipeline is excluded from coverage.
+  - **Drawing and input wiring only:** `UI/Screens/` and `UI/ScreenManagement/`. No rules here; move logic out so it can be tested.
+- **Game rules never use graphics, content, raw input or the UI:** `TBS.Core` has no `Microsoft.Xna.Framework.Graphics`, `.Content` or `.Input` types and nothing from `TBS.UI`. MonoGame's maths types (`Vector2`, `Point`, `Rectangle`) are fine. `ArchitectureTests` enforces this; for example, a terrain's sprite lives in `TerrainSprites`, not on `Terrain`.
 - **Outside world:** reach it only through interfaces that tests fake:
-  - `IO/IFileSystem` for files.
-  - `Input/IInputDevices` and `IGameActivity` for input.
+  - `TBS.Core.IO.IFileSystem` for files.
+  - `TBS.UI.Input.IInputDevices` and `IGameActivity` for input.
   - `SettingsManager` for settings, which live in `%LOCALAPPDATA%\TBS\settings.xml`.
-- **Data files:** `Content/Units.xml`, `Content/Maps/*.txt`; art via MGCB (`Content/Content.mgcb`).
+- **Data files:** `UI/Content/Units.xml`, `UI/Content/Maps/*.txt`; art via MGCB (`UI/Content/Content.mgcb`).
 
 ## Build and test
 
@@ -26,10 +34,10 @@ Guidance for Claude sessions working on **TBS**, a turn-based strategy game. Sha
 dotnet tool restore                                  # MGCB tools
 dotnet build TBS.sln --configuration Release
 dotnet test --project Tests/TBS.Tests.csproj         # README.md "Code coverage" shows the coverage options
-dotnet run --project Windows/Windows.csproj
+dotnet run --project UI/TBS.UI.csproj
 ```
 
-- **CI** (`.github/workflows/ci.yml`, check name **Build and test**) builds, runs the tests and fails when *game logic* line coverage drops below **95%**. Game logic is everything in `TBS` and `TBS.AI` except `TBS.Screens.*` and `TBS.ScreenManager.*`. `master` requires this check to pass.
+- **CI** (`.github/workflows/ci.yml`, check name **Build and test**) builds, runs the tests and fails when *game logic* line coverage drops below **95%**. Game logic is everything in `TBS.Core`, `TBS.UI` and `TBS.AI` except `TBS.UI.Screens.*` and `TBS.UI.ScreenManagement.*`. `master` requires this check to pass.
 - **No SDK?** Without a local SDK (for example in a cloud session), push to the PR and read the results from the check run's annotations. Rendering and the screens can't be tested automatically, so list anything that needs a manual run in the PR.
 
 ## Code conventions
@@ -41,7 +49,7 @@ dotnet run --project Windows/Windows.csproj
 - **One type per file**, named after the type: classes, records, interfaces, enums and delegates. Truly private helper classes may stay nested, like `AStar`'s `Node`.
 - **Names are in English.** No global state: pass dependencies in (for example `TbsGame` initialises `MouseTracker`/`KeyboardTracker`; screens get the game from `ScreenManager.Game`).
 - **Shared build settings** (product, neutral language, `InternalsVisibleTo` for the tests) live in `Directory.Build.props`. Project files keep only what is specific to them.
-- **User-facing text** goes in `Windows/Localization/Strings.resx` **and** `Strings.fr.resx`, with the same keys and placeholders (a test checks this). Add a `<comment>` explaining any placeholders. The money symbol is the only exception.
+- **User-facing text** goes in `Core/Localization/Strings.resx` **and** `Strings.fr.resx`, with the same keys and placeholders (a test checks this). Add a `<comment>` explaining any placeholders. The money symbol is the only exception.
 - **Settings format:** when you change it, raise `GeneralSettings.CurrentVersion` and convert older files in `UpgradeFrom`.
 - **Tests:** every change to game logic comes with tests.
   - Writing the test first is encouraged, but tests in the same PR are fine.
