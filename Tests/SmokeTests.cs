@@ -1,4 +1,6 @@
 ﻿using Microsoft.VisualStudio.TestTools.UnitTesting;
+using TBS.Core.Players;
+using TBS.Core.Units;
 
 namespace TBS.Tests
 {

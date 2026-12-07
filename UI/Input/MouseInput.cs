@@ -1,9 +1,8 @@
 using System;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Input;
-using TBS.Input;
 
-namespace TBS
+namespace TBS.UI.Input
 {
 	public class MouseInput
 	{

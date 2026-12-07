@@ -1,0 +1,159 @@
+﻿using System;
+using System.IO;
+using System.Linq;
+using System.Text;
+using System.Xml.Linq;
+using FakeItEasy;
+using Microsoft.VisualStudio.TestTools.UnitTesting;
+using Microsoft.Xna.Framework;
+using TBS.Core.IO;
+using TBS.Core.Players;
+using TBS.Core.Units;
+
+namespace TBS.Tests.Core
+{
+	[TestClass]
+	public class UnitCreatorTests
+	{
+		[TestCleanup]
+		public void RestoreUnits()
+		{
+			UnitCreator.Initialize(TestData.UnitsXml());
+		}
+
+		[TestMethod]
+		public void Initialize_FromFileSystem_ReadsTheUnitsFile()
+		{
+			var fileSystem = A.Fake<IFileSystem>();
+			var xml = File.ReadAllBytes(TestData.UnitsFile);
+			A.CallTo(() => fileSystem.OpenRead("units.xml")).ReturnsLazily(() => new MemoryStream(xml));
+
+			UnitCreator.Initialize(fileSystem, "units.xml");
+
+			A.CallTo(() => fileSystem.OpenRead("units.xml")).MustHaveHappenedOnceExactly();
+			Assert.AreEqual(1500, UnitCreator.Price("Infantry"));
+		}
+
+		[TestMethod]
+		public void Initialize_WithoutUnitsRoot_Throws()
+		{
+			Assert.ThrowsExactly<Exception>(() => UnitCreator.Initialize(XDocument.Parse("<Things />")));
+		}
+
+		[TestMethod]
+		public void EveryUnitInUnitsXml_CanBeCreated()
+		{
+			var player = new Player(1, 1);
+			foreach (var type in TestData.UnitTypes())
+			{
+				var unit = UnitCreator.Unit(type, player, new Vector2(2, 3));
+				Assert.IsNotNull(unit, type);
+				Assert.AreEqual(type, unit.Type);
+				Assert.AreEqual(new Vector2(2, 3), unit.Position);
+				Assert.AreEqual(100, unit.Life);
+				Assert.AreSame(player, unit.Player);
+			}
+			Assert.AreEqual(TestData.UnitTypes().Count, player.Units.Count);
+		}
+
+		[TestMethod]
+		public void Unit_ReadsStatsFromUnitsXml()
+		{
+			var mech = UnitCreator.Unit("Mech", new Player(1, 1), Vector2.Zero);
+
+			Assert.AreEqual(2, mech.MovingDistance);
+			Assert.AreEqual(2, mech.VisionDistance);
+			Assert.IsTrue(mech.CanCapture);
+			Assert.AreEqual(2500, mech.Price);
+			Assert.AreEqual(3, mech.Ammo);
+			Assert.AreEqual(1, mech.RangeMin);
+			Assert.AreEqual(1, mech.RangeMax);
+			Assert.AreEqual(70, mech.Gas);
+			Assert.AreEqual(MoveType.Bazooka, mech.MovementType);
+			Assert.AreEqual(UnitType.Infantry, mech.UType);
+			Assert.AreEqual(Weapon.Bazooka, mech.MainWeapon);
+			Assert.AreEqual(Weapon.MachineGun, mech.SecondaryWeapon);
+			Assert.AreEqual("Factory", mech.Building);
+			Assert.IsFalse(mech.Moved);
+			Assert.IsNull(mech.Capturing);
+		}
+
+		[TestMethod]
+		public void Unit_WithoutWeapons_HasNoneForBoth()
+		{
+			var rig = UnitCreator.Unit("Rig", new Player(1, 1), Vector2.Zero);
+
+			Assert.AreEqual(Weapon.None, rig.MainWeapon);
+			Assert.AreEqual(Weapon.None, rig.SecondaryWeapon);
+		}
+
+		[TestMethod]
+		public void Unit_UnknownType_ReturnsNull()
+		{
+			var player = new Player(1, 1);
+
+			Assert.IsNull(UnitCreator.Unit("Dragon", player, Vector2.Zero));
+			Assert.AreEqual(0, player.Units.Count);
+		}
+
+		[TestMethod]
+		public void Unit_WhenPaying_DeductsThePrice()
+		{
+			var player = new Player(1, 1, 2000);
+
+			var unit = UnitCreator.Unit("Infantry", player, Vector2.Zero, true);
+
+			Assert.IsNotNull(unit);
+			Assert.AreEqual(500, player.Money);
+		}
+
+		[TestMethod]
+		public void Unit_WhenPayingWithoutEnoughMoney_ReturnsNullAndKeepsTheMoney()
+		{
+			var player = new Player(1, 1, 1000);
+
+			Assert.IsNull(UnitCreator.Unit("Infantry", player, Vector2.Zero, true));
+			Assert.AreEqual(1000, player.Money);
+			Assert.AreEqual(0, player.Units.Count);
+		}
+
+		[TestMethod]
+		public void Price_KnownAndUnknownTypes()
+		{
+			Assert.AreEqual(7000, UnitCreator.Price("Tank"));
+			Assert.AreEqual(28000, UnitCreator.Price("Carrier"));
+			Assert.AreEqual(-1, UnitCreator.Price("Dragon"));
+		}
+
+		[TestMethod]
+		[DataRow("Factory", 14, 1500)]
+		[DataRow("Port", 6, 6000)]
+		[DataRow("Airport", 5, 5000)]
+		[DataRow("City", 0, 0)]
+		[DataRow("Headquarter", 0, 0)]
+		public void GetPrices_ListsTheUnitsABuildingProduces(string building, int count, int cheapest)
+		{
+			var prices = UnitCreator.GetPrices(building);
+
+			Assert.AreEqual(count, prices.Count);
+			if (count > 0)
+				Assert.AreEqual(cheapest, prices.Values.Min());
+		}
+
+		[TestMethod]
+		[DataRow("Infantry", "Infantry", 0, 55)]
+		[DataRow("Tank", "Tank", 55, 8)]
+		[DataRow("Artillery", "Infantry", 90, 0)]
+		[DataRow("Infantry", "Fighter", -1, -1)]
+		public void Damage_ReadsTheDamageChart(string attacker, string defender, int main, int secondary)
+		{
+			var player = new Player(1, 1);
+			var damage = UnitCreator.Damage(
+				UnitCreator.Unit(attacker, player, Vector2.Zero),
+				UnitCreator.Unit(defender, player, Vector2.Zero));
+
+			Assert.AreEqual(main, damage.Item1);
+			Assert.AreEqual(secondary, damage.Item2);
+		}
+	}
+}

@@ -1,7 +1,7 @@
 using System;
 using Microsoft.Xna.Framework;
 
-namespace TBS.Screens
+namespace TBS.UI.Screens
 {
     /// <summary>
     /// Custom event argument which includes the index of the player who

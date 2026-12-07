@@ -1,6 +1,6 @@
 ﻿using Microsoft.Xna.Framework;
 
-namespace TBS
+namespace TBS.UI.Layout
 {
 	internal sealed class HudTopBar
 	{

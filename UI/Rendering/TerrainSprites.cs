@@ -5,8 +5,9 @@ using System.Linq;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Content;
 using Microsoft.Xna.Framework.Graphics;
+using TBS.Core.Maps;
 
-namespace TBS.Rendering
+namespace TBS.UI.Rendering
 {
 	/// <summary>
 	/// The sprite for each terrain type, kept on the drawing side so the game

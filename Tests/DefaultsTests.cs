@@ -1,8 +1,11 @@
 ﻿using System.IO;
 using FakeItEasy;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
-using TBS.Input;
-using TBS.Settings;
+using TBS.Core;
+using TBS.Core.Maps;
+using TBS.Core.Settings;
+using TBS.UI.Input;
+using TBS.UI.ScreenManagement;
 
 namespace TBS.Tests
 {

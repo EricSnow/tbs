@@ -1,4 +1,4 @@
-﻿namespace TBS.Localization
+﻿namespace TBS.Core.Localization
 {
 	internal sealed class Language
 	{

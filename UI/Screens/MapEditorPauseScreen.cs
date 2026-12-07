@@ -1,6 +1,7 @@
-using TBS.Localization;
+using TBS.Core.Localization;
+using TBS.UI.ScreenManagement;
 
-namespace TBS.Screens
+namespace TBS.UI.Screens
 {
 	/// <summary>The map editor's menu (Esc): resume, save, players, resize, quit.</summary>
 	class MapEditorPauseScreen : MenuScreen

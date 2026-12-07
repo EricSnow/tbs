@@ -2,7 +2,7 @@
 using System.Globalization;
 using System.Linq;
 
-namespace TBS.Localization
+namespace TBS.Core.Localization
 {
 	/// <summary>
 	/// The languages the game is translated into, and switching between them.

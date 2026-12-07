@@ -1,7 +1,8 @@
 ﻿using System;
 using Microsoft.Xna.Framework;
+using TBS.Core.Maps;
 
-namespace TBS.Rendering
+namespace TBS.UI.Rendering
 {
 	/// <summary>
 	/// Makes unit sprite sheets for every player colour.

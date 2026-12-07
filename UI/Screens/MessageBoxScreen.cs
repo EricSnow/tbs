@@ -1,10 +1,10 @@
 using System;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
-using TBS.ScreenManager;
-using TBS.Localization;
+using TBS.Core.Localization;
+using TBS.UI.ScreenManagement;
 
-namespace TBS.Screens
+namespace TBS.UI.Screens
 {
     /// <summary>
     /// A popup message box screen, used to display "are you sure?"

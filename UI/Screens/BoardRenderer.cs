@@ -3,9 +3,11 @@ using System.Collections.Generic;
 using System.Linq;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
-using TBS.Rendering;
+using TBS.Core.Maps;
+using TBS.UI.Layout;
+using TBS.UI.Rendering;
 
-namespace TBS.Screens
+namespace TBS.UI.Screens
 {
 	/// <summary>
 	/// Draws a map so it fills the space chosen by a <see cref="BoardView"/>, for

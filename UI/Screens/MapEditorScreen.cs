@@ -5,11 +5,17 @@ using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Content;
 using Microsoft.Xna.Framework.Graphics;
 using Microsoft.Xna.Framework.Input;
-using TBS.Localization;
-using TBS.ScreenManager;
-using TBS.Rendering;
+using TBS.Core.Editor;
+using TBS.Core.Localization;
+using TBS.Core.Maps;
+using TBS.Core.Players;
+using TBS.Core.Units;
+using TBS.UI.Input;
+using TBS.UI.Layout;
+using TBS.UI.Rendering;
+using TBS.UI.ScreenManagement;
 
-namespace TBS.Screens
+namespace TBS.UI.Screens
 {
 	/// <summary>
 	/// The map editor: the map, fitted above a tool palette. Click or drag on the

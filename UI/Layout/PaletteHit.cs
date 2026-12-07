@@ -1,4 +1,4 @@
-﻿namespace TBS
+﻿namespace TBS.UI.Layout
 {
 	internal enum PaletteHit
 	{

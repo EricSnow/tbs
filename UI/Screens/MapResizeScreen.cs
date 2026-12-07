@@ -1,7 +1,9 @@
 using Microsoft.Xna.Framework;
-using TBS.Localization;
+using TBS.Core.Localization;
+using TBS.Core.Maps;
+using TBS.UI.ScreenManagement;
 
-namespace TBS.Screens
+namespace TBS.UI.Screens
 {
 	/// <summary>
 	/// Resizes the map. Enter or Right raises a size, Left lowers it; Apply resizes,

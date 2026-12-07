@@ -1,7 +1,7 @@
 ﻿using System.Diagnostics.CodeAnalysis;
 using Microsoft.Xna.Framework;
 
-namespace TBS.Input
+namespace TBS.UI.Input
 {
 	/// <summary>
 	/// <see cref="IGameActivity"/> for the running game.

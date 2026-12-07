@@ -2,10 +2,9 @@
 using System.Linq;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Input;
-using TBS.Screens;
-using TBS.Input;
+using TBS.UI.Screens;
 
-namespace TBS
+namespace TBS.UI.Input
 {
 	class KeyboardInput
 	{

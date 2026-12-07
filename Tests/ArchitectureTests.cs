@@ -3,31 +3,30 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using TBS.Core.Maps;
+using TBS.Core.Session;
+using TBS.UI;
+using TBS.UI.Rendering;
 
 namespace TBS.Tests
 {
 	/// <summary>
-	/// Keeps graphics, content loading and raw input out of the game rules (#36),
-	/// so the rules stay testable and can move to their own project (#37).
+	/// Keeps graphics, content loading and raw input out of the game rules (#36):
+	/// nothing in TBS.Core may use them, or anything from the UI project (#37).
 	/// </summary>
 	[TestClass]
 	public class ArchitectureTests
 	{
-		/// <summary>MonoGame namespaces only the drawing and input side may use.</summary>
+		/// <summary>MonoGame namespaces only the UI may use.</summary>
 		private static readonly string[] UiNamespaces =
 		{
 			"Microsoft.Xna.Framework.Graphics",
 			"Microsoft.Xna.Framework.Content",
 			"Microsoft.Xna.Framework.Input",
+			"TBS.UI",
 		};
 
-		/// <summary>Namespaces of the drawing and input side.</summary>
-		private static readonly string[] UiCode = { "TBS.Screens", "TBS.ScreenManager", "TBS.Rendering", "TBS.Input" };
-
-		/// <summary>
-		/// UI classes still in the root folder; they move to the UI project in #37.
-		/// </summary>
-		private static readonly string[] UiClassesInTheRoot = { "TbsGame", "MouseInput", "KeyboardInput", "DebugOverlay" };
+		private static Assembly Core => typeof(GameSession).Assembly;
 
 		private static bool IsUiType(Type type)
 		{
@@ -35,10 +34,7 @@ namespace TBS.Tests
 				type = type.GetElementType();
 			if (type.IsGenericType && type.GetGenericArguments().Any(IsUiType))
 				return true;
-			if (type.Namespace == null)
-				return false;
-			return UiNamespaces.Concat(UiCode).Any(ns => type.Namespace == ns || type.Namespace.StartsWith(ns + "."))
-				|| (type.Namespace == "TBS" && UiClassesInTheRoot.Contains(type.Name));
+			return type.Namespace != null && UiNamespaces.Any(ns => type.Namespace == ns || type.Namespace.StartsWith(ns + "."));
 		}
 
 		private static IEnumerable<string> UiTypesUsedBy(Type type)
@@ -59,23 +55,10 @@ namespace TBS.Tests
 			}
 		}
 
-		private static bool IsGameRule(Type type)
-		{
-			var top = type;
-			while (top.DeclaringType != null)
-				top = top.DeclaringType;
-			return top.Namespace != null
-				&& top.Namespace.StartsWith("TBS")
-				&& !UiCode.Any(ns => top.Namespace == ns || top.Namespace.StartsWith(ns + "."))
-				&& !(top.Namespace == "TBS" && UiClassesInTheRoot.Contains(top.Name))
-				&& !top.Name.StartsWith("<"); // compiler-generated
-		}
-
 		[TestMethod]
-		public void GameRules_DontUseGraphicsContentOrInput()
+		public void GameRules_DontUseGraphicsContentInputOrTheUI()
 		{
-			var problems = typeof(GameSession).Assembly.GetTypes()
-				.Where(IsGameRule)
+			var problems = Core.GetTypes()
 				.SelectMany(t => UiTypesUsedBy(t).Select(use => t.FullName + ": " + use))
 				.ToList();
 
@@ -83,17 +66,21 @@ namespace TBS.Tests
 		}
 
 		[TestMethod]
+		public void TheCoreProject_DoesntReferenceTheUIProject()
+		{
+			Assert.IsFalse(Core.GetReferencedAssemblies().Any(a => a.Name == "TBS.UI"));
+		}
+
+		[TestMethod]
 		public void TheCheck_FindsUiTypes()
 		{
-			// The drawing side does use them, so the check isn't vacuous.
-			Assert.IsTrue(UiTypesUsedBy(typeof(TBS.Rendering.Sprite)).Any());
-			Assert.IsTrue(IsUiType(typeof(TBS.Rendering.Sprite)), "our own drawing types count too (Terrain used to hold a Sprite)");
-			Assert.IsTrue(IsUiType(typeof(System.Collections.Generic.List<TBS.Rendering.Sprite>)), "inside generics too");
+			// The UI does use them, so the check isn't vacuous.
+			Assert.IsTrue(UiTypesUsedBy(typeof(Sprite)).Any());
+			Assert.IsTrue(IsUiType(typeof(Sprite)), "our own drawing types count too (Terrain used to hold a Sprite)");
+			Assert.IsTrue(IsUiType(typeof(List<Sprite>)), "inside generics too");
 			Assert.IsTrue(IsUiType(typeof(TbsGame)));
 			Assert.IsFalse(IsUiType(typeof(Microsoft.Xna.Framework.Vector2)), "maths types are fine (#34 keeps them)");
-			Assert.IsFalse(IsGameRule(typeof(TBS.Rendering.Sprite)));
-			Assert.IsTrue(IsGameRule(typeof(Terrain)));
-			Assert.IsTrue(IsGameRule(typeof(Unit)));
+			Assert.IsFalse(IsUiType(typeof(Terrain)));
 		}
 	}
 }

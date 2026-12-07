@@ -1,7 +1,7 @@
 ﻿using System;
 using Microsoft.Xna.Framework;
 
-namespace TBS
+namespace TBS.UI.Layout
 {
 	/// <summary>
 	/// How the battle map is placed on screen: the scale that fills the space

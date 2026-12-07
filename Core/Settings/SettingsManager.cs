@@ -1,9 +1,9 @@
 ﻿using System;
 using System.IO;
 using System.Reflection;
-using TBS.IO;
+using TBS.Core.IO;
 
-namespace TBS.Settings
+namespace TBS.Core.Settings
 {
 	/// <summary>
 	/// Loads and saves settings objects as XML files, one file per settings type,

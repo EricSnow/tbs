@@ -17,10 +17,10 @@ end_of_line = crlf
 charset = utf-8-bom
 
 # Namespaces match the folder structure under the project's root namespace
-# (for example TBS.IO for IO/). A suggestion for now; it becomes a warning once
-# the projects are reorganised (#37).
+# (for example TBS.Core.Maps for Core/Maps/). A build warning (see
+# EnforceCodeStyleInBuild in Directory.Build.props).
 dotnet_style_namespace_match_folder = true
-dotnet_diagnostic.IDE0130.severity = suggestion
+dotnet_diagnostic.IDE0130.severity = warning
 
 # using directives: System first, then the rest, without blank lines between groups.
 dotnet_sort_system_directives_first = true

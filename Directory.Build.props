@@ -7,6 +7,9 @@
     <Copyright>Copyright © 2013</Copyright>
     <!-- English text lives in the main assemblies; other languages in satellite assemblies. -->
     <NeutralLanguage>en</NeutralLanguage>
+    <!-- Report .editorconfig style rules set to "warning" (such as namespaces
+         matching folders) when building, not only in the editor. -->
+    <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
   </PropertyGroup>
   <ItemGroup Condition="'$(MSBuildProjectName)' != 'TBS.Tests'">
     <!-- The unit tests see internal types. FakeItEasy's proxy generator needs to see

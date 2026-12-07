@@ -1,10 +1,11 @@
 ﻿using System;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Input;
-using TBS.Localization;
-using TBS.Settings;
+using TBS.Core.Localization;
+using TBS.Core.Settings;
+using TBS.UI.Input;
 
-namespace TBS
+namespace TBS.UI
 {
 	/// <summary>
 	/// The optional on-screen counters shown during a battle: the frame rate, and

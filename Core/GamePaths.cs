@@ -1,7 +1,7 @@
 ﻿using System;
 using System.IO;
 
-namespace TBS
+namespace TBS.Core
 {
 	/// <summary>
 	/// Locations of the raw data files the game reads and writes at runtime.

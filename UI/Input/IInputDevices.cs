@@ -3,7 +3,7 @@ using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Input;
 using Microsoft.Xna.Framework.Input.Touch;
 
-namespace TBS.Input
+namespace TBS.UI.Input
 {
 	/// <summary>
 	/// Reads the state of the input devices. Wraps MonoGame's static Keyboard,

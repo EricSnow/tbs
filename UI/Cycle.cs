@@ -1,4 +1,4 @@
-﻿namespace TBS
+﻿namespace TBS.UI
 {
 	/// <summary>Stepping through a range of values that wraps around, as menu entries do.</summary>
 	internal static class Cycle

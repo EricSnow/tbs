@@ -1,18 +1,21 @@
-﻿using Microsoft.Xna.Framework;
-using Microsoft.Xna.Framework.Graphics;
-using TBS.Screens;
-using TBS.Localization;
-using System;
+﻿using System;
 using System.Diagnostics.CodeAnalysis;
+using Microsoft.Xna.Framework;
+using Microsoft.Xna.Framework.Graphics;
+using TBS.Core.Localization;
+using TBS.Core.Settings;
+using TBS.UI.Input;
+using TBS.UI.ScreenManagement;
+using TBS.UI.Screens;
 
-namespace TBS
+namespace TBS.UI
 {
 	[ExcludeFromCodeCoverage(Justification = "The MonoGame host; needs a window and a graphics device.")]
 	public class TbsGame : Game
 	{
 		public GraphicsDeviceManager GraphicsDeviceManager;
 
-		private readonly Settings.GeneralSettings _settings;
+		private readonly GeneralSettings _settings;
 
 		// By preloading any assets used by UI rendering, we avoid framerate glitches
 		// when they suddenly need to be loaded in the middle of a menu transition.
@@ -33,7 +36,7 @@ namespace TBS
 
 			Content.RootDirectory = "Content";
 
-			_settings = new Settings.SettingsManager().Load<Settings.GeneralSettings>();
+			_settings = new SettingsManager().Load<GeneralSettings>();
 			Languages.Apply(_settings.Language);
 
 			GraphicsDeviceManager = new GraphicsDeviceManager(this)
@@ -71,7 +74,7 @@ namespace TBS
 
 			// Reopen where the window was last time, if that is still on a monitor.
 			var display = GraphicsAdapter.DefaultAdapter.CurrentDisplayMode;
-			var position = Settings.WindowPlacement.StartPosition(_settings, new Point(_settings.Width, _settings.Height),
+			var position = WindowPlacement.StartPosition(_settings, new Point(_settings.Width, _settings.Height),
 				new Rectangle(0, 0, display.Width, display.Height), NativeMethods.IsOnAMonitor);
 			if (position.HasValue)
 				Window.Position = position.Value;
@@ -128,7 +131,7 @@ namespace TBS
 		{
 			try
 			{
-				Settings.WindowPlacement.Remember(new Settings.SettingsManager(), GraphicsDeviceManager.IsFullScreen,
+				WindowPlacement.Remember(new SettingsManager(), GraphicsDeviceManager.IsFullScreen,
 					GraphicsDeviceManager.PreferredBackBufferWidth, GraphicsDeviceManager.PreferredBackBufferHeight,
 					Window.Position);
 			}
