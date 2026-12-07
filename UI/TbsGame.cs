@@ -11,7 +11,7 @@ using TBS.UI.Screens;
 namespace TBS.UI
 {
 	[ExcludeFromCodeCoverage(Justification = "The MonoGame host; needs a window and a graphics device.")]
-	public class TbsGame : Game
+	internal class TbsGame : Game
 	{
 		public GraphicsDeviceManager GraphicsDeviceManager;
 

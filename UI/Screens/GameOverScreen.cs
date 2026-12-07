@@ -9,7 +9,7 @@ namespace TBS.UI.Screens
 	/// which day. Enter (or Space, or A/Start on a gamepad) returns to the main menu;
 	/// Escape does nothing, so the game can't be left in a finished state.
 	/// </summary>
-	class GameOverScreen : MessageBoxScreen
+	internal class GameOverScreen : MessageBoxScreen
 	{
 		public GameOverScreen(string message)
 			: base(message + "\n\n" + Strings.GameOver_ReturnToMenu, false)

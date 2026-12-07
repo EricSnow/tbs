@@ -27,7 +27,7 @@ namespace TBS.UI.Screens
 	/// <see cref="MapDocument"/> and <see cref="EditorTools"/>, the layout in
 	/// <see cref="EditorPalette"/>; this screen only draws and wires input.
 	/// </remarks>
-	class MapEditorScreen : GameScreen
+	internal class MapEditorScreen : GameScreen
 	{
 		private const int CameraSpeed = 5;
 

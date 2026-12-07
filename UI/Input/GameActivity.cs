@@ -7,7 +7,7 @@ namespace TBS.UI.Input
 	/// <see cref="IGameActivity"/> for the running game.
 	/// </summary>
 	[ExcludeFromCodeCoverage(Justification = "Reads the running MonoGame Game instance.")]
-	sealed class GameActivity : IGameActivity
+	internal sealed class GameActivity : IGameActivity
 	{
 		private readonly Game _game;
 

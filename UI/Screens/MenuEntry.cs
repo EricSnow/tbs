@@ -10,7 +10,7 @@ namespace TBS.UI.Screens
     /// entries in different ways. This also provides an event that will be raised
     /// when the menu entry is selected.
     /// </summary>
-    class MenuEntry
+    internal class MenuEntry
     {
         #region Fields
 

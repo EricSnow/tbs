@@ -8,7 +8,7 @@ using TBS.UI.ScreenManagement;
 
 namespace TBS.UI.Screens
 {
-	class MapEditorCreateScreen : MenuScreen
+	internal class MapEditorCreateScreen : MenuScreen
 	{
 		private string _mapName = "";
 		private int _mapWidth = MapDocument.MinSize, _mapHeight = MapDocument.MinSize;

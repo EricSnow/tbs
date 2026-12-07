@@ -23,7 +23,7 @@ namespace TBS.UI.Screens
     /// placeholder to get the idea across: you'll probably want to
     /// put some more interesting gameplay in here!
     /// </summary>
-    class GameplayScreen : GameScreen
+    internal class GameplayScreen : GameScreen
     {
         ContentManager _content;
 		float _pauseAlpha;

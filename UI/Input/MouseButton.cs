@@ -1,6 +1,6 @@
 namespace TBS.UI.Input
 {
-	public enum MouseButton
+	internal enum MouseButton
 	{
 		Left,
 		Middle,

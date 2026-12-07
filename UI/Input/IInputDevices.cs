@@ -9,7 +9,7 @@ namespace TBS.UI.Input
 	/// Reads the state of the input devices. Wraps MonoGame's static Keyboard,
 	/// Mouse, GamePad and TouchPanel classes so input handling can be tested.
 	/// </summary>
-	interface IInputDevices
+	internal interface IInputDevices
 	{
 		KeyboardState GetKeyboardState();
 		MouseState GetMouseState();

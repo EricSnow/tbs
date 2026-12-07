@@ -6,7 +6,7 @@ using TBS.UI.ScreenManagement;
 
 namespace TBS.UI.Screens
 {
-	class GameSelectScreen : MenuScreen
+	internal class GameSelectScreen : MenuScreen
 	{
 		readonly MenuEntry _mapMenuEntry;
 

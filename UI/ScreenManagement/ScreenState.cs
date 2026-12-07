@@ -3,7 +3,7 @@ namespace TBS.UI.ScreenManagement
     /// <summary>
     /// Enum describes the screen transition state.
     /// </summary>
-    public enum ScreenState
+    internal enum ScreenState
     {
         TransitionOn,
         Active,

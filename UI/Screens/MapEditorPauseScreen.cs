@@ -4,7 +4,7 @@ using TBS.UI.ScreenManagement;
 namespace TBS.UI.Screens
 {
 	/// <summary>The map editor's menu (Esc): resume, save, players, resize, quit.</summary>
-	class MapEditorPauseScreen : MenuScreen
+	internal class MapEditorPauseScreen : MenuScreen
 	{
 		private readonly MapEditorScreen _editor;
 

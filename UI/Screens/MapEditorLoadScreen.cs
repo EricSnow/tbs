@@ -8,7 +8,7 @@ using TBS.UI.ScreenManagement;
 
 namespace TBS.UI.Screens
 {
-	class MapEditorLoadScreen : MenuScreen
+	internal class MapEditorLoadScreen : MenuScreen
 	{
 		readonly MenuEntry _mapMenuEntry;
 

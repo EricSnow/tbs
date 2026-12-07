@@ -19,7 +19,7 @@ namespace TBS.UI.Screens
     ///   next screen, which may take a long time to load its data. The loading
     ///   screen will be the only thing displayed while this load is taking place.
     /// </summary>
-    class LoadingScreen : GameScreen
+    internal class LoadingScreen : GameScreen
     {
 	    readonly bool _loadingIsSlow;
         bool _otherScreensAreGone;
