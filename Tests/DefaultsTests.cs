@@ -34,12 +34,12 @@ namespace TBS.Tests
 			var activity = A.Fake<IGameActivity>();
 			A.CallTo(() => activity.IsActive).Returns(true);
 
-			MouseInput.Initialize(activity);
-			KeyboardInput.Initialize(activity);
+			MouseTracker.Initialize(activity);
+			KeyboardTracker.Initialize(activity);
 
-			Assert.AreSame(MouseInput.Get(), MouseInput.Get());
-			Assert.AreSame(KeyboardInput.Get(), KeyboardInput.Get());
-			Assert.AreEqual(0, MouseInput.Get().X, "uses the activity it was given (active, so the mouse position counts)");
+			Assert.AreSame(MouseTracker.Get(), MouseTracker.Get());
+			Assert.AreSame(KeyboardTracker.Get(), KeyboardTracker.Get());
+			Assert.AreEqual(0, MouseTracker.Get().X, "uses the activity it was given (active, so the mouse position counts)");
 		}
 
 		[TestMethod]

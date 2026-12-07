@@ -6,18 +6,18 @@ using TBS.UI.Screens;
 
 namespace TBS.UI.Input
 {
-	class KeyboardInput
+	class KeyboardTracker
 	{
-		private static KeyboardInput _instance;
+		private static KeyboardTracker _instance;
 
 		/// <summary>The game's keyboard, created by <see cref="Initialize"/> when the game starts.</summary>
 		/// <exception cref="InvalidOperationException"><see cref="Initialize"/> hasn't been called.</exception>
-		public static KeyboardInput Get() =>
-			_instance ?? throw new InvalidOperationException("KeyboardInput.Initialize must be called first; TbsGame does this when it starts.");
+		public static KeyboardTracker Get() =>
+			_instance ?? throw new InvalidOperationException("KeyboardTracker.Initialize must be called first; TbsGame does this when it starts.");
 
 		/// <summary>Creates the shared instance returned by <see cref="Get"/>.</summary>
 		/// <param name="activity">Whether the game has focus.</param>
-		internal static void Initialize(IGameActivity activity) => _instance = new KeyboardInput(activity);
+		internal static void Initialize(IGameActivity activity) => _instance = new KeyboardTracker(activity);
 
 		private readonly IGameActivity _activity;
 
@@ -26,7 +26,7 @@ namespace TBS.UI.Input
 		/// tests create their own.
 		/// </summary>
 		/// <param name="activity">Whether the game has focus; input is ignored while it doesn't.</param>
-		internal KeyboardInput(IGameActivity activity)
+		internal KeyboardTracker(IGameActivity activity)
 		{ _activity = activity; }
 
 		public EventHandler<PlayerIndexEventArgs> TextEntered { get; set; }

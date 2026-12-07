@@ -242,7 +242,7 @@ namespace TBS.UI.Screens
 				sprite.Update(gameTime);
 			_cursor.Update(gameTime);
 
-			var mouse = MouseInput.Get();
+			var mouse = MouseTracker.Get();
 			_cursorTile = _view.TileAt(mouse.Position, new Point(_gridWidth, _gridHeight), new Point(_document.Width, _document.Height));
 
 			// Palette: clicks only (no dragging across buttons)
@@ -302,13 +302,13 @@ namespace TBS.UI.Screens
 
 			// Camera movement (only scrolls when the map is too big to show whole)
 			var movement = Vector2.Zero;
-			if (KeyboardInput.Get().Pressed(Keys.Left))
+			if (KeyboardTracker.Get().Pressed(Keys.Left))
 				movement.X--;
-			if (KeyboardInput.Get().Pressed(Keys.Right))
+			if (KeyboardTracker.Get().Pressed(Keys.Right))
 				movement.X++;
-			if (KeyboardInput.Get().Pressed(Keys.Up))
+			if (KeyboardTracker.Get().Pressed(Keys.Up))
 				movement.Y--;
-			if (KeyboardInput.Get().Pressed(Keys.Down))
+			if (KeyboardTracker.Get().Pressed(Keys.Down))
 				movement.Y++;
 			_view.Scroll(movement * CameraSpeed);
 		}
@@ -438,7 +438,7 @@ namespace TBS.UI.Screens
 
 		private void DrawPalette(SpriteBatch spriteBatch)
 		{
-			var mouse = MouseInput.Get().Position;
+			var mouse = MouseTracker.Get().Position;
 			var (hit, hitIndex) = _palette.HitTest(mouse);
 			Box(spriteBatch, _palette.Bar, new Color(0, 0, 0, 0.45f), 0.85f);
 

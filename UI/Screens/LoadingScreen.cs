@@ -41,7 +41,7 @@ namespace TBS.UI.Screens
         /// <summary>
         /// Activates the loading screen.
         /// </summary>
-		public static void Load(ScreenManager.ScreenManager screenManager, bool loadingIsSlow,
+		public static void Load(ScreenManager screenManager, bool loadingIsSlow,
                                 PlayerIndex? controllingPlayer,
                                 params GameScreen[] screensToLoad)
         {

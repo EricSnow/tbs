@@ -122,8 +122,8 @@ namespace TBS.UI.ScreenManagement
         {
             // Read the keyboard and gamepad.
 			_input.Update();
-			MouseInput.Get().Update(Mouse.GetState());
-			KeyboardInput.Get().Update(Keyboard.GetState());
+			MouseTracker.Get().Update(Mouse.GetState());
+			KeyboardTracker.Get().Update(Keyboard.GetState());
 
             // Make a copy of the master screen list, to avoid confusion if
             // the process of updating one screen adds or removes others.

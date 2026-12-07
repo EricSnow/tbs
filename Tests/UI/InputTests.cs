@@ -172,17 +172,17 @@ namespace TBS.Tests.UI
 	}
 
 	[TestClass]
-	public class MouseInputTests
+	public class MouseTrackerTests
 	{
 		private IGameActivity _activity;
-		private MouseInput _mouse;
+		private MouseTracker _mouse;
 
 		[TestInitialize]
 		public void SetUp()
 		{
 			_activity = A.Fake<IGameActivity>();
 			A.CallTo(() => _activity.IsActive).Returns(true);
-			_mouse = new MouseInput(_activity);
+			_mouse = new MouseTracker(_activity);
 		}
 
 		private static MouseState State(int x, int y, ButtonState left = ButtonState.Released, ButtonState middle = ButtonState.Released,
@@ -277,17 +277,17 @@ namespace TBS.Tests.UI
 	}
 
 	[TestClass]
-	public class KeyboardInputTests
+	public class KeyboardTrackerTests
 	{
 		private IGameActivity _activity;
-		private KeyboardInput _keyboard;
+		private KeyboardTracker _keyboard;
 
 		[TestInitialize]
 		public void SetUp()
 		{
 			_activity = A.Fake<IGameActivity>();
 			A.CallTo(() => _activity.IsActive).Returns(true);
-			_keyboard = new KeyboardInput(_activity);
+			_keyboard = new KeyboardTracker(_activity);
 		}
 
 		[TestMethod]
