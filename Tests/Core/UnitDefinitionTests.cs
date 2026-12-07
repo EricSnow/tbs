@@ -1,4 +1,5 @@
 ﻿using System.IO;
+using System.Linq;
 using System.Xml.Linq;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using TBS.Core.Units;
@@ -32,6 +33,59 @@ namespace TBS.Tests.Core
 			Assert.AreEqual(1, mech.AttackRangeMax);
 			Assert.IsTrue(mech.CanCapture);
 			Assert.AreEqual("Factory", mech.Building);
+		}
+
+		[TestMethod]
+		public void FromXml_WithoutCarryAttributes_TakesUpOneAndCarriesNothing()
+		{
+			var mech = UnitDefinition.FromXml(Mech());
+
+			Assert.AreEqual(1, mech.CarrySize);
+			Assert.AreEqual(0, mech.CarryCapacity);
+			Assert.AreEqual(0, mech.CanCarry.Count);
+			Assert.IsFalse(mech.CanCarryType("Infantry"));
+		}
+
+		[TestMethod]
+		public void FromXml_ReadsTheCarryAttributes()
+		{
+			var element = Mech();
+			element.SetAttributeValue("CarrySize", "2");
+			element.SetAttributeValue("CarryCapacity", "3");
+			element.SetAttributeValue("CanCarry", "Infantry, Bike ,,");
+
+			var mech = UnitDefinition.FromXml(element);
+
+			Assert.AreEqual(2, mech.CarrySize);
+			Assert.AreEqual(3, mech.CarryCapacity);
+			CollectionAssert.AreEqual(new[] { "Infantry", "Bike" }, mech.CanCarry.ToArray());
+			Assert.IsTrue(mech.CanCarryType("Bike"));
+			Assert.IsFalse(mech.CanCarryType("Tank"));
+		}
+
+		[TestMethod]
+		[DataRow("CarryCapacity", "2")]
+		[DataRow("CanCarry", "Infantry")]
+		public void FromXml_CarryCapacityAndCanCarryGoTogether(string attribute, string value)
+		{
+			var element = Mech();
+			element.SetAttributeValue(attribute, value);
+
+			var error = Assert.ThrowsExactly<InvalidDataException>(() => UnitDefinition.FromXml(element));
+			StringAssert.Contains(error.Message, "Mech");
+		}
+
+		[TestMethod]
+		[DataRow("CarrySize", "0")]
+		[DataRow("CarryCapacity", "-1")]
+		[DataRow("CarrySize", "big")]
+		public void FromXml_InvalidCarryValue_Throws(string attribute, string value)
+		{
+			var element = Mech();
+			element.SetAttributeValue(attribute, value);
+
+			var error = Assert.ThrowsExactly<InvalidDataException>(() => UnitDefinition.FromXml(element));
+			StringAssert.Contains(error.Message, attribute);
 		}
 
 		[TestMethod]
