@@ -1,5 +1,4 @@
-﻿using TBS.Core.Maps;
-
+﻿
 namespace TBS.AI
 {
 	/// <summary>A unit the AI could buy.</summary>
