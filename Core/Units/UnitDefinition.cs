@@ -1,5 +1,7 @@
 ﻿using System;
+using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Xml.Linq;
 
 namespace TBS.Core.Units
@@ -29,12 +31,24 @@ namespace TBS.Core.Units
 		/// <summary>Type of building that produces this unit, such as "Factory".</summary>
 		internal string Building { get; init; }
 
+		/// <summary>Room the unit takes up aboard a carrier.</summary>
+		internal int CarrySize { get; init; } = 1;
+
+		/// <summary>Room for carried units: the sum of their <see cref="CarrySize"/>s. 0 when it carries nothing.</summary>
+		internal int CarryCapacity { get; init; }
+
+		/// <summary>Unit types this unit can carry; empty when it carries nothing.</summary>
+		internal IReadOnlyList<string> CanCarry { get; init; } = Array.Empty<string>();
+
+		/// <summary>Whether units of this type can carry units of another type.</summary>
+		internal bool CanCarryType(string type) => CanCarry.Contains(type);
+
 		/// <summary>Reads one &lt;Unit&gt; element of Units.xml.</summary>
 		/// <exception cref="InvalidDataException">An attribute is missing or has a value that can't be read.</exception>
 		internal static UnitDefinition FromXml(XElement element)
 		{
 			var name = Required(element, "Name", "?");
-			return new UnitDefinition
+			var definition = new UnitDefinition
 			{
 				Name = name,
 				Price = Int(element, "Price", name),
@@ -50,7 +64,25 @@ namespace TBS.Core.Units
 				AttackRangeMax = Int(element, "AttackRangeMax", name),
 				CanCapture = Bool(element, "CanCapture", name),
 				Building = Required(element, "Building", name),
+				CarrySize = OptionalInt(element, "CarrySize", name, 1, 1),
+				CarryCapacity = OptionalInt(element, "CarryCapacity", name, 0, 0),
+				CanCarry = (element.Attribute("CanCarry")?.Value ?? "")
+					.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries),
 			};
+			if ((definition.CarryCapacity > 0) != (definition.CanCarry.Count > 0))
+				throw new InvalidDataException($"Units.xml: unit '{name}' needs both a CarryCapacity and CanCarry, or neither.");
+			return definition;
+		}
+
+		/// <summary>An attribute that may be left out, with its default and smallest allowed value.</summary>
+		private static int OptionalInt(XElement element, string attribute, string unit, int defaultValue, int minimum)
+		{
+			if (element.Attribute(attribute) == null)
+				return defaultValue;
+			var value = Int(element, attribute, unit);
+			if (value < minimum)
+				throw Invalid(attribute, unit, value.ToString());
+			return value;
 		}
 
 		private static string Required(XElement element, string attribute, string unit)

@@ -58,7 +58,10 @@
 		AttackRangeMin="1"
 		AttackRangeMax="1"
     CanCapture="False"
-    Building="Factory" />
+    Building="Factory"
+    CarrySize="2"
+    CarryCapacity="1"
+    CanCarry="Infantry,Mech" />
   <Unit
 		Name="Flare"
 		Price="5000"
@@ -88,7 +91,8 @@
 		AttackRangeMin="1"
 		AttackRangeMax="1"
     CanCapture="False"
-    Building="Factory" />
+    Building="Factory"
+    CarrySize="2" />
   <Unit
 		Name="Tank"
 		Price="7000"
@@ -103,7 +107,8 @@
 		AttackRangeMin="1"
 		AttackRangeMax="1"
     CanCapture="False"
-    Building="Factory" />
+    Building="Factory"
+    CarrySize="2" />
   <Unit
 		Name="Artillery"
 		Price="6000"
@@ -118,7 +123,8 @@
 		AttackRangeMin="2"
 		AttackRangeMax="3"
     CanCapture="False"
-    Building="Factory" />
+    Building="Factory"
+    CarrySize="3" />
   <Unit
 		Name="Medium Tank"
 		Price="12000"
@@ -133,7 +139,8 @@
 		AttackRangeMin="1"
 		AttackRangeMax="1"
     CanCapture="False"
-    Building="Factory" />
+    Building="Factory"
+    CarrySize="3" />
   <Unit
 		Name="Anti-Tank"
 		Price="11000"
@@ -148,7 +155,8 @@
 		AttackRangeMin="1"
 		AttackRangeMax="3"
     CanCapture="False"
-    Building="Factory" />
+    Building="Factory"
+    CarrySize="2" />
   <Unit
 		Name="Rockets"
 		Price="15000"
@@ -188,12 +196,14 @@
 		UnitType="Vehicle"
 		Vision="1"
 		MainWeapon=""
-		SecondaryWeapon=""
+		SecondaryWeapon="MachineGun"
 		Ammo="1"
-		AttackRangeMin="-1"
-		AttackRangeMax="-1"
+		AttackRangeMin="1"
+		AttackRangeMax="1"
     CanCapture="False"
-    Building="Factory" />
+    Building="Factory"
+    CarryCapacity="4"
+    CanCarry="Infantry,Mech" />
   <Unit
 		Name="War Tank"
 		Price="16000"
@@ -208,7 +218,8 @@
 		AttackRangeMin="1"
 		AttackRangeMax="1"
     CanCapture="False"
-    Building="Factory" />
+    Building="Factory"
+    CarrySize="4" />
   <Unit
 		Name="Lander"
 		Price="10000"
@@ -223,7 +234,10 @@
 		AttackRangeMin="0"
 		AttackRangeMax="0"
     CanCapture="False"
-    Building="Port" />
+    Building="Port"
+    CarrySize="999"
+    CarryCapacity="4"
+    CanCarry="Infantry,Mech,Bike,Recon,Flare,Anti-Air,Tank,Medium Tank,War Tank,Artillery,Anti-Tank" />
   <Unit
 		Name="Cruiser"
 		Price="16000"
@@ -238,7 +252,10 @@
 		AttackRangeMin="1"
 		AttackRangeMax="1"
     CanCapture="False"
-    Building="Port" />
+    Building="Port"
+    CarrySize="999"
+    CarryCapacity="2"
+    CanCarry="Missiles" />
   <Unit
 		Name="Submarine"
 		Price="20000"
@@ -253,7 +270,10 @@
 		AttackRangeMin="1"
 		AttackRangeMax="1"
     CanCapture="False"
-    Building="Port" />
+    Building="Port"
+    CarrySize="999"
+    CarryCapacity="4"
+    CanCarry="Missiles" />
   <Unit
 		Name="Battleship"
 		Price="25000"
@@ -268,7 +288,8 @@
 		AttackRangeMin="3"
 		AttackRangeMax="5"
     CanCapture="False"
-    Building="Port" />
+    Building="Port"
+    CarrySize="999" />
   <Unit
 		Name="Carrier"
 		Price="28000"
@@ -283,7 +304,10 @@
 		AttackRangeMin="1"
 		AttackRangeMax="1"
     CanCapture="False"
-    Building="Port" />
+    Building="Port"
+    CarrySize="999"
+    CarryCapacity="8"
+    CanCarry="Fighter,Bomber,Seaplane,Duster,Battle Copter,Transport Copter" />
   <Unit
 		Name="Gunboat"
 		Price="6000"
@@ -298,7 +322,10 @@
 		AttackRangeMin="1"
 		AttackRangeMax="1"
     CanCapture="False"
-    Building="Port" />
+    Building="Port"
+    CarrySize="999"
+    CarryCapacity="2"
+    CanCarry="Infantry,Mech" />
   <Unit
 		Name="Battle Copter"
 		Price="9000"
@@ -313,7 +340,8 @@
 		AttackRangeMin="1"
 		AttackRangeMax="1"
     CanCapture="False"
-    Building="Airport" />
+    Building="Airport"
+    CarrySize="3" />
   <Unit
 		Name="Transport Copter"
 		Price="5000"
@@ -328,7 +356,10 @@
 		AttackRangeMin="0"
 		AttackRangeMax="0"
     CanCapture="False"
-    Building="Airport" />
+    Building="Airport"
+    CarrySize="4"
+    CarryCapacity="4"
+    CanCarry="Infantry,Mech,Bike,Recon,Flare,Anti-Air,Tank,Medium Tank,Artillery,Anti-Tank" />
   <Unit
 		Name="Seaplane"
 		Price="15000"
@@ -343,7 +374,8 @@
 		AttackRangeMin="1"
 		AttackRangeMax="1"
     CanCapture="False"
-    Building="!Carrier" />
+    Building="!Carrier"
+    CarrySize="2" />
   <Unit
 		Name="Duster"
 		Price="13000"
@@ -358,7 +390,8 @@
 		AttackRangeMin="1"
 		AttackRangeMax="1"
     CanCapture="False"
-    Building="Airport" />
+    Building="Airport"
+    CarrySize="2" />
   <Unit
 		Name="Fighter"
 		Price="20000"
@@ -373,7 +406,8 @@
 		AttackRangeMin="1"
 		AttackRangeMax="1"
     CanCapture="False"
-    Building="Airport" />
+    Building="Airport"
+    CarrySize="2" />
   <Unit
 		Name="Bomber"
 		Price="20000"
@@ -388,5 +422,6 @@
 		AttackRangeMin="1"
 		AttackRangeMax="1"
     CanCapture="False"
-    Building="Airport" />
+    Building="Airport"
+    CarrySize="6" />
 </Units>

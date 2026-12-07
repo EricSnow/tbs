@@ -2,6 +2,7 @@
 using iiTuple = System.Tuple<int, int>;
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using System.Xml.Linq;
 using Microsoft.Xna.Framework;
@@ -44,6 +45,9 @@ namespace TBS.Core.Units
 
 			// Read everything first, so a bad file leaves the current units in place.
 			var definitions = root.Elements().Select(UnitDefinition.FromXml).ToDictionary(d => d.Name);
+			foreach (var carrier in definitions.Values)
+				foreach (var cargo in carrier.CanCarry.Where(c => !definitions.ContainsKey(c)))
+					throw new InvalidDataException($"Units.xml: unit '{carrier.Name}' can carry '{cargo}', which is not a unit.");
 			Units.Clear();
 			foreach (var definition in definitions.Values)
 				Units.Add(definition.Name, definition);
@@ -65,7 +69,8 @@ namespace TBS.Core.Units
 				new[] {  75, 0,65, 0,65, 0,75, 0,75, 0,75, 0,75, 0,65, 0,55, 0,65, 0,55, 0,70, 0,70, 0,65, 0,-1,-1,-1,-1,-1,-1,-1,-1,45, 0,55, 0,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1 },
 				new[] {  95, 0,90, 0,90, 0,90, 0,85, 0,75, 0,70, 0,55, 0,45, 0,80, 0,65, 0,85, 0,85, 0,80, 0,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,105,0,65, 0,65, 0,55, 0,55, 0,75, 0 },
 				new[] {  -1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,100,0,100,0,100,0,100,0,120,0,120,0,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1 },
-				new[] {  -1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1 },
+				// Rig: the same machine gun as Infantry (#41).
+				new[] {   0,55, 0,45, 0,45, 0,12, 0,10, 0, 3, 0, 5, 0, 5, 0, 1, 0,10, 0,30, 0,20, 0,20, 0,14,-1,-1,-1,-1,-1,-1,-1,-1, 0, 8, 0,30,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1 },
 				new[] {  -1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,55, 0,65, 0,65, 0,80, 0,120,0,120,0,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1 },
 				new[] {  115,0,110,0,110,0,105,0,105,0,85, 0,105,0,95, 0,75, 0,105,0,80, 0,105,0,95, 0,105,0,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,120,0,50, 0,95, 0,85, 0,85, 0,95, 0 },
 				new[] {  90, 0,85, 0,85, 0,80, 0,80, 0,45, 0,75, 0,65, 0,55, 0,70, 0,50, 0,80, 0,70, 0,75, 0,45, 0,55, 0,55, 0,65, 0,85, 0,95, 0,105,0,40, 0,55, 0,65, 0,45, 0,85, 0 },

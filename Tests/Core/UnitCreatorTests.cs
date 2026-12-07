@@ -101,10 +101,62 @@ namespace TBS.Tests.Core
 		[TestMethod]
 		public void Unit_WithoutWeapons_HasNoneForBoth()
 		{
-			var rig = UnitCreator.Unit("Rig", new Player(1, 1), Vector2.Zero);
+			var copter = UnitCreator.Unit("Transport Copter", new Player(1, 1), Vector2.Zero);
 
-			Assert.AreEqual(Weapon.None, rig.MainWeapon);
-			Assert.AreEqual(Weapon.None, rig.SecondaryWeapon);
+			Assert.AreEqual(Weapon.None, copter.MainWeapon);
+			Assert.AreEqual(Weapon.None, copter.SecondaryWeapon);
+		}
+
+		[TestMethod]
+		public void Rig_HasAMachineGunLikeInfantry()
+		{
+			var player = new Player(1, 1);
+			var rig = UnitCreator.Unit("Rig", player, Vector2.Zero);
+
+			Assert.AreEqual(Weapon.MachineGun, rig.SecondaryWeapon);
+			Assert.AreEqual(1, rig.RangeMin);
+			Assert.AreEqual(1, rig.RangeMax);
+			foreach (var defender in TestData.UnitTypes())
+			{
+				var target = UnitCreator.Unit(defender, player, Vector2.Zero);
+				Assert.AreEqual(
+					UnitCreator.Damage(UnitCreator.Unit("Infantry", player, Vector2.Zero), target),
+					UnitCreator.Damage(rig, target),
+					defender);
+			}
+		}
+
+		[TestMethod]
+		public void Initialize_WithAnUnknownCargoType_Throws()
+		{
+			var units = TestData.UnitsXml();
+			units.Root.Elements().Single(e => e.Attribute("Name").Value == "Rig").SetAttributeValue("CanCarry", "Infantry,Dragon");
+
+			var error = Assert.ThrowsExactly<InvalidDataException>(() => UnitCreator.Initialize(units));
+			StringAssert.Contains(error.Message, "Dragon");
+			Assert.AreEqual(2, UnitCreator.Unit("Rig", new Player(1, 1), Vector2.Zero).Definition.CanCarry.Count);
+		}
+
+		[TestMethod]
+		[DataRow("Recon", 2, 1, "Infantry,Mech")]
+		[DataRow("Rig", 1, 4, "Infantry,Mech")]
+		[DataRow("Transport Copter", 4, 4, "Infantry,Mech,Bike,Recon,Flare,Anti-Air,Tank,Medium Tank,Artillery,Anti-Tank")]
+		[DataRow("Gunboat", 999, 2, "Infantry,Mech")]
+		[DataRow("Cruiser", 999, 2, "Missiles")]
+		[DataRow("Submarine", 999, 4, "Missiles")]
+		[DataRow("Carrier", 999, 8, "Fighter,Bomber,Seaplane,Duster,Battle Copter,Transport Copter")]
+		[DataRow("Lander", 999, 4, "Infantry,Mech,Bike,Recon,Flare,Anti-Air,Tank,Medium Tank,War Tank,Artillery,Anti-Tank")]
+		[DataRow("Infantry", 1, 0, "")]
+		[DataRow("War Tank", 4, 0, "")]
+		[DataRow("Bomber", 6, 0, "")]
+		[DataRow("Battleship", 999, 0, "")]
+		public void UnitsXml_CarryValues(string type, int size, int capacity, string canCarry)
+		{
+			var definition = UnitCreator.Unit(type, new Player(1, 1), Vector2.Zero).Definition;
+
+			Assert.AreEqual(size, definition.CarrySize);
+			Assert.AreEqual(capacity, definition.CarryCapacity);
+			Assert.AreEqual(canCarry, string.Join(",", definition.CanCarry));
 		}
 
 		[TestMethod]
