@@ -72,7 +72,7 @@ namespace TBS.Tests.Core
 			Assert.AreEqual(0, AIPurchasing.AttackValue("Transport Copter"), "no weapons");
 			Assert.AreEqual(AIPurchasing.AttackValue("Infantry"), AIPurchasing.AttackValue("Rig"), "the same machine gun (#41)");
 			Assert.IsTrue(AIPurchasing.AttackValue("Mech") > AIPurchasing.AttackValue("Bike"));
-			Assert.IsTrue(AIPurchasing.AttackValue("Medium Tank") > AIPurchasing.AttackValue("Missiles"));
+			Assert.IsTrue(AIPurchasing.AttackValue("Medium Tank") > AIPurchasing.AttackValue("Missile Truck"));
 		}
 
 		[TestMethod]

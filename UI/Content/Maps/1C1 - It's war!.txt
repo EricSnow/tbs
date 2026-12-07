@@ -70,12 +70,12 @@
 1,13,2,Tank,10
 1,15,2,Anti-Air,10
 2,9,2,Infantry,10
-2,16,2,Rockets,10
+2,16,2,Rocket Truck,10
 3,6,2,Tank,10
 3,10,2,Artillery,10
 4,15,2,Medium Tank,10
 4,16,2,Anti-Air,10
-7,10,2,Rockets,10
+7,10,2,Rocket Truck,10
 7,13,2,Mech,10
 7,16,2,Infantry,10
 7,17,2,Infantry,10

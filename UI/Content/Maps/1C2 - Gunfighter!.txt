@@ -74,9 +74,9 @@
 2,7,2,Mech,10
 2,9,2,Artillery,10
 2,12,2,Recon,10
-2,15,2,Rockets,10
+2,15,2,Rocket Truck,10
 3,5,2,Infantry,10
-3,11,2,Rockets,10
+3,11,2,Rocket Truck,10
 5,15,2,Tank,10
 9,15,2,Artillery,10
 10,13,2,Tank,10

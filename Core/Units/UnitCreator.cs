@@ -53,7 +53,7 @@ namespace TBS.Core.Units
 				Units.Add(definition.Name, definition);
 
 			DamageChart.Clear();
-			var info = new[] { "Infantry", "Mech", "Bike", "Recon", "Flare", "Anti-Air", "Tank", "Medium Tank", "War Tank", "Artillery", "Anti-Tank", "Rockets", "Missiles", "Rig", "Fighter", "Bomber", "Seaplane", "Duster", "Battle Copter", "Transport Copter", "Gunboat", "Cruiser", "Submarine", "Carrier", "Battleship", "Lander" };
+			var info = new[] { "Infantry", "Mech", "Bike", "Recon", "Flare", "Anti-Air", "Tank", "Medium Tank", "War Tank", "Artillery", "Anti-Tank", "Rocket Truck", "Missile Truck", "Rig", "Fighter", "Bomber", "Seaplane", "Duster", "Battle Copter", "Transport Copter", "Gunboat", "Cruiser", "Submarine", "Carrier", "Battleship", "Lander" };
 			var data = new[]
 			{
 				new[] {   0,55, 0,45, 0,45, 0,12, 0,10, 0, 3, 0, 5, 0, 5, 0, 1, 0,10, 0,30, 0,20, 0,20, 0,14,-1,-1,-1,-1,-1,-1,-1,-1, 0, 8, 0,30,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1 },

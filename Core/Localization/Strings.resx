@@ -574,11 +574,11 @@ characters that can't be used in a file name.</value>
   <data name="Unit_AntiTank" xml:space="preserve">
     <value>Anti-Tank</value>
   </data>
-  <data name="Unit_Rockets" xml:space="preserve">
-    <value>Rockets</value>
+  <data name="Unit_RocketTruck" xml:space="preserve">
+    <value>Rocket Truck</value>
   </data>
-  <data name="Unit_Missiles" xml:space="preserve">
-    <value>Missiles</value>
+  <data name="Unit_MissileTruck" xml:space="preserve">
+    <value>Missile Truck</value>
   </data>
   <data name="Unit_Rig" xml:space="preserve">
     <value>Rig</value>
