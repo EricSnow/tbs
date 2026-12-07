@@ -1,4 +1,5 @@
-﻿using System.Collections.Generic;
+﻿using System;
+using System.Collections.Generic;
 using FakeItEasy;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Microsoft.Xna.Framework;
@@ -204,13 +205,15 @@ namespace TBS.Tests.UI
 		}
 
 		[TestMethod]
-		[DataRow(MouseButton.Left)]
-		[DataRow(MouseButton.Middle)]
-		[DataRow(MouseButton.Right)]
-		[DataRow(MouseButton.X1)]
-		[DataRow(MouseButton.X2)]
-		public void Buttons_PressClickHoldRelease(MouseButton button)
+		[DataRow(nameof(MouseButton.Left))]
+		[DataRow(nameof(MouseButton.Middle))]
+		[DataRow(nameof(MouseButton.Right))]
+		[DataRow(nameof(MouseButton.X1))]
+		[DataRow(nameof(MouseButton.X2))]
+		// The name, not the enum: a public test method can't take the internal MouseButton.
+		public void Buttons_PressClickHoldRelease(string buttonName)
 		{
+			var button = Enum.Parse<MouseButton>(buttonName);
 			MouseState Down() => State(0, 0,
 				button == MouseButton.Left ? ButtonState.Pressed : ButtonState.Released,
 				button == MouseButton.Middle ? ButtonState.Pressed : ButtonState.Released,
