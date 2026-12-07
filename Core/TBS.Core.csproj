@@ -1,31 +1,24 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The game rules: units, maps, players, the game session, the map editor's
+       document, settings, localization and file access. No drawing, content or
+       input (see ArchitectureTests); the game itself is TBS.UI. -->
   <PropertyGroup>
-    <OutputType>WinExe</OutputType>
     <TargetFramework>net11.0-windows</TargetFramework>
-    <RollForward>Major</RollForward>
-    <PublishReadyToRun>false</PublishReadyToRun>
-    <TieredCompilation>false</TieredCompilation>
-    <MonoGamePlatform>WindowsDX12</MonoGamePlatform>
     <RootNamespace>TBS</RootNamespace>
     <AssemblyName>TBS.Core</AssemblyName>
   </PropertyGroup>
-  <PropertyGroup>
-    <AssemblyTitle>TBS</AssemblyTitle>
-    <Version>1.0.0.0</Version>
-  </PropertyGroup>
-  <PropertyGroup>
-    <ApplicationManifest>app.manifest</ApplicationManifest>
-    <ApplicationIcon>Icon.ico</ApplicationIcon>
-  </PropertyGroup>
   <ItemGroup>
-    <!-- MonoGame's native backend with the Direct3D 12 runtime (WindowsDX12 platform). -->
+    <!-- Only for MonoGame's maths types (Vector2, Point, Rectangle); replacing them
+         would be a deep change (#34). Not the graphics runtime or content builder. -->
     <PackageReference Include="MonoGame.Framework.Native" Version="3.8.6.1" />
-    <PackageReference Include="MonoGame.Runtime.Windows.DX12" Version="3.8.6.1" />
-    <PackageReference Include="MonoGame.Content.Builder.Task" Version="3.8.6.1" />
   </ItemGroup>
   <ItemGroup>
     <!-- AI decision rules (#23), kept apart from the game so they can grow on their own. -->
     <ProjectReference Include="..\AI\TBS.AI.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Temporary: the UI still uses internal types. #38 replaces this with a public API. -->
+    <InternalsVisibleTo Include="TBS.UI" />
   </ItemGroup>
   <ItemGroup>
     <!-- Localized text. The build generates the strongly typed TBS.Localization.Strings
@@ -36,10 +29,5 @@
       <StronglyTypedNamespace>TBS.Localization</StronglyTypedNamespace>
       <StronglyTypedClassName>Strings</StronglyTypedClassName>
     </EmbeddedResource>
-  </ItemGroup>
-  <ItemGroup>
-    <!-- Raw (non-pipeline) content read directly from disk at runtime. -->
-    <None Update="Content\Maps\*.txt" CopyToOutputDirectory="PreserveNewest" />
-    <None Update="Content\Units.xml" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>
