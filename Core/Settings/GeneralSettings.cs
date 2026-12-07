@@ -1,4 +1,6 @@
-﻿namespace TBS.Settings
+﻿using TBS.Core.Localization;
+
+namespace TBS.Core.Settings
 {
 	/// <summary>
 	/// The options the player chooses, saved in <c>%LOCALAPPDATA%\TBS\settings.xml</c>.

@@ -1,4 +1,6 @@
-﻿namespace TBS.AI
+﻿using TBS.Core.Maps;
+
+namespace TBS.AI
 {
 	/// <summary>A unit the AI could buy.</summary>
 	/// <param name="Type">Unit type, as named in the game's unit data.</param>

@@ -2,9 +2,9 @@ using System;
 using System.Collections.Generic;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
-using TBS.ScreenManager;
+using TBS.UI.ScreenManagement;
 
-namespace TBS.Screens
+namespace TBS.UI.Screens
 {
     /// <summary>
     /// Base class for screens that contain a menu of options. The user can

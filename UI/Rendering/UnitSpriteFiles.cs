@@ -1,6 +1,6 @@
 ﻿using System.Collections.Generic;
 
-namespace TBS.Rendering
+namespace TBS.UI.Rendering
 {
 	/// <summary>
 	/// The sprite file name of each unit type (as named in Units.xml), under

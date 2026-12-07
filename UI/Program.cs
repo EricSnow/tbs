@@ -1,7 +1,7 @@
 ﻿using System;
 using System.Diagnostics.CodeAnalysis;
 
-namespace TBS
+namespace TBS.UI
 {
 	/// <summary>
 	/// The main class.

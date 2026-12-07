@@ -2,7 +2,7 @@
 using System.Collections.Generic;
 using Microsoft.Xna.Framework;
 
-namespace TBS
+namespace TBS.UI.Layout
 {
 	/// <summary>
 	/// Places the battle HUD in bars at the top and bottom of the window, and

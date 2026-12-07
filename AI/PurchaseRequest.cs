@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Linq;
+using TBS.Core.Maps;
 
 namespace TBS.AI
 {

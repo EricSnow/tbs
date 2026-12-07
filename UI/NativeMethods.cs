@@ -3,7 +3,7 @@ using System.Diagnostics.CodeAnalysis;
 using System.Runtime.InteropServices;
 using Microsoft.Xna.Framework;
 
-namespace TBS
+namespace TBS.UI
 {
 	[ExcludeFromCodeCoverage(Justification = "Calls Windows.")]
 	internal static class NativeMethods

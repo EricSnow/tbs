@@ -1,9 +1,9 @@
 using System;
 using Microsoft.Xna.Framework;
-using TBS.ScreenManager;
-using TBS.Localization;
+using TBS.Core.Localization;
+using TBS.UI.ScreenManagement;
 
-namespace TBS.Screens
+namespace TBS.UI.Screens
 {
     /// <summary>
     /// The loading screen coordinates transitions between the menu system and the

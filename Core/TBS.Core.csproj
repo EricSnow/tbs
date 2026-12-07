@@ -4,7 +4,7 @@
        input (see ArchitectureTests); the game itself is TBS.UI. -->
   <PropertyGroup>
     <TargetFramework>net11.0-windows</TargetFramework>
-    <RootNamespace>TBS</RootNamespace>
+    <RootNamespace>TBS.Core</RootNamespace>
     <AssemblyName>TBS.Core</AssemblyName>
   </PropertyGroup>
   <ItemGroup>
@@ -21,12 +21,12 @@
     <InternalsVisibleTo Include="TBS.UI" />
   </ItemGroup>
   <ItemGroup>
-    <!-- Localized text. The build generates the strongly typed TBS.Localization.Strings
+    <!-- Localized text. The build generates the strongly typed TBS.Core.Localization.Strings
          class from Strings.resx; translations are Strings.<culture>.resx files beside it. -->
     <EmbeddedResource Update="Localization\Strings.resx">
       <StronglyTypedFileName>$(IntermediateOutputPath)Strings.Designer.cs</StronglyTypedFileName>
       <StronglyTypedLanguage>CSharp</StronglyTypedLanguage>
-      <StronglyTypedNamespace>TBS.Localization</StronglyTypedNamespace>
+      <StronglyTypedNamespace>TBS.Core.Localization</StronglyTypedNamespace>
       <StronglyTypedClassName>Strings</StronglyTypedClassName>
     </EmbeddedResource>
   </ItemGroup>

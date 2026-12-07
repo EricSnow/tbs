@@ -1,8 +1,8 @@
 ﻿using Microsoft.Xna.Framework;
-using TBS.ScreenManager;
-using TBS.Localization;
+using TBS.Core.Localization;
+using TBS.UI.ScreenManagement;
 
-namespace TBS.Screens
+namespace TBS.UI.Screens
 {
 	/// <summary>
 	/// Popup shown over the gameplay screen when the game ends, saying who won and on

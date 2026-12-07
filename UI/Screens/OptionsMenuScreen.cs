@@ -3,9 +3,11 @@ using System.Collections.Generic;
 using System.Linq;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
-using TBS.Localization;
+using TBS.Core.Localization;
+using TBS.Core.Settings;
+using TBS.UI.ScreenManagement;
 
-namespace TBS.Screens
+namespace TBS.UI.Screens
 {
 	internal class OptionsMenuScreen : MenuScreen
 	{
@@ -39,7 +41,7 @@ namespace TBS.Screens
 			_game = game ?? throw new ArgumentNullException(nameof(game));
 			_pendingSaveError = saveError;
 
-			var settings = new Settings.SettingsManager().Load<Settings.GeneralSettings>();
+			var settings = new SettingsManager().Load<GeneralSettings>();
 			_fullScreen = settings.Fullscreen;
 			_showFps = settings.ShowFps;
 			_showDebugInfo = settings.ShowDebugInfo;
@@ -113,8 +115,8 @@ namespace TBS.Screens
 		/// <returns>Null, or why the settings couldn't be saved.</returns>
 		string SaveSettings()
 		{
-			var manager = new Settings.SettingsManager();
-			var settings = manager.Load<Settings.GeneralSettings>();
+			var manager = new SettingsManager();
+			var settings = manager.Load<GeneralSettings>();
 			settings.Fullscreen = _fullScreen;
 			settings.Width = _resolutions[_currentResolution].X;
 			settings.Height = _resolutions[_currentResolution].Y;
@@ -138,8 +140,8 @@ namespace TBS.Screens
 		/// </summary>
 		void ConfirmResetAccepted(object sender, PlayerIndexEventArgs e)
 		{
-			var defaults = new Settings.GeneralSettings();
-			new Settings.SettingsManager().TrySave(defaults, out var error);
+			var defaults = new GeneralSettings();
+			new SettingsManager().TrySave(defaults, out var error);
 			Languages.Apply(defaults.Language);
 			_game.ApplyDisplaySettings(defaults.Fullscreen, defaults.Width, defaults.Height);
 

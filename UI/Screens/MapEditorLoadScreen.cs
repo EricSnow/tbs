@@ -2,9 +2,11 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using TBS.Localization;
+using TBS.Core.Localization;
+using TBS.Core.Maps;
+using TBS.UI.ScreenManagement;
 
-namespace TBS.Screens
+namespace TBS.UI.Screens
 {
 	class MapEditorLoadScreen : MenuScreen
 	{

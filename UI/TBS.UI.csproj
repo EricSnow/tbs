@@ -8,7 +8,7 @@
     <PublishReadyToRun>false</PublishReadyToRun>
     <TieredCompilation>false</TieredCompilation>
     <MonoGamePlatform>WindowsDX12</MonoGamePlatform>
-    <RootNamespace>TBS</RootNamespace>
+    <RootNamespace>TBS.UI</RootNamespace>
     <AssemblyName>TBS.UI</AssemblyName>
   </PropertyGroup>
   <PropertyGroup>

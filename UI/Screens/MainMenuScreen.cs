@@ -1,7 +1,8 @@
 using Microsoft.Xna.Framework;
-using TBS.Localization;
+using TBS.Core.Localization;
+using TBS.UI.ScreenManagement;
 
-namespace TBS.Screens
+namespace TBS.UI.Screens
 {
     class MainMenuScreen : MenuScreen
     {

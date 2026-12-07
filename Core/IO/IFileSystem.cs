@@ -1,7 +1,7 @@
 ﻿using System.Collections.Generic;
 using System.IO;
 
-namespace TBS.IO
+namespace TBS.Core.IO
 {
 	/// <summary>
 	/// The file operations the game uses. Code that reads or writes files takes an

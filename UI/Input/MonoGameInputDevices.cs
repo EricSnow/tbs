@@ -4,7 +4,7 @@ using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Input;
 using Microsoft.Xna.Framework.Input.Touch;
 
-namespace TBS.Input
+namespace TBS.UI.Input
 {
 	/// <summary>
 	/// <see cref="IInputDevices"/> for the real devices, through MonoGame.

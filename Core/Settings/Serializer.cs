@@ -1,7 +1,7 @@
 ﻿using System.IO;
 using System.Xml.Serialization;
 
-namespace TBS.Settings
+namespace TBS.Core.Settings
 {
 	/// <summary>
 	/// Reads and writes objects as XML.

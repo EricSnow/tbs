@@ -5,11 +5,18 @@ using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Content;
 using Microsoft.Xna.Framework.Graphics;
 using Microsoft.Xna.Framework.Input;
-using TBS.ScreenManager;
-using TBS.Localization;
-using TBS.Rendering;
+using TBS.Core.Localization;
+using TBS.Core.Maps;
+using TBS.Core.Players;
+using TBS.Core.Session;
+using TBS.Core.Settings;
+using TBS.Core.Units;
+using TBS.UI.Input;
+using TBS.UI.Layout;
+using TBS.UI.Rendering;
+using TBS.UI.ScreenManagement;
 
-namespace TBS.Screens
+namespace TBS.UI.Screens
 {
     /// <summary>
     /// This screen implements the actual game logic. It is just a
@@ -75,7 +82,7 @@ namespace TBS.Screens
 				: new PlayerAI(index + 1, version));
 			_session = new GameSession(map);
 			_availableAttacksOther = new int[_session.Height, _session.Width];
-			_overlay = DebugOverlay.FromSettings(new Settings.SettingsManager().Load<Settings.GeneralSettings>());
+			_overlay = DebugOverlay.FromSettings(new SettingsManager().Load<GeneralSettings>());
         }
 
         /// <summary>
@@ -311,7 +318,7 @@ namespace TBS.Screens
             else
             {
 				// F3 / F4: show or hide the frame rate and debug information
-				if (_overlay.HandleInput(KeyboardInput.Get(), new Settings.SettingsManager()) && _overlay.LastSaveError != null)
+				if (_overlay.HandleInput(KeyboardInput.Get(), new SettingsManager()) && _overlay.LastSaveError != null)
 					ScreenManager.AddScreen(new MessageBoxScreen(string.Format(Strings.Settings_SaveFailed, _overlay.LastSaveError), false), ControllingPlayer);
 
 				// Camera movement

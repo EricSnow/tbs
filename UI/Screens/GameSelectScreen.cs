@@ -1,8 +1,10 @@
 using System;
 using System.IO;
-using TBS.Localization;
+using TBS.Core.Localization;
+using TBS.Core.Maps;
+using TBS.UI.ScreenManagement;
 
-namespace TBS.Screens
+namespace TBS.UI.Screens
 {
 	class GameSelectScreen : MenuScreen
 	{

@@ -2,7 +2,7 @@
 using System.Diagnostics.CodeAnalysis;
 using System.IO;
 
-namespace TBS.IO
+namespace TBS.Core.IO
 {
 	/// <summary>
 	/// <see cref="IFileSystem"/> backed by the real disk.

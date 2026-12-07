@@ -1,8 +1,9 @@
 ﻿using System;
 using System.Collections.Generic;
 using Microsoft.Xna.Framework;
+using TBS.Core.Units;
 
-namespace TBS.Rendering
+namespace TBS.UI.Rendering
 {
 	/// <summary>
 	/// Units sliding to a new tile on screen. Kept on the drawing side, so

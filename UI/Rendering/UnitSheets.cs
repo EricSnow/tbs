@@ -1,9 +1,9 @@
 ﻿using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
-using System.Diagnostics.CodeAnalysis;
 
-namespace TBS.Rendering
+namespace TBS.UI.Rendering
 {
 	/// <summary>
 	/// Builds unit textures with every player colour (see <see cref="UnitColours"/>)

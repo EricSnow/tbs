@@ -1,6 +1,6 @@
 ﻿using System;
 
-namespace TBS.Settings
+namespace TBS.Core.Settings
 {
 	/// <summary>
 	/// Base for settings files. Each file records the version of its format, so a

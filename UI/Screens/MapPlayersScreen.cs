@@ -1,7 +1,9 @@
 using Microsoft.Xna.Framework;
-using TBS.Localization;
+using TBS.Core.Localization;
+using TBS.Core.Maps;
+using TBS.UI.ScreenManagement;
 
-namespace TBS.Screens
+namespace TBS.UI.Screens
 {
 	/// <summary>
 	/// The map's players: how many (1 to 4) and each one's colour. Enter or Right

@@ -2,7 +2,7 @@
 using System.Linq;
 using Microsoft.Xna.Framework;
 
-namespace TBS
+namespace TBS.UI.Layout
 {
 	/// <summary>
 	/// Layout of the map editor's tool palette: a bar along the bottom of the

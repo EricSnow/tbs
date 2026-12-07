@@ -1,6 +1,8 @@
 ﻿using System.Linq;
+using TBS.Core.Maps;
+using TBS.Core.Units;
 
-namespace TBS.Localization
+namespace TBS.Core.Localization
 {
 	/// <summary>
 	/// Localized names for game data. Units, terrains and buildings are identified

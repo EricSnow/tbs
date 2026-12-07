@@ -1,7 +1,7 @@
 ﻿using System;
 using Microsoft.Xna.Framework;
 
-namespace TBS.Settings
+namespace TBS.Core.Settings
 {
 	/// <summary>
 	/// Remembers the game window's size and position, so it reopens where the

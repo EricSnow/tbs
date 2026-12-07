@@ -1,7 +1,7 @@
-﻿using System;
+﻿using static TBS.Tests.AI.PurchaseDataTests;
+using System;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using TBS.AI;
-using static TBS.Tests.AI.PurchaseDataTests;
 
 namespace TBS.Tests.AI
 {
