@@ -17,10 +17,6 @@
     <ProjectReference Include="..\AI\TBS.AI.csproj" />
   </ItemGroup>
   <ItemGroup>
-    <!-- Temporary: the UI still uses internal types. #38 replaces this with a public API. -->
-    <InternalsVisibleTo Include="TBS.UI" />
-  </ItemGroup>
-  <ItemGroup>
     <!-- Localized text. The build generates the strongly typed TBS.Core.Localization.Strings
          class from Strings.resx; translations are Strings.<culture>.resx files beside it. -->
     <EmbeddedResource Update="Localization\Strings.resx">
@@ -28,6 +24,8 @@
       <StronglyTypedLanguage>CSharp</StronglyTypedLanguage>
       <StronglyTypedNamespace>TBS.Core.Localization</StronglyTypedNamespace>
       <StronglyTypedClassName>Strings</StronglyTypedClassName>
+      <!-- Public: the UI shows these strings too. -->
+      <PublicClass>true</PublicClass>
     </EmbeddedResource>
   </ItemGroup>
 </Project>

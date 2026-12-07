@@ -16,7 +16,7 @@ namespace TBS.Core.Maps
 	/// owner, a unit on terrain it can't stand on.
 	/// Warnings: a player with no factory and no units, who would lose at once.
 	/// </remarks>
-	internal static class MapChecks
+	public static class MapChecks
 	{
 		private const int Headquarters = 0;
 		private const int Factory = 2;

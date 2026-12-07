@@ -1,8 +1,8 @@
 ﻿namespace TBS.Core.Localization
 {
-	internal sealed class Language
+	public sealed class Language
 	{
-		public Language(string cultureName, string nativeName)
+		internal Language(string cultureName, string nativeName)
 		{
 			CultureName = cultureName;
 			NativeName = nativeName;
@@ -12,7 +12,7 @@
 		public string CultureName { get; }
 
 		/// <summary>Name of the language in that language, or null for the system default.</summary>
-		public string NativeName { get; }
+		internal string NativeName { get; }
 
 		/// <summary>Text for the Options screen, in the current language.</summary>
 		public string DisplayName => NativeName ?? Strings.Options_LanguageSystem;

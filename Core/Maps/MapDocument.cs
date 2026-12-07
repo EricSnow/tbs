@@ -14,7 +14,7 @@ namespace TBS.Core.Maps
 	/// colours) that the map editor changes and saves. Unlike <see cref="Map"/>, it
 	/// has no game objects, so it can be changed freely and tested without graphics.
 	/// </summary>
-	internal sealed class MapDocument
+	public sealed class MapDocument
 	{
 		public const int MaxPlayers = 4;
 		public const int ColourCount = 5;
@@ -27,7 +27,7 @@ namespace TBS.Core.Maps
 		public const int MaxHeight = 20;
 
 		/// <summary>Index of the headquarters in <see cref="GameData.BuildingTypes"/>.</summary>
-		public const int HeadquartersType = 0;
+		internal const int HeadquartersType = 0;
 
 		private int[,] _terrain;
 		private readonly int _terrainTypeCount;
@@ -92,15 +92,15 @@ namespace TBS.Core.Maps
 
 		public bool Contains(Point tile) => tile.X >= 0 && tile.Y >= 0 && tile.X < Width && tile.Y < Height;
 
-		public int TerrainAt(Point tile) => _terrain[tile.Y, tile.X];
+		internal int TerrainAt(Point tile) => _terrain[tile.Y, tile.X];
 
-		public PlacedBuilding? BuildingAt(Point tile) => _buildings.TryGetValue(tile, out var b) ? b : (PlacedBuilding?)null;
+		internal PlacedBuilding? BuildingAt(Point tile) => _buildings.TryGetValue(tile, out var b) ? b : (PlacedBuilding?)null;
 
 		public PlacedUnit? UnitAt(Point tile) => _units.TryGetValue(tile, out var u) ? u : (PlacedUnit?)null;
 
 		/// <summary>Sets a tile's terrain.</summary>
 		/// <returns>Whether anything changed.</returns>
-		public bool PaintTerrain(Point tile, int terrain)
+		internal bool PaintTerrain(Point tile, int terrain)
 		{
 			CheckTile(tile);
 			if (terrain < 0 || terrain >= _terrainTypeCount)
@@ -113,7 +113,7 @@ namespace TBS.Core.Maps
 
 		/// <summary>Places a building, replacing any building already on the tile.</summary>
 		/// <returns>Whether anything changed.</returns>
-		public bool PlaceBuilding(Point tile, int type, int owner)
+		internal bool PlaceBuilding(Point tile, int type, int owner)
 		{
 			CheckTile(tile);
 			if (type < 0 || type >= GameData.BuildingTypes.Length)
@@ -128,7 +128,7 @@ namespace TBS.Core.Maps
 
 		/// <summary>Places a unit, replacing any unit already on the tile.</summary>
 		/// <returns>Whether anything changed.</returns>
-		public bool PlaceUnit(Point tile, string type, int owner, int life)
+		internal bool PlaceUnit(Point tile, string type, int owner, int life)
 		{
 			CheckTile(tile);
 			if (!UnitCreator.IsKnown(type))

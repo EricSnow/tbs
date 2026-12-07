@@ -16,7 +16,7 @@ namespace TBS.Core.Editor
 	/// eraser over a city with a unit removes only the unit, and holding the
 	/// button still doesn't keep changing the tile.
 	/// </remarks>
-	internal sealed class EditorTools
+	public sealed class EditorTools
 	{
 		private readonly HashSet<Point> _stroke = new HashSet<Point>();
 		private string _unit = "Infantry";

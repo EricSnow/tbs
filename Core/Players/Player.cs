@@ -7,13 +7,13 @@ using TBS.Core.Units;
 
 namespace TBS.Core.Players
 {
-	class Player
+	public class Player
 	{
 		public int Number { get; protected set; }
-		public bool IsAI { get; protected set; }
+		internal bool IsAI { get; protected set; }
 		public int Version { get; protected set; }
 		public int Money { get; set; }
-		public Building Headquarter { get; set; }
+		internal Building Headquarter { get; set; }
 		public List<Building> Buildings { get; protected set; }
 		public List<Unit> Units { get; protected set; }
 
@@ -21,12 +21,12 @@ namespace TBS.Core.Players
 		/// Whether the player has lost: their HQ was captured, or they have no units
 		/// and no way to build more (see <see cref="GetEliminationReason"/>).
 		/// </summary>
-		public bool Defeated { get; private set; }
+		internal bool Defeated { get; private set; }
 
 		/// <summary>
 		/// Describes how the player was defeated, for the game over message.
 		/// </summary>
-		public string DefeatReason { get; private set; }
+		internal string DefeatReason { get; private set; }
 
 		public Player(int number, int version, int money = 0)
 		{
@@ -41,7 +41,7 @@ namespace TBS.Core.Players
 		/// <summary>
 		/// Money earned at the start of each of the player's turns.
 		/// </summary>
-		public int Income
+		internal int Income
 		{
 			get { return Math.Min(Buildings.Count * 1000, 99000); }
 		}
@@ -52,7 +52,7 @@ namespace TBS.Core.Players
 		/// produces units (Factory, Port or Airport) and either can afford one of its
 		/// units now or has an income to save up for one.
 		/// </summary>
-		public string GetEliminationReason()
+		internal string GetEliminationReason()
 		{
 			if (Units.Count > 0)
 				return null;
@@ -65,7 +65,7 @@ namespace TBS.Core.Players
 			return null;
 		}
 
-		public void Defeat(string reason)
+		internal void Defeat(string reason)
 		{
 			if (Defeated)
 				return;
@@ -73,7 +73,7 @@ namespace TBS.Core.Players
 			DefeatReason = reason;
 		}
 
-		public void NextTurn()
+		internal void NextTurn()
 		{
 			Money += Income;
 			foreach (var t in Units)

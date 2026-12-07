@@ -26,7 +26,7 @@ namespace TBS.Core.Maps
 	/// y,x,player,unitType,life      (units; life from 1 to 10)
 	/// </code>
 	/// </remarks>
-	class Map
+	public class Map
 	{
 		private const int PlayerSlots = 4;
 		private const int HeaderLines = 3 + PlayerSlots;
@@ -64,7 +64,7 @@ namespace TBS.Core.Maps
 		/// <param name="terrainTypes">The terrain table from <see cref="GameData.CreateTerrains"/>.</param>
 		/// <param name="createPlayer">Creates a player from its zero-based slot index and its version (colour).</param>
 		/// <exception cref="InvalidDataException">The lines are not a valid map.</exception>
-		public static Map Parse(string mapName, IEnumerable<string> fileLines, Terrain[] terrainTypes, Func<int, int, Player> createPlayer)
+		internal static Map Parse(string mapName, IEnumerable<string> fileLines, Terrain[] terrainTypes, Func<int, int, Player> createPlayer)
 		{
 			var lines = fileLines
 				.Where(l => l.Length != 0 && !l.StartsWith("#"))

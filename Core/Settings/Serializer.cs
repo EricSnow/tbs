@@ -6,7 +6,7 @@ namespace TBS.Core.Settings
 	/// <summary>
 	/// Reads and writes objects as XML.
 	/// </summary>
-	public static class Serializer
+	internal static class Serializer
 	{
 		public static T Read<T>(Stream stream)
 		{

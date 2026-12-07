@@ -9,7 +9,7 @@ using TBS.Core.Units;
 
 namespace TBS.Core.Players
 {
-	class PlayerAI : Player
+	public class PlayerAI : Player
 	{
 		private readonly DecisionFactory _decisions;
 
@@ -30,7 +30,7 @@ namespace TBS.Core.Players
 		/// Plays the AI's turn: moves, attacks and captures with its units, then buys
 		/// new units with its free production buildings.
 		/// </summary>
-		public void Think(Terrain[,] terrain, Building[,] allBuildings, List<Unit> allUnits)
+		internal void Think(Terrain[,] terrain, Building[,] allBuildings, List<Unit> allUnits)
 		{
 			MoveUnits(terrain, allBuildings, allUnits);
 

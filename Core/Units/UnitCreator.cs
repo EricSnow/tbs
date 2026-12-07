@@ -10,7 +10,7 @@ using TBS.Core.Players;
 
 namespace TBS.Core.Units
 {
-	class UnitCreator
+	public class UnitCreator
 	{
 		private static readonly Dictionary<string, XElement> Units = new Dictionary<string, XElement>();
 		private static readonly Dictionary<ssTuple, iiTuple> DamageChart = new Dictionary<ssTuple, iiTuple>();
@@ -26,7 +26,7 @@ namespace TBS.Core.Units
 		/// <summary>
 		/// Loads the unit definitions from a Units.xml file.
 		/// </summary>
-		public static void Initialize(IFileSystem fileSystem, string unitsFile)
+		internal static void Initialize(IFileSystem fileSystem, string unitsFile)
 		{
 			using (var stream = fileSystem.OpenRead(unitsFile))
 				Initialize(XDocument.Load(stream));
@@ -82,7 +82,7 @@ namespace TBS.Core.Units
 					DamageChart.Add(new ssTuple(info[atk], info[def]), new iiTuple(data[atk][def * 2], data[atk][def * 2 + 1]));
 		}
 
-		public static Dictionary<string, int> GetPrices(string building)
+		internal static Dictionary<string, int> GetPrices(string building)
 		{
 			return Units
 				.Where(u => u.Value.Attribute("Building").Value == building)
@@ -91,7 +91,7 @@ namespace TBS.Core.Units
 					u => Convert.ToInt32(u.Value.Attribute("Price").Value));
 		}
 
-		public static Tuple<int, int> Damage(Unit u1, Unit u2)
+		internal static Tuple<int, int> Damage(Unit u1, Unit u2)
 		{
 			return DamageChart[new ssTuple(u1.Type, u2.Type)];
 		}
@@ -100,7 +100,7 @@ namespace TBS.Core.Units
 		/// The base damage one unit type does to another with its best weapon (as a
 		/// percentage of the defender's health, at full health), or 0 if it can't hurt it.
 		/// </summary>
-		public static int BaseDamage(string attacker, string defender)
+		internal static int BaseDamage(string attacker, string defender)
 		{
 			if (!DamageChart.TryGetValue(new ssTuple(attacker, defender), out var damage))
 				return 0;
@@ -111,9 +111,9 @@ namespace TBS.Core.Units
 		public static IEnumerable<string> Types => Units.Keys;
 
 		/// <summary>Whether the unit data has this unit type.</summary>
-		public static bool IsKnown(string type) => type != null && Units.ContainsKey(type);
+		internal static bool IsKnown(string type) => type != null && Units.ContainsKey(type);
 
-		public static int Price(string type)
+		internal static int Price(string type)
 		{
 			if (!Units.ContainsKey(type))
 				return -1;

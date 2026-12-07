@@ -3,7 +3,7 @@
 	/// <summary>
 	/// Static game data shared by the gameplay screen and the map editor.
 	/// </summary>
-	static class GameData
+	public static class GameData
 	{
 		/// <summary>
 		/// Creates the terrain table. The index of each terrain is the character

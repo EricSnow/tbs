@@ -7,22 +7,7 @@ using TBS.Core.Units;
 
 namespace TBS.Core.Pathfinding
 {
-	class Node
-	{
-		public Point Position;
-		public int Weight;
-		public Node[] Neighbors;
-		public Node Parent;
-		public bool InOpenList;
-		public bool InClosedList;
-		public float DistanceToGoal;
-		public float DistanceTraveled;
-		public bool Occupied;
-		public bool Friendly;
-		public int Unit;
-	}
-
-	class AStar
+	internal class AStar
 	{
 		private Node[,] _searchNodes;
 		private readonly int _levelWidth;

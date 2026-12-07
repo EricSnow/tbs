@@ -7,7 +7,7 @@ namespace TBS.Core.Settings
 	/// Remembers the game window's size and position, so it reopens where the
 	/// player left it.
 	/// </summary>
-	internal static class WindowPlacement
+	public static class WindowPlacement
 	{
 		/// <summary>How far into the window the title bar can be grabbed, for the "still on screen" check.</summary>
 		private const int TitleBarGrip = 100;

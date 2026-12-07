@@ -21,7 +21,7 @@ namespace TBS.Core.Settings
 	/// <item>Settings deriving from <see cref="SettingsBase"/> are upgraded to the current version when loaded.</item>
 	/// </list>
 	/// </remarks>
-	class SettingsManager
+	public class SettingsManager
 	{
 		const string Extension = ".xml";
 		const string TemporaryExtension = ".tmp";
@@ -29,10 +29,10 @@ namespace TBS.Core.Settings
 
 		private readonly IFileSystem _fileSystem;
 
-		public string Directory { get; protected set; }
+		internal string Directory { get; protected set; }
 
 		/// <summary>Where older versions of the game kept settings, or null.</summary>
-		public string LegacyDirectory { get; }
+		internal string LegacyDirectory { get; }
 
 		/// <summary>
 		/// Settings in the user's settings folder on disk, migrating any from the
@@ -43,7 +43,7 @@ namespace TBS.Core.Settings
 		{
 		}
 
-		public SettingsManager(IFileSystem fileSystem, string directory, string legacyDirectory = null)
+		internal SettingsManager(IFileSystem fileSystem, string directory, string legacyDirectory = null)
 		{
 			_fileSystem = fileSystem;
 			Directory = directory;
@@ -51,7 +51,7 @@ namespace TBS.Core.Settings
 		}
 
 		/// <summary>The file name (without extension) used for a settings type.</summary>
-		public static string FileNameFor(Type type) =>
+		internal static string FileNameFor(Type type) =>
 			type.GetCustomAttribute<SettingsFileAttribute>()?.Name ?? type.Name;
 
 		/// <summary>

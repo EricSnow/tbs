@@ -3,14 +3,14 @@ using TBS.Core.Units;
 
 namespace TBS.Core.Maps
 {
-	class Terrain
+	public class Terrain
 	{
 		public string Type { get; private set; }
 		public int Defense { get; private set; }
-		public bool Hiding { get; private set; }
-		public Dictionary<MoveType, int> MoveCosts { get; private set; }
+		internal bool Hiding { get; private set; }
+		internal Dictionary<MoveType, int> MoveCosts { get; private set; }
 
-		public Terrain(string type, bool hiding, int defense, params int[] costs)
+		internal Terrain(string type, bool hiding, int defense, params int[] costs)
 		{
 			Type = type;
 			Defense = defense;

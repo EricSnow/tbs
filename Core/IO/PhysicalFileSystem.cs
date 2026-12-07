@@ -8,7 +8,7 @@ namespace TBS.Core.IO
 	/// <see cref="IFileSystem"/> backed by the real disk.
 	/// </summary>
 	[ExcludeFromCodeCoverage(Justification = "Thin pass-through to System.IO.")]
-	sealed class PhysicalFileSystem : IFileSystem
+	internal sealed class PhysicalFileSystem : IFileSystem
 	{
 		public static readonly PhysicalFileSystem Instance = new PhysicalFileSystem();
 

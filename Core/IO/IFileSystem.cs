@@ -7,7 +7,7 @@ namespace TBS.Core.IO
 	/// The file operations the game uses. Code that reads or writes files takes an
 	/// <see cref="IFileSystem"/> so that tests can replace the disk with a fake.
 	/// </summary>
-	interface IFileSystem
+	internal interface IFileSystem
 	{
 		bool FileExists(string path);
 		bool DirectoryExists(string path);
