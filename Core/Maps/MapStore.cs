@@ -59,7 +59,7 @@ namespace TBS.Core.Maps
 		}
 
 		/// <summary>
-		/// Loads a map. See <see cref="Map.Parse"/>.
+		/// Loads a map. See <see cref="Map.Parse(string, IEnumerable{string}, Terrain[], Func{int, int, Player})"/>.
 		/// </summary>
 		/// <exception cref="IOException">The file could not be read.</exception>
 		/// <exception cref="InvalidDataException">The file is not a valid map.</exception>
@@ -79,10 +79,11 @@ namespace TBS.Core.Maps
 
 		/// <summary>
 		/// Saves a map, replacing its file. The lines are first checked with
-		/// <see cref="Map.Parse"/>, so an invalid map is never written; the file is
+		/// <see cref="Map.Parse(string, IEnumerable{string}, Terrain[], Func{int, int, Player})"/>, so an invalid map is never written; the file is
 		/// then written next to the old one and replaces it, so a failed save leaves
 		/// the old file as it was.
 		/// </summary>
+		/// <param name="mapName">The map's name, which is also its file name.</param>
 		/// <param name="lines">The map file's lines, for example from <see cref="MapDocument.ToLines"/>.</param>
 		/// <param name="terrainTypes">The terrain table, to check the terrain.</param>
 		/// <exception cref="InvalidDataException">The lines are not a valid map; nothing was written.</exception>
