@@ -7,7 +7,7 @@ namespace TBS.UI.Screens
     /// The pause menu comes up over the top of the game,
     /// giving the player options to resume or quit.
     /// </summary>
-    class PauseMenuScreen : MenuScreen
+    internal class PauseMenuScreen : MenuScreen
     {
         #region Initialization
 

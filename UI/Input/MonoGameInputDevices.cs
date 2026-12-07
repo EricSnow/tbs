@@ -10,7 +10,7 @@ namespace TBS.UI.Input
 	/// <see cref="IInputDevices"/> for the real devices, through MonoGame.
 	/// </summary>
 	[ExcludeFromCodeCoverage(Justification = "Thin pass-through to MonoGame's static input classes.")]
-	sealed class MonoGameInputDevices : IInputDevices
+	internal sealed class MonoGameInputDevices : IInputDevices
 	{
 		public static readonly MonoGameInputDevices Instance = new MonoGameInputDevices();
 

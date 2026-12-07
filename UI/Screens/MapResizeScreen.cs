@@ -9,7 +9,7 @@ namespace TBS.UI.Screens
 	/// Resizes the map. Enter or Right raises a size, Left lowers it; Apply resizes,
 	/// asking first if buildings or units would be removed.
 	/// </summary>
-	class MapResizeScreen : MenuScreen
+	internal class MapResizeScreen : MenuScreen
 	{
 		private readonly MapEditorScreen _editor;
 		private readonly MenuEntry _width, _height;

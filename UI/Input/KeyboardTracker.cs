@@ -6,7 +6,7 @@ using TBS.UI.Screens;
 
 namespace TBS.UI.Input
 {
-	class KeyboardTracker
+	internal class KeyboardTracker
 	{
 		private static KeyboardTracker _instance;
 

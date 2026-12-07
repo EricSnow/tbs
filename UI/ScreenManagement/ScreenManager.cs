@@ -15,7 +15,7 @@ namespace TBS.UI.ScreenManagement
     /// methods at the appropriate times, and automatically routes input to the
     /// topmost active screen.
     /// </summary>
-    public class ScreenManager : DrawableGameComponent
+    internal class ScreenManager : DrawableGameComponent
     {
 	    readonly List<GameScreen> _screens = new List<GameScreen>();
 		readonly List<GameScreen> _screensToUpdate = new List<GameScreen>();

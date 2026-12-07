@@ -9,7 +9,7 @@ namespace TBS.UI.Screens
 	/// The map's players: how many (1 to 4) and each one's colour. Enter or Right
 	/// moves to the next value, Left to the previous one.
 	/// </summary>
-	class MapPlayersScreen : MenuScreen
+	internal class MapPlayersScreen : MenuScreen
 	{
 		private readonly MapEditorScreen _editor;
 		private readonly MenuEntry _count;

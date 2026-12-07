@@ -4,7 +4,7 @@ using TBS.UI.ScreenManagement;
 
 namespace TBS.UI.Screens
 {
-    class MainMenuScreen : MenuScreen
+    internal class MainMenuScreen : MenuScreen
     {
         public MainMenuScreen()
             : base(Strings.MainMenu_Title)

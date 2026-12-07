@@ -7,7 +7,7 @@ namespace TBS.UI
 	/// The main class.
 	/// </summary>
 	[ExcludeFromCodeCoverage(Justification = "Entry point that starts the game.")]
-	public static class Program
+	internal static class Program
 	{
 		/// <summary>
 		/// The main entry point for the application.

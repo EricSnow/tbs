@@ -10,7 +10,7 @@ namespace TBS.UI.Screens
     /// A popup message box screen, used to display "are you sure?"
     /// confirmation messages.
     /// </summary>
-    class MessageBoxScreen : GameScreen
+    internal class MessageBoxScreen : GameScreen
     {
         #region Fields
 

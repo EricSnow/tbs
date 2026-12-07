@@ -8,7 +8,7 @@ namespace TBS.UI
 	/// <summary>
 	/// The window sizes offered in the Options screen.
 	/// </summary>
-	static class DisplayResolutions
+	internal static class DisplayResolutions
 	{
 		/// <summary>
 		/// Common window sizes, smallest first.

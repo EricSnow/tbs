@@ -4,7 +4,7 @@ using Microsoft.Xna.Framework.Input;
 
 namespace TBS.UI.Input
 {
-	public class MouseTracker
+	internal class MouseTracker
 	{
 		private static MouseTracker _instance;
 

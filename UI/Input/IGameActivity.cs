@@ -3,7 +3,7 @@
 	/// <summary>
 	/// Whether the game window currently has focus. Input is ignored while it doesn't.
 	/// </summary>
-	interface IGameActivity
+	internal interface IGameActivity
 	{
 		bool IsActive { get; }
 	}

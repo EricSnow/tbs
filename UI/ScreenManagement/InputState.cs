@@ -12,7 +12,7 @@ namespace TBS.UI.ScreenManagement
     /// query methods for high level input actions such as "move up through the menu"
     /// or "pause the game".
     /// </summary>
-    public class InputState
+    internal class InputState
     {
         #region Fields
 

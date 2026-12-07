@@ -3,7 +3,7 @@ using TBS.UI.ScreenManagement;
 
 namespace TBS.UI.Screens
 {
-	class MapEditorMenuScreen : MenuScreen
+	internal class MapEditorMenuScreen : MenuScreen
 	{
 		public MapEditorMenuScreen()
 			: base(Strings.MapEditor_Title)

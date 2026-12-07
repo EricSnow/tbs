@@ -11,7 +11,7 @@ namespace TBS.UI.ScreenManagement
     /// want to quit" message box, and the main game itself are all implemented
     /// as screens.
     /// </summary>
-    public abstract class GameScreen
+    internal abstract class GameScreen
     {
         #region Properties
 
