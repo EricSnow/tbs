@@ -17,13 +17,19 @@ namespace TBS.Core.Settings
 	[SettingsFile("settings")]
 	public class GeneralSettings : SettingsBase
 	{
+		/// <summary>Window width, in pixels, before the player picks one.</summary>
 		public const int DefaultWidth = 800;
+		/// <summary>Window height, in pixels, before the player picks one.</summary>
 		public const int DefaultHeight = 480;
 
+		/// <inheritdoc/>
 		public override int CurrentVersion => 1;
 
+		/// <summary>Whether the game runs full screen.</summary>
 		public bool Fullscreen;
+		/// <summary>Window or screen width in pixels.</summary>
 		public int Width;
+		/// <summary>Window or screen height in pixels.</summary>
 		public int Height;
 
 		/// <summary>
@@ -43,8 +49,10 @@ namespace TBS.Core.Settings
 
 		/// <summary>The window's top-left corner on the desktop, when <see cref="HasWindowPosition"/>.</summary>
 		public int WindowX;
+		/// <summary>The window's top edge; see <see cref="WindowX"/>.</summary>
 		public int WindowY;
 
+		/// <summary>Creates the default settings.</summary>
 		public GeneralSettings()
 		{
 			Fullscreen = false;

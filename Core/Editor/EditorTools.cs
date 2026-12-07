@@ -22,6 +22,7 @@ namespace TBS.Core.Editor
 		private string _unit = "Infantry";
 		private int _life = MapDocument.MaxLife;
 
+		/// <summary>The tool a click on the map uses.</summary>
 		public EditorTool Tool { get; set; } = EditorTool.Terrain;
 
 		/// <summary>Terrain index painted by <see cref="EditorTool.Terrain"/>.</summary>

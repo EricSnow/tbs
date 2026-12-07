@@ -21,6 +21,7 @@ namespace TBS.Core.Maps
 		private const int Headquarters = 0;
 		private const int Factory = 2;
 
+		/// <summary>Lists the map's problems: errors first, then warnings. Empty when there are none.</summary>
 		public static IReadOnlyList<MapProblem> Check(MapDocument document, Terrain[] terrainTypes)
 		{
 			var problems = new List<MapProblem>();

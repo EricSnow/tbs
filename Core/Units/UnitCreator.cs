@@ -10,6 +10,7 @@ using TBS.Core.Players;
 
 namespace TBS.Core.Units
 {
+	/// <summary>Creates units from the unit data in Units.xml.</summary>
 	public class UnitCreator
 	{
 		private static readonly Dictionary<string, XElement> Units = new Dictionary<string, XElement>();
@@ -120,6 +121,7 @@ namespace TBS.Core.Units
 			return Convert.ToInt32(Units[type].Attribute("Price").Value);
 		}
 
+		/// <summary>Creates a unit for a player; with <paramref name="pay"/>, charges its price. Returns null for an unknown type or when the player can't pay.</summary>
 		public static Unit Unit(string type, Player player, Vector2 position, bool pay = false)
 		{
 			if (!Units.ContainsKey(type))

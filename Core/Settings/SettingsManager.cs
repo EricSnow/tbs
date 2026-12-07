@@ -152,6 +152,7 @@ namespace TBS.Core.Settings
 			}
 		}
 
+		/// <summary>Saves a settings file under its type's file name. See <see cref="Save{T}(T, string)"/>.</summary>
 		public void Save<T>(T o)
 		{
 			Save(o, FileNameFor(typeof(T)));
@@ -189,6 +190,7 @@ namespace TBS.Core.Settings
 			}
 		}
 
+		/// <summary>Saves a settings file under its type's file name. See <see cref="TrySave{T}(T, string, out string)"/>.</summary>
 		public bool TrySave<T>(T o, out string error)
 		{
 			return TrySave(o, FileNameFor(typeof(T)), out error);

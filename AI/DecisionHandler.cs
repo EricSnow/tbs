@@ -31,16 +31,20 @@
 		/// <summary>Whether the response can still be carried out (the game may have changed since the decision).</summary>
 		protected abstract bool CanApply(TResponse response);
 
+		/// <summary>Carries out a response that <see cref="CanApply"/> accepted.</summary>
 		protected abstract void Apply(TResponse response);
 
+		/// <summary>Called after a response was applied. Does nothing by default.</summary>
 		protected virtual void OnApplied(TResponse response)
 		{
 		}
 
+		/// <summary>Called when a response can no longer be applied. Does nothing by default.</summary>
 		protected virtual void OnSkipped(TResponse response)
 		{
 		}
 
+		/// <summary>Called when there is no response, or it has nothing to do. Does nothing by default.</summary>
 		protected virtual void OnNothingToDo(TResponse response)
 		{
 		}

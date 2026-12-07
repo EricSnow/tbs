@@ -18,12 +18,19 @@ namespace TBS.Core.Session
 	public class GameSession
 	{
 		// Context menu entries (internal IDs; the text shown comes from Strings.Action_*).
+		/// <summary>Menu entry: move the selected unit here.</summary>
 		public const string ActionMove = "Move";
+		/// <summary>Menu entry: attack.</summary>
 		public const string ActionAttack = "Attack";
+		/// <summary>Menu entry: capture the building.</summary>
 		public const string ActionCapture = "Capture";
+		/// <summary>Menu entry: end the unit's move here.</summary>
 		public const string ActionWait = "Wait";
+		/// <summary>Menu entry: merge with the unit of the same type here.</summary>
 		public const string ActionMerge = "Merge";
+		/// <summary>Menu entry: close the menu.</summary>
 		public const string ActionCancel = "Cancel";
+		/// <summary>Menu entry: end the turn.</summary>
 		public const string ActionEndTurn = "End turn";
 
 		// What a context menu was opened for.
@@ -33,11 +40,13 @@ namespace TBS.Core.Session
 		internal const string ContextDistanceAttack = "Distance";
 		internal const string ContextWait = "Wait";
 		internal const string ContextMerge = "Merge";
+		/// <summary>The menu was opened on a production building, to buy a unit.</summary>
 		public const string ContextBuild = "Build";
 		internal const string ContextEndTurn = "End turn";
 
 		private Vector2? _movePathTarget;
 
+		/// <summary>Starts a game on a loaded map, with player 1 to play.</summary>
 		public GameSession(Map map)
 			: this(map.Players, map.Terrains, map.Buildings, map.Units)
 		{
@@ -62,11 +71,17 @@ namespace TBS.Core.Session
 			CurrentPlayer.NextTurn();
 		}
 
+		/// <summary>Map width in tiles.</summary>
 		public int Width { get; }
+		/// <summary>Map height in tiles.</summary>
 		public int Height { get; }
+		/// <summary>The players, in turn order.</summary>
 		public Player[] Players { get; }
+		/// <summary>Terrain of each tile, indexed [y, x].</summary>
 		public Terrain[,] Terrains { get; }
+		/// <summary>Building on each tile, or null, indexed [y, x].</summary>
 		public Building[,] Buildings { get; }
+		/// <summary>Every unit still in the game.</summary>
 		public List<Unit> Units { get; }
 
 		/// <summary>The day, starting at 1; it goes up when player 1's turn comes round again.</summary>
@@ -103,6 +118,7 @@ namespace TBS.Core.Session
 			return tile.X >= 0 && tile.Y >= 0 && tile.X < Width && tile.Y < Height;
 		}
 
+		/// <summary>The unit on a tile, or null.</summary>
 		public Unit UnitAt(Vector2 tile)
 		{
 			return Units.FirstOrDefault(t =>
@@ -135,6 +151,7 @@ namespace TBS.Core.Session
 			AvailableMoves = ComputeMoves(unit);
 		}
 
+		/// <summary>Deselects the selected unit and clears its path.</summary>
 		public void ClearSelection()
 		{
 			SelectedUnit = null;

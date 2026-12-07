@@ -9,10 +9,12 @@ using TBS.Core.Units;
 
 namespace TBS.Core.Players
 {
+	/// <summary>A player controlled by the computer: moves its units, then buys new ones.</summary>
 	public class PlayerAI : Player
 	{
 		private readonly DecisionFactory _decisions;
 
+		/// <summary>Creates a computer player with a number, a colour and starting money.</summary>
 		public PlayerAI(int number, int version, int money = 0)
 			: this(number, version, money, DecisionFactory.CreateDefault())
 		{

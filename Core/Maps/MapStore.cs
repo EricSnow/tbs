@@ -52,6 +52,7 @@ namespace TBS.Core.Maps
 				.ToArray();
 		}
 
+		/// <summary>Whether a map with this name is saved.</summary>
 		public bool Exists(string mapName)
 		{
 			return _fileSystem.FileExists(PathFor(mapName));
@@ -112,6 +113,7 @@ namespace TBS.Core.Maps
 			}
 		}
 
+		/// <summary>Deletes a saved map.</summary>
 		public void Delete(string mapName)
 		{
 			_fileSystem.DeleteFile(PathFor(mapName));
