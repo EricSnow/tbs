@@ -6,5 +6,7 @@
     <TargetFramework>net11.0</TargetFramework>
     <RootNamespace>TBS.AI</RootNamespace>
     <AssemblyName>TBS.AI</AssemblyName>
+    <!-- A public API (#38): document it, and warn (CS1591) about public members without docs. -->
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
   </PropertyGroup>
 </Project>
