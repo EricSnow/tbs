@@ -13,7 +13,7 @@ namespace TBS.Core.Units
 	/// <summary>Creates units from the unit data in Units.xml.</summary>
 	public class UnitCreator
 	{
-		private static readonly Dictionary<string, XElement> Units = new Dictionary<string, XElement>();
+		private static readonly Dictionary<string, UnitDefinition> Units = new Dictionary<string, UnitDefinition>();
 		private static readonly Dictionary<ssTuple, iiTuple> DamageChart = new Dictionary<ssTuple, iiTuple>();
 
 		/// <summary>
@@ -42,10 +42,11 @@ namespace TBS.Core.Units
 			if (root == null)
 				throw new Exception("Error in units XML file. No <Units> root.");
 
-			var units = root.Elements();
+			// Read everything first, so a bad file leaves the current units in place.
+			var definitions = root.Elements().Select(UnitDefinition.FromXml).ToDictionary(d => d.Name);
 			Units.Clear();
-			foreach (var u in units)
-				Units.Add(u.Attribute("Name").Value, u);
+			foreach (var definition in definitions.Values)
+				Units.Add(definition.Name, definition);
 
 			DamageChart.Clear();
 			var info = new[] { "Infantry", "Mech", "Bike", "Recon", "Flare", "Anti-Air", "Tank", "Medium Tank", "War Tank", "Artillery", "Anti-Tank", "Rockets", "Missiles", "Rig", "Fighter", "Bomber", "Seaplane", "Duster", "Battle Copter", "Transport Copter", "Gunboat", "Cruiser", "Submarine", "Carrier", "Battleship", "Lander" };
@@ -86,10 +87,8 @@ namespace TBS.Core.Units
 		internal static Dictionary<string, int> GetPrices(string building)
 		{
 			return Units
-				.Where(u => u.Value.Attribute("Building").Value == building)
-				.ToDictionary(
-					u => u.Key,
-					u => Convert.ToInt32(u.Value.Attribute("Price").Value));
+				.Where(u => u.Value.Building == building)
+				.ToDictionary(u => u.Key, u => u.Value.Price);
 		}
 
 		internal static Tuple<int, int> Damage(Unit u1, Unit u2)
@@ -118,7 +117,7 @@ namespace TBS.Core.Units
 		{
 			if (!Units.ContainsKey(type))
 				return -1;
-			return Convert.ToInt32(Units[type].Attribute("Price").Value);
+			return Units[type].Price;
 		}
 
 		/// <summary>Creates a unit for a player; with <paramref name="pay"/>, charges its price. Returns null for an unknown type or when the player can't pay.</summary>
@@ -127,37 +126,15 @@ namespace TBS.Core.Units
 			if (!Units.ContainsKey(type))
 				return null;
 
-			var u = Units[type];
-			var price = Convert.ToInt32(u.Attribute("Price").Value);
-
+			var definition = Units[type];
 			if (pay)
 			{
-				if (player.Money < price)
+				if (player.Money < definition.Price)
 					return null;
-				player.Money -= price;
+				player.Money -= definition.Price;
 			}
 
-			return new Unit(
-				type,
-				player,
-				position,
-				Convert.ToInt32(u.Attribute("MovementDistance").Value),
-				Convert.ToInt32(u.Attribute("Vision").Value),
-				Convert.ToBoolean(u.Attribute("CanCapture").Value),
-				price,
-				Convert.ToInt32(u.Attribute("Ammo").Value),
-				Convert.ToInt32(u.Attribute("AttackRangeMin").Value),
-				Convert.ToInt32(u.Attribute("AttackRangeMax").Value),
-				Convert.ToInt32(u.Attribute("Gas").Value),
-				(MoveType)Enum.Parse(typeof(MoveType), u.Attribute("MovementType").Value, true),
-				(UnitType)Enum.Parse(typeof(UnitType), u.Attribute("UnitType").Value, true),
-				u.Attribute("MainWeapon").Value == ""
-					? Weapon.None
-					: (Weapon)Enum.Parse(typeof(Weapon), u.Attribute("MainWeapon").Value, true),
-				u.Attribute("SecondaryWeapon").Value == ""
-					? Weapon.None
-					: (Weapon)Enum.Parse(typeof(Weapon), u.Attribute("SecondaryWeapon").Value, true),
-				u.Attribute("Building").Value);
+			return new Unit(definition, player, position);
 		}
 	}
 }

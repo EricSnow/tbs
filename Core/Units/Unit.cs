@@ -11,57 +11,44 @@ namespace TBS.Core.Units
 	/// <summary>A unit on the map, belonging to a player. Create them with <see cref="UnitCreator"/>.</summary>
 	public class Unit
 	{
+		/// <summary>What all units of this type have in common.</summary>
+		internal UnitDefinition Definition { get; }
 		/// <summary>Unit type, such as "Infantry" or "Tank".</summary>
-		public string Type { get; private set; }
-		internal int MovingDistance { get; private set; }
-		internal int VisionDistance { get; private set; }
+		public string Type => Definition.Name;
+		internal int MovingDistance => Definition.MovementDistance;
+		internal int VisionDistance => Definition.Vision;
 		/// <summary>Tile position (x, y).</summary>
 		public Vector2 Position { get; private set; }
 		/// <summary>The player the unit belongs to.</summary>
 		public Player Player { get; private set; }
 		/// <summary>Whether the unit has finished its move this turn.</summary>
 		public bool Moved { get; set; }
-		internal bool CanCapture { get; private set; }
-		internal int Price { get; private set; }
+		internal bool CanCapture => Definition.CanCapture;
+		internal int Price => Definition.Price;
 		internal int Ammo { get; private set; }
-		internal int RangeMin { get; private set; }
-		internal int RangeMax { get; private set; }
+		internal int RangeMin => Definition.AttackRangeMin;
+		internal int RangeMax => Definition.AttackRangeMax;
 		internal int Gas { get; private set; }
 		/// <summary>Health from 1 to 100; shown as tenths, rounded up.</summary>
 		public int Life { get; set; }
-		internal MoveType MovementType { get; private set; }
-		internal UnitType UType { get; private set; }
-		internal Weapon MainWeapon { get; private set; }
-		internal Weapon SecondaryWeapon { get; private set; }
+		internal MoveType MovementType => Definition.MovementType;
+		internal UnitType UType => Definition.UnitType;
+		internal Weapon MainWeapon => Definition.MainWeapon;
+		internal Weapon SecondaryWeapon => Definition.SecondaryWeapon;
 		internal Building Capturing { get; private set; }
 		/// <summary>Type of building that produces this unit, such as "Factory".</summary>
-		public string Building { get; private set; }
+		public string Building => Definition.Building;
 
-		internal Unit(string type, Player player, Vector2 position, int movingDistance,
-					int visionDistance, bool canCapture, int price, int ammo, int rangeMin,
-					int rangeMax, int gas, MoveType moveType, UnitType unitType, Weapon weapon1,
-					Weapon weapon2, string building)
+		/// <summary>Creates a full-health unit of a type for a player, who gets it in <see cref="Player.Units"/>.</summary>
+		internal Unit(UnitDefinition definition, Player player, Vector2 position)
 		{
-			Type = type;
-			MovingDistance = movingDistance;
-			VisionDistance = visionDistance;
+			Definition = definition;
 			Position = position;
 			Player = player;
 			Player.Units.Add(this);
-			Moved = false;
-			CanCapture = canCapture;
-			Price = price;
-			Ammo = ammo;
-			RangeMin = rangeMin;
-			RangeMax = rangeMax;
-			Gas = gas;
+			Ammo = definition.Ammo;
+			Gas = definition.Gas;
 			Life = 100;
-			MovementType = moveType;
-			UType = unitType;
-			MainWeapon = weapon1;
-			SecondaryWeapon = weapon2;
-			Capturing = null;
-			Building = building;
 		}
 
 		internal void Move(Vector2 position)

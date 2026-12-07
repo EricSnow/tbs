@@ -41,6 +41,26 @@ namespace TBS.Tests.Core
 		}
 
 		[TestMethod]
+		public void Initialize_WithAnInvalidUnit_ThrowsAndKeepsTheCurrentUnits()
+		{
+			var units = TestData.UnitsXml();
+			units.Root.Element("Unit").SetAttributeValue("Price", "free");
+
+			Assert.ThrowsExactly<InvalidDataException>(() => UnitCreator.Initialize(units));
+			Assert.AreEqual(1500, UnitCreator.Price("Infantry"));
+		}
+
+		[TestMethod]
+		public void Unit_SharesItsTypesDefinition()
+		{
+			var player = new Player(1, 1);
+
+			Assert.AreSame(
+				UnitCreator.Unit("Tank", player, Vector2.Zero).Definition,
+				UnitCreator.Unit("Tank", player, Vector2.One).Definition);
+		}
+
+		[TestMethod]
 		public void EveryUnitInUnitsXml_CanBeCreated()
 		{
 			var player = new Player(1, 1);
