@@ -39,6 +39,17 @@ namespace TBS.Core.Units
 		/// <summary>Type of building that produces this unit, such as "Factory".</summary>
 		public string Building => Definition.Building;
 
+		private readonly List<Unit> _cargo = new List<Unit>();
+
+		/// <summary>Units aboard, in the order they boarded. They are not on the map until dropped.</summary>
+		public IReadOnlyList<Unit> Cargo => _cargo;
+
+		/// <summary>The unit carrying this one, or null when it is on the map.</summary>
+		internal Unit Carrier { get; private set; }
+
+		/// <summary>Room left aboard: the capacity minus the sizes of the units aboard.</summary>
+		internal int FreeRoom => Definition.CarryCapacity - _cargo.Sum(u => u.Definition.CarrySize);
+
 		/// <summary>Creates a full-health unit of a type for a player, who gets it in <see cref="Player.Units"/>.</summary>
 		internal Unit(UnitDefinition definition, Player player, Vector2 position)
 		{
@@ -58,7 +69,38 @@ namespace TBS.Core.Units
 			if (Capturing != null && position != Position)
 				Capturing.StopCapture();
 			Position = position;
+			foreach (var u in _cargo)
+				u.Position = position;
 			Moved = true;
+		}
+
+		/// <summary>Whether this unit can board a carrier, and if not, why.</summary>
+		internal BoardCheck CanBoard(Unit carrier)
+		{
+			if (carrier == this || carrier.Player != Player || !carrier.Definition.CanCarryType(Type))
+				return BoardCheck.NotCarried;
+			if (_cargo.Count > 0)
+				return BoardCheck.NotEmpty;
+			if (carrier.FreeRoom < Definition.CarrySize)
+				return BoardCheck.NoRoom;
+			return BoardCheck.Allowed;
+		}
+
+		/// <summary>
+		/// Boards a carrier (see <see cref="CanBoard"/>): the unit leaves the map, which
+		/// the caller takes care of, and is done for the turn.
+		/// </summary>
+		internal void Board(Unit carrier)
+		{
+			if (CanBoard(carrier) != BoardCheck.Allowed)
+				throw new InvalidOperationException($"{Type} can't board {carrier.Type}.");
+			if (Capturing != null)
+				Capturing.StopCapture();
+			Capturing = null;
+			Position = carrier.Position;
+			Moved = true;
+			Carrier = carrier;
+			carrier._cargo.Add(this);
 		}
 
 		internal bool CanMove(Vector2 position, Terrain[,] terrain, List<Unit> allUnits)
@@ -141,11 +183,72 @@ namespace TBS.Core.Units
 				other.Attack(this, map, false);
 		}
 
+		/// <summary>How far, in tiles, units can be dropped from their carrier; a diagonal step counts as one.</summary>
+		internal const int DropDistance = 2;
+
+		/// <summary>
+		/// Where the units aboard would land if this carrier dropped them from a tile:
+		/// each, in boarding order, on the nearest free tile it can stand on within
+		/// <see cref="DropDistance"/> (then top to bottom, left to right). Units with
+		/// no such tile are left out and stay aboard.
+		/// </summary>
+		/// <param name="from">The tile the carrier drops from; the carrier counts as having left its current tile.</param>
+		/// <param name="terrain">The map, indexed [y, x].</param>
+		/// <param name="unitsOnMap">The units on the map.</param>
+		internal IReadOnlyList<(Unit Unit, Vector2 Tile)> PlanDrop(Vector2 from, Terrain[,] terrain, IEnumerable<Unit> unitsOnMap)
+		{
+			var taken = new HashSet<Vector2>(unitsOnMap.Where(u => u != this).Select(u => u.Position)) { from };
+			var tiles = new List<Vector2>();
+			for (var dy = -DropDistance; dy <= DropDistance; ++dy)
+				for (var dx = -DropDistance; dx <= DropDistance; ++dx)
+				{
+					var x = (int)from.X + dx;
+					var y = (int)from.Y + dy;
+					if (x >= 0 && y >= 0 && x < terrain.GetLength(1) && y < terrain.GetLength(0))
+						tiles.Add(new Vector2(x, y));
+				}
+			var ordered = tiles
+				.OrderBy(t => Math.Max(Math.Abs(t.X - from.X), Math.Abs(t.Y - from.Y)))
+				.ThenBy(t => t.Y)
+				.ThenBy(t => t.X)
+				.ToList();
+
+			var plan = new List<(Unit, Vector2)>();
+			foreach (var u in _cargo)
+			{
+				foreach (var tile in ordered)
+				{
+					if (taken.Contains(tile) || terrain[(int)tile.Y, (int)tile.X].MoveCosts[u.MovementType] < 0)
+						continue;
+					taken.Add(tile);
+					plan.Add((u, tile));
+					break;
+				}
+			}
+			return plan;
+		}
+
+		/// <summary>Leaves the carrier onto a tile (see <see cref="PlanDrop"/>); the unit is done for the turn.</summary>
+		internal void DropAt(Vector2 tile)
+		{
+			if (Carrier == null)
+				throw new InvalidOperationException($"{Type} is not aboard a carrier.");
+			Carrier._cargo.Remove(this);
+			Carrier = null;
+			Position = tile;
+			Moved = true;
+		}
+
 		internal void Die()
 		{
 			Player.Units.Remove(this);
 			if (Capturing != null)
 				Capturing.StopCapture();
+
+			// Units aboard go down with their carrier.
+			foreach (var u in _cargo)
+				u.Die();
+			_cargo.Clear();
 		}
 
 		internal void Capture(Building target)
