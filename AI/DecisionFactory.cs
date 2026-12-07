@@ -21,7 +21,7 @@ namespace TBS.AI
 		}
 
 		/// <summary>Registers (or replaces) how a decision is created.</summary>
-		public void Register<TRequest, TResponse>(string name, Func<IDecision<TRequest, TResponse>> create)
+		internal void Register<TRequest, TResponse>(string name, Func<IDecision<TRequest, TResponse>> create)
 			where TResponse : DecisionResponse
 		{
 			if (string.IsNullOrEmpty(name))

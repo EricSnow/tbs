@@ -58,7 +58,7 @@ namespace TBS.AI
 		}
 
 		/// <summary>Part 1: what kind of unit to buy, and why.</summary>
-		public static (PurchasePriority Priority, string Reason) ChoosePriority(PurchaseRequest request)
+		internal static (PurchasePriority Priority, string Reason) ChoosePriority(PurchaseRequest request)
 		{
 			var most = request.MostExpensiveAvailable;
 			if (most.HasValue && request.Money >= most.Value)

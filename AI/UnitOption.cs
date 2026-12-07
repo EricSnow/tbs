@@ -22,7 +22,7 @@ namespace TBS.AI
 		public int Movement { get; init; }
 
 		/// <summary>Whether this unit belongs to a priority (Any matches every unit, None none).</summary>
-		public bool Matches(PurchasePriority priority) =>
+		internal bool Matches(PurchasePriority priority) =>
 			priority == PurchasePriority.Any
 			|| (priority == PurchasePriority.Land && Category == UnitCategory.Land)
 			|| (priority == PurchasePriority.Sea && Category == UnitCategory.Sea)
