@@ -31,8 +31,8 @@ namespace TBS.UI
 		{
 			// Mouse and keyboard input are ignored while the window doesn't have focus.
 			var activity = new Input.GameActivity(this);
-			MouseInput.Initialize(activity);
-			KeyboardInput.Initialize(activity);
+			MouseTracker.Initialize(activity);
+			KeyboardTracker.Initialize(activity);
 
 			Content.RootDirectory = "Content";
 
@@ -56,10 +56,10 @@ namespace TBS.UI
 			Window.ClientSizeChanged += OnClientSizeChanged;
 			Exiting += (sender, args) => RememberWindowPlacement();
 
-			KeyboardInput.Get().Attach(Window);
+			KeyboardTracker.Get().Attach(Window);
 
 			// Create the screen manager component
-			var screenManager = new ScreenManager.ScreenManager(this);
+			var screenManager = new ScreenManager(this);
 			Components.Add(screenManager);
 
 			// Activate the first screens.
