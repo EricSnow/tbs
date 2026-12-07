@@ -27,10 +27,13 @@ namespace TBS.AI
 	/// </remarks>
 	public sealed class PurchaseDecision : IDecision<PurchaseRequest, PurchaseResponse>
 	{
+		/// <summary>The name this decision is registered under in <see cref="DecisionFactory"/>.</summary>
 		public const string DecisionName = "Purchase";
 
+		/// <inheritdoc/>
 		public string Name => DecisionName;
 
+		/// <inheritdoc/>
 		public PurchaseResponse Decide(PurchaseRequest request)
 		{
 			if (request == null)

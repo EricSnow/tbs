@@ -1,5 +1,6 @@
 ﻿namespace TBS.Core.Localization
 {
+	/// <summary>A language the game can be shown in.</summary>
 	public sealed class Language
 	{
 		internal Language(string cultureName, string nativeName)

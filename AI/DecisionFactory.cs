@@ -31,6 +31,7 @@ namespace TBS.AI
 			_creators[name] = create;
 		}
 
+		/// <summary>Whether a decision is registered under this name.</summary>
 		public bool Contains(string name) => name != null && _creators.ContainsKey(name);
 
 		/// <summary>Creates the decision registered under a name.</summary>

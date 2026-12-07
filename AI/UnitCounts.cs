@@ -6,6 +6,7 @@ namespace TBS.AI
 	/// <summary>How many units someone has, by category.</summary>
 	public sealed record UnitCounts(int Land, int Sea, int Air)
 	{
+		/// <summary>No units at all.</summary>
 		public static readonly UnitCounts None = new UnitCounts(0, 0, 0);
 
 		internal int Total => Land + Sea + Air;

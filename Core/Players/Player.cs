@@ -7,14 +7,20 @@ using TBS.Core.Units;
 
 namespace TBS.Core.Players
 {
+	/// <summary>A player controlled by a person. See also <see cref="PlayerAI"/>.</summary>
 	public class Player
 	{
+		/// <summary>Player number, starting at 1, in turn order.</summary>
 		public int Number { get; private protected set; }
 		internal bool IsAI { get; private protected set; }
+		/// <summary>Colour, starting at 1, which picks the unit and building sprites.</summary>
 		public int Version { get; private protected set; }
+		/// <summary>Money to spend on units.</summary>
 		public int Money { get; set; }
 		internal Building Headquarter { get; set; }
+		/// <summary>Buildings the player owns.</summary>
 		public List<Building> Buildings { get; private protected set; }
+		/// <summary>Units the player has.</summary>
 		public List<Unit> Units { get; private protected set; }
 
 		/// <summary>
@@ -28,6 +34,7 @@ namespace TBS.Core.Players
 		/// </summary>
 		internal string DefeatReason { get; private set; }
 
+		/// <summary>Creates a player with a number, a colour and starting money.</summary>
 		public Player(int number, int version, int money = 0)
 		{
 			Number = number;

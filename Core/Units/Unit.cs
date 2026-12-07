@@ -8,13 +8,18 @@ using TBS.Core.Players;
 
 namespace TBS.Core.Units
 {
+	/// <summary>A unit on the map, belonging to a player. Create them with <see cref="UnitCreator"/>.</summary>
 	public class Unit
 	{
+		/// <summary>Unit type, such as "Infantry" or "Tank".</summary>
 		public string Type { get; private set; }
 		internal int MovingDistance { get; private set; }
 		internal int VisionDistance { get; private set; }
+		/// <summary>Tile position (x, y).</summary>
 		public Vector2 Position { get; private set; }
+		/// <summary>The player the unit belongs to.</summary>
 		public Player Player { get; private set; }
+		/// <summary>Whether the unit has finished its move this turn.</summary>
 		public bool Moved { get; set; }
 		internal bool CanCapture { get; private set; }
 		internal int Price { get; private set; }
@@ -22,12 +27,14 @@ namespace TBS.Core.Units
 		internal int RangeMin { get; private set; }
 		internal int RangeMax { get; private set; }
 		internal int Gas { get; private set; }
+		/// <summary>Health from 1 to 100; shown as tenths, rounded up.</summary>
 		public int Life { get; set; }
 		internal MoveType MovementType { get; private set; }
 		internal UnitType UType { get; private set; }
 		internal Weapon MainWeapon { get; private set; }
 		internal Weapon SecondaryWeapon { get; private set; }
 		internal Building Capturing { get; private set; }
+		/// <summary>Type of building that produces this unit, such as "Factory".</summary>
 		public string Building { get; private set; }
 
 		internal Unit(string type, Player player, Vector2 position, int movingDistance,
@@ -84,6 +91,7 @@ namespace TBS.Core.Units
 			Moved = true;
 		}
 
+		/// <summary>Whether the unit attacks only adjacent tiles, and so can move and attack in one turn.</summary>
 		public bool CanMoveAndAttack()
 		{
 			return RangeMax == RangeMin && RangeMax == 1;

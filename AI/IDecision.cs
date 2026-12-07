@@ -14,6 +14,7 @@
 		/// <summary>The name the decision is registered under in a <see cref="DecisionFactory"/>.</summary>
 		string Name { get; }
 
+		/// <summary>Decides what to do for a request.</summary>
 		TResponse Decide(TRequest request);
 	}
 }

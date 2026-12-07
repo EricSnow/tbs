@@ -6,13 +6,18 @@ using TBS.Core.Units;
 
 namespace TBS.Core.Maps
 {
+	/// <summary>A building on the map, owned by a player or neutral.</summary>
 	public class Building
 	{
+		/// <summary>Building type, such as "Headquarter", "City" or "Factory".</summary>
 		public string Type { get; set; }
 		private int _previousCaptureStatus;
+		/// <summary>Capture points left before the building changes owner; 20 when not being captured.</summary>
 		public int CaptureStatus { get; private set; }
+		/// <summary>Tile position (x, y).</summary>
 		public Vector2 Position { get; private set; }
 		private Player _player;
+		/// <summary>The owner, or null for a neutral building.</summary>
 		public Player Player
 		{
 			get { return _player; }

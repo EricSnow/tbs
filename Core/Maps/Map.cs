@@ -31,12 +31,19 @@ namespace TBS.Core.Maps
 		private const int PlayerSlots = 4;
 		private const int HeaderLines = 3 + PlayerSlots;
 
+		/// <summary>Map name, which is also its file name.</summary>
 		public string Name { get; private set; }
+		/// <summary>Width in tiles.</summary>
 		public int Width { get; private set; }
+		/// <summary>Height in tiles.</summary>
 		public int Height { get; private set; }
+		/// <summary>The players, in turn order.</summary>
 		public Player[] Players { get; private set; }
+		/// <summary>Terrain of each tile, indexed [y, x].</summary>
 		public Terrain[,] Terrains { get; private set; }
+		/// <summary>Building on each tile, or null, indexed [y, x].</summary>
 		public Building[,] Buildings { get; private set; }
+		/// <summary>Every unit on the map.</summary>
 		public List<Unit> Units { get; private set; }
 
 		/// <summary>

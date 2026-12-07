@@ -3,9 +3,12 @@ using TBS.Core.Units;
 
 namespace TBS.Core.Maps
 {
+	/// <summary>A terrain type, such as plains or sea, with its defence and movement costs.</summary>
 	public class Terrain
 	{
+		/// <summary>Terrain type name, such as "Plain" or "Sea".</summary>
 		public string Type { get; private set; }
+		/// <summary>Defence bonus for a unit standing on it.</summary>
 		public int Defense { get; private set; }
 		internal bool Hiding { get; private set; }
 		internal Dictionary<MoveType, int> MoveCosts { get; private set; }
@@ -28,6 +31,7 @@ namespace TBS.Core.Maps
 			};
 		}
 
+		/// <summary>Whether this counts as sea: open or rough sea, reefs, beaches, sea bridges and mist.</summary>
 		public bool IsSea()
 		{
 			return (Type == "Sea"
@@ -37,11 +41,13 @@ namespace TBS.Core.Maps
 				|| Type == "Reef"
 				|| Type == "Mist");
 		}
+		/// <summary>Whether this is a river, or a bridge over one.</summary>
 		public bool IsRiver()
 		{
 			return (Type == "River"
 				|| Type == "BridgeRiver");
 		}
+		/// <summary>Whether this is a road, or a bridge.</summary>
 		public bool IsRoad()
 		{
 			return (Type == "Road"

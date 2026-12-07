@@ -31,9 +31,12 @@ namespace TBS.AI
 			EnemyCanCapture = enemyCanCapture;
 		}
 
+		/// <summary>Money the player can spend.</summary>
 		public int Money { get; }
+		/// <summary>Type of the building that would produce the unit, such as "Factory".</summary>
 		public string Building { get; }
 		internal IReadOnlyList<string> FreeBuildings { get; }
+		/// <summary>Every unit type the player could buy, at any building.</summary>
 		public IReadOnlyList<UnitOption> Options { get; }
 		internal UnitCounts Own { get; }
 		internal UnitCounts Enemies { get; }

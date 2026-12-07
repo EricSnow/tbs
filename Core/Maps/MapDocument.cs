@@ -16,14 +16,20 @@ namespace TBS.Core.Maps
 	/// </summary>
 	public sealed class MapDocument
 	{
+		/// <summary>Most players a map can have.</summary>
 		public const int MaxPlayers = 4;
+		/// <summary>Number of player colours to choose from.</summary>
 		public const int ColourCount = 5;
+		/// <summary>Lowest life, in tenths, a placed unit can start with.</summary>
 		public const int MinLife = 1;
+		/// <summary>Highest life, in tenths, a placed unit can start with (full health).</summary>
 		public const int MaxLife = 10;
 
 		/// <summary>Size limits, in tiles, when creating or resizing a map.</summary>
 		public const int MinSize = 5;
+		/// <summary>Widest a map can be, in tiles.</summary>
 		public const int MaxWidth = 30;
+		/// <summary>Tallest a map can be, in tiles.</summary>
 		public const int MaxHeight = 20;
 
 		/// <summary>Index of the headquarters in <see cref="GameData.BuildingTypes"/>.</summary>
@@ -43,19 +49,25 @@ namespace TBS.Core.Maps
 			_colours = colours.ToList();
 		}
 
+		/// <summary>Map name, which is also its file name.</summary>
 		public string Name { get; }
+		/// <summary>Width in tiles.</summary>
 		public int Width => _terrain.GetLength(1);
+		/// <summary>Height in tiles.</summary>
 		public int Height => _terrain.GetLength(0);
 
 		/// <summary>The colour (sprite version, 1 to <see cref="ColourCount"/>) of each player, in player order.</summary>
 		public IReadOnlyList<int> PlayerColours => _colours;
 
+		/// <summary>Number of players.</summary>
 		public int PlayerCount => _colours.Count;
 
 		/// <summary>Whether the document changed since it was opened or last saved.</summary>
 		public bool HasUnsavedChanges { get; private set; }
 
+		/// <summary>Buildings by tile.</summary>
 		public IReadOnlyDictionary<Point, PlacedBuilding> Buildings => _buildings;
+		/// <summary>Units by tile.</summary>
 		public IReadOnlyDictionary<Point, PlacedUnit> Units => _units;
 
 		/// <summary>
@@ -90,12 +102,14 @@ namespace TBS.Core.Maps
 			return document;
 		}
 
+		/// <summary>Whether a tile is on the map.</summary>
 		public bool Contains(Point tile) => tile.X >= 0 && tile.Y >= 0 && tile.X < Width && tile.Y < Height;
 
 		internal int TerrainAt(Point tile) => _terrain[tile.Y, tile.X];
 
 		internal PlacedBuilding? BuildingAt(Point tile) => _buildings.TryGetValue(tile, out var b) ? b : (PlacedBuilding?)null;
 
+		/// <summary>The unit on a tile, or null.</summary>
 		public PlacedUnit? UnitAt(Point tile) => _units.TryGetValue(tile, out var u) ? u : (PlacedUnit?)null;
 
 		/// <summary>Sets a tile's terrain.</summary>
