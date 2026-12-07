@@ -9,14 +9,14 @@
     <TestingPlatformShowTestsFailure>true</TestingPlatformShowTestsFailure>
   </PropertyGroup>
   <ItemGroup>
-    <ProjectReference Include="..\Windows\Windows.csproj" />
+    <ProjectReference Include="..\Core\TBS.Core.csproj" />
     <ProjectReference Include="..\AI\TBS.AI.csproj" />
     <PackageReference Include="FakeItEasy" Version="9.0.1" />
   </ItemGroup>
   <ItemGroup>
     <!-- Real game data used as test fixtures. -->
-    <None Include="..\Windows\Content\Units.xml" Link="TestData\Units.xml" CopyToOutputDirectory="PreserveNewest" />
-    <None Include="..\Windows\Content\Maps\*.txt" Link="TestData\Maps\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
-    <None Include="..\Windows\Localization\*.resx" Link="TestData\Localization\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\Core\Content\Units.xml" Link="TestData\Units.xml" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\Core\Content\Maps\*.txt" Link="TestData\Maps\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\Core\Localization\*.resx" Link="TestData\Localization\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>
