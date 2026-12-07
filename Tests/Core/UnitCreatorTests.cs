@@ -142,13 +142,14 @@ namespace TBS.Tests.Core
 		[DataRow("Rig", 1, 4, "Infantry,Mech")]
 		[DataRow("Transport Copter", 4, 4, "Infantry,Mech,Bike,Recon,Flare,Anti-Air,Tank,Medium Tank,Artillery,Anti-Tank")]
 		[DataRow("Gunboat", 999, 2, "Infantry,Mech")]
-		[DataRow("Cruiser", 999, 2, "Missiles")]
-		[DataRow("Submarine", 999, 4, "Missiles")]
+		[DataRow("Cruiser", 999, 0, "")]
+		[DataRow("Submarine", 999, 0, "")]
 		[DataRow("Carrier", 999, 8, "Fighter,Bomber,Seaplane,Duster,Battle Copter,Transport Copter")]
 		[DataRow("Lander", 999, 4, "Infantry,Mech,Bike,Recon,Flare,Anti-Air,Tank,Medium Tank,War Tank,Artillery,Anti-Tank")]
 		[DataRow("Infantry", 1, 0, "")]
 		[DataRow("War Tank", 4, 0, "")]
 		[DataRow("Bomber", 6, 0, "")]
+		[DataRow("Missile Truck", 1, 0, "")]
 		[DataRow("Battleship", 999, 0, "")]
 		public void UnitsXml_CarryValues(string type, int size, int capacity, string canCarry)
 		{

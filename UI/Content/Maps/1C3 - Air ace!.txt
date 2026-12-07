@@ -68,7 +68,7 @@
 10,1,1,Transport Copter,10
 11,2,1,Anti-Air,10
 11,4,1,Battle Copter,10
-12,1,1,Missiles,10
+12,1,1,Missile Truck,10
 12,2,1,Tank,10
 12,4,1,Medium Tank,10
 13,2,1,Artillery,10
@@ -82,7 +82,7 @@
 2,14,2,Bomber,10
 3,13,2,Fighter,10
 4,14,2,Fighter,10
-5,6,2,Missiles,10
+5,6,2,Missile Truck,10
 5,7,2,Battle Copter,10
 6,13,2,Infantry,10
 7,9,2,Infantry,10

@@ -521,11 +521,11 @@ des caractères interdits dans un nom de fichier.</value>
   <data name="Unit_AntiTank" xml:space="preserve">
     <value>Antichar</value>
   </data>
-  <data name="Unit_Rockets" xml:space="preserve">
-    <value>Lance-roquettes</value>
+  <data name="Unit_RocketTruck" xml:space="preserve">
+    <value>Camion lance-roquettes</value>
   </data>
-  <data name="Unit_Missiles" xml:space="preserve">
-    <value>Lance-missiles</value>
+  <data name="Unit_MissileTruck" xml:space="preserve">
+    <value>Camion lance-missiles</value>
   </data>
   <data name="Unit_Rig" xml:space="preserve">
     <value>Ravitailleur</value>

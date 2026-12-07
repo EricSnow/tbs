@@ -158,7 +158,7 @@
     Building="Factory"
     CarrySize="2" />
   <Unit
-		Name="Rockets"
+		Name="Rocket Truck"
 		Price="15000"
 		Gas="50"
 		MovementType="TireA"
@@ -173,7 +173,7 @@
     CanCapture="False"
     Building="Factory" />
   <Unit
-		Name="Missiles"
+		Name="Missile Truck"
 		Price="12000"
 		Gas="50"
 		MovementType="TireA"
@@ -253,9 +253,7 @@
 		AttackRangeMax="1"
     CanCapture="False"
     Building="Port"
-    CarrySize="999"
-    CarryCapacity="2"
-    CanCarry="Missiles" />
+    CarrySize="999" />
   <Unit
 		Name="Submarine"
 		Price="20000"
@@ -271,9 +269,7 @@
 		AttackRangeMax="1"
     CanCapture="False"
     Building="Port"
-    CarrySize="999"
-    CarryCapacity="4"
-    CanCarry="Missiles" />
+    CarrySize="999" />
   <Unit
 		Name="Battleship"
 		Price="25000"
