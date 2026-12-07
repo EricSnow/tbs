@@ -12,7 +12,7 @@ Guidance for Claude sessions working on **TBS**, a turn-based strategy game. Sha
   - `Tests/` → **`TBS.Tests`**: MSTest + FakeItEasy unit tests for all three, in `Tests/Core`, `Tests/UI` and `Tests/AI`.
 - **Namespaces follow folders**, rooted at the project name (for example `Core/Maps/MapStore.cs` is `TBS.Core.Maps.MapStore`). The build warns otherwise (IDE0130).
 - **Where code goes:**
-  - **Game rules** (`TBS.Core`): `Units/` (`Unit`, `UnitCreator`), `Maps/` (`Map`, `MapStore`, `MapDocument`, `MapChecks`, `Terrain`, `Building`, `GameData`), `Players/` (`Player`, `PlayerAI`, `AIPurchasing`), `Session/` (`GameSession`), `Editor/` (`EditorTools`), `Pathfinding/` (`AStar`), plus `IO/`, `Settings/` and `Localization/`. Must be testable without a window.
+  - **Game rules** (`TBS.Core`): `Units/` (`Unit`, `UnitDefinition`, `UnitCreator`), `Maps/` (`Map`, `MapStore`, `MapDocument`, `MapChecks`, `Terrain`, `Building`, `GameData`), `Players/` (`Player`, `PlayerAI`, `AIPurchasing`), `Session/` (`GameSession`), `Editor/` (`EditorTools`), `Pathfinding/` (`AStar`), plus `IO/`, `Settings/` and `Localization/`. Must be testable without a window.
   - **AI decisions** (`TBS.AI`): each `IDecision<TRequest, TResponse>` turns a plain-data request into a response; `DecisionFactory` creates them by name; a `DecisionHandler<TResponse>` (template method) carries responses out in the game (for example `AIPurchasing` / `PurchaseHandler`). Keep game types out of `TBS.AI`.
   - **UI logic** (`TBS.UI`, unit-tested):
     - `Layout/`: `BoardView`, `HudLayout`, `EditorPalette`.
