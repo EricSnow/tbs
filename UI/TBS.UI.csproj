@@ -1,0 +1,37 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The game: start-up, screens, drawing, input and the MonoGame content.
+       The rules it shows are in TBS.Core; AI decisions in TBS.AI. -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net11.0-windows</TargetFramework>
+    <RollForward>Major</RollForward>
+    <PublishReadyToRun>false</PublishReadyToRun>
+    <TieredCompilation>false</TieredCompilation>
+    <MonoGamePlatform>WindowsDX12</MonoGamePlatform>
+    <RootNamespace>TBS</RootNamespace>
+    <AssemblyName>TBS.UI</AssemblyName>
+  </PropertyGroup>
+  <PropertyGroup>
+    <AssemblyTitle>TBS</AssemblyTitle>
+    <Version>1.0.0.0</Version>
+  </PropertyGroup>
+  <PropertyGroup>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>Icon.ico</ApplicationIcon>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- MonoGame's native backend with the Direct3D 12 runtime (WindowsDX12 platform). -->
+    <PackageReference Include="MonoGame.Framework.Native" Version="3.8.6.1" />
+    <PackageReference Include="MonoGame.Runtime.Windows.DX12" Version="3.8.6.1" />
+    <PackageReference Include="MonoGame.Content.Builder.Task" Version="3.8.6.1" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Core\TBS.Core.csproj" />
+    <ProjectReference Include="..\AI\TBS.AI.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Raw (non-pipeline) content read directly from disk at runtime by TBS.Core. -->
+    <None Update="Content\Maps\*.txt" CopyToOutputDirectory="PreserveNewest" />
+    <None Update="Content\Units.xml" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

@@ -28,7 +28,7 @@ if (-not $file) {
 # de-duplicated by file and line number.
 $classes = @{}
 foreach ($package in $cobertura.coverage.packages.package) {
-    if ($package.name -notin @('TBS', 'TBS.Core', 'TBS.AI')) { continue }
+    if ($package.name -notin @('TBS.Core', 'TBS.UI', 'TBS.AI')) { continue }
     foreach ($class in $package.classes.class) {
         # Nested and compiler-generated classes (Outer/Inner, Outer.<>c, Outer+Inner) count towards Outer.
         $name = $class.name -replace '[/+].*$', '' -replace '\.?<.*$', ''
