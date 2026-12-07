@@ -20,6 +20,10 @@ namespace TBS.Core.Players
 		{
 		}
 
+		/// <summary>Creates a computer player whose decisions come from <paramref name="decisions"/>.</summary>
+		/// <param name="number">Player number, starting at 1.</param>
+		/// <param name="version">Colour, starting at 1.</param>
+		/// <param name="money">Starting money.</param>
 		/// <param name="decisions">Where the AI's decisions come from, such as what to buy.</param>
 		public PlayerAI(int number, int version, int money, DecisionFactory decisions)
 			: base(number, version, money)

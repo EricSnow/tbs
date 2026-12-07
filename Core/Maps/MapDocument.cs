@@ -73,6 +73,7 @@ namespace TBS.Core.Maps
 		/// <summary>
 		/// Copies a loaded map.
 		/// </summary>
+		/// <param name="map">The map to copy.</param>
 		/// <param name="terrainTypes">The terrain table the map was loaded with, to turn its terrain back into indexes.</param>
 		public static MapDocument FromMap(Map map, Terrain[] terrainTypes)
 		{

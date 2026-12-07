@@ -4,7 +4,7 @@ using TBS.Core.Units;
 
 namespace TBS.Core.Pathfinding
 {
-	/// <summary>A tile in a path search; <see cref="GameSession.MovePath"/> is a list of these.</summary>
+	/// <summary>A tile in a path search; <see cref="TBS.Core.Session.GameSession.MovePath"/> is a list of these.</summary>
 	public class Node
 	{
 		/// <summary>Tile position (x, y).</summary>

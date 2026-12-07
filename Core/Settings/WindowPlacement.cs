@@ -48,6 +48,9 @@ namespace TBS.Core.Settings
 		/// (for example after a second monitor was unplugged). Null when no position
 		/// was saved or the game starts in full screen, leaving it to Windows.
 		/// </summary>
+		/// <param name="settings">The saved settings, with the window position.</param>
+		/// <param name="windowSize">The window's size in pixels.</param>
+		/// <param name="mainDisplay">The main display's bounds on the desktop.</param>
 		/// <param name="isOnAMonitor">Whether a desktop point is on any connected monitor.</param>
 		public static Point? StartPosition(GeneralSettings settings, Point windowSize, Rectangle mainDisplay, Func<Point, bool> isOnAMonitor)
 		{
