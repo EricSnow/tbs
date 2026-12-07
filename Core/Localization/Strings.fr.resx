@@ -384,6 +384,26 @@ des caractères interdits dans un nom de fichier.</value>
   <data name="Action_Merge" xml:space="preserve">
     <value>Fusionner</value>
   </data>
+  <data name="Action_Board" xml:space="preserve">
+    <value>Embarquer</value>
+  </data>
+  <data name="Action_Drop" xml:space="preserve">
+    <value>Débarquer</value>
+  </data>
+  <data name="Board_NotEmpty" xml:space="preserve">
+    <value>Seules les unités vides peuvent être transportées par une autre unité.</value>
+  </data>
+  <data name="Board_NoRoom" xml:space="preserve">
+    <value>{0} : plus assez de place à bord pour {1}.</value>
+    <comment>{0} = carrier unit name, {1} = boarding unit name</comment>
+  </data>
+  <data name="Drop_NoRoom" xml:space="preserve">
+    <value>Aucune case libre à proximité ne permet de débarquer les unités transportées.</value>
+  </data>
+  <data name="Drop_SomeStayAboard" xml:space="preserve">
+    <value>Certaines unités n'ont pas pu débarquer et restent à bord ({0}).</value>
+    <comment>{0} = number of units still aboard</comment>
+  </data>
   <data name="Action_Cancel" xml:space="preserve">
     <value>Annuler</value>
   </data>

@@ -429,6 +429,26 @@ characters that can't be used in a file name.</value>
   <data name="Action_Merge" xml:space="preserve">
     <value>Merge</value>
   </data>
+  <data name="Action_Board" xml:space="preserve">
+    <value>Board</value>
+  </data>
+  <data name="Action_Drop" xml:space="preserve">
+    <value>Drop</value>
+  </data>
+  <data name="Board_NotEmpty" xml:space="preserve">
+    <value>Only empty units can be carried by another unit.</value>
+  </data>
+  <data name="Board_NoRoom" xml:space="preserve">
+    <value>{0}: not enough room left aboard for {1}.</value>
+    <comment>{0} = carrier unit name, {1} = boarding unit name</comment>
+  </data>
+  <data name="Drop_NoRoom" xml:space="preserve">
+    <value>There is no free tile nearby where the units aboard can be dropped.</value>
+  </data>
+  <data name="Drop_SomeStayAboard" xml:space="preserve">
+    <value>Some units could not be dropped and stay aboard ({0} left).</value>
+    <comment>{0} = number of units still aboard</comment>
+  </data>
   <data name="Action_Cancel" xml:space="preserve">
     <value>Cancel</value>
   </data>
