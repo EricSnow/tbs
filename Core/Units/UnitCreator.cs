@@ -150,10 +150,10 @@ namespace TBS.Core.Units
 				(MoveType)Enum.Parse(typeof(MoveType), u.Attribute("MovementType").Value, true),
 				(UnitType)Enum.Parse(typeof(UnitType), u.Attribute("UnitType").Value, true),
 				u.Attribute("MainWeapon").Value == ""
-					? TBS.Weapon.None
+					? Weapon.None
 					: (Weapon)Enum.Parse(typeof(Weapon), u.Attribute("MainWeapon").Value, true),
 				u.Attribute("SecondaryWeapon").Value == ""
-					? TBS.Weapon.None
+					? Weapon.None
 					: (Weapon)Enum.Parse(typeof(Weapon), u.Attribute("SecondaryWeapon").Value, true),
 				u.Attribute("Building").Value);
 		}
