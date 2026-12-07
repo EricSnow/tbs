@@ -24,7 +24,7 @@ namespace TBS.Core.Settings
 		/// with the version it was written with. Fields missing from older files
 		/// already have their defaults.
 		/// </summary>
-		protected virtual void UpgradeFrom(int version)
+		private protected virtual void UpgradeFrom(int version)
 		{
 		}
 
