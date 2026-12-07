@@ -7,7 +7,7 @@
     <TieredCompilation>false</TieredCompilation>
     <MonoGamePlatform>WindowsDX12</MonoGamePlatform>
     <RootNamespace>TBS</RootNamespace>
-    <AssemblyName>TBS</AssemblyName>
+    <AssemblyName>TBS.Core</AssemblyName>
   </PropertyGroup>
   <PropertyGroup>
     <AssemblyTitle>TBS</AssemblyTitle>
