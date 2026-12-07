@@ -45,10 +45,10 @@ namespace TBS.Tests
 		[TestMethod]
 		public void InputState_CreatesStateForEveryPlayer()
 		{
-			var input = new ScreenManager.InputState();
+			var input = new InputState();
 
-			Assert.AreEqual(ScreenManager.InputState.MaxInputs, input.CurrentKeyboardStates.Length);
-			Assert.AreEqual(ScreenManager.InputState.MaxInputs, input.GamePadWasConnected.Length);
+			Assert.AreEqual(InputState.MaxInputs, input.CurrentKeyboardStates.Length);
+			Assert.AreEqual(InputState.MaxInputs, input.GamePadWasConnected.Length);
 		}
 	}
 }
