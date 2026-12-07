@@ -6,6 +6,8 @@
     <TargetFramework>net11.0-windows</TargetFramework>
     <RootNamespace>TBS.Core</RootNamespace>
     <AssemblyName>TBS.Core</AssemblyName>
+    <!-- A public API (#38): document it, and warn (CS1591) about public members without docs. -->
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
   </PropertyGroup>
   <ItemGroup>
     <!-- Only for MonoGame's maths types (Vector2, Point, Rectangle); replacing them
