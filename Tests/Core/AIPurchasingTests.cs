@@ -69,7 +69,8 @@ namespace TBS.Tests.Core
 		public void AttackValue_IsTheAverageDamageAgainstEveryType()
 		{
 			Assert.AreEqual(UnitCreator.Types.Average(t => UnitCreator.BaseDamage("Tank", t)), AIPurchasing.AttackValue("Tank"));
-			Assert.AreEqual(0, AIPurchasing.AttackValue("Rig"), "no weapons");
+			Assert.AreEqual(0, AIPurchasing.AttackValue("Transport Copter"), "no weapons");
+			Assert.AreEqual(AIPurchasing.AttackValue("Infantry"), AIPurchasing.AttackValue("Rig"), "the same machine gun (#41)");
 			Assert.IsTrue(AIPurchasing.AttackValue("Mech") > AIPurchasing.AttackValue("Bike"));
 			Assert.IsTrue(AIPurchasing.AttackValue("Medium Tank") > AIPurchasing.AttackValue("Missiles"));
 		}
