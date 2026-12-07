@@ -10,7 +10,7 @@ namespace TBS.Core.Players
 	public class Player
 	{
 		public int Number { get; protected set; }
-		internal bool IsAI { get; protected set; }
+		internal bool IsAI { get; private protected set; }
 		public int Version { get; protected set; }
 		public int Money { get; set; }
 		internal Building Headquarter { get; set; }

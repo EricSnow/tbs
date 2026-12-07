@@ -29,7 +29,7 @@ namespace TBS.Core.Settings
 
 		private readonly IFileSystem _fileSystem;
 
-		internal string Directory { get; protected set; }
+		internal string Directory { get; private set; }
 
 		/// <summary>Where older versions of the game kept settings, or null.</summary>
 		internal string LegacyDirectory { get; }
