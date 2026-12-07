@@ -46,8 +46,14 @@ dotnet run --project UI/TBS.UI.csproj
   - `.cs` files use tabs, CRLF line endings and a UTF-8 BOM. A few older files have no BOM; keep whichever the file has.
   - `using` directives go `System` first, with no blank lines between groups.
   - Keep diffs minimal; don't reformat untouched code.
-- **One type per file**, named after the type: classes, records, interfaces, enums and delegates. Truly private helper classes may stay nested, like `AStar`'s `Node`.
+- **One type per file**, named after the type: classes, records, interfaces, enums and delegates. Truly private helper classes may stay nested, like `UnitAnimations`' `Slide`.
 - **Names are in English.** No global state: pass dependencies in (for example `TbsGame` initialises `MouseTracker`/`KeyboardTracker`; screens get the game from `ScreenManager.Game`).
+- **Visibility:** keep each project's public surface to what other projects use.
+  - `TBS.Core` and `TBS.AI` are libraries: a type or member is `public` only when another project uses it (or a public signature exposes it); everything else is `internal`. Tests see internals through `InternalsVisibleTo`, so test-only seams (for example the constructors taking `IFileSystem`) stay `internal`.
+  - `TBS.UI` is the executable: all its types are `internal`.
+  - Use `private protected` for members only subclasses in the same project (or the tests) need; plain `protected` only when a subclass lives in another project, like `PurchaseHandler` deriving from `TBS.AI`'s `DecisionHandler`.
+  - Write the access modifier on every top-level type.
+  - Public types and members in `TBS.Core` and `TBS.AI` need XML doc comments: those projects generate a documentation file, so the build warns (CS1591) otherwise. Use `<inheritdoc/>` on overrides and interface implementations.
 - **Shared build settings** (product, neutral language, `InternalsVisibleTo` for the tests) live in `Directory.Build.props`. Project files keep only what is specific to them.
 - **User-facing text** goes in `Core/Localization/Strings.resx` **and** `Strings.fr.resx`, with the same keys and placeholders (a test checks this). Add a `<comment>` explaining any placeholders. The money symbol is the only exception.
 - **Settings format:** when you change it, raise `GeneralSettings.CurrentVersion` and convert older files in `UpgradeFrom`.
@@ -58,7 +64,7 @@ dotnet run --project UI/TBS.UI.csproj
 - **Design:** favour SOLID, DRY, KISS and YAGNI.
   - Prefer small, readable classes over clever code.
   - Don't add features, options or abstractions nobody asked for.
-- **Comments:** explain *why*, not what. Public and internal members get XML doc comments when their purpose isn't obvious.
+- **Comments:** explain *why*, not what. Internal members get XML doc comments when their purpose isn't obvious; public ones always do (see Visibility).
 
 ## Working on an issue
 
