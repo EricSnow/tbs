@@ -13,9 +13,9 @@
 		}
 
 		/// <summary>Whether there is something to do; false means "do nothing".</summary>
-		public bool HasAction { get; }
+		internal bool HasAction { get; }
 
 		/// <summary>Why the decision was made, for debugging and logs (not shown to players).</summary>
-		public string Reason { get; }
+		internal string Reason { get; }
 	}
 }

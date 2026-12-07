@@ -8,7 +8,7 @@ namespace TBS.AI
 	{
 		public static readonly UnitCounts None = new UnitCounts(0, 0, 0);
 
-		public int Total => Land + Sea + Air;
+		internal int Total => Land + Sea + Air;
 
 		/// <summary>Counts units by their category.</summary>
 		public static UnitCounts Of(IEnumerable<UnitCategory> units)

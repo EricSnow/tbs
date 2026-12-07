@@ -13,15 +13,15 @@ namespace TBS.AI
 		}
 
 		/// <summary>The priority the rules chose (before any fallback).</summary>
-		public PurchasePriority Priority { get; }
+		internal PurchasePriority Priority { get; }
 
 		/// <summary>The unit to buy, or null.</summary>
 		public UnitOption Unit { get; }
 
-		public static PurchaseResponse Buy(UnitOption unit, PurchasePriority priority, string reason) =>
+		internal static PurchaseResponse Buy(UnitOption unit, PurchasePriority priority, string reason) =>
 			new PurchaseResponse(true, reason, priority, unit ?? throw new ArgumentNullException(nameof(unit)));
 
-		public static PurchaseResponse Nothing(PurchasePriority priority, string reason) =>
+		internal static PurchaseResponse Nothing(PurchasePriority priority, string reason) =>
 			new PurchaseResponse(false, reason, priority, null);
 	}
 }

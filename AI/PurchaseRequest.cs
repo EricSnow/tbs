@@ -33,20 +33,20 @@ namespace TBS.AI
 
 		public int Money { get; }
 		public string Building { get; }
-		public IReadOnlyList<string> FreeBuildings { get; }
+		internal IReadOnlyList<string> FreeBuildings { get; }
 		public IReadOnlyList<UnitOption> Options { get; }
-		public UnitCounts Own { get; }
-		public UnitCounts Enemies { get; }
-		public bool EnemyCanCapture { get; }
+		internal UnitCounts Own { get; }
+		internal UnitCounts Enemies { get; }
+		internal bool EnemyCanCapture { get; }
 
 		/// <summary>Units that <see cref="Building"/> makes and the AI can afford.</summary>
-		public IEnumerable<UnitOption> Affordable => Options.Where(o => o.Building == Building && o.Price <= Money);
+		internal IEnumerable<UnitOption> Affordable => Options.Where(o => o.Building == Building && o.Price <= Money);
 
 		/// <summary>
 		/// The price of the most expensive unit any of the AI's free buildings can
 		/// make, or null when they make nothing.
 		/// </summary>
-		public int? MostExpensiveAvailable
+		internal int? MostExpensiveAvailable
 		{
 			get
 			{

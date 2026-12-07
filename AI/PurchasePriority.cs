@@ -1,7 +1,7 @@
 ﻿namespace TBS.AI
 {
 	/// <summary>What kind of unit the AI wants to buy.</summary>
-	public enum PurchasePriority
+	internal enum PurchasePriority
 	{
 		None,
 		Any,
