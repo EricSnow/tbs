@@ -218,7 +218,7 @@ namespace TBS.UI.Screens
 			    {
 				    var index = (int)Math.Floor((double)(MouseTracker.Get().Y - rect.Y) / 16f);
 					var selected = _contextMenus[index];
-					if (selected == GameSession.ActionMove && _contextMenuContext != GameSession.ContextBuild)
+					if ((selected == GameSession.ActionMove || selected == GameSession.ActionDrop) && _contextMenuContext != GameSession.ContextBuild)
 					{
 						// Slide the unit from where it is now to the new tile
 						var unit = _session.SelectedUnit;
@@ -228,7 +228,9 @@ namespace TBS.UI.Screens
 							texture.Height - _gridHeight), 1000);
 						_isAnimating = true;
 					}
-					_session.Execute(_contextMenuContext, selected, _cursorPos);
+					var message = _session.Execute(_contextMenuContext, selected, _cursorPos);
+					if (message != null)
+						ScreenManager.AddScreen(new MessageBoxScreen(message, false), ControllingPlayer);
 			    }
 				_showContextMenu = false;
 			    noSelect = true;
@@ -429,6 +431,15 @@ namespace TBS.UI.Screens
 						0.91f,
 						_gridWidth * u.Position + new Vector2(_gridWidth - 8, _gridHeight - 8),
 						(int)Math.Ceiling((double)u.Life / 10));
+
+				// How many units are aboard (at most a few), opposite the life.
+				if (u.Cargo.Count > 0)
+					_fontLife.Draw(
+						spriteBatch,
+						0.91f,
+						_gridWidth * u.Position + new Vector2(0, _gridHeight - 8),
+						Math.Min(u.Cargo.Count, 9),
+						Color.Gold);
 			}
 
 			// Cursor
@@ -648,6 +659,8 @@ namespace TBS.UI.Screens
 				case GameSession.ActionCapture: return Strings.Action_Capture;
 				case GameSession.ActionWait: return Strings.Action_Wait;
 				case GameSession.ActionMerge: return Strings.Action_Merge;
+				case GameSession.ActionBoard: return Strings.Action_Board;
+				case GameSession.ActionDrop: return Strings.Action_Drop;
 				case GameSession.ActionCancel: return Strings.Action_Cancel;
 				case GameSession.ActionEndTurn: return Strings.Action_EndTurn;
 				default: return action;

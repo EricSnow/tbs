@@ -253,7 +253,7 @@ namespace TBS.Core.Session
 			if (unitUnder == null)
 			{
 				if (buildingUnder != null && buildingUnder.Player != unit.Player && unit.CanCapture)
-					return Menu(ContextCapture, ActionCapture, ActionMove, ActionCancel);
+					return Menu(ContextCapture, WithDrop(unit, ActionCapture, ActionMove, ActionCancel));
 				return Menu(ContextMove, WithDrop(unit, ActionMove, ActionCancel));
 			}
 			if (unitUnder.Player != unit.Player && unit.CanMoveAndAttack())
@@ -263,7 +263,7 @@ namespace TBS.Core.Session
 			if (unitUnder == unit)
 			{
 				if (buildingUnder != null && buildingUnder.Player != unit.Player && unit.CanCapture)
-					return Menu(ContextCapture, ActionCapture, ActionWait, ActionCancel);
+					return Menu(ContextCapture, WithDrop(unit, ActionCapture, ActionWait, ActionCancel));
 				return HasTargetInRange()
 					? Menu(ContextWait, WithDrop(unit, ActionAttack, ActionWait, ActionCancel))
 					: Menu(ContextWait, WithDrop(unit, ActionWait, ActionCancel));
