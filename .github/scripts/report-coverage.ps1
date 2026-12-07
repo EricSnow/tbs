@@ -1,4 +1,4 @@
-# Reports Cobertura code coverage of the game assemblies (TBS and TBS.AI) as GitHub Actions
+# Reports Cobertura code coverage of the game assemblies (TBS.Core, TBS.UI and TBS.AI) as GitHub Actions
 # annotations and a job summary, and fails if the game logic's line coverage is
 # below the minimum. "Game logic" leaves out the screens and screen manager
 # (drawing and menus), which need a running game and aren't unit tested, and code
@@ -47,7 +47,7 @@ $rows = foreach ($name in $classes.Keys) {
         Class   = $name
         Total   = $lines.Count
         Covered = @($lines | Where-Object { $_ }).Count
-        Logic   = -not ($name.StartsWith('TBS.Screens.') -or $name.StartsWith('TBS.ScreenManager.'))
+        Logic   = -not ($name.StartsWith('TBS.UI.Screens.') -or $name.StartsWith('TBS.UI.ScreenManagement.'))
     }
 }
 
@@ -59,7 +59,7 @@ $logicTotal = ($logic | Where-Object Property -eq Total).Sum
 $logicCovered = ($logic | Where-Object Property -eq Covered).Sum
 
 $summary = "Game logic: $(Percent $logicCovered $logicTotal) of lines ($logicCovered/$logicTotal). " +
-           "Whole game (both assemblies): $(Percent $allCovered $allTotal) ($allCovered/$allTotal). " +
+           "Whole game (all assemblies): $(Percent $allCovered $allTotal) ($allCovered/$allTotal). " +
            "Branch rate reported by the collector: $('{0:N1}%' -f (100 * [double]$cobertura.coverage.'branch-rate'))."
 Write-Output "::notice title=Code coverage::$summary"
 

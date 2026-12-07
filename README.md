@@ -91,7 +91,7 @@ Test data comes from the game itself: `Units.xml`, the maps in `Content/Maps` an
 * A pull request into `master` can only be merged once the **Build and test** check passes. That check fails if the solution doesn't build, if any unit test fails, or if code coverage drops below the minimum.
 
 ### Code coverage
-* CI measures line coverage of the **game logic**: the `TBS` assembly without the screens and screen manager (menus and drawing, which need a running game) and without code marked `[ExcludeFromCodeCoverage]` (graphics calls and the MonoGame host).
+* CI measures line coverage of the **game logic**: the `TBS.Core`, `TBS.UI` and `TBS.AI` assemblies, without the UI's screens and screen management (`TBS.UI.Screens`, `TBS.UI.ScreenManagement`: menus and drawing, which need a running game) and without code marked `[ExcludeFromCodeCoverage]` (graphics calls and the MonoGame host).
 * The minimum is **95%**, set by `MINIMUM_LINE_COVERAGE` in `.github/workflows/ci.yml`. Raise it as coverage improves.
 * Each CI run shows the coverage overall and per class, as notices on the pull request and in the run's summary.
 
