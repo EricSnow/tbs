@@ -6,7 +6,7 @@
 	/// </summary>
 	public abstract class DecisionResponse
 	{
-		protected DecisionResponse(bool hasAction, string reason)
+		private protected DecisionResponse(bool hasAction, string reason)
 		{
 			HasAction = hasAction;
 			Reason = reason ?? string.Empty;

@@ -9,13 +9,13 @@ namespace TBS.Core.Players
 {
 	public class Player
 	{
-		public int Number { get; protected set; }
+		public int Number { get; private protected set; }
 		internal bool IsAI { get; private protected set; }
-		public int Version { get; protected set; }
+		public int Version { get; private protected set; }
 		public int Money { get; set; }
 		internal Building Headquarter { get; set; }
-		public List<Building> Buildings { get; protected set; }
-		public List<Unit> Units { get; protected set; }
+		public List<Building> Buildings { get; private protected set; }
+		public List<Unit> Units { get; private protected set; }
 
 		/// <summary>
 		/// Whether the player has lost: their HQ was captured, or they have no units
