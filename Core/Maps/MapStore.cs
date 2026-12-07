@@ -11,7 +11,7 @@ namespace TBS.Core.Maps
 	/// <summary>
 	/// The map files in the maps folder: listing, loading, creating, saving and deleting them.
 	/// </summary>
-	class MapStore
+	public class MapStore
 	{
 		private readonly IFileSystem _fileSystem;
 		private readonly string _directory;
@@ -24,7 +24,7 @@ namespace TBS.Core.Maps
 		{
 		}
 
-		public MapStore(IFileSystem fileSystem, string directory)
+		internal MapStore(IFileSystem fileSystem, string directory)
 		{
 			_fileSystem = fileSystem;
 			_directory = directory;
@@ -33,7 +33,7 @@ namespace TBS.Core.Maps
 		/// <summary>
 		/// Path of the file for a map name.
 		/// </summary>
-		public string PathFor(string mapName)
+		internal string PathFor(string mapName)
 		{
 			return Path.Combine(_directory, mapName + GamePaths.MapExtension);
 		}

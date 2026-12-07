@@ -15,7 +15,7 @@ namespace TBS.Core.Session
 	/// turn it is, the selected unit and what it can do, and when the game ends.
 	/// The gameplay screen handles input, the camera and drawing, and calls into this.
 	/// </summary>
-	class GameSession
+	public class GameSession
 	{
 		// Context menu entries (internal IDs; the text shown comes from Strings.Action_*).
 		public const string ActionMove = "Move";
@@ -27,14 +27,14 @@ namespace TBS.Core.Session
 		public const string ActionEndTurn = "End turn";
 
 		// What a context menu was opened for.
-		public const string ContextMove = "Move";
-		public const string ContextCapture = "Capture";
-		public const string ContextDirectAttack = "Direct";
-		public const string ContextDistanceAttack = "Distance";
-		public const string ContextWait = "Wait";
-		public const string ContextMerge = "Merge";
+		internal const string ContextMove = "Move";
+		internal const string ContextCapture = "Capture";
+		internal const string ContextDirectAttack = "Direct";
+		internal const string ContextDistanceAttack = "Distance";
+		internal const string ContextWait = "Wait";
+		internal const string ContextMerge = "Merge";
 		public const string ContextBuild = "Build";
-		public const string ContextEndTurn = "End turn";
+		internal const string ContextEndTurn = "End turn";
 
 		private Vector2? _movePathTarget;
 
@@ -75,9 +75,9 @@ namespace TBS.Core.Session
 		/// <summary>Number (1-based) of the player whose turn it is.</summary>
 		public int CurrentPlayerNumber { get; private set; }
 
-		public Player CurrentPlayer => Players[CurrentPlayerNumber - 1];
+		internal Player CurrentPlayer => Players[CurrentPlayerNumber - 1];
 
-		public bool IsGameOver { get; private set; }
+		internal bool IsGameOver { get; private set; }
 
 		/// <summary>Who won, on which day and why; set once <see cref="IsGameOver"/> is true.</summary>
 		public string GameOverMessage { get; private set; }
@@ -98,7 +98,7 @@ namespace TBS.Core.Session
 		public List<Node> MovePath { get; private set; }
 
 		/// <summary>Whether a tile position is on the map.</summary>
-		public bool IsOnMap(Vector2 tile)
+		internal bool IsOnMap(Vector2 tile)
 		{
 			return tile.X >= 0 && tile.Y >= 0 && tile.X < Width && tile.Y < Height;
 		}
@@ -110,7 +110,7 @@ namespace TBS.Core.Session
 				&& Math.Abs(t.Position.Y - tile.Y) < 0.1);
 		}
 
-		public Building BuildingAt(Vector2 tile)
+		internal Building BuildingAt(Vector2 tile)
 		{
 			return Buildings[(int)tile.Y, (int)tile.X];
 		}
@@ -144,7 +144,7 @@ namespace TBS.Core.Session
 		/// <summary>
 		/// Tiles a unit can move to this turn ([y, x]), including the tile it is on.
 		/// </summary>
-		public bool[,] ComputeMoves(Unit unit)
+		internal bool[,] ComputeMoves(Unit unit)
 		{
 			var moves = new bool[Height, Width];
 			moves[(int)unit.Position.Y, (int)unit.Position.X] = true;
@@ -203,7 +203,7 @@ namespace TBS.Core.Session
 		}
 
 		/// <summary>Whether the selected unit has an enemy in range.</summary>
-		public bool HasTargetInRange()
+		internal bool HasTargetInRange()
 		{
 			for (var y = 0; y < Height; ++y)
 				for (var x = 0; x < Width; ++x)
@@ -455,7 +455,7 @@ namespace TBS.Core.Session
 		/// Ends the current player's turn and starts the next player's. AI players play
 		/// their turn straight away, until it is a human player's turn or the game ends.
 		/// </summary>
-		public void EndTurn()
+		internal void EndTurn()
 		{
 			if (IsGameOver)
 				return;

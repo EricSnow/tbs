@@ -8,29 +8,29 @@ using TBS.Core.Players;
 
 namespace TBS.Core.Units
 {
-	class Unit
+	public class Unit
 	{
 		public string Type { get; private set; }
-		public int MovingDistance { get; private set; }
-		public int VisionDistance { get; private set; }
+		internal int MovingDistance { get; private set; }
+		internal int VisionDistance { get; private set; }
 		public Vector2 Position { get; private set; }
 		public Player Player { get; private set; }
 		public bool Moved { get; set; }
-		public bool CanCapture { get; private set; }
-		public int Price { get; private set; }
-		public int Ammo { get; private set; }
-		public int RangeMin { get; private set; }
-		public int RangeMax { get; private set; }
-		public int Gas { get; private set; }
+		internal bool CanCapture { get; private set; }
+		internal int Price { get; private set; }
+		internal int Ammo { get; private set; }
+		internal int RangeMin { get; private set; }
+		internal int RangeMax { get; private set; }
+		internal int Gas { get; private set; }
 		public int Life { get; set; }
-		public MoveType MovementType { get; private set; }
-		public UnitType UType { get; private set; }
-		public Weapon MainWeapon { get; private set; }
-		public Weapon SecondaryWeapon { get; private set; }
-		public Building Capturing { get; private set; }
+		internal MoveType MovementType { get; private set; }
+		internal UnitType UType { get; private set; }
+		internal Weapon MainWeapon { get; private set; }
+		internal Weapon SecondaryWeapon { get; private set; }
+		internal Building Capturing { get; private set; }
 		public string Building { get; private set; }
 
-		public Unit(string type, Player player, Vector2 position, int movingDistance,
+		internal Unit(string type, Player player, Vector2 position, int movingDistance,
 					int visionDistance, bool canCapture, int price, int ammo, int rangeMin,
 					int rangeMax, int gas, MoveType moveType, UnitType unitType, Weapon weapon1,
 					Weapon weapon2, string building)
@@ -57,7 +57,7 @@ namespace TBS.Core.Units
 			Building = building;
 		}
 
-		public void Move(Vector2 position)
+		internal void Move(Vector2 position)
 		{
 			if (Moved)
 				return;
@@ -67,7 +67,7 @@ namespace TBS.Core.Units
 			Moved = true;
 		}
 
-		public bool CanMove(Vector2 position, Terrain[,] terrain, List<Unit> allUnits)
+		internal bool CanMove(Vector2 position, Terrain[,] terrain, List<Unit> allUnits)
 		{
 			return !(position.X < 0 || position.Y < 0
 				|| position.X >= terrain.GetLength(1) || position.Y >= terrain.GetLength(0)
@@ -75,7 +75,7 @@ namespace TBS.Core.Units
 				|| allUnits.Any(u => u.Position == position));
 		}
 
-		public void Wait()
+		internal void Wait()
 		{
 			if (Moved)
 				return;
@@ -89,12 +89,12 @@ namespace TBS.Core.Units
 			return RangeMax == RangeMin && RangeMax == 1;
 		}
 
-		public int WeightFromType(Terrain terrain)
+		internal int WeightFromType(Terrain terrain)
 		{
 			return Math.Min(terrain.MoveCosts[MovementType], MovingDistance);
 		}
 
-		public int Damage(Unit other, Terrain[,] map)
+		internal int Damage(Unit other, Terrain[,] map)
 		{
 			if (MainWeapon != Weapon.None && Ammo > 0 || SecondaryWeapon != Weapon.None)
 			{
@@ -112,7 +112,7 @@ namespace TBS.Core.Units
 			return 0;
 		}
 
-		public void Attack(Unit other, Terrain[,] map, bool counter = true)
+		internal void Attack(Unit other, Terrain[,] map, bool counter = true)
 		{
 			// If the enemy is not in range or we're dead, we don't attack
 			if (!InRange(other) || Life <= 0)
@@ -146,21 +146,21 @@ namespace TBS.Core.Units
 				other.Attack(this, map, false);
 		}
 
-		public void Die()
+		internal void Die()
 		{
 			Player.Units.Remove(this);
 			if (Capturing != null)
 				Capturing.StopCapture();
 		}
 
-		public void Capture(Building target)
+		internal void Capture(Building target)
 		{
 			target.Capture(this);
 			Capturing = target.Player != Player ? target : null;
 			Moved = true;
 		}
 
-		public void Heal(int number = 20)
+		internal void Heal(int number = 20)
 		{
 			Life = Math.Min(100, Life + number);
 		}
@@ -170,7 +170,7 @@ namespace TBS.Core.Units
 		/// </summary>
 		/// <param name="other">Unit to check whether in direct range or not.</param>
 		/// <returns>Whether the other unit is in direct range or not.</returns>
-		public bool InRange(Unit other)
+		internal bool InRange(Unit other)
 		{
 			var diff = (int)Math.Abs(Position.Y - other.Position.Y)
 					   + (int)Math.Abs(Position.X - other.Position.X);
@@ -184,7 +184,7 @@ namespace TBS.Core.Units
 		/// <param name="terrain">The map.</param>
 		/// <param name="units">All units present on the map.</param>
 		/// <returns>The closest point to attack the ennemy on success, (-1,-1) if out of range.</returns>
-		public Vector2? InExtandedRange(Unit other, Terrain[,] terrain, List<Unit> units)
+		internal Vector2? InExtandedRange(Unit other, Terrain[,] terrain, List<Unit> units)
 		{
 			// Where we want to check
 			var objX = (int)other.Position.X;

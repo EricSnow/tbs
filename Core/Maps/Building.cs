@@ -6,7 +6,7 @@ using TBS.Core.Units;
 
 namespace TBS.Core.Maps
 {
-	class Building
+	public class Building
 	{
 		public string Type { get; set; }
 		private int _previousCaptureStatus;
@@ -37,7 +37,7 @@ namespace TBS.Core.Maps
 			}
 		}
 
-		public Building(string type, Player player, Vector2 position)
+		internal Building(string type, Player player, Vector2 position)
 		{
 			Type = type;
 			_player = player;
@@ -52,7 +52,7 @@ namespace TBS.Core.Maps
 			CaptureStatus = 20;
 		}
 
-		public void Capture(Unit capturing)
+		internal void Capture(Unit capturing)
 		{
 			_previousCaptureStatus = CaptureStatus;
 			CaptureStatus -= (int)Math.Ceiling((double)capturing.Life / 10);
@@ -64,13 +64,13 @@ namespace TBS.Core.Maps
 			_previousCaptureStatus = 20;
 			CaptureStatus = 20;
 		}
-		public void StopCapture()
+		internal void StopCapture()
 		{
 			_previousCaptureStatus = 20;
 			CaptureStatus = 20;
 		}
 
-		public void NextTurn()
+		internal void NextTurn()
 		{
 			if (CaptureStatus != _previousCaptureStatus)
 				return;

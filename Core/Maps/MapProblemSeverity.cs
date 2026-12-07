@@ -1,6 +1,6 @@
 ﻿namespace TBS.Core.Maps
 {
-	internal enum MapProblemSeverity
+	public enum MapProblemSeverity
 	{
 		/// <summary>The map can't be played; saving is refused.</summary>
 		Error,

@@ -3,7 +3,7 @@ using TBS.Core.Units;
 
 namespace TBS.Core.Editor
 {
-	internal enum EditorTool
+	public enum EditorTool
 	{
 		Terrain,
 		Building,

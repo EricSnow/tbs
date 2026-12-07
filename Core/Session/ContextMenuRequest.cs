@@ -5,9 +5,9 @@ namespace TBS.Core.Session
 	/// <summary>
 	/// A context menu the game wants to show: what it is for, and the entries in it.
 	/// </summary>
-	sealed class ContextMenuRequest
+	public sealed class ContextMenuRequest
 	{
-		public ContextMenuRequest(string context, IReadOnlyList<string> actions, IReadOnlyDictionary<string, int> prices = null)
+		internal ContextMenuRequest(string context, IReadOnlyList<string> actions, IReadOnlyDictionary<string, int> prices = null)
 		{
 			Context = context;
 			Actions = actions;

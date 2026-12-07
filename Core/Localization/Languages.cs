@@ -13,7 +13,7 @@ namespace TBS.Core.Localization
 	/// Strings.resx and add an entry to <see cref="Available"/>. If the language uses
 	/// characters outside Latin-1, also add them to the fonts in Content/Fonts.
 	/// </remarks>
-	static class Languages
+	public static class Languages
 	{
 		/// <summary>
 		/// Languages offered in the Options screen. The first entry follows Windows.

@@ -9,7 +9,7 @@ namespace TBS.Core.Localization
 	/// by fixed IDs (in Units.xml, the map files and the code); these methods look
 	/// up the name to show for an ID in Strings.resx, falling back to the ID itself.
 	/// </summary>
-	static class DisplayNames
+	public static class DisplayNames
 	{
 		/// <summary>Name of a unit type such as "Battle Copter" (key Unit_BattleCopter).</summary>
 		public static string Unit(string id)
