@@ -32,6 +32,10 @@ namespace TBS.Core.Session
 		public const string ActionCancel = "Cancel";
 		/// <summary>Menu entry: end the turn.</summary>
 		public const string ActionEndTurn = "End turn";
+		/// <summary>Menu entry: board the friendly carrier here.</summary>
+		public const string ActionBoard = "Board";
+		/// <summary>Menu entry: drop the units aboard around this tile.</summary>
+		public const string ActionDrop = "Drop";
 
 		// What a context menu was opened for.
 		internal const string ContextMove = "Move";
@@ -40,6 +44,7 @@ namespace TBS.Core.Session
 		internal const string ContextDistanceAttack = "Distance";
 		internal const string ContextWait = "Wait";
 		internal const string ContextMerge = "Merge";
+		internal const string ContextBoard = "Board";
 		/// <summary>The menu was opened on a production building, to buy a unit.</summary>
 		public const string ContextBuild = "Build";
 		internal const string ContextEndTurn = "End turn";
@@ -249,7 +254,7 @@ namespace TBS.Core.Session
 			{
 				if (buildingUnder != null && buildingUnder.Player != unit.Player && unit.CanCapture)
 					return Menu(ContextCapture, ActionCapture, ActionMove, ActionCancel);
-				return Menu(ContextMove, ActionMove, ActionCancel);
+				return Menu(ContextMove, WithDrop(unit, ActionMove, ActionCancel));
 			}
 			if (unitUnder.Player != unit.Player && unit.CanMoveAndAttack())
 				return Menu(ContextDirectAttack, ActionAttack, ActionCancel);
@@ -260,9 +265,11 @@ namespace TBS.Core.Session
 				if (buildingUnder != null && buildingUnder.Player != unit.Player && unit.CanCapture)
 					return Menu(ContextCapture, ActionCapture, ActionWait, ActionCancel);
 				return HasTargetInRange()
-					? Menu(ContextWait, ActionAttack, ActionWait, ActionCancel)
-					: Menu(ContextWait, ActionWait, ActionCancel);
+					? Menu(ContextWait, WithDrop(unit, ActionAttack, ActionWait, ActionCancel))
+					: Menu(ContextWait, WithDrop(unit, ActionWait, ActionCancel));
 			}
+			if (unitUnder.Player == unit.Player && unitUnder.Definition.CanCarryType(unit.Type))
+				return Menu(ContextBoard, ActionBoard, ActionCancel);
 			if (unitUnder.Type == unit.Type)
 				return Menu(ContextMerge, ActionMerge, ActionCancel);
 			return null;
@@ -299,7 +306,11 @@ namespace TBS.Core.Session
 		/// <param name="context">The menu's <see cref="ContextMenuRequest.Context"/>.</param>
 		/// <param name="action">The chosen entry.</param>
 		/// <param name="tile">The tile the menu was opened for.</param>
-		public void Execute(string context, string action, Vector2 tile)
+		/// <returns>
+		/// A message to show the player, or null. When boarding or dropping can't be
+		/// done, the message says why and nothing changes.
+		/// </returns>
+		public string Execute(string context, string action, Vector2 tile)
 		{
 			if (context == ContextBuild)
 			{
@@ -351,8 +362,64 @@ namespace TBS.Core.Session
 				AvailableMoves = new bool[Height, Width];
 				ClearSelection();
 			}
+			else if (action == ActionBoard)
+				return Board(tile);
+			else if (action == ActionDrop)
+				return Drop(tile);
 			else if (action == ActionEndTurn)
 				EndTurn();
+			return null;
+		}
+
+		/// <summary>The selected unit boards the carrier on a tile, leaving the map.</summary>
+		private string Board(Vector2 tile)
+		{
+			var unit = SelectedUnit;
+			var carrier = UnitAt(tile);
+			switch (carrier == null ? BoardCheck.NotCarried : unit.CanBoard(carrier))
+			{
+				case BoardCheck.NotEmpty:
+					return Strings.Board_NotEmpty;
+				case BoardCheck.NoRoom:
+					return string.Format(Strings.Board_NoRoom, DisplayNames.Unit(carrier.Type), DisplayNames.Unit(unit.Type));
+				case BoardCheck.Allowed:
+					Units.Remove(unit);
+					unit.Board(carrier);
+					AvailableMoves = new bool[Height, Width];
+					ClearSelection();
+					return null;
+				default:
+					return null;
+			}
+		}
+
+		/// <summary>The selected carrier moves to a tile and drops the units aboard around it.</summary>
+		private string Drop(Vector2 tile)
+		{
+			var carrier = SelectedUnit;
+			var plan = carrier.PlanDrop(tile, Terrains, Units);
+			if (plan.Count == 0)
+				return Strings.Drop_NoRoom;
+
+			carrier.Move(tile);
+			foreach (var (unit, at) in plan)
+			{
+				unit.DropAt(at);
+				Units.Add(unit);
+			}
+			AvailableMoves = new bool[Height, Width];
+			ClearSelection();
+			return carrier.Cargo.Count == 0 ? null : string.Format(Strings.Drop_SomeStayAboard, carrier.Cargo.Count);
+		}
+
+		/// <summary>A menu's entries, with "Drop" before "Cancel" when the unit carries units.</summary>
+		private static string[] WithDrop(Unit unit, params string[] actions)
+		{
+			if (unit.Cargo.Count == 0)
+				return actions;
+			var withDrop = actions.ToList();
+			withDrop.Insert(withDrop.IndexOf(ActionCancel), ActionDrop);
+			return withDrop.ToArray();
 		}
 
 		/// <summary>
