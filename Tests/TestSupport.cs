@@ -1,6 +1,4 @@
-﻿// UnitCreator and the UI culture are process-wide, so run tests one at a time.
-[assembly: DoNotParallelize]
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
@@ -12,6 +10,9 @@ using TBS.Core.Maps;
 using TBS.Core.Players;
 using TBS.Core.Session;
 using TBS.Core.Units;
+
+// UnitCreator and the UI culture are process-wide, so run tests one at a time.
+[assembly: DoNotParallelize]
 
 namespace TBS.Tests
 {
