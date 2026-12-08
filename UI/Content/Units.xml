@@ -436,7 +436,7 @@
 		AttackRangeMin="1"
 		AttackRangeMax="1"
     CanCapture="False"
-    Building="Airport"
+    Building="Factory"
     CarrySize="1"
     DestroyedAfterAttacking="True"
     DestroyedWhenAttacked="True" />
