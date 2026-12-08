@@ -641,6 +641,18 @@
 /processorParam:TextureFormat=Color
 /build:Units/Big/Bomber.png
 
+#begin Units/Big/CruiseMissile.png
+/importer:TextureImporter
+/processor:TextureProcessor
+/processorParam:ColorKeyColor=255,0,255,255
+/processorParam:ColorKeyEnabled=True
+/processorParam:GenerateMipmaps=False
+/processorParam:PremultiplyAlpha=True
+/processorParam:ResizeToPowerOfTwo=False
+/processorParam:MakeSquare=False
+/processorParam:TextureFormat=Color
+/build:Units/Big/CruiseMissile.png
+
 #begin Units/Big/Carrier.png
 /importer:TextureImporter
 /processor:TextureProcessor
@@ -989,6 +1001,18 @@
 /processorParam:TextureFormat=Color
 /build:Units/Preview/Bomber.png
 
+#begin Units/Preview/CruiseMissile.png
+/importer:TextureImporter
+/processor:TextureProcessor
+/processorParam:ColorKeyColor=255,0,255,255
+/processorParam:ColorKeyEnabled=True
+/processorParam:GenerateMipmaps=False
+/processorParam:PremultiplyAlpha=True
+/processorParam:ResizeToPowerOfTwo=False
+/processorParam:MakeSquare=False
+/processorParam:TextureFormat=Color
+/build:Units/Preview/CruiseMissile.png
+
 #begin Units/Preview/Carrier.png
 /importer:TextureImporter
 /processor:TextureProcessor
@@ -1336,6 +1360,18 @@
 /processorParam:MakeSquare=False
 /processorParam:TextureFormat=Color
 /build:Units/Small/Bomber.png
+
+#begin Units/Small/CruiseMissile.png
+/importer:TextureImporter
+/processor:TextureProcessor
+/processorParam:ColorKeyColor=255,0,255,255
+/processorParam:ColorKeyEnabled=True
+/processorParam:GenerateMipmaps=False
+/processorParam:PremultiplyAlpha=True
+/processorParam:ResizeToPowerOfTwo=False
+/processorParam:MakeSquare=False
+/processorParam:TextureFormat=Color
+/build:Units/Small/CruiseMissile.png
 
 #begin Units/Small/Carrier.png
 /importer:TextureImporter
