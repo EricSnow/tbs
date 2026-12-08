@@ -40,6 +40,15 @@ namespace TBS.Core.Units
 		/// <summary>Unit types this unit can carry; empty when it carries nothing.</summary>
 		internal IReadOnlyList<string> CanCarry { get; init; } = Array.Empty<string>();
 
+		/// <summary>Whether the unit is destroyed once it has attacked, like the Cruise Missile (#52).</summary>
+		internal bool DestroyedAfterAttacking { get; init; }
+
+		/// <summary>
+		/// Whether any attack by an armed unit destroys it outright, whatever the damage
+		/// chart says, without a counter-attack, like the Cruise Missile (#52).
+		/// </summary>
+		internal bool DestroyedWhenAttacked { get; init; }
+
 		/// <summary>Whether units of this type can carry units of another type.</summary>
 		internal bool CanCarryType(string type) => CanCarry.Contains(type);
 
@@ -68,11 +77,17 @@ namespace TBS.Core.Units
 				CarryCapacity = OptionalInt(element, "CarryCapacity", name, 0, 0),
 				CanCarry = (element.Attribute("CanCarry")?.Value ?? "")
 					.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries),
+				DestroyedAfterAttacking = OptionalBool(element, "DestroyedAfterAttacking", name),
+				DestroyedWhenAttacked = OptionalBool(element, "DestroyedWhenAttacked", name),
 			};
 			if ((definition.CarryCapacity > 0) != (definition.CanCarry.Count > 0))
 				throw new InvalidDataException($"Units.xml: unit '{name}' needs both a CarryCapacity and CanCarry, or neither.");
 			return definition;
 		}
+
+		/// <summary>A true/false attribute that may be left out (false).</summary>
+		private static bool OptionalBool(XElement element, string attribute, string unit) =>
+			element.Attribute(attribute) != null && Bool(element, attribute, unit);
 
 		/// <summary>An attribute that may be left out, with its default and smallest allowed value.</summary>
 		private static int OptionalInt(XElement element, string attribute, string unit, int defaultValue, int minimum)
