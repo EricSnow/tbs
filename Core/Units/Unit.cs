@@ -131,9 +131,14 @@ namespace TBS.Core.Units
 			return Math.Min(terrain.MoveCosts[MovementType], MovingDistance);
 		}
 
+		/// <summary>Whether the unit can fire: main weapon ammo left, or a secondary weapon (which never runs out).</summary>
+		internal bool CanFire => MainWeapon != Weapon.None && Ammo > 0 || SecondaryWeapon != Weapon.None;
+
 		internal int Damage(Unit other, Terrain[,] map)
 		{
-			if (MainWeapon != Weapon.None && Ammo > 0 || SecondaryWeapon != Weapon.None)
+			if (CanFire && other.Definition.DestroyedWhenAttacked)
+				return other.Life;
+			if (CanFire)
 			{
 				var dmg = UnitCreator.Damage(this, other);
 				int basedamage;
@@ -155,8 +160,14 @@ namespace TBS.Core.Units
 			if (!InRange(other) || Life <= 0)
 				return;
 
+			if (CanFire && other.Definition.DestroyedWhenAttacked)
+			{
+				// Any armed unit destroys it, whatever the damage chart says, and it can't fire back.
+				other.Life = 0;
+				other.Die();
+			}
 			// We only attack if there is ammo left of if we have a secondary weapon (which has infinite ammo)
-			if (MainWeapon != Weapon.None && Ammo > 0 || SecondaryWeapon != Weapon.None)
+			else if (CanFire)
 			{
 				var dmg = UnitCreator.Damage(this, other);
 				int basedamage;
@@ -178,8 +189,16 @@ namespace TBS.Core.Units
 				}
 			}
 
+			// Only its own attack uses it up; a unit that is destroyed when attacked never fires back.
+			if (Definition.DestroyedAfterAttacking && counter)
+			{
+				Life = 0;
+				Die();
+				return;
+			}
+
 			// Ennemy's counter-attack (if it's not already one)
-			if (counter)
+			if (counter && !other.Definition.DestroyedWhenAttacked)
 				other.Attack(this, map, false);
 		}
 

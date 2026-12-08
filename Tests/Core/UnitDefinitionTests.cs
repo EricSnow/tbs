@@ -89,6 +89,40 @@ namespace TBS.Tests.Core
 		}
 
 		[TestMethod]
+		public void FromXml_WithoutTheOneShotFlags_IsAnOrdinaryUnit()
+		{
+			var mech = UnitDefinition.FromXml(Mech());
+
+			Assert.IsFalse(mech.DestroyedAfterAttacking);
+			Assert.IsFalse(mech.DestroyedWhenAttacked);
+		}
+
+		[TestMethod]
+		public void FromXml_ReadsTheOneShotFlags()
+		{
+			var element = Mech();
+			element.SetAttributeValue("DestroyedAfterAttacking", "True");
+			element.SetAttributeValue("DestroyedWhenAttacked", "true");
+
+			var mech = UnitDefinition.FromXml(element);
+
+			Assert.IsTrue(mech.DestroyedAfterAttacking);
+			Assert.IsTrue(mech.DestroyedWhenAttacked);
+		}
+
+		[TestMethod]
+		[DataRow("DestroyedAfterAttacking")]
+		[DataRow("DestroyedWhenAttacked")]
+		public void FromXml_InvalidOneShotFlag_Throws(string attribute)
+		{
+			var element = Mech();
+			element.SetAttributeValue(attribute, "sometimes");
+
+			var error = Assert.ThrowsExactly<InvalidDataException>(() => UnitDefinition.FromXml(element));
+			StringAssert.Contains(error.Message, attribute);
+		}
+
+		[TestMethod]
 		public void FromXml_EmptyWeapon_IsNone()
 		{
 			var element = Mech();
