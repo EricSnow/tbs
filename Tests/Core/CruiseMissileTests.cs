@@ -114,6 +114,20 @@ namespace TBS.Tests.Core
 		}
 
 		[TestMethod]
+		public void Attack_OnAUnitItCantHurt_DoesntUseItUp()
+		{
+			// Like the Bomber, it can't hit aircraft.
+			var missile = _board.AddUnit(Missile, _red, 4, 4);
+			var fighter = _board.AddUnit("Fighter", _blue, 5, 4);
+
+			missile.Attack(fighter, _board.Terrains);
+
+			Assert.AreEqual(100, fighter.Life);
+			Assert.AreEqual(100, missile.Life);
+			CollectionAssert.Contains(_red.Units, missile);
+		}
+
+		[TestMethod]
 		public void Attack_OutOfRange_DoesNothing()
 		{
 			var missile = _board.AddUnit(Missile, _red, 0, 0);

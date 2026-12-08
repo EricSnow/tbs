@@ -160,11 +160,13 @@ namespace TBS.Core.Units
 			if (!InRange(other) || Life <= 0)
 				return;
 
+			var fired = false;
 			if (CanFire && other.Definition.DestroyedWhenAttacked)
 			{
 				// Any armed unit destroys it, whatever the damage chart says, and it can't fire back.
 				other.Life = 0;
 				other.Die();
+				fired = true;
 			}
 			// We only attack if there is ammo left of if we have a secondary weapon (which has infinite ammo)
 			else if (CanFire)
@@ -186,11 +188,14 @@ namespace TBS.Core.Units
 					other.Life -= hit;
 					if (other.Life <= 0)
 						other.Die();
+					fired = true;
 				}
 			}
 
-			// Only its own attack uses it up; a unit that is destroyed when attacked never fires back.
-			if (Definition.DestroyedAfterAttacking && counter)
+			// Only its own attack uses it up, and only if it hit: the menu offers Attack on
+			// any enemy in range, even one it can't hurt, and that mustn't waste it.
+			// A unit that is destroyed when attacked never fires back.
+			if (Definition.DestroyedAfterAttacking && counter && fired)
 			{
 				Life = 0;
 				Die();
