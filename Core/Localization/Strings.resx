@@ -589,6 +589,9 @@ characters that can't be used in a file name.</value>
   <data name="Unit_Bomber" xml:space="preserve">
     <value>Bomber</value>
   </data>
+  <data name="Unit_CruiseMissile" xml:space="preserve">
+    <value>Cruise Missile</value>
+  </data>
   <data name="Unit_Seaplane" xml:space="preserve">
     <value>Seaplane</value>
   </data>

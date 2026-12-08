@@ -16,6 +16,7 @@ namespace TBS.UI.Rendering
 			{ "Battleship", "Battleship" },
 			{ "Mech", "Bazooka1" },
 			{ "Bomber", "Bomber" },
+			{ "Cruise Missile", "CruiseMissile" },
 			{ "Carrier", "Carrier" },
 			{ "Cruiser", "Cruiser" },
 			{ "Duster", "Duster" },

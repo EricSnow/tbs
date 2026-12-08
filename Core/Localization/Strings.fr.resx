@@ -536,6 +536,9 @@ des caractères interdits dans un nom de fichier.</value>
   <data name="Unit_Bomber" xml:space="preserve">
     <value>Bombardier</value>
   </data>
+  <data name="Unit_CruiseMissile" xml:space="preserve">
+    <value>Missile de croisière</value>
+  </data>
   <data name="Unit_Seaplane" xml:space="preserve">
     <value>Hydravion</value>
   </data>
