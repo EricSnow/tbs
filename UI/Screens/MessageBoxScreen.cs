@@ -1,7 +1,10 @@
 using System;
+using System.Linq;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using TBS.Core.Localization;
+using TBS.UI.Input;
+using TBS.UI.Layout;
 using TBS.UI.ScreenManagement;
 
 namespace TBS.UI.Screens
@@ -15,6 +18,8 @@ namespace TBS.UI.Screens
         #region Fields
 
 	    readonly string _message;
+        // Button labels: OK, and Cancel for boxes that ask a question.
+        readonly string[] _buttons;
         Texture2D _gradientTexture;
 
         #endregion
@@ -51,6 +56,10 @@ namespace TBS.UI.Screens
             else
                 _message = message;
 
+            _buttons = includeUsageText
+                ? new[] { Strings.MessageBox_OK, Strings.MessageBox_Cancel }
+                : new[] { Strings.MessageBox_OK };
+
             IsPopup = true;
 
             TransitionOnTime = TimeSpan.FromSeconds(0.2);
@@ -76,7 +85,8 @@ namespace TBS.UI.Screens
 
 
         /// <summary>
-        /// Responds to user input, accepting or cancelling the message box.
+        /// Responds to user input, accepting or cancelling the message box: Enter or
+        /// Esc, or a click on the OK or Cancel button (#24).
         /// </summary>
         public override void HandleInput(InputState input)
         {
@@ -88,27 +98,57 @@ namespace TBS.UI.Screens
             // actually provided the input. We pass that through to our Accepted and
             // Cancelled events, so they can tell which player triggered them.
             if (input.IsMenuSelect(ControllingPlayer, out playerIndex))
-            {
-                // Raise the accepted event, then exit the message box.
-                if (Accepted != null)
-                    Accepted(this, new PlayerIndexEventArgs(playerIndex));
-
-                ExitScreen();
-            }
+                OnAccept(playerIndex);
             else if (input.IsMenuCancel(ControllingPlayer, out playerIndex))
+                OnCancel(playerIndex);
+            else if (ScreenState == ScreenState.Active && MouseTracker.Get().Clicked(MouseButton.Left))
             {
-                // Raise the cancelled event, then exit the message box.
-                if (Cancelled != null)
-                    Cancelled(this, new PlayerIndexEventArgs(playerIndex));
-
-                ExitScreen();
+                // Clicks are ignored while the box fades in or out.
+                var player = ControllingPlayer ?? PlayerIndex.One;
+                switch (MenuPointer.IndexAt(MouseTracker.Get().Position, Layout().Buttons))
+                {
+                    case 0:
+                        OnAccept(player);
+                        break;
+                    case 1:
+                        OnCancel(player);
+                        break;
+                }
             }
+        }
+
+
+        /// <summary>Raises <see cref="Accepted"/> and closes the box.</summary>
+        protected virtual void OnAccept(PlayerIndex playerIndex)
+        {
+            Accepted?.Invoke(this, new PlayerIndexEventArgs(playerIndex));
+            ExitScreen();
+        }
+
+
+        /// <summary>Raises <see cref="Cancelled"/> and closes the box.</summary>
+        protected virtual void OnCancel(PlayerIndex playerIndex)
+        {
+            Cancelled?.Invoke(this, new PlayerIndexEventArgs(playerIndex));
+            ExitScreen();
         }
 
 
         #endregion
 
         #region Draw
+
+
+        /// <summary>Where the box, its text and its buttons go on the screen.</summary>
+        MessageBoxLayout Layout()
+        {
+            var font = ScreenManager.Font;
+            var viewport = ScreenManager.GraphicsDevice.Viewport;
+            return MessageBoxLayout.Compute(
+                new Point(viewport.Width, viewport.Height),
+                font.MeasureString(_message),
+                _buttons.Select(b => font.MeasureString(b)).ToList());
+        }
 
 
         /// <summary>
@@ -122,31 +162,26 @@ namespace TBS.UI.Screens
             // Darken down any other screens that were drawn beneath the popup.
             ScreenManager.FadeBackBufferToBlack(TransitionAlpha * 2 / 3);
 
-            // Center the message text in the viewport.
-			var viewport = ScreenManager.GraphicsDevice.Viewport;
-			var viewportSize = new Vector2(viewport.Width, viewport.Height);
-			var textSize = font.MeasureString(_message);
-			var textPosition = (viewportSize - textSize) / 2;
-
-            // The background includes a border somewhat larger than the text itself.
-            const int hPad = 32;
-            const int vPad = 16;
-
-			var backgroundRectangle = new Rectangle((int)textPosition.X - hPad,
-                                                          (int)textPosition.Y - vPad,
-                                                          (int)textSize.X + hPad * 2,
-                                                          (int)textSize.Y + vPad * 2);
+            var layout = Layout();
+            var hovered = MenuPointer.IndexAt(MouseTracker.Get().Position, layout.Buttons);
 
             // Fade the popup alpha during transitions.
 			var color = Color.White * TransitionAlpha;
 
             spriteBatch.Begin();
 
-            // Draw the background rectangle.
-            spriteBatch.Draw(_gradientTexture, backgroundRectangle, color);
-
-            // Draw the message box text.
-            spriteBatch.DrawString(font, _message, textPosition, color);
+            // Draw the background rectangle, the message and the buttons.
+            spriteBatch.Draw(_gradientTexture, layout.Box, color);
+            spriteBatch.DrawString(font, _message, layout.Text, color);
+            for (var i = 0; i < _buttons.Length; i++)
+            {
+                var bounds = layout.Buttons[i];
+                var label = font.MeasureString(_buttons[i]);
+                spriteBatch.Draw(_gradientTexture, bounds, (i == hovered ? Color.DarkGoldenrod : Color.DimGray) * TransitionAlpha);
+                spriteBatch.DrawString(font, _buttons[i],
+                    new Vector2(bounds.X + (bounds.Width - label.X) / 2, bounds.Y + (bounds.Height - label.Y) / 2),
+                    (i == hovered ? Color.Yellow : Color.White) * TransitionAlpha);
+            }
 
             spriteBatch.End();
         }
