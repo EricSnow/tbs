@@ -43,7 +43,7 @@ namespace TBS.Tests.Core
 			Assert.AreEqual(99, missile.Gas);
 			Assert.AreEqual(3, missile.Vision);
 			Assert.IsFalse(missile.CanCapture);
-			Assert.AreEqual("Airport", missile.Building);
+			Assert.AreEqual("Factory", missile.Building);
 			Assert.IsTrue(missile.DestroyedAfterAttacking);
 			Assert.IsTrue(missile.DestroyedWhenAttacked);
 		}
@@ -94,10 +94,10 @@ namespace TBS.Tests.Core
 		}
 
 		[TestMethod]
-		public void IsBuiltAtTheAirport()
+		public void IsBuiltAtTheFactory()
 		{
-			Assert.AreEqual(14500, UnitCreator.GetPrices("Airport")[Missile]);
-			Assert.IsFalse(UnitCreator.GetPrices("Factory").ContainsKey(Missile));
+			Assert.AreEqual(14500, UnitCreator.GetPrices("Factory")[Missile]);
+			Assert.IsFalse(UnitCreator.GetPrices("Airport").ContainsKey(Missile));
 		}
 
 		[TestMethod]

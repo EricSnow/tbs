@@ -199,9 +199,9 @@ namespace TBS.Tests.Core
 		}
 
 		[TestMethod]
-		[DataRow("Factory", 14, 1500)]
+		[DataRow("Factory", 15, 1500)]
 		[DataRow("Port", 6, 6000)]
-		[DataRow("Airport", 6, 5000)]
+		[DataRow("Airport", 5, 5000)]
 		[DataRow("City", 0, 0)]
 		[DataRow("Headquarter", 0, 0)]
 		public void GetPrices_ListsTheUnitsABuildingProduces(string building, int count, int cheapest)
