@@ -193,8 +193,8 @@ namespace TBS.Core.Units
 			}
 
 			// Only its own attack uses it up, and only if it hit: the menu offers Attack on
-			// any enemy in range, even one it can't hurt, and that mustn't waste it.
-			// A unit that is destroyed when attacked never fires back.
+			// any enemy in range, even one it can't hurt. (If that enemy can fire, its
+			// counter-attack still destroys it.) A unit destroyed when attacked never fires back.
 			if (Definition.DestroyedAfterAttacking && counter && fired)
 			{
 				Life = 0;

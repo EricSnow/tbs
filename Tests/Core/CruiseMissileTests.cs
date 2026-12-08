@@ -114,17 +114,30 @@ namespace TBS.Tests.Core
 		}
 
 		[TestMethod]
-		public void Attack_OnAUnitItCantHurt_DoesntUseItUp()
+		public void Attack_OnAnUnarmedUnitItCantHurt_DoesntUseItUp()
 		{
-			// Like the Bomber, it can't hit aircraft.
+			// Like the Bomber, it can't hit aircraft, and a Transport Copter can't fire back.
+			var missile = _board.AddUnit(Missile, _red, 4, 4);
+			var copter = _board.AddUnit("Transport Copter", _blue, 5, 4);
+
+			missile.Attack(copter, _board.Terrains);
+
+			Assert.AreEqual(100, copter.Life);
+			Assert.AreEqual(100, missile.Life);
+			CollectionAssert.Contains(_red.Units, missile);
+		}
+
+		[TestMethod]
+		public void Attack_OnAnArmedUnitItCantHurt_IsShotDownByTheCounterAttack()
+		{
 			var missile = _board.AddUnit(Missile, _red, 4, 4);
 			var fighter = _board.AddUnit("Fighter", _blue, 5, 4);
 
 			missile.Attack(fighter, _board.Terrains);
 
 			Assert.AreEqual(100, fighter.Life);
-			Assert.AreEqual(100, missile.Life);
-			CollectionAssert.Contains(_red.Units, missile);
+			Assert.AreEqual(0, missile.Life);
+			CollectionAssert.DoesNotContain(_red.Units, missile);
 		}
 
 		[TestMethod]
