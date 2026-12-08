@@ -420,4 +420,21 @@
     CanCapture="False"
     Building="Airport"
     CarrySize="6" />
+  <Unit
+		Name="Cruise Missile"
+		Price="18500"
+		Gas="99"
+		MovementType="Air"
+		MovementDistance="10"
+		UnitType="Air"
+		Vision="3"
+		MainWeapon="CruiseMissile"
+		SecondaryWeapon=""
+		Ammo="1"
+		AttackRangeMin="1"
+		AttackRangeMax="1"
+    CanCapture="False"
+    Building="Airport"
+    DestroyedAfterAttacking="True"
+    DestroyedWhenAttacked="True" />
 </Units>

@@ -17,6 +17,7 @@
 		AntiAirMissiles,
 		AirToGroundMissile,
 		Bomb,
-		Missile
+		Missile,
+		CruiseMissile
 	}
 }
