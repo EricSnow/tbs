@@ -163,7 +163,7 @@ namespace TBS.Tests.Core
 		public void Attacked_ByAnyArmedUnit_IsDestroyedWithoutFiringBack(string attacker)
 		{
 			var missile = _board.AddUnit(Missile, _blue, 4, 4);
-			var unit = _board.AddUnit(attacker, _red, attacker == "Battleship" ? 6 : 5, 4);
+			var unit = _board.AddUnit(attacker, _red, attacker == "Battleship" ? 7 : 5, 4);
 
 			unit.Attack(missile, _board.Terrains);
 
