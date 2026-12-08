@@ -236,3 +236,10 @@ A new air unit, the **Cruise Missile** (#52), built at the Factory for 14,500.
 * **The AI** buys it like other units. It only fires it at a target worth at least half the missile's price, choosing the one where it destroys the most value (damage × the target's price).
 * **Placeholder art:** a white missile with team-coloured fins and an animated exhaust, to be replaced by proper sprites.
 * **Units.xml** has two new optional flags for this: `DestroyedAfterAttacking` and `DestroyedWhenAttacked`.
+
+## Update 2026-12-07: Menus work with the mouse
+Menus and message boxes can now be used with the mouse as well as the keyboard (#24).
+* **Menus:** the main menu and its sub-menus, the pause menu (Esc during a game) and the map editor's menus. Moving the mouse over an entry highlights it, and a left click chooses it, like Enter.
+  * On entries with a value (language, resolution, map size, players and so on), a click steps to the next value, as Enter does. The arrow keys still step both ways.
+  * A mouse that isn't moving doesn't steal the highlight from the arrow keys.
+* **Message boxes** have buttons: **OK** and **Cancel** for questions such as "quit?", and **OK** for messages. Enter and Esc still work. The end-of-game box's OK button returns to the main menu.

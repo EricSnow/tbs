@@ -73,6 +73,14 @@ Enter = ok
 Esc = cancel</value>
     <comment>Appended to confirmation messages. Starts with a line break.</comment>
   </data>
+  <data name="MessageBox_OK" xml:space="preserve">
+    <value>OK</value>
+    <comment>Button in message boxes.</comment>
+  </data>
+  <data name="MessageBox_Cancel" xml:space="preserve">
+    <value>Cancel</value>
+    <comment>Button in confirmation boxes.</comment>
+  </data>
   <data name="Loading" xml:space="preserve">
     <value>Loading...</value>
   </data>
