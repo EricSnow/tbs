@@ -143,7 +143,7 @@ namespace TBS.Tests.Core
 		[DataRow("Transport Copter", 4, 4, "Infantry,Mech,Bike,Recon,Flare,Anti-Air,Tank,Medium Tank,Artillery,Anti-Tank")]
 		[DataRow("Gunboat", 999, 2, "Infantry,Mech")]
 		[DataRow("Cruiser", 999, 0, "")]
-		[DataRow("Submarine", 999, 0, "")]
+		[DataRow("Submarine", 999, 4, "Cruise Missile")]
 		[DataRow("Carrier", 999, 8, "Fighter,Bomber,Seaplane,Duster,Battle Copter,Transport Copter")]
 		[DataRow("Lander", 999, 4, "Infantry,Mech,Bike,Recon,Flare,Anti-Air,Tank,Medium Tank,War Tank,Artillery,Anti-Tank")]
 		[DataRow("Infantry", 1, 0, "")]
