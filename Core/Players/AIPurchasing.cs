@@ -86,10 +86,13 @@ namespace TBS.Core.Players
 		/// <summary>
 		/// How many hits a unit type can take: full health (100) divided by the
 		/// average base damage it takes from the unit types that can hurt it.
-		/// Units nothing can hurt get <see cref="double.MaxValue"/>.
+		/// Units nothing can hurt get <see cref="double.MaxValue"/>; units any attack
+		/// destroys (the Cruise Missile) take one.
 		/// </summary>
 		public static double Toughness(string type)
 		{
+			if (UnitCreator.Definition(type)?.DestroyedWhenAttacked == true)
+				return 1;
 			var damages = UnitCreator.Types.Select(attacker => UnitCreator.BaseDamage(attacker, type)).Where(d => d > 0).ToList();
 			return damages.Count == 0 ? double.MaxValue : 100.0 / damages.Average();
 		}

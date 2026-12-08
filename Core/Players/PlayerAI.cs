@@ -91,7 +91,7 @@ namespace TBS.Core.Players
 				var damage = 0;
 				foreach (var v in allUnits.Where(v => v.Player != this))
 				{
-					var d = u.Damage(v, terrain);
+					var d = AttackScore(u, v, terrain);
 					if (u.InRange(v) && d > damage && d >= 10)
 					{
 						foe = v;
@@ -225,6 +225,22 @@ namespace TBS.Core.Players
 				// In other cases do nothing
 				u.Wait();
 			}
+		}
+
+		/// <summary>
+		/// How much the AI wants this attack (more is better; under 10 it doesn't attack).
+		/// Usually the damage done. A unit used up by attacking (the Cruise Missile) is
+		/// worth the value it destroys instead (damage × the target's price), and only
+		/// on a target worth at least half its own price, so it isn't wasted.
+		/// </summary>
+		internal static int AttackScore(Unit attacker, Unit target, Terrain[,] terrain)
+		{
+			var damage = attacker.Damage(target, terrain);
+			if (!attacker.Definition.DestroyedAfterAttacking)
+				return damage;
+			if (target.Price * 2 < attacker.Price)
+				return 0;
+			return Math.Min(damage, target.Life) * target.Price / 100;
 		}
 	}
 }
