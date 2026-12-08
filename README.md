@@ -226,3 +226,13 @@ Some units can now carry others (#41).
 * **Units.xml** has three new optional attributes: `CarrySize` (default 1), `CarryCapacity` (default 0) and `CanCarry` (unit names, comma-separated). The file is checked when the game starts, with a clear error for a missing or invalid value.
 * In code, each unit type's data is now a `UnitDefinition`, read once from Units.xml, and a unit is created from it.
 * The AI doesn't use transports yet.
+
+## Update 2026-12-08: Cruise Missile
+A new air unit, the **Cruise Missile** (#52), built at the Airport for 18,500.
+* It moves **10** tiles and hits ground and sea units like the Bomber (it can't hit aircraft). Its range is 1.
+* **One shot:** it is destroyed once it has hit something. Moving, waiting and being next to enemies don't use it up. Choosing Attack on a unit it can't hurt (an aircraft) does nothing, as for other units.
+* **Fragile:** any unit that can fire and has it in range destroys it at once, whatever the damage chart says, and it never fires back. Units without a weapon (Transport Copter, Lander and so on) can't touch it. The idea is that the missiles are moved around in the open.
+* Nothing can carry it.
+* **The AI** buys it like other units. It only fires it at a target worth at least half the missile's price, choosing the one where it destroys the most value (damage × the target's price).
+* **Placeholder art:** a white missile with team-coloured fins and an animated exhaust, to be replaced by proper sprites.
+* **Units.xml** has two new optional flags for this: `DestroyedAfterAttacking` and `DestroyedWhenAttacked`.
