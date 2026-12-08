@@ -1,7 +1,10 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
+using TBS.UI.Input;
+using TBS.UI.Layout;
 using TBS.UI.ScreenManagement;
 
 namespace TBS.UI.Screens
@@ -17,6 +20,7 @@ namespace TBS.UI.Screens
         readonly List<MenuEntry> _menuEntries = new List<MenuEntry>();
         int _selectedEntry;
 		readonly string _menuTitle;
+		readonly MenuPointer _pointer = new MenuPointer();
 
         #endregion
 
@@ -114,7 +118,52 @@ namespace TBS.UI.Screens
             {
                 OnCancel(playerIndex);
             }
+            else
+            {
+                HandleMouse();
+            }
         }
+
+
+		/// <summary>
+		/// Moving the mouse over an entry selects it, and a left click chooses it, as
+		/// Enter does (#24). Ignored while the menu slides in or out, when the entries
+		/// aren't where they are drawn.
+		/// </summary>
+		void HandleMouse()
+		{
+			if (ScreenState != ScreenState.Active || _menuEntries.Count == 0)
+				return;
+			var mouse = MouseTracker.Get();
+			var bounds = _menuEntries
+				.Select(e => MenuPointer.EntryBounds(e.Position, e.GetWidth(this), e.GetHeight(this)))
+				.ToList();
+
+			var hover = _pointer.Hover(mouse.Position, bounds);
+			if (hover.HasValue)
+				SelectEntry(hover.Value);
+
+			if (mouse.Clicked(MouseButton.Left))
+			{
+				var clicked = MenuPointer.IndexAt(mouse.Position, bounds);
+				if (clicked >= 0)
+				{
+					SelectEntry(clicked);
+					OnSelectEntry(clicked, ControllingPlayer ?? PlayerIndex.One);
+				}
+			}
+		}
+
+
+		/// <summary>Moves the highlight to an entry.</summary>
+		void SelectEntry(int index)
+		{
+			if (index == _selectedEntry)
+				return;
+			OnUnfocusEntry(_selectedEntry, 0);
+			_selectedEntry = index;
+			OnFocusEntry(_selectedEntry, 0);
+		}
 
 
         /// <summary>
