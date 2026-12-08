@@ -357,7 +357,7 @@ namespace TBS.Tests.Core
 			var menu = session.MenuForTile(new Vector2(2, 2));
 
 			Assert.AreEqual(GameSession.ContextBuild, menu.Context);
-			Assert.AreEqual(15, menu.Actions.Count, "14 units and Cancel");
+			Assert.AreEqual(16, menu.Actions.Count, "15 units and Cancel");
 			Assert.AreEqual(GameSession.ActionCancel, menu.Actions.Last());
 			Assert.AreEqual(1500, menu.Prices["Infantry"]);
 		}
