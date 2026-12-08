@@ -52,7 +52,7 @@ namespace TBS.Tests.Core
 			Assert.AreEqual(6, Find("Tank").Movement);
 			Assert.AreEqual(9, Find("Fighter").Movement);
 			Assert.IsFalse(options.Any(o => o.Type == "Seaplane"), "made by carriers, not buildings");
-			Assert.AreEqual(25, options.Count);
+			Assert.AreEqual(26, options.Count);
 		}
 
 		[TestMethod]
@@ -62,7 +62,7 @@ namespace TBS.Tests.Core
 			Assert.AreEqual(85, UnitCreator.BaseDamage("Tank", "Recon"), "cannon beats machine gun");
 			Assert.AreEqual(0, UnitCreator.BaseDamage("Tank", "Fighter"), "can't hit aircraft");
 			Assert.AreEqual(0, UnitCreator.BaseDamage("Tank", "Dragon"), "unknown type");
-			Assert.AreEqual(26, UnitCreator.Types.Count());
+			Assert.AreEqual(27, UnitCreator.Types.Count());
 		}
 
 		[TestMethod]
