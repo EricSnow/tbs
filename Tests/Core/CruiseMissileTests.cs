@@ -31,7 +31,7 @@ namespace TBS.Tests.Core
 		{
 			var missile = UnitCreator.Definition(Missile);
 
-			Assert.AreEqual(18500, missile.Price);
+			Assert.AreEqual(14500, missile.Price);
 			Assert.AreEqual(10, missile.MovementDistance);
 			Assert.AreEqual(MoveType.Air, missile.MovementType);
 			Assert.AreEqual(UnitType.Air, missile.UnitType);
@@ -49,9 +49,38 @@ namespace TBS.Tests.Core
 		}
 
 		[TestMethod]
-		public void UnitsXml_NothingCarriesIt()
+		public void UnitsXml_OnlyTheSubmarineCarriesIt_FourAtMost()
 		{
-			Assert.IsFalse(UnitCreator.Types.Any(t => UnitCreator.Definition(t).CanCarryType(Missile)));
+			CollectionAssert.AreEqual(
+				new[] { "Submarine" },
+				UnitCreator.Types.Where(t => UnitCreator.Definition(t).CanCarryType(Missile)).ToArray());
+			Assert.AreEqual(1, UnitCreator.Definition(Missile).CarrySize);
+			Assert.AreEqual(4, UnitCreator.Definition("Submarine").CarryCapacity);
+		}
+
+		[TestMethod]
+		public void Submarine_TakesFourMissiles_ThenHasNoRoom()
+		{
+			_board.Set(4, 4, "Sea");
+			var submarine = _board.AddUnit("Submarine", _red, 4, 4);
+			for (var i = 0; i < 4; ++i)
+				_board.AddUnit(Missile, _red, 4, 4).Board(submarine);
+
+			Assert.AreEqual(BoardCheck.NoRoom, _board.AddUnit(Missile, _red, 5, 4).CanBoard(submarine));
+			Assert.AreEqual(BoardCheck.NotCarried, _board.AddUnit("Bomber", _red, 3, 4).CanBoard(submarine));
+		}
+
+		[TestMethod]
+		public void Submarine_DropsMissilesAroundIt_EvenOverWater()
+		{
+			for (var y = 0; y < 9; ++y)
+				for (var x = 0; x < 9; ++x)
+					_board.Set(x, y, "Sea");
+			var submarine = _board.AddUnit("Submarine", _red, 4, 4);
+			var missile = _board.AddUnit(Missile, _red, 4, 4);
+			missile.Board(submarine);
+
+			Assert.AreEqual(new Vector2(3, 3), submarine.PlanDrop(submarine.Position, _board.Terrains, _board.Units).Single().Tile);
 		}
 
 		[TestMethod]
@@ -67,15 +96,20 @@ namespace TBS.Tests.Core
 		[TestMethod]
 		public void IsBuiltAtTheAirport()
 		{
-			Assert.AreEqual(18500, UnitCreator.GetPrices("Airport")[Missile]);
+			Assert.AreEqual(14500, UnitCreator.GetPrices("Airport")[Missile]);
 			Assert.IsFalse(UnitCreator.GetPrices("Factory").ContainsKey(Missile));
 		}
 
 		[TestMethod]
-		public void DamageChart_ItHitsLikeTheBomber()
+		public void DamageChart_ItHitsGroundAndSeaLikeTheBomber_AndAircraftLikeTheFighter()
 		{
+			var aircraft = new[] { "Fighter", "Bomber", "Seaplane", "Duster", "Battle Copter", "Transport Copter" };
 			foreach (var defender in UnitCreator.Types.Where(t => t != Missile))
-				Assert.AreEqual(UnitCreator.BaseDamage("Bomber", defender), UnitCreator.BaseDamage(Missile, defender), defender);
+			{
+				var like = aircraft.Contains(defender) ? "Fighter" : "Bomber";
+				Assert.AreEqual(UnitCreator.BaseDamage(like, defender), UnitCreator.BaseDamage(Missile, defender), defender);
+				Assert.IsTrue(UnitCreator.BaseDamage(Missile, defender) > 0, defender);
+			}
 		}
 
 		[TestMethod]
@@ -110,33 +144,6 @@ namespace TBS.Tests.Core
 			missile.Attack(antiAir, _board.Terrains);
 
 			Assert.IsTrue(antiAir.Life < 100);
-			CollectionAssert.DoesNotContain(_red.Units, missile);
-		}
-
-		[TestMethod]
-		public void Attack_OnAnUnarmedUnitItCantHurt_DoesntUseItUp()
-		{
-			// Like the Bomber, it can't hit aircraft, and a Transport Copter can't fire back.
-			var missile = _board.AddUnit(Missile, _red, 4, 4);
-			var copter = _board.AddUnit("Transport Copter", _blue, 5, 4);
-
-			missile.Attack(copter, _board.Terrains);
-
-			Assert.AreEqual(100, copter.Life);
-			Assert.AreEqual(100, missile.Life);
-			CollectionAssert.Contains(_red.Units, missile);
-		}
-
-		[TestMethod]
-		public void Attack_OnAnArmedUnitItCantHurt_IsShotDownByTheCounterAttack()
-		{
-			var missile = _board.AddUnit(Missile, _red, 4, 4);
-			var fighter = _board.AddUnit("Fighter", _blue, 5, 4);
-
-			missile.Attack(fighter, _board.Terrains);
-
-			Assert.AreEqual(100, fighter.Life);
-			Assert.AreEqual(0, missile.Life);
 			CollectionAssert.DoesNotContain(_red.Units, missile);
 		}
 
@@ -268,7 +275,7 @@ namespace TBS.Tests.Core
 			var missile = _board.AddUnit(Missile, _red, 4, 4);
 
 			Assert.AreEqual(0, PlayerAI.AttackScore(missile, _board.AddUnit("Infantry", _blue, 5, 4), _board.Terrains));
-			Assert.AreEqual(0, PlayerAI.AttackScore(missile, _board.AddUnit("Tank", _blue, 3, 4), _board.Terrains), "7,000: under half of 18,500");
+			Assert.AreEqual(0, PlayerAI.AttackScore(missile, _board.AddUnit("Tank", _blue, 3, 4), _board.Terrains), "7,000: under half of 14,500");
 		}
 
 		[TestMethod]

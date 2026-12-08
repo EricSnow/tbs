@@ -269,7 +269,9 @@
 		AttackRangeMax="1"
     CanCapture="False"
     Building="Port"
-    CarrySize="999" />
+    CarrySize="999"
+    CarryCapacity="4"
+    CanCarry="Cruise Missile" />
   <Unit
 		Name="Battleship"
 		Price="25000"
@@ -422,7 +424,7 @@
     CarrySize="6" />
   <Unit
 		Name="Cruise Missile"
-		Price="18500"
+		Price="14500"
 		Gas="99"
 		MovementType="Air"
 		MovementDistance="10"
@@ -435,6 +437,7 @@
 		AttackRangeMax="1"
     CanCapture="False"
     Building="Airport"
+    CarrySize="1"
     DestroyedAfterAttacking="True"
     DestroyedWhenAttacked="True" />
 </Units>
