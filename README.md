@@ -230,7 +230,7 @@ Some units can now carry others (#41).
 ## Update 2026-12-08: Cruise Missile
 A new air unit, the **Cruise Missile** (#52), built at the Airport for 18,500.
 * It moves **10** tiles and hits ground and sea units like the Bomber (it can't hit aircraft). Its range is 1.
-* **One shot:** it is destroyed once it has hit something. Moving, waiting and being next to enemies don't use it up. Choosing Attack on a unit it can't hurt (an aircraft) does nothing, as for other units.
+* **One shot:** it is destroyed once it has hit something. Moving, waiting and being next to enemies don't use it up. Choosing Attack on a unit it can't hurt (an aircraft) doesn't use it up, but if that unit can fire, its counter-attack destroys the missile.
 * **Fragile:** any unit that can fire and has it in range destroys it at once, whatever the damage chart says, and it never fires back. Units without a weapon (Transport Copter, Lander and so on) can't touch it. The idea is that the missiles are moved around in the open.
 * Nothing can carry it.
 * **The AI** buys it like other units. It only fires it at a target worth at least half the missile's price, choosing the one where it destroys the most value (damage × the target's price).
