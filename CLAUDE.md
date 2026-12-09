@@ -78,6 +78,26 @@ dotnet run --project UI/TBS.UI.csproj
    
    A workflow publishes `wiki/` to the wiki when it reaches `master`; edits made on the wiki website are overwritten.
 
+## Unattended runs
+
+A scheduled task works issues labelled `agent-ready` in the background, every 4 hours. Its runs follow everything above, plus the rules below.
+
+- **One `agent-*` label per issue.** Whenever an issue gets a new one, remove the others.
+  - `agent-ready`: queued by the requester.
+  - `agent-work-in-progress`: claimed by a run.
+  - `agent-needs-input`: waiting for the requester.
+  - `agent-work-done`: the PR is green and ready for review.
+- **Picking an issue:**
+  - First, an `agent-needs-input` issue that the requester has answered since the question was asked.
+  - Then, an `agent-work-in-progress` issue.
+  - Then, the oldest open `agent-ready` issue.
+  - One issue per run.
+- **Taking up an issue:** read it, its comments and the code it touches; it may be partly done or out of date. Then post a plan, or adjust the existing one as needed (say why in a comment).
+- **Steps:** plan in steps of about 30 minutes. Push and tick the step after each one. Stop after the issue is done, or after about four steps.
+- **No one to ask:** when a decision is the requester's, post the questions on the issue, each with a recommended option, and label it `agent-needs-input`. Don't guess.
+- **Status:** end every run with a comment on [#67 Agent status](https://github.com/EricSnow/tbs/issues/67) (what was picked, what was finished, what needs the requester), and a session note on the issue.
+- **Never merge,** and never change labels on issues that aren't marked `agent-*`.
+
 ## Pull requests and CI
 
 - **Drafts may be red.** A *draft* PR may fail to build, miss the coverage gate or have failing tests while its issue is in progress. Keep it as close to green as possible.
