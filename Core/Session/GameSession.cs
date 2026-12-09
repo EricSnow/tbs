@@ -272,7 +272,7 @@ namespace TBS.Core.Session
 			}
 			if (unitUnder.Player == unit.Player && unitUnder.Definition.CanCarryType(unit.Type))
 				return Menu(ContextBoard, ActionBoard, ActionCancel);
-			if (unitUnder.Type == unit.Type)
+			if (unit.CanMergeInto(unitUnder))
 				return Menu(ContextMerge, ActionMerge, ActionCancel);
 			return null;
 		}
@@ -366,6 +366,8 @@ namespace TBS.Core.Session
 				AvailableMoves = new bool[Height, Width];
 				ClearSelection();
 			}
+			else if (action == ActionMerge)
+				Merge(tile);
 			else if (action == ActionBoard)
 				return Board(tile);
 			else if (action == ActionDrop)
@@ -373,6 +375,19 @@ namespace TBS.Core.Session
 			else if (action == ActionEndTurn)
 				EndTurn();
 			return null;
+		}
+
+		/// <summary>The selected unit joins the damaged unit of the same type on a tile (#49).</summary>
+		private void Merge(Vector2 tile)
+		{
+			var unit = SelectedUnit;
+			var other = UnitAt(tile);
+			if (other == null || !unit.CanMergeInto(other))
+				return;
+			Units.Remove(unit);
+			unit.MergeInto(other);
+			AvailableMoves = new bool[Height, Width];
+			ClearSelection();
 		}
 
 		/// <summary>The selected unit boards the carrier on a tile, leaving the map.</summary>

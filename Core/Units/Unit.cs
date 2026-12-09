@@ -288,6 +288,51 @@ namespace TBS.Core.Units
 			Moved = true;
 		}
 
+		/// <summary>Full life.</summary>
+		internal const int MaxLife = 100;
+
+		/// <summary>
+		/// Whether this unit can join another (#49): a damaged unit of the same type and
+		/// player, with neither of them carrying units or being carried.
+		/// </summary>
+		internal bool CanMergeInto(Unit other) =>
+			other != this && other.Player == Player && other.Type == Type && other.Life < MaxLife
+			&& _cargo.Count == 0 && other._cargo.Count == 0 && Carrier == null && other.Carrier == null;
+
+		/// <summary>
+		/// Joins another unit (see <see cref="CanMergeInto"/>) and leaves the game; the
+		/// caller takes it off the map. The other unit gets the two units' life, up to
+		/// full, and their ammo and gas added up; it is done for the turn. Life over
+		/// full is refunded to the player at the unit's price per 100 life points.
+		/// </summary>
+		/// <returns>The money refunded.</returns>
+		internal int MergeInto(Unit other)
+		{
+			if (!CanMergeInto(other))
+				throw new InvalidOperationException($"{Type} can't merge into {other.Type}.");
+
+			var life = Life + other.Life;
+			other.Life = Math.Min(life, MaxLife);
+			var refund = Math.Max(life - MaxLife, 0) * Price / MaxLife;
+
+			// Added up even past the starting amounts, stopping at int.MaxValue instead of
+			// wrapping round. A weapon without ammo (-1) stays without.
+			if (Definition.Ammo >= 0)
+				other.Ammo = AddWithoutOverflow(other.Ammo, Ammo);
+			other.Gas = AddWithoutOverflow(other.Gas, Gas);
+			other.Moved = true;
+			other.Defending = false;
+
+			if (Capturing != null)
+				Capturing.StopCapture();
+			Player.Units.Remove(this);
+			Player.Money = AddWithoutOverflow(Player.Money, refund);
+			return refund;
+		}
+
+		/// <summary>The sum of two non-negative amounts, at most <see cref="int.MaxValue"/>.</summary>
+		internal static int AddWithoutOverflow(int a, int b) => (int)Math.Min((long)a + b, int.MaxValue);
+
 		internal void Die()
 		{
 			Player.Units.Remove(this);
