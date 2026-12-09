@@ -35,6 +35,21 @@ namespace TBS.Tests.Core
 		}
 
 		[TestMethod]
+		public void Think_DoesntCaptureABuildingBehindAnEnemy()
+		{
+			var board = new Board(4, 1, _human, _ai);
+			var infantry = board.AddUnit("Infantry", _ai, 0, 0);
+			board.AddUnit("Infantry", _human, 1, 0);
+			var city = board.AddBuilding("City", null, 2, 0);
+
+			_ai.Think(board.Terrains, board.Buildings, board.Units);
+
+			Assert.AreEqual(Vector2.Zero, infantry.Position, "it can't get past the enemy, so it attacks from where it is");
+			Assert.IsNull(infantry.Capturing);
+			Assert.AreEqual(20, city.CaptureStatus);
+		}
+
+		[TestMethod]
 		public void Think_KeepsCapturing()
 		{
 			var infantry = _board.AddUnit("Infantry", _ai, 2, 0);
