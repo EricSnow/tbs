@@ -31,6 +31,3 @@ Every moderate or major change gets its own page, newest first:
 * 2026-11-30: [.NET 11 and DirectX 12](Update-2026%E2%80%9011%E2%80%9030-.NET-11-and-DirectX-12)
 * 2026-11-30: [MonoGame 3.8.6.1](Update-2026%E2%80%9011%E2%80%9030-MonoGame-3.8.6.1)
 * 2017-10-26: [Initial commits after original project fork](Update-2017%E2%80%9010%E2%80%9026-Initial-commits-after-original-project-fork)
-
-## TODO List
-* 
