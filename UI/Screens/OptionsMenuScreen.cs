@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Generic;
 using System.Linq;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
@@ -14,15 +13,15 @@ namespace TBS.UI.Screens
 		private readonly MenuEntry _languageMenuEntry;
 		private readonly MenuEntry _fullScreenMenuEntry;
 		private readonly MenuEntry _resolutionMenuEntry;
+		private readonly MenuEntry _applyMenuEntry;
 		private readonly MenuEntry _showFpsMenuEntry;
 		private readonly MenuEntry _showDebugInfoMenuEntry;
 
 		private int _currentLanguage;
-		private bool _fullScreen;
-		private int _currentResolution;
 		private bool _showFps;
 		private bool _showDebugInfo;
-		private readonly List<Point> _resolutions;
+		// Full screen and resolution take effect only when applied and kept (#9).
+		private readonly DisplayChoice _display;
 
 		private readonly TbsGame _game;
 
@@ -42,7 +41,6 @@ namespace TBS.UI.Screens
 			_pendingSaveError = saveError;
 
 			var settings = new SettingsManager().Load<GeneralSettings>();
-			_fullScreen = settings.Fullscreen;
 			_showFps = settings.ShowFps;
 			_showDebugInfo = settings.ShowDebugInfo;
 			_currentLanguage = IndexOf(Languages.Find(settings.Language));
@@ -53,13 +51,14 @@ namespace TBS.UI.Screens
 			var saved = graphics.IsFullScreen
 				? new Point(settings.Width, settings.Height)
 				: new Point(graphics.PreferredBackBufferWidth, graphics.PreferredBackBufferHeight);
-			_resolutions = DisplayResolutions.ForDisplay(display.Width, display.Height, saved);
-			_currentResolution = _resolutions.IndexOf(saved);
+			var resolutions = DisplayResolutions.ForDisplay(display.Width, display.Height, saved);
+			_display = new DisplayChoice(resolutions, new DisplaySettings(graphics.IsFullScreen, saved));
 
 			// Create our menu entries.
 			_languageMenuEntry = new MenuEntry(string.Empty);
 			_fullScreenMenuEntry = new MenuEntry(string.Empty);
 			_resolutionMenuEntry = new MenuEntry(string.Empty);
+			_applyMenuEntry = new MenuEntry(Strings.Options_Apply);
 			_showFpsMenuEntry = new MenuEntry(string.Empty);
 			_showDebugInfoMenuEntry = new MenuEntry(string.Empty);
 			SetMenuEntryText();
@@ -70,6 +69,7 @@ namespace TBS.UI.Screens
 			_languageMenuEntry.Selected += LanguageMenuEntrySelected;
 			_fullScreenMenuEntry.Selected += FullScreenMenuEntrySelected;
 			_resolutionMenuEntry.Selected += ResolutionMenuEntrySelected;
+			_applyMenuEntry.Selected += ApplyMenuEntrySelected;
 			_showFpsMenuEntry.Selected += ShowFpsMenuEntrySelected;
 			_showDebugInfoMenuEntry.Selected += ShowDebugInfoMenuEntrySelected;
 			reset.Selected += ResetMenuEntrySelected;
@@ -79,6 +79,7 @@ namespace TBS.UI.Screens
 			MenuEntries.Add(_languageMenuEntry);
 			MenuEntries.Add(_fullScreenMenuEntry);
 			MenuEntries.Add(_resolutionMenuEntry);
+			MenuEntries.Add(_applyMenuEntry);
 			MenuEntries.Add(_showFpsMenuEntry);
 			MenuEntries.Add(_showDebugInfoMenuEntry);
 			MenuEntries.Add(reset);
@@ -111,15 +112,18 @@ namespace TBS.UI.Screens
 				ScreenManager.AddScreen(new MessageBoxScreen(string.Format(Strings.Settings_SaveFailed, error), false), playerIndex);
 		}
 
-		/// <summary>Saves the choices on this screen.</summary>
+		/// <summary>
+		/// Saves the choices on this screen. Display settings are saved only once the
+		/// player has kept them; ones chosen but not applied are dropped.
+		/// </summary>
 		/// <returns>Null, or why the settings couldn't be saved.</returns>
 		string SaveSettings()
 		{
 			var manager = new SettingsManager();
 			var settings = manager.Load<GeneralSettings>();
-			settings.Fullscreen = _fullScreen;
-			settings.Width = _resolutions[_currentResolution].X;
-			settings.Height = _resolutions[_currentResolution].Y;
+			settings.Fullscreen = _display.Accepted.FullScreen;
+			settings.Width = _display.Accepted.Resolution.X;
+			settings.Height = _display.Accepted.Resolution.Y;
 			settings.Language = Languages.Available[_currentLanguage].CultureName;
 			settings.ShowFps = _showFps;
 			settings.ShowDebugInfo = _showDebugInfo;
@@ -171,11 +175,50 @@ namespace TBS.UI.Screens
 
 		void ResolutionMenuEntrySelected(object sender, PlayerIndexEventArgs e)
 		{
-			_currentResolution = (_currentResolution + 1) % _resolutions.Count;
+			_display.StepResolution(1);
+			SetMenuEntryText();
+		}
 
-			// Picking a window size switches back to windowed mode.
-			_fullScreen = false;
-			ApplyDisplaySettings();
+		/// <summary>Left and Right also change the full screen and resolution choices.</summary>
+		protected override void OnChangeEntry(int entryIndex, int step)
+		{
+			var entry = MenuEntries[entryIndex];
+			if (entry == _fullScreenMenuEntry)
+				_display.ToggleFullScreen();
+			else if (entry == _resolutionMenuEntry)
+				_display.StepResolution(step);
+			else
+				return;
+			SetMenuEntryText();
+		}
+
+		/// <summary>
+		/// Shows the chosen full screen and resolution settings, and asks the player
+		/// to keep them, in case they don't display on the monitor.
+		/// </summary>
+		void ApplyMenuEntrySelected(object sender, PlayerIndexEventArgs e)
+		{
+			if (!_display.Apply())
+				return;
+			ApplyDisplaySettings(_display.Chosen);
+
+			var confirm = new DisplayConfirmScreen();
+			confirm.Accepted += DisplayConfirmAccepted;
+			confirm.Cancelled += DisplayConfirmCancelled;
+			ScreenManager.AddScreen(confirm, e.PlayerIndex);
+		}
+
+		void DisplayConfirmAccepted(object sender, PlayerIndexEventArgs e)
+		{
+			_display.Keep();
+			ReportSaveError(SaveSettings(), e.PlayerIndex);
+		}
+
+		/// <summary>Goes back to the previous display settings: the player chose to, or didn't answer in time.</summary>
+		void DisplayConfirmCancelled(object sender, PlayerIndexEventArgs e)
+		{
+			_display.Revert();
+			ApplyDisplaySettings(_display.Accepted);
 			SetMenuEntryText();
 		}
 
@@ -193,22 +236,21 @@ namespace TBS.UI.Screens
 
 		void FullScreenMenuEntrySelected(object sender, PlayerIndexEventArgs e)
 		{
-			_fullScreen = !_fullScreen;
-			ApplyDisplaySettings();
+			_display.ToggleFullScreen();
 			SetMenuEntryText();
 		}
 
-		void ApplyDisplaySettings()
+		void ApplyDisplaySettings(DisplaySettings display)
 		{
-			var resolution = _resolutions[_currentResolution];
-			_game.ApplyDisplaySettings(_fullScreen, resolution.X, resolution.Y);
+			_game.ApplyDisplaySettings(display.FullScreen, display.Resolution.X, display.Resolution.Y);
 		}
 
 		void SetMenuEntryText()
 		{
 			_languageMenuEntry.Text = string.Format(Strings.Options_Language, Languages.Available[_currentLanguage].DisplayName);
-			_fullScreenMenuEntry.Text = string.Format(Strings.Options_FullScreen, _fullScreen ? Strings.Common_Yes : Strings.Common_No);
-			_resolutionMenuEntry.Text = string.Format(Strings.Options_Resolution, _resolutions[_currentResolution].X, _resolutions[_currentResolution].Y);
+			var display = _display.Chosen;
+			_fullScreenMenuEntry.Text = string.Format(Strings.Options_FullScreen, display.FullScreen ? Strings.Common_Yes : Strings.Common_No);
+			_resolutionMenuEntry.Text = string.Format(Strings.Options_Resolution, display.Resolution.X, display.Resolution.Y);
 			_showFpsMenuEntry.Text = string.Format(Strings.Options_ShowFps, _showFps ? Strings.Common_Yes : Strings.Common_No);
 			_showDebugInfoMenuEntry.Text = string.Format(Strings.Options_ShowDebugInfo, _showDebugInfo ? Strings.Common_Yes : Strings.Common_No);
 		}
