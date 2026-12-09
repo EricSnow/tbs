@@ -16,28 +16,33 @@ namespace TBS.UI.Rendering
 	internal sealed class TerrainSprites
 	{
 		/// <summary>
-		/// The sprite file (under <c>Content/Terrains/Medium</c>) and number of
-		/// versions for each terrain type. Versions are the joins with neighbouring
-		/// tiles (roads, rivers, sea coasts), numbered by <see cref="BoardRenderer"/>.
+		/// The sprite file (under <c>Content/Terrains/Medium</c>), number of
+		/// versions and number of animation frames for each terrain type. Versions
+		/// (rows) are the joins with neighbouring tiles (roads, rivers, sea coasts),
+		/// numbered by <see cref="BoardRenderer"/>; frames (columns) animate water,
+		/// shores and forests (#44).
 		/// </summary>
-		internal static readonly IReadOnlyDictionary<string, (string File, int Versions)> Files =
-			new Dictionary<string, (string, int)>
+		internal static readonly IReadOnlyDictionary<string, (string File, int Versions, int Frames)> Files =
+			new Dictionary<string, (string, int, int)>
 			{
-				{ "Plains", ("Plains", 1) },
-				{ "Road", ("Road", 16) },
-				{ "Wood", ("Wood", 1) },
-				{ "Mountain", ("Mountain", 1) },
-				{ "Wasteland", ("Wasteland", 1) },
-				{ "Ruins", ("Ruins", 1) },
-				{ "Sea", ("Sea", 16) },
-				{ "BridgeSea", ("Bridge", 16) },
-				{ "BridgeRiver", ("Bridge", 16) },
-				{ "River", ("River", 16) },
-				{ "Beach", ("Beach", 1) },
-				{ "Rough Sea", ("RoughSea", 1) },
-				{ "Mist", ("Mist", 1) },
-				{ "Reef", ("Reef", 1) },
+				{ "Plains", ("Plains", 1, 1) },
+				{ "Road", ("Road", 16, 1) },
+				{ "Wood", ("Wood", 1, 3) },
+				{ "Mountain", ("Mountain", 1, 1) },
+				{ "Wasteland", ("Wasteland", 1, 1) },
+				{ "Ruins", ("Ruins", 1, 1) },
+				{ "Sea", ("Sea", 16, 3) },
+				{ "BridgeSea", ("Bridge", 16, 1) },
+				{ "BridgeRiver", ("Bridge", 16, 1) },
+				{ "River", ("River", 16, 1) },
+				{ "Beach", ("Beach", 1, 3) },
+				{ "Rough Sea", ("RoughSea", 1, 3) },
+				{ "Mist", ("Mist", 1, 1) },
+				{ "Reef", ("Reef", 1, 3) },
 			};
+
+		/// <summary>Milliseconds each frame of animated terrain stays on screen.</summary>
+		internal const int FrameTime = 400;
 
 		private readonly IReadOnlyDictionary<string, Sprite> _sprites;
 
@@ -52,7 +57,7 @@ namespace TBS.UI.Rendering
 		public static TerrainSprites Load(ContentManager content) =>
 			new TerrainSprites(Files.ToDictionary(
 				f => f.Key,
-				f => new Sprite(content.Load<Texture2D>("Terrains/Medium/" + f.Value.File), f.Value.Versions)));
+				f => new Sprite(content.Load<Texture2D>("Terrains/Medium/" + f.Value.File), f.Value.Versions, f.Value.Frames, FrameTime)));
 
 		/// <summary>The sprite drawn for a terrain type.</summary>
 		/// <exception cref="KeyNotFoundException">No sprite for that type.</exception>
