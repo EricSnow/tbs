@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-Guidance for Claude sessions working on **TBS**, a turn-based strategy game. Shared by everyone on the project: "the requester" is whoever started the session. `README.md` has the full history and details.
+Guidance for Claude sessions working on **TBS**, a turn-based strategy game. Shared by everyone on the project: "the requester" is whoever started the session. `README.md` covers building and testing; the [wiki](https://github.com/EricSnow/tbs/wiki) (published from `wiki/`) has an update note for every moderate or major change.
 
 ## Project at a glance
 
@@ -71,7 +71,12 @@ dotnet run --project UI/TBS.UI.csproj
 1. **Plan on the issue first.** Break the feature, bug or task into small, ordered steps (about 30 minutes each), each with a clear done-check. Post them as one task list (`- [ ]`) on the issue, and tick steps off as they land, so anyone can see where things stand and resume.
 2. **Open a draft PR early** that links the issue (`Fixes #N`, or `Part of #N` when the issue stays open). One issue per PR.
 3. **Commit and push early and often,** so work survives a session ending (for example, running out of tokens). At the end of a session, leave a short comment on the issue: done, next, open questions.
-4. **Keep the README current:** add a dated `## Update YYYY-MM-DD: <topic>` section to `README.md` describing user-visible changes.
+4. **Write an update note** for moderate or major changes, describing what changed for players and in code. CI's **Check update notes** step checks that these three parts agree:
+   - **The page:** add `wiki/Update-YYYY‐MM‐DD-<Topic-with-hyphens>.md`. Write the date with `‐` (U+2010), not `-`, because the wiki turns `-` into spaces in page titles. Leave colons out, because Windows can't have them in file names.
+   - **The list:** add the page at the top of the update notes in `wiki/Home.md`.
+   - **The README:** point its `Last update:` line at the page.
+   
+   A workflow publishes `wiki/` to the wiki when it reaches `master`; edits made on the wiki website are overwritten.
 
 ## Pull requests and CI
 

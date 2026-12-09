@@ -55,3 +55,10 @@ jobs:
         if: always() && steps.test.outcome != 'skipped'
         shell: pwsh
         run: ./.github/scripts/report-coverage.ps1 -ResultsDirectory TestResults -MinimumLineCoverage ${{ env.MINIMUM_LINE_COVERAGE }}
+
+      # The update notes in wiki/ are all listed on its home page, and the README's
+      # "Last update" line points at the newest one.
+      - name: Check update notes
+        if: always()
+        shell: pwsh
+        run: ./.github/scripts/check-update-notes.ps1
