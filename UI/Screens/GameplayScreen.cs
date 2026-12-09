@@ -43,7 +43,7 @@ namespace TBS.UI.Screens
 		private readonly Dictionary<string, Sprite> _texturesUnitsBig = new Dictionary<string, Sprite>();
 		private Texture2D _backgroundTexture;
 		private SpriteFont _font, _fontDebug, _fontPopup;
-	    private Sprite _fontLife, _capturing, _star;
+	    private Sprite _fontLife, _capturing, _star, _shield, _flag;
 		private Vector2 _cursorPos;
 		private readonly GameSession _session;
 		private bool _gameOverShown;
@@ -130,6 +130,8 @@ namespace TBS.UI.Screens
 			_popupRight = new Sprite(_content.Load<Texture2D>("Popup/Right"));
 			_popupRightOn = new Sprite(_content.Load<Texture2D>("Popup/RightOn"));
 			_star = new Sprite(_content.Load<Texture2D>("Star"), 2);
+			_shield = new Sprite(_content.Load<Texture2D>("Shield"));
+			_flag = new Sprite(_content.Load<Texture2D>("Flag"));
 
 			// The map fills the space between the HUD bars (see FitView).
 			_renderer = new BoardRenderer(ScreenManager.GraphicsDevice);
@@ -218,7 +220,7 @@ namespace TBS.UI.Screens
 			    {
 				    var index = (int)Math.Floor((double)(MouseTracker.Get().Y - rect.Y) / 16f);
 					var selected = _contextMenus[index];
-					if ((selected == GameSession.ActionMove || selected == GameSession.ActionDrop) && _contextMenuContext != GameSession.ContextBuild)
+					if ((selected == GameSession.ActionMove || selected == GameSession.ActionMoveDefend || selected == GameSession.ActionDrop) && _contextMenuContext != GameSession.ContextBuild)
 					{
 						// Slide the unit from where it is now to the new tile
 						var unit = _session.SelectedUnit;
@@ -440,6 +442,10 @@ namespace TBS.UI.Screens
 						_gridWidth * u.Position + new Vector2(0, _gridHeight - 8),
 						Math.Min(u.Cargo.Count, 9),
 						Color.Gold);
+
+				// A gold shield in the top left while the unit defends (#51).
+				if (u.Defending)
+					_shield.Draw(spriteBatch, 0.91f, _gridWidth * u.Position);
 			}
 
 			// Cursor
@@ -489,6 +495,13 @@ namespace TBS.UI.Screens
 						SpriteEffects.FlipHorizontally);
 					spriteBatch.DrawString(_fontPopup, DisplayNames.Unit(unitUnder.Type), new Vector2(34, topy + 2), Color.Black, 0f, Vector2.Zero, 1.0f, SpriteEffects.None, 0.98f);
 					spriteBatch.DrawString(_fontPopup, DisplayNames.Unit(unitUnder.Type), new Vector2(34, topy + 2), Color.White, 0f, Vector2.Zero, 1.0f, SpriteEffects.None, 0.99f);
+
+					// A flag after the name for units that can capture buildings (#45).
+					if (unitUnder.CanCapture)
+					{
+						var nameWidth = _fontPopup.MeasureString(DisplayNames.Unit(unitUnder.Type)).X;
+						_flag.Draw(spriteBatch, 0.99f, new Vector2(34 + nameWidth + 4, topy + 4));
+					}
 		        }
 
 				// Terrain info
@@ -657,7 +670,8 @@ namespace TBS.UI.Screens
 				case GameSession.ActionMove: return Strings.Action_Move;
 				case GameSession.ActionAttack: return Strings.Action_Attack;
 				case GameSession.ActionCapture: return Strings.Action_Capture;
-				case GameSession.ActionWait: return Strings.Action_Wait;
+				case GameSession.ActionDefend: return Strings.Action_Defend;
+				case GameSession.ActionMoveDefend: return Strings.Action_MoveDefend;
 				case GameSession.ActionMerge: return Strings.Action_Merge;
 				case GameSession.ActionBoard: return Strings.Action_Board;
 				case GameSession.ActionDrop: return Strings.Action_Drop;

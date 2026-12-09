@@ -160,12 +160,12 @@ namespace TBS.Tests.Core
 		}
 
 		[TestMethod]
-		public void MovingAndWaiting_DontUseItUp()
+		public void MovingAndDefending_DontUseItUp()
 		{
 			var missile = _board.AddUnit(Missile, _red, 0, 0);
 
 			missile.Move(new Vector2(8, 2));
-			missile.Wait();
+			missile.Defend();
 
 			Assert.AreEqual(100, missile.Life);
 			CollectionAssert.Contains(_red.Units, missile);

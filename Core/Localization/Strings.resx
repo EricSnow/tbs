@@ -431,8 +431,11 @@ characters that can't be used in a file name.</value>
   <data name="Action_Capture" xml:space="preserve">
     <value>Capture</value>
   </data>
-  <data name="Action_Wait" xml:space="preserve">
-    <value>Wait</value>
+  <data name="Action_Defend" xml:space="preserve">
+    <value>Defend</value>
+  </data>
+  <data name="Action_MoveDefend" xml:space="preserve">
+    <value>Move and defend</value>
   </data>
   <data name="Action_Merge" xml:space="preserve">
     <value>Merge</value>

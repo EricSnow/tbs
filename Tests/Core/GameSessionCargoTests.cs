@@ -83,10 +83,10 @@ namespace TBS.Tests.Core
 			var session = Select(rig);
 
 			CollectionAssert.AreEqual(
-				new[] { GameSession.ActionMove, GameSession.ActionDrop, GameSession.ActionCancel },
+				new[] { GameSession.ActionMove, GameSession.ActionMoveDefend, GameSession.ActionDrop, GameSession.ActionCancel },
 				session.MenuForSelectedUnit(new Vector2(2, 0)).Actions.ToArray());
 			CollectionAssert.AreEqual(
-				new[] { GameSession.ActionWait, GameSession.ActionDrop, GameSession.ActionCancel },
+				new[] { GameSession.ActionDefend, GameSession.ActionDrop, GameSession.ActionCancel },
 				session.MenuForSelectedUnit(Vector2.Zero).Actions.ToArray());
 		}
 
@@ -99,7 +99,7 @@ namespace TBS.Tests.Core
 			var session = Select(rig);
 
 			CollectionAssert.AreEqual(
-				new[] { GameSession.ActionAttack, GameSession.ActionWait, GameSession.ActionDrop, GameSession.ActionCancel },
+				new[] { GameSession.ActionAttack, GameSession.ActionDefend, GameSession.ActionDrop, GameSession.ActionCancel },
 				session.MenuForSelectedUnit(Vector2.Zero).Actions.ToArray());
 		}
 

@@ -24,8 +24,10 @@ namespace TBS.Core.Session
 		public const string ActionAttack = "Attack";
 		/// <summary>Menu entry: capture the building.</summary>
 		public const string ActionCapture = "Capture";
-		/// <summary>Menu entry: end the unit's move here.</summary>
-		public const string ActionWait = "Wait";
+		/// <summary>Menu entry: end the unit's turn where it is, defending (#51).</summary>
+		public const string ActionDefend = "Defend";
+		/// <summary>Menu entry: move the selected unit here and defend (#51).</summary>
+		public const string ActionMoveDefend = "Move and defend";
 		/// <summary>Menu entry: merge with the unit of the same type here.</summary>
 		public const string ActionMerge = "Merge";
 		/// <summary>Menu entry: close the menu.</summary>
@@ -253,8 +255,8 @@ namespace TBS.Core.Session
 			if (unitUnder == null)
 			{
 				if (buildingUnder != null && buildingUnder.Player != unit.Player && unit.CanCapture)
-					return Menu(ContextCapture, WithDrop(unit, ActionCapture, ActionMove, ActionCancel));
-				return Menu(ContextMove, WithDrop(unit, ActionMove, ActionCancel));
+					return Menu(ContextCapture, WithDrop(unit, ActionCapture, ActionMove, ActionMoveDefend, ActionCancel));
+				return Menu(ContextMove, WithDrop(unit, ActionMove, ActionMoveDefend, ActionCancel));
 			}
 			if (unitUnder.Player != unit.Player && unit.CanMoveAndAttack())
 				return Menu(ContextDirectAttack, ActionAttack, ActionCancel);
@@ -263,10 +265,10 @@ namespace TBS.Core.Session
 			if (unitUnder == unit)
 			{
 				if (buildingUnder != null && buildingUnder.Player != unit.Player && unit.CanCapture)
-					return Menu(ContextCapture, WithDrop(unit, ActionCapture, ActionWait, ActionCancel));
+					return Menu(ContextCapture, WithDrop(unit, ActionCapture, ActionDefend, ActionCancel));
 				return HasTargetInRange()
-					? Menu(ContextWait, WithDrop(unit, ActionAttack, ActionWait, ActionCancel))
-					: Menu(ContextWait, WithDrop(unit, ActionWait, ActionCancel));
+					? Menu(ContextWait, WithDrop(unit, ActionAttack, ActionDefend, ActionCancel))
+					: Menu(ContextWait, WithDrop(unit, ActionDefend, ActionCancel));
 			}
 			if (unitUnder.Player == unit.Player && unitUnder.Definition.CanCarryType(unit.Type))
 				return Menu(ContextBoard, ActionBoard, ActionCancel);
@@ -356,9 +358,11 @@ namespace TBS.Core.Session
 				SelectedUnit.Capture(BuildingAt(tile));
 				ClearSelection();
 			}
-			else if (action == ActionWait)
+			else if (action == ActionMoveDefend || action == ActionDefend)
 			{
-				SelectedUnit.Wait();
+				if (action == ActionMoveDefend)
+					SelectedUnit.Move(tile);
+				SelectedUnit.Defend();
 				AvailableMoves = new bool[Height, Width];
 				ClearSelection();
 			}

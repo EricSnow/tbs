@@ -386,8 +386,11 @@ des caractères interdits dans un nom de fichier.</value>
   <data name="Action_Capture" xml:space="preserve">
     <value>Capturer</value>
   </data>
-  <data name="Action_Wait" xml:space="preserve">
-    <value>Attendre</value>
+  <data name="Action_Defend" xml:space="preserve">
+    <value>Défendre</value>
+  </data>
+  <data name="Action_MoveDefend" xml:space="preserve">
+    <value>Déplacer et défendre</value>
   </data>
   <data name="Action_Merge" xml:space="preserve">
     <value>Fusionner</value>
