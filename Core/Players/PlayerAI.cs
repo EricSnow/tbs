@@ -74,6 +74,10 @@ namespace TBS.Core.Players
 					continue;
 				}
 
+				// Where the unit can get to this turn, worked out once for all the checks
+				// below (#12). Nothing else moves until this unit does.
+				var reach = new MovementRange(terrain, allUnits, u, u.MovingDistance);
+
 				if (u.CanCapture)
 				{
 					// Continue capturing if already
@@ -90,15 +94,11 @@ namespace TBS.Core.Players
 						for (var x = 0; x < allBuildings.GetLength(1); ++x)
 							if (allBuildings[y, x] != null
 								&& allBuildings[y, x].Player != this
+								&& reach.CanReach(new Point(x, y))
 								&& u.CanMove(new Vector2(x, y), terrain, allUnits))
 							{
-								var pf = new AStar(terrain, allUnits, u);
-								var nodes = pf.FindPath(new Point((int)u.Position.X, (int)u.Position.Y), new Point(x, y));
-								if (nodes != null && nodes.Any() && nodes.Last().DistanceTraveled <= u.MovingDistance)
-								{
-									bPos = new Vector2(x, y);
-									building = allBuildings[y, x];
-								}
+								bPos = new Vector2(x, y);
+								building = allBuildings[y, x];
 							}
 					if (building != null)
 					{
@@ -134,7 +134,7 @@ namespace TBS.Core.Players
 					}
 					else
 					{
-						var ext = u.InExtandedRange(v, terrain, allUnits);
+						var ext = u.InExtandedRange(v, reach);
 						if (ext.HasValue && u.CanMoveAndAttack()
 							&& u.CanMove(ext.Value, terrain, allUnits)
 							&& d > damage && d >= 10)
@@ -179,13 +179,9 @@ namespace TBS.Core.Players
 						for (var x = 0; x < allBuildings.GetLength(1); ++x)
 							if (allBuildings[y, x] != null
 								&& allBuildings[y, x].Player == this
+								&& reach.CanReach(new Point(x, y))
 								&& u.CanMove(new Vector2(x, y), terrain, allUnits))
-							{
-								var pf = new AStar(terrain, allUnits, u);
-								var nodes = pf.FindPath(new Point((int)u.Position.X, (int)u.Position.Y), new Point(x, y));
-								if (nodes != null && nodes.Any() && nodes.Last().DistanceTraveled <= u.MovingDistance)
-									hPos = new Vector2(x, y);
-							}
+								hPos = new Vector2(x, y);
 					if (hPos.HasValue)
 					{
 						u.Move(hPos.Value);
