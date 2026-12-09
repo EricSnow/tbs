@@ -1,9 +1,9 @@
 # TBS
 
 ## About
-Yet to find a correct name.
+T.B.S. - Tiny Battle Simulacrum
 
-TBS is an Advance Wars style turn based strategy game using MonoGame and C#.
+A fan made Advance Wars style turn based strategy game using MonoGame and C#.
 
 ## Authors
 * Nicolas Faure (original)
