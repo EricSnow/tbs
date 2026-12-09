@@ -1,6 +1,5 @@
 ﻿using System;
 using System.Collections.Generic;
-using System.Linq;
 using Microsoft.Xna.Framework;
 using TBS.Core.Maps;
 using TBS.Core.Units;
@@ -31,11 +30,12 @@ namespace TBS.Core.Pathfinding
 		private void InitializeSearchNodes(Terrain[,] map, List<Unit> units, Unit unit)
 		{
 			_searchNodes = new Node[_levelWidth, _levelHeight];
+			var unitsByTile = new UnitsByTile(units);
 			for (var y = 0; y < _levelHeight; y++)
 			{
 				for (var x = 0; x < _levelWidth; x++)
 				{
-					var under = units != null ? units.FirstOrDefault(u => (int)u.Position.X == x && (int)u.Position.Y == y) : null;
+					var under = unitsByTile.At(new Point(x, y));
 					var node = new Node
 					{
 						Position = new Point(x, y),
