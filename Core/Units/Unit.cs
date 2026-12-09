@@ -325,49 +325,51 @@ namespace TBS.Core.Units
 		}
 
 		/// <summary>
-		/// Checks if an unit is in range, taking in account possible displacements of the unit.
+		/// Where the unit can attack another from this turn: where it stands, or (for units
+		/// that can move and attack) a tile it can move to.
 		/// </summary>
-		/// <param name="other">Unit to check whether in range or not.</param>
+		/// <param name="other">The unit to attack.</param>
 		/// <param name="terrain">The map.</param>
 		/// <param name="units">All units present on the map.</param>
-		/// <returns>The closest point to attack the ennemy on success, (-1,-1) if out of range.</returns>
+		/// <returns>The tile to attack from, or null if the other unit is out of reach.</returns>
 		internal Vector2? InExtandedRange(Unit other, Terrain[,] terrain, List<Unit> units)
 		{
-			// Where we want to check
-			var objX = (int)other.Position.X;
-			var objY = (int)other.Position.Y;
+			return InExtandedRange(other, new MovementRange(terrain, units, this, MovingDistance));
+		}
 
-			// We check every point the unit could move to
-			var pf = new AStar(terrain, units, this);
-			for (var y = (int)Math.Max(Position.Y - MovingDistance, 0); y <= (int)Math.Min(Position.Y + MovingDistance, terrain.GetLength(0) - 1); ++y)
-				for (var x = (int)Math.Max(Position.X - MovingDistance, 0); x <= (int)Math.Min(Position.X + MovingDistance, terrain.GetLength(1) - 1); ++x)
+		/// <summary>
+		/// Same as <see cref="InExtandedRange(Unit, Terrain[,], List{Unit})"/>, with this
+		/// unit's reach (a budget of <see cref="MovingDistance"/>) worked out once, so
+		/// checking every enemy doesn't search the map again (#12).
+		/// </summary>
+		internal Vector2? InExtandedRange(Unit other, MovementRange reach)
+		{
+			var target = new Point((int)other.Position.X, (int)other.Position.Y);
+
+			// Row by row, so the first tile found is the one the AI has always picked.
+			for (var y = reach.Start.Y - MovingDistance; y <= reach.Start.Y + MovingDistance; ++y)
+				for (var x = reach.Start.X - MovingDistance; x <= reach.Start.X + MovingDistance; ++x)
 				{
-					// If there is a way to get there
-					var nodes = pf.FindPath(new Point((int)Position.X, (int)Position.Y), new Point(x, y));
-					if ((nodes == null || !nodes.Any()
-						 || !(nodes.Last().DistanceTraveled <= MovingDistance)
-						 || !CanMoveAndAttack()) && (y != (int)Position.Y || x != (int)Position.X))
+					var tile = new Point(x, y);
+					if (tile != reach.Start && !CanMoveToAttackFrom(tile, reach))
 						continue;
-					if (nodes != null && nodes.Any() && (nodes.Last().Occupied || nodes.Last().Friendly && nodes.Last().Unit == 2))
-						continue;
-
-					// Check every point in range
-					var ymin = Math.Max(y - RangeMax, 0);
-					var ymax = Math.Min(y + RangeMax, terrain.GetLength(0) - 1);
-					var xmin = Math.Max(x - RangeMax, 0);
-					var xmax = Math.Min(x + RangeMax, terrain.GetLength(1) - 1);
-					for (var iy = ymin; iy <= ymax; ++iy)
-						for (var ix = xmin; ix <= xmax; ++ix)
-						{
-							// If the ennemy is in range
-							var diff = Math.Abs(y - iy) + Math.Abs(x - ix);
-							if (diff >= RangeMin && diff <= RangeMax && ix == objX && iy == objY)
-								return new Vector2(x, y);
-						}
+					var distance = Math.Abs(target.X - x) + Math.Abs(target.Y - y);
+					if (distance >= RangeMin && distance <= RangeMax)
+						return new Vector2(x, y);
 				}
-
-			// The ennemy is not in range
 			return null;
+		}
+
+		/// <summary>
+		/// Whether the unit can move to a tile and attack from there: only units that can
+		/// move and attack, and never onto an enemy or a unit that has finished its turn.
+		/// </summary>
+		private bool CanMoveToAttackFrom(Point tile, MovementRange reach)
+		{
+			if (!CanMoveAndAttack() || !reach.CanReach(tile))
+				return false;
+			var under = reach.UnitAt(tile);
+			return under == null || under.Player == Player && !under.Moved;
 		}
 	}
 }
