@@ -84,7 +84,10 @@ namespace TBS.Core.Players
 		{
 			Money += Income;
 			foreach (var t in Units)
+			{
 				t.Moved = false;
+				t.Defending = false;
+			}
 		}
 	}
 }

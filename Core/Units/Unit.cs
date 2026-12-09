@@ -23,7 +23,8 @@ namespace TBS.Core.Units
 		public Player Player { get; private set; }
 		/// <summary>Whether the unit has finished its move this turn.</summary>
 		public bool Moved { get; set; }
-		internal bool CanCapture => Definition.CanCapture;
+		/// <summary>Whether the unit can capture buildings.</summary>
+		public bool CanCapture => Definition.CanCapture;
 		internal int Price => Definition.Price;
 		internal int Ammo { get; private set; }
 		internal int RangeMin => Definition.AttackRangeMin;
@@ -111,14 +112,38 @@ namespace TBS.Core.Units
 				|| allUnits.Any(u => u.Position == position));
 		}
 
-		internal void Wait()
+		/// <summary>
+		/// Whether the unit is defending (#51): attacks on it do
+		/// <see cref="DefendingDamage"/> of their damage, and it fires first at attackers
+		/// it can hit. Lasts until its player's next turn starts.
+		/// </summary>
+		public bool Defending { get; internal set; }
+
+		/// <summary>The share of damage a defending unit takes: 10% less.</summary>
+		internal const double DefendingDamage = 0.9;
+
+		/// <summary>Ends the unit's turn where it is, defending (#51). Call after any move.</summary>
+		internal void Defend()
 		{
-			if (Moved)
-				return;
 			if (Capturing != null)
 				Capturing.StopCapture();
 			Moved = true;
+			Defending = true;
 		}
+
+		/// <summary>
+		/// Whether this unit, defending, fires at an attacker before the attacker's own
+		/// shot lands: it must be able to fire and reach the attacker. A unit destroyed
+		/// by any attack never fires back.
+		/// </summary>
+		internal bool FiresFirstAt(Unit attacker) =>
+			Defending && Life > 0 && !Definition.DestroyedWhenAttacked && CanFire && InRange(attacker);
+
+		/// <summary>Damage done by a base damage, scaled by the attacker's life and the target's defence.</summary>
+		private int Hit(int baseDamage, Unit target) =>
+			(int)(baseDamage
+				  * (Math.Ceiling((double)Life / 10f) / 10f)
+				  * (target.Defending ? DefendingDamage : 1));
 
 		/// <summary>Whether the unit attacks only adjacent tiles, and so can move and attack in one turn.</summary>
 		public bool CanMoveAndAttack()
@@ -147,9 +172,7 @@ namespace TBS.Core.Units
 				else
 					basedamage = dmg.Item2;
 				if (basedamage > 0)
-					return (int)(basedamage
-								 * (Math.Ceiling((double)Life / 10f) / 10f)
-								 * ((100f + 0f) / (100f + 0f)));
+					return Hit(basedamage, other);
 			}
 			return 0;
 		}
@@ -159,6 +182,16 @@ namespace TBS.Core.Units
 			// If the enemy is not in range or we're dead, we don't attack
 			if (!InRange(other) || Life <= 0)
 				return;
+
+			// A defending target that can reach us fires first (#51), and doesn't fire again
+			// afterwards; we may not survive to shoot.
+			var preempted = counter && other.FiresFirstAt(this);
+			if (preempted)
+			{
+				other.Attack(this, map, false);
+				if (Life <= 0)
+					return;
+			}
 
 			if (CanFire && other.Definition.DestroyedWhenAttacked)
 			{
@@ -180,10 +213,7 @@ namespace TBS.Core.Units
 					basedamage = dmg.Item2;
 				if (basedamage > 0)
 				{
-					var hit = (int)(basedamage
-									* (Math.Ceiling((double)Life / 10f) / 10f)
-									* ((100f + 0f) / (100f + 0f)));
-					other.Life -= hit;
+					other.Life -= Hit(basedamage, other);
 					if (other.Life <= 0)
 						other.Die();
 				}
@@ -198,7 +228,7 @@ namespace TBS.Core.Units
 			}
 
 			// Ennemy's counter-attack (if it's not already one)
-			if (counter && !other.Definition.DestroyedWhenAttacked)
+			if (counter && !preempted && !other.Definition.DestroyedWhenAttacked)
 				other.Attack(this, map, false);
 		}
 

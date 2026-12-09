@@ -237,7 +237,7 @@ namespace TBS.Tests.Core
 			var menu = session.MenuForSelectedUnit(new Vector2(2, 0));
 
 			Assert.AreEqual(GameSession.ContextMove, menu.Context);
-			CollectionAssert.AreEqual(new[] { GameSession.ActionMove, GameSession.ActionCancel }, menu.Actions.ToArray());
+			CollectionAssert.AreEqual(new[] { GameSession.ActionMove, GameSession.ActionMoveDefend, GameSession.ActionCancel }, menu.Actions.ToArray());
 			Assert.IsNull(menu.Prices);
 		}
 
@@ -251,7 +251,7 @@ namespace TBS.Tests.Core
 			var menu = session.MenuForSelectedUnit(new Vector2(2, 0));
 
 			Assert.AreEqual(GameSession.ContextCapture, menu.Context);
-			CollectionAssert.AreEqual(new[] { GameSession.ActionCapture, GameSession.ActionMove, GameSession.ActionCancel }, menu.Actions.ToArray());
+			CollectionAssert.AreEqual(new[] { GameSession.ActionCapture, GameSession.ActionMove, GameSession.ActionMoveDefend, GameSession.ActionCancel }, menu.Actions.ToArray());
 		}
 
 		[TestMethod]
@@ -292,12 +292,12 @@ namespace TBS.Tests.Core
 			var session = SelectAt("Infantry", 0, 0, out _);
 			var menu = session.MenuForSelectedUnit(Vector2.Zero);
 			Assert.AreEqual(GameSession.ContextWait, menu.Context);
-			CollectionAssert.AreEqual(new[] { GameSession.ActionWait, GameSession.ActionCancel }, menu.Actions.ToArray());
+			CollectionAssert.AreEqual(new[] { GameSession.ActionDefend, GameSession.ActionCancel }, menu.Actions.ToArray());
 
 			_board.AddUnit("Infantry", _blue, 2, 2);
 			session = SelectAt("Infantry", 1, 1, out _);
 			menu = session.MenuForSelectedUnit(Vector2.One);
-			CollectionAssert.AreEqual(new[] { GameSession.ActionAttack, GameSession.ActionWait, GameSession.ActionCancel }, menu.Actions.ToArray());
+			CollectionAssert.AreEqual(new[] { GameSession.ActionAttack, GameSession.ActionDefend, GameSession.ActionCancel }, menu.Actions.ToArray());
 		}
 
 		[TestMethod]
@@ -310,7 +310,7 @@ namespace TBS.Tests.Core
 			var menu = session.MenuForSelectedUnit(Vector2.Zero);
 
 			Assert.AreEqual(GameSession.ContextCapture, menu.Context);
-			CollectionAssert.AreEqual(new[] { GameSession.ActionCapture, GameSession.ActionWait, GameSession.ActionCancel }, menu.Actions.ToArray());
+			CollectionAssert.AreEqual(new[] { GameSession.ActionCapture, GameSession.ActionDefend, GameSession.ActionCancel }, menu.Actions.ToArray());
 		}
 
 		[TestMethod]
@@ -516,15 +516,42 @@ namespace TBS.Tests.Core
 		}
 
 		[TestMethod]
-		public void Execute_Wait()
+		public void Execute_Defend()
 		{
 			_board.AddUnit("Infantry", _blue, 8, 8);
 			var session = SelectAt("Infantry", 0, 0, out var unit);
 
-			session.Execute(GameSession.ContextWait, GameSession.ActionWait, Vector2.Zero);
+			session.Execute(GameSession.ContextWait, GameSession.ActionDefend, Vector2.Zero);
 
 			Assert.IsTrue(unit.Moved);
+			Assert.IsTrue(unit.Defending);
+			Assert.AreEqual(Vector2.Zero, unit.Position);
 			Assert.IsNull(session.SelectedUnit);
+		}
+
+		[TestMethod]
+		public void Execute_MoveAndDefend()
+		{
+			_board.AddUnit("Infantry", _blue, 8, 8);
+			var session = SelectAt("Infantry", 0, 0, out var unit);
+
+			session.Execute(GameSession.ContextMove, GameSession.ActionMoveDefend, new Vector2(2, 1));
+
+			Assert.AreEqual(new Vector2(2, 1), unit.Position);
+			Assert.IsTrue(unit.Moved);
+			Assert.IsTrue(unit.Defending);
+			Assert.IsNull(session.SelectedUnit);
+		}
+
+		[TestMethod]
+		public void Execute_Move_DoesntDefend()
+		{
+			_board.AddUnit("Infantry", _blue, 8, 8);
+			var session = SelectAt("Infantry", 0, 0, out var unit);
+
+			session.Execute(GameSession.ContextMove, GameSession.ActionMove, new Vector2(2, 1));
+
+			Assert.IsFalse(unit.Defending);
 		}
 
 		[TestMethod]

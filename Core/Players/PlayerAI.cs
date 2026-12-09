@@ -41,7 +41,9 @@ namespace TBS.Core.Players
 			MoveUnits(terrain, allBuildings, allUnits);
 
 			// Buy after moving, so new units wait until next turn and units that
-			// stood on a factory no longer block it.
+			// stood on a factory no longer block it. A carrier for units that want a
+			// lift comes first (#47).
+			AITransport.BuyCarrier(this, terrain, allBuildings, allUnits);
 			AIPurchasing.BuyUnits(this, allBuildings, allUnits, _decisions);
 		}
 
@@ -50,6 +52,27 @@ namespace TBS.Core.Players
 			for (var i = 0; i < Units.Count; ++i)
 			{
 				var u = Units[i];
+
+				// Units aboard a carrier go where it goes; units that boarded or were
+				// dropped this turn are done.
+				if (u.Carrier != null || u.Moved)
+					continue;
+
+				// A loaded carrier takes its passengers towards something to capture (#47).
+				if (u.Cargo.Count > 0)
+				{
+					AITransport.MoveLoaded(u, terrain, allBuildings, allUnits);
+					continue;
+				}
+
+				// An empty carrier goes to fetch a unit that wants a lift.
+				var pickUp = AITransport.PickUpTile(u, terrain, allBuildings, allUnits);
+				if (pickUp.HasValue)
+				{
+					u.Move(pickUp.Value);
+					u.Defend();
+					continue;
+				}
 
 				if (u.CanCapture)
 				{
@@ -82,6 +105,17 @@ namespace TBS.Core.Players
 						u.Move(bPos.Value);
 						u.Capture(building);
 						continue;
+					}
+
+					// Nothing to capture nearby: board a carrier in reach, if any.
+					if (AITransport.NeedsLift(u, terrain, allBuildings, allUnits))
+					{
+						var carrier = AITransport.CarrierInReach(u, terrain, allUnits);
+						if (carrier != null)
+						{
+							AITransport.Board(u, carrier, allUnits);
+							continue;
+						}
 					}
 				}
 
@@ -135,7 +169,7 @@ namespace TBS.Core.Players
 					var under = allBuildings[(int)u.Position.Y, (int)u.Position.X];
 					if (under != null && under.Player == this)
 					{
-						u.Wait();
+						u.Defend();
 						continue;
 					}
 
@@ -155,6 +189,7 @@ namespace TBS.Core.Players
 					if (hPos.HasValue)
 					{
 						u.Move(hPos.Value);
+						u.Defend();
 						continue;
 					}
 				}
@@ -197,6 +232,7 @@ namespace TBS.Core.Players
 						if (nodes != null && nodes.Any())
 						{
 							u.Move(new Vector2(nodes.Last().Position.X, nodes.Last().Position.Y));
+							u.Defend();
 							continue;
 						}
 					}
@@ -217,13 +253,14 @@ namespace TBS.Core.Players
 							&& u.CanMove(new Vector2(nodes.First().Position.X, nodes.First().Position.Y), terrain, allUnits))
 						{
 							u.Move(new Vector2(nodes.First().Position.X, nodes.First().Position.Y));
+							u.Defend();
 							continue;
 						}
 					}
 				}
 
-				// In other cases do nothing
-				u.Wait();
+				// In other cases stay and defend (#51)
+				u.Defend();
 			}
 		}
 

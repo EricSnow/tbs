@@ -56,29 +56,18 @@ namespace TBS.Tests.Core
 		}
 
 		[TestMethod]
-		public void Wait_MarksTheUnitMovedAndStopsAnyCapture()
+		public void Defend_MarksTheUnitMovedAndDefendingAndStopsAnyCapture()
 		{
 			var city = _board.AddBuilding("City", null, 0, 0);
 			var unit = _board.AddUnit("Infantry", _red, 0, 0);
 			unit.Capture(city);
 			unit.Moved = false;
 
-			unit.Wait();
+			unit.Defend();
 
 			Assert.IsTrue(unit.Moved);
+			Assert.IsTrue(unit.Defending);
 			Assert.AreEqual(20, city.CaptureStatus);
-		}
-
-		[TestMethod]
-		public void Wait_WhenAlreadyMoved_KeepsTheCapture()
-		{
-			var city = _board.AddBuilding("City", null, 0, 0);
-			var unit = _board.AddUnit("Infantry", _red, 0, 0);
-			unit.Capture(city);
-
-			unit.Wait();
-
-			Assert.AreEqual(10, city.CaptureStatus);
 		}
 
 		[TestMethod]
