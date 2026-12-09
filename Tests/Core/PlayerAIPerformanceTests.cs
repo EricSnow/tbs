@@ -15,9 +15,9 @@ namespace TBS.Tests.Core
 		private const int Size = 60;
 		private static readonly string[] UnitTypes = { "Infantry", "Tank", "Artillery", "Recon", "Mech" };
 
-		// TEMPORARY (#12): zero, so the CI annotation shows the time taken before the
-		// optimisation. Step 6 sets a generous limit that still catches a regression.
-		private static readonly TimeSpan Limit = TimeSpan.Zero;
+		// On CI (with coverage) a turn took 24–45 s before #12 and about 1 s after. The limit
+		// leaves room for a slow runner but still fails if per-tile searches come back.
+		private static readonly TimeSpan Limit = TimeSpan.FromSeconds(10);
 
 		[TestMethod]
 		public void Think_OnALargeMap_IsQuick()
