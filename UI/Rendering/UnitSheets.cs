@@ -20,14 +20,23 @@ namespace TBS.UI.Rendering
 			_device = device;
 		}
 
-		/// <summary>A copy of a two-colour unit sheet with all player colours.</summary>
-		public Texture2D WithAllColours(Texture2D sheet, int rowsPerColour)
+		/// <summary>
+		/// A unit sheet with all player colours: the sheet itself when it already has
+		/// them all, otherwise a copy with the missing ones added.
+		/// </summary>
+		/// <param name="sheet">The sheet: square sprites, <paramref name="frames"/> to a row.</param>
+		/// <param name="rowsPerColour">Sprite rows per colour.</param>
+		/// <param name="frames">Animation frames per row.</param>
+		public Texture2D WithAllColours(Texture2D sheet, int rowsPerColour, int frames = 3)
 		{
+			var colours = UnitColours.ColoursIn(sheet.Width, sheet.Height, rowsPerColour, frames);
+			if (colours == UnitColours.Count)
+				return sheet;
 			var pixels = new Color[sheet.Width * sheet.Height];
 			sheet.GetData(pixels);
-			var height = UnitColours.ExtendedHeight(sheet.Height);
+			var height = UnitColours.ExtendedHeight(sheet.Height, colours);
 			var texture = new Texture2D(_device, sheet.Width, height);
-			texture.SetData(UnitColours.ExtendSheet(pixels, sheet.Width, sheet.Height, rowsPerColour));
+			texture.SetData(UnitColours.ExtendSheet(pixels, sheet.Width, sheet.Height, rowsPerColour, colours));
 			_made.Add(texture);
 			return texture;
 		}

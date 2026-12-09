@@ -112,7 +112,7 @@ namespace TBS.UI.Screens
 			_unitSheets = new UnitSheets(ScreenManager.GraphicsDevice);
 			foreach (var u in UnitSpriteFiles.Names)
 			{
-				_texturesUnitsSmall.Add(u.Key, new Sprite(_content.Load<Texture2D>("Units/Small/" + u.Value), 6, 3, 200));
+				_texturesUnitsSmall.Add(u.Key, new Sprite(_unitSheets.WithAllColours(_content.Load<Texture2D>("Units/Small/" + u.Value), 3), 3 * UnitColours.Count, 3, 200));
 				// Unit sheets have colours 1 and 2; add the other player colours (see UnitColours).
 				_texturesUnitsPreview.Add(u.Key, new Sprite(_unitSheets.WithAllColours(_content.Load<Texture2D>("Units/Preview/" + u.Value), 1), UnitColours.Count, 3, 400));
 				_texturesUnitsBig.Add(u.Key, new Sprite(_unitSheets.WithAllColours(_content.Load<Texture2D>("Units/Big/" + u.Value), 3), 3 * UnitColours.Count, 3, 200));

@@ -7,6 +7,7 @@ The code, how to build and run it, and the license are in the [repository](https
 ## Update notes
 Every moderate or major change gets its own page, newest first:
 
+* 2026-12-09: [Unit colours for players 3 to 5](Update-2026%E2%80%9012%E2%80%9009-Unit-colours-for-players-3-to-5)
 * 2026-12-09: [Merging units](Update-2026%E2%80%9012%E2%80%9009-Merging-units)
 * 2026-12-09: [Faster AI turns on large maps](Update-2026%E2%80%9012%E2%80%9009-Faster-AI-turns-on-large-maps)
 * 2026-12-09: [Confirm display changes](Update-2026%E2%80%9012%E2%80%9009-Confirm-display-changes)

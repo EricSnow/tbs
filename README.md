@@ -40,4 +40,4 @@ Then open `TestResults/coverage.cobertura.xml` in a coverage viewer (for example
 The [TBS wiki](https://github.com/EricSnow/tbs/wiki) has a page for every moderate or major update: what changed for players and in the code, newest first.
 
 ---
-Last update: 2026-12-09, [Faster AI turns on large maps](https://github.com/EricSnow/tbs/wiki/Update-2026%E2%80%9012%E2%80%9009-Faster-AI-turns-on-large-maps)
+Last update: 2026-12-09, [Unit colours for players 3 to 5](https://github.com/EricSnow/tbs/wiki/Update-2026%E2%80%9012%E2%80%9009-Unit-colours-for-players-3-to-5)
