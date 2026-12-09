@@ -57,7 +57,7 @@
 		Ammo="-1"
 		AttackRangeMin="1"
 		AttackRangeMax="1"
-    CanCapture="False"
+    CanCapture="True"
     Building="Factory"
     CarrySize="2"
     CarryCapacity="1"

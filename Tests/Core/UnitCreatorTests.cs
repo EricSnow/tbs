@@ -108,6 +108,24 @@ namespace TBS.Tests.Core
 		}
 
 		[TestMethod]
+		[DataRow("Infantry")]
+		[DataRow("Mech")]
+		[DataRow("Bike")]
+		[DataRow("Recon")]
+		public void UnitsThatCapture(string type)
+		{
+			Assert.IsTrue(UnitCreator.Definition(type).CanCapture);
+		}
+
+		[TestMethod]
+		public void OnlyFootSoldiersBikesAndRecons_Capture()
+		{
+			CollectionAssert.AreEquivalent(
+				new[] { "Infantry", "Mech", "Bike", "Recon" },
+				UnitCreator.Types.Where(t => UnitCreator.Definition(t).CanCapture).ToArray());
+		}
+
+		[TestMethod]
 		public void Rig_HasAMachineGunLikeInfantry()
 		{
 			var player = new Player(1, 1);
