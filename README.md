@@ -12,7 +12,7 @@ A fan made Advance Wars style turn based strategy game using MonoGame and C#.
 ## License
 The game is licensed under the [Apache License 2.0](http://www.apache.org/licenses/LICENSE-2.0).
 
-## Update 2017-10-26: Eric Snow
+## Update 2017-10-26: Initial commits after original project fork
 Wanting to learn more about MonoGame I pulled down TBS.  To start out I decided I would update the project to use the latest version of the framework.  All credit to Nicolas Faure for developing all of the TBS source code in the project this one was forked from.
 
 * Updated to work with MonoGame 3.6 and Visual Studio 2017.  
