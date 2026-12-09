@@ -51,7 +51,7 @@ namespace TBS.Core.Players
 				.Where(c => c.Player == unit.Player && unit.CanBoard(c) == BoardCheck.Allowed)
 				.Select(c => (Carrier: c, Path: pf.FindPath(start, Tile(c.Position))))
 				.Where(p => p.Path != null && p.Path.Any()
-					&& Tile(p.Path.Last().Position) == Tile(p.Carrier.Position)
+					&& p.Path.Last().Position == Tile(p.Carrier.Position)
 					&& p.Path.Last().DistanceTraveled <= unit.MovingDistance)
 				.OrderBy(p => p.Path.Last().DistanceTraveled)
 				.Select(p => p.Carrier)
