@@ -121,6 +121,33 @@ namespace TBS.Tests.Core
 		}
 
 		[TestMethod]
+		public void FindPath_WithNoUnitsList_TreatsEveryTileAsEmpty()
+		{
+			var board = new Board(5, 1, _red);
+			var unit = board.AddUnit("Infantry", _red, 0, 0);
+			var pf = new AStar(board.Terrains, null, unit);
+
+			var path = pf.FindPath(new Point(0, 0), new Point(4, 0));
+
+			Assert.AreEqual(4f, path.Last().DistanceTraveled);
+			Assert.IsTrue(path.All(n => n.Unit == 0 && !n.Occupied && !n.Friendly));
+		}
+
+		[TestMethod]
+		public void FindPath_OnASharedTile_TheFirstUnitInTheListCounts()
+		{
+			// An enemy carrier listed before the unit it carries: the tile is an enemy's.
+			var board = new Board(5, 1, _red, _blue);
+			var unit = board.AddUnit("Infantry", _red, 0, 0);
+			board.AddUnit("Lander", _blue, 2, 0);
+			board.AddUnit("Infantry", _red, 2, 0);
+			var pf = new AStar(board.Terrains, board.Units, unit);
+
+			Assert.IsTrue(pf.FindPath(new Point(0, 0), new Point(2, 0)).Last().Occupied);
+			Assert.IsNull(pf.FindPath(new Point(0, 0), new Point(4, 0)), "blocked by the enemy carrier");
+		}
+
+		[TestMethod]
 		public void FindIntermediatePath_StopsOnceTheDistanceIsReached()
 		{
 			var board = new Board(8, 1, _red);
