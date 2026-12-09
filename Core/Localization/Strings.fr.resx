@@ -140,6 +140,24 @@ Entrée = OK
   <data name="Options_ResetConfirm" xml:space="preserve">
     <value>Rétablir toutes les options par défaut ?</value>
   </data>
+  <data name="Options_Apply" xml:space="preserve">
+    <value>Appliquer l'affichage</value>
+  </data>
+  <data name="DisplayConfirm_Message" xml:space="preserve">
+    <value>Conserver ces paramètres d'affichage ?
+Retour aux précédents dans {0}...</value>
+  </data>
+  <data name="DisplayConfirm_Usage" xml:space="preserve">
+    <value>
+Entrée = conserver
+Échap = rétablir</value>
+  </data>
+  <data name="DisplayConfirm_Keep" xml:space="preserve">
+    <value>Conserver</value>
+  </data>
+  <data name="DisplayConfirm_Revert" xml:space="preserve">
+    <value>Rétablir</value>
+  </data>
   <data name="Settings_SaveFailed" xml:space="preserve">
     <value>Impossible d'enregistrer vos paramètres :
 {0}</value>

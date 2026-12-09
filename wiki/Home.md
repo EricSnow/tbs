@@ -7,6 +7,7 @@ The code, how to build and run it, and the license are in the [repository](https
 ## Update notes
 Every moderate or major change gets its own page, newest first:
 
+* 2026-12-09: [Confirm display changes](Update-2026%E2%80%9012%E2%80%9009-Confirm-display-changes)
 * 2026-12-08: [Animated water, shores and forests](Update-2026%E2%80%9012%E2%80%9008-Animated-water%2C-shores-and-forests)
 * 2026-12-08: [Defend, Recon capturing, and the AI using transports](Update-2026%E2%80%9012%E2%80%9008-Defend%2C-Recon-capturing%2C-and-the-AI-using-transports)
 * 2026-12-08: [Cruise Missile](Update-2026%E2%80%9012%E2%80%9008-Cruise-Missile)

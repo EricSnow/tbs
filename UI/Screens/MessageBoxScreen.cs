@@ -17,10 +17,17 @@ namespace TBS.UI.Screens
     {
         #region Fields
 
-	    readonly string _message;
-        // Button labels: OK, and Cancel for boxes that ask a question.
+	    string _message;
+        // Button labels: the one that accepts (OK), then the one that cancels, if any.
         readonly string[] _buttons;
         Texture2D _gradientTexture;
+
+        /// <summary>The text shown above the buttons, which subclasses may change while the box is open.</summary>
+        private protected string Message
+        {
+            get => _message;
+            set => _message = value ?? throw new ArgumentNullException(nameof(value));
+        }
 
         #endregion
 
@@ -48,17 +55,21 @@ namespace TBS.UI.Screens
         /// "A=ok, B=cancel" usage text prompt.
         /// </summary>
         public MessageBoxScreen(string message, bool includeUsageText)
-        {
-            var usageText = Strings.MessageBox_Usage;
-            
-            if (includeUsageText)
-                _message = message + usageText;
-            else
-                _message = message;
+            : this(includeUsageText ? message + Strings.MessageBox_Usage : message,
+                includeUsageText
+                    ? new[] { Strings.MessageBox_OK, Strings.MessageBox_Cancel }
+                    : new[] { Strings.MessageBox_OK })
+        { }
 
-            _buttons = includeUsageText
-                ? new[] { Strings.MessageBox_OK, Strings.MessageBox_Cancel }
-                : new[] { Strings.MessageBox_OK };
+
+        /// <summary>
+        /// Constructor for a box with its own button labels: the first button
+        /// accepts (as Enter does) and the second cancels (as Esc does).
+        /// </summary>
+        private protected MessageBoxScreen(string message, string[] buttons)
+        {
+            _message = message;
+            _buttons = buttons;
 
             IsPopup = true;
 
