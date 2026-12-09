@@ -12,6 +12,9 @@ A fan made Advance Wars style turn based strategy game using MonoGame and C#.
 ## License
 The game is licensed under the [Apache License 2.0](http://www.apache.org/licenses/LICENSE-2.0).
 
+## Contributing
+Contributions are welcome, from people and from AI tools and agents alike. Please follow the [code of conduct](CODE_OF_CONDUCT.md). Agents (and people) can find how work is planned, tested and reviewed in [`CLAUDE.md`](CLAUDE.md).
+
 ## Building and running
 Needs Windows and the .NET 11 SDK.
 ```
