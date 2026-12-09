@@ -18,7 +18,7 @@ Guidance for Claude sessions working on **TBS**, a turn-based strategy game. Sha
     - `Layout/`: `BoardView`, `HudLayout`, `EditorPalette`, `MenuPointer`, `MessageBoxLayout`.
     - `Rendering/`: `Sprite`, `TerrainSprites`, `UnitAnimations`, `UnitColours`, `UnitSheets`, `UnitSpriteFiles`.
     - `Input/`: `MouseTracker`, `KeyboardTracker`, `IInputDevices`, `IGameActivity`.
-    - In the root: `DebugOverlay`, `DisplayResolutions`, `Cycle`.
+    - In the root: `DebugOverlay`, `DisplayResolutions`, `DisplayChoice`, `DisplayChangeCountdown`, `Cycle`.
     - Only code that touches the GPU or content pipeline is excluded from coverage.
   - **Drawing and input wiring only:** `UI/Screens/` and `UI/ScreenManagement/`. No rules here; move logic out so it can be tested.
 - **Game rules never use graphics, content, raw input or the UI:** `TBS.Core` has no `Microsoft.Xna.Framework.Graphics`, `.Content` or `.Input` types and nothing from `TBS.UI`. MonoGame's maths types (`Vector2`, `Point`, `Rectangle`) are fine. `ArchitectureTests` enforces this; for example, a terrain's sprite lives in `TerrainSprites`, not on `Terrain`.
