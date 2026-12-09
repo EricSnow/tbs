@@ -317,8 +317,8 @@ namespace TBS.Tests.Core
 		public void MenuForSelectedUnit_SameTypeFriend_Merge()
 		{
 			_board.AddUnit("Infantry", _blue, 8, 8);
-			_board.AddUnit("Infantry", _red, 1, 0);
-			_board.AddUnit("Tank", _red, 0, 1);
+			_board.AddUnit("Infantry", _red, 1, 0).Life = 50;
+			_board.AddUnit("Tank", _red, 0, 1).Life = 50;
 			var session = SelectAt("Infantry", 0, 0, out _);
 
 			Assert.AreEqual(GameSession.ContextMerge, session.MenuForSelectedUnit(new Vector2(1, 0)).Context);
@@ -567,12 +567,11 @@ namespace TBS.Tests.Core
 		}
 
 		[TestMethod]
-		public void Execute_MergeOrCancel_ChangesNothing()
+		public void Execute_Cancel_ChangesNothing()
 		{
 			_board.AddUnit("Infantry", _blue, 8, 8);
 			var session = SelectAt("Infantry", 0, 0, out var unit);
 
-			session.Execute(GameSession.ContextMerge, GameSession.ActionMerge, new Vector2(1, 0));
 			session.Execute(GameSession.ContextMove, GameSession.ActionCancel, new Vector2(1, 0));
 
 			Assert.AreSame(unit, session.SelectedUnit);
