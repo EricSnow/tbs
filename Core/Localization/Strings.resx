@@ -237,6 +237,14 @@ Esc = revert</value>
     <value>Are you sure you want to delete "{0}"?</value>
     <comment>{0} = map name</comment>
   </data>
+  <data name="LoadMap_ConfirmDeleteCopy" xml:space="preserve">
+    <value>Delete your changes to "{0}"? The original map that comes with the game will be used again.</value>
+    <comment>Asked before deleting the user's saved copy of a map bundled with the game. {0} = map name</comment>
+  </data>
+  <data name="LoadMap_CannotDeleteBundled" xml:space="preserve">
+    <value>"{0}" comes with the game and can't be deleted.</value>
+    <comment>{0} = map name</comment>
+  </data>
   <data name="Error_DeleteMap" xml:space="preserve">
     <value>Could not delete the map:
 {0}</value>
