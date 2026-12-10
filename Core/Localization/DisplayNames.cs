@@ -1,5 +1,6 @@
 ﻿using System.Linq;
 using TBS.Core.Maps;
+using TBS.Core.Settings;
 using TBS.Core.Units;
 
 namespace TBS.Core.Localization
@@ -27,6 +28,12 @@ namespace TBS.Core.Localization
 		public static string Building(string id)
 		{
 			return Lookup("Building_", id);
+		}
+
+		/// <summary>Name of an AI speed such as "Fast" (key AISpeed_Fast).</summary>
+		public static string AISpeed(AISpeed speed)
+		{
+			return Lookup("AISpeed_", speed.ToString());
 		}
 
 		private static string Lookup(string prefix, string id)
