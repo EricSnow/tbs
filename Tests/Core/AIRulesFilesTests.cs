@@ -56,6 +56,16 @@ namespace TBS.Tests.Core
 		}
 
 		[TestMethod]
+		public void Load_ReadsTheGamesFolder()
+		{
+			// The tests' folder has no Content/AI, so this is the built-in rules.
+			var factory = AIRulesFiles.Load();
+
+			Assert.AreEqual("no units on either side; nothing affordable at the Factory", Reason(factory));
+			Assert.AreEqual(0, factory.Problems.Count);
+		}
+
+		[TestMethod]
 		public void AnInvalidOrUnreadableFile_IsAProblem()
 		{
 			A.CallTo(() => _fileSystem.FileExists(PurchaseFile)).Returns(true);
