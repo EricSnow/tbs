@@ -22,6 +22,7 @@ dotnet tool restore
 dotnet build TBS.sln --configuration Release
 dotnet run --project UI/TBS.UI.csproj
 ```
+Settings and the maps you create or edit in the map editor are saved per user, in `%LOCALAPPDATA%\TBS` (maps in its `Maps` folder). The maps that come with the game (`UI/Content/Maps`) are never changed: editing one saves your own copy, which the game then uses instead.
 
 ### Running the tests
 ```
@@ -43,4 +44,4 @@ Then open `TestResults/coverage.cobertura.xml` in a coverage viewer (for example
 The [TBS wiki](https://github.com/EricSnow/tbs/wiki) has a page for every moderate or major update: what changed for players and in the code, newest first.
 
 ---
-Last update: 2026-12-10, [AI turns shown step by step](https://github.com/EricSnow/tbs/wiki/Update-2026%E2%80%9012%E2%80%9010-AI-turns-shown-step-by-step)
+Last update: 2026-12-10, [Maps saved per user](https://github.com/EricSnow/tbs/wiki/Update-2026%E2%80%9012%E2%80%9010-Maps-saved-per-user)
