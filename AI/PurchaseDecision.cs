@@ -8,19 +8,12 @@ namespace TBS.AI
 	/// (issue #23).
 	/// </summary>
 	/// <remarks>
-	/// <para>Part 1 chooses a <see cref="PurchasePriority"/>:</para>
-	/// <list type="number">
-	/// <item>If the AI can afford the most expensive unit its free buildings make: Any.</item>
-	/// <item>If the AI has no units: Land if an enemy unit can capture (to defend
-	/// the headquarters) or the enemies have land units; otherwise Air, then Sea,
-	/// if the enemies have those; otherwise Land, so an AI with no units always
-	/// tries to rebuild.</item>
-	/// <item>If the AI has units: the first of Land, Air and Sea in which the
-	/// enemies (all together) have more units than the AI; otherwise None.</item>
-	/// </list>
+	/// <para>Part 1 chooses a <see cref="PurchasePriority"/> with the first of its
+	/// <see cref="PurchaseRules"/> that applies (by default
+	/// <see cref="PurchaseRules.BuiltIn"/>).</para>
 	/// <para>Part 2 buys the most expensive affordable unit of that priority this
 	/// building makes. If there is none (for example Air at a factory), it tries
-	/// Land, then Any. None buys nothing.</para>
+	/// the rules' fallback priorities in order. None buys nothing.</para>
 	/// <para>Units of the same price are ordered by <see cref="UnitOption.Attack"/>,
 	/// then <see cref="UnitOption.Toughness"/>, then <see cref="UnitOption.Movement"/>
 	/// (all highest first), then by name so the choice is always the same.</para>
@@ -29,6 +22,20 @@ namespace TBS.AI
 	{
 		/// <summary>The name this decision is registered under in <see cref="DecisionFactory"/>.</summary>
 		public const string DecisionName = "Purchase";
+
+		private readonly PurchaseRules _rules;
+
+		/// <summary>A purchase decision that follows the rules built into the game.</summary>
+		public PurchaseDecision()
+			: this(PurchaseRules.BuiltIn)
+		{
+		}
+
+		/// <summary>A purchase decision that follows other rules, such as ones read from a file.</summary>
+		internal PurchaseDecision(PurchaseRules rules)
+		{
+			_rules = rules ?? throw new ArgumentNullException(nameof(rules));
+		}
 
 		/// <inheritdoc/>
 		public string Name => DecisionName;
@@ -39,11 +46,11 @@ namespace TBS.AI
 			if (request == null)
 				throw new ArgumentNullException(nameof(request));
 
-			var (priority, why) = ChoosePriority(request);
+			var (priority, why) = _rules.Choose(request);
 			if (priority == PurchasePriority.None)
 				return PurchaseResponse.Nothing(priority, why);
 
-			foreach (var wanted in new[] { priority, PurchasePriority.Land, PurchasePriority.Any }.Distinct())
+			foreach (var wanted in new[] { priority }.Concat(_rules.Fallback).Distinct())
 			{
 				var unit = request.Affordable
 					.Where(o => o.Matches(wanted))
@@ -58,37 +65,6 @@ namespace TBS.AI
 						wanted == priority ? why : why + "; no " + priority + " unit here, so " + wanted);
 			}
 			return PurchaseResponse.Nothing(priority, why + "; nothing affordable at the " + request.Building);
-		}
-
-		/// <summary>Part 1: what kind of unit to buy, and why.</summary>
-		internal static (PurchasePriority Priority, string Reason) ChoosePriority(PurchaseRequest request)
-		{
-			var most = request.MostExpensiveAvailable;
-			if (most.HasValue && request.Money >= most.Value)
-				return (PurchasePriority.Any, "can afford the most expensive unit");
-
-			var own = request.Own;
-			var enemies = request.Enemies;
-			if (own.Total == 0)
-			{
-				if (request.EnemyCanCapture)
-					return (PurchasePriority.Land, "no units, and an enemy can capture the headquarters");
-				if (enemies.Land > 0)
-					return (PurchasePriority.Land, "no units, and the enemies have land units");
-				if (enemies.Air > 0)
-					return (PurchasePriority.Air, "no units, and the enemies have air units");
-				if (enemies.Sea > 0)
-					return (PurchasePriority.Sea, "no units, and the enemies have sea units");
-				return (PurchasePriority.Land, "no units on either side");
-			}
-
-			if (enemies.Land > own.Land)
-				return (PurchasePriority.Land, "outnumbered on land");
-			if (enemies.Air > own.Air)
-				return (PurchasePriority.Air, "outnumbered in the air");
-			if (enemies.Sea > own.Sea)
-				return (PurchasePriority.Sea, "outnumbered at sea");
-			return (PurchasePriority.None, "not outnumbered; saving money");
 		}
 	}
 }
