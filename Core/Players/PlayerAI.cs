@@ -123,13 +123,6 @@ namespace TBS.Core.Players
 
 			if (u.CanCapture)
 			{
-				// Continue capturing if already
-				if (u.Capturing != null)
-				{
-					u.Capture(u.Capturing);
-					return;
-				}
-
 				// Search for capturable buildings in range
 				Building building = null;
 				Vector2? bPos = null;
