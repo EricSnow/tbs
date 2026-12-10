@@ -848,7 +848,10 @@ namespace TBS.Tests.Core
 		{
 			var ai = new PlayerAI(2, 2, 5000);
 			var board = new Board(9, 9, _red, ai);
+			// Outnumbered on land, so the AI buys a unit.
 			board.AddUnit("Infantry", _red, 0, 0);
+			board.AddUnit("Infantry", _red, 0, 1);
+			board.AddUnit("Infantry", _red, 0, 2);
 			var first = board.AddUnit("Tank", ai, 8, 0);
 			var second = board.AddUnit("Tank", ai, 8, 4);
 			board.AddBuilding("Factory", ai, 8, 8);
