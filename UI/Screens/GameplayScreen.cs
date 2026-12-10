@@ -64,6 +64,7 @@ namespace TBS.UI.Screens
 	    private int _contextMaxWidth;
 
 		private readonly DebugOverlay _overlay;
+		private readonly AITurnPlayback _aiTurn;
 		private readonly Dictionary<Color, Texture2D> _colors = new Dictionary<Color, Texture2D>();
 
 	    public GameplayScreen(string mapName)
@@ -82,7 +83,9 @@ namespace TBS.UI.Screens
 				: new PlayerAI(index + 1, version));
 			_session = new GameSession(map);
 			_availableAttacksOther = new int[_session.Height, _session.Width];
-			_overlay = DebugOverlay.FromSettings(new SettingsManager().Load<GeneralSettings>());
+			var settings = new SettingsManager().Load<GeneralSettings>();
+			_overlay = DebugOverlay.FromSettings(settings);
+			_aiTurn = new AITurnPlayback(_session, settings.AISpeed, SlideAIUnit);
         }
 
         /// <summary>
@@ -189,6 +192,18 @@ namespace TBS.UI.Screens
 				sprite.Update(gameTime);
 			_cursor.Update(gameTime);
 
+			// The AI plays its turn one unit at a time (#22); Enter or a click skips the rest.
+			if (_aiTurn.IsPlaying)
+			{
+				_animations.Update(gameTime.ElapsedGameTime);
+				if (KeyboardTracker.Get().NewPress(Keys.Enter) || MouseTracker.Get().Clicked(MouseButton.Left))
+					_aiTurn.Skip();
+				else
+					_aiTurn.Update(gameTime.ElapsedGameTime);
+				UpdateCursor();
+				return;
+			}
+
 			// Update moving animations
 			if (_animations.Update(gameTime.ElapsedGameTime))
 			{
@@ -197,10 +212,6 @@ namespace TBS.UI.Screens
 			}
 		    if (_isAnimating)
 			    return;
-
-			// The AI plays its turn (#22).
-			if (_session.IsAITurn)
-				_session.FinishAITurns();
 
 			// Once the last move has finished animating, show who won.
 			if (_session.CheckForGameOver())
@@ -226,12 +237,10 @@ namespace TBS.UI.Screens
 					var selected = _contextMenus[index];
 					if ((selected == GameSession.ActionMove || selected == GameSession.ActionMoveDefend || selected == GameSession.ActionDrop) && _contextMenuContext != GameSession.ContextBuild)
 					{
-						// Slide the unit from where it is now to the new tile
+						// Slide the unit from where it is now to the new tile. It is no
+						// longer selected once it has moved, so it slides on the map.
 						var unit = _session.SelectedUnit;
-						var texture = _texturesUnitsBig[unit.Type];
-						_animations.Start(unit, _gridWidth * unit.Position - new Vector2(
-							(int)Math.Floor((double)(_gridWidth + texture.Width) / 2) - _gridWidth,
-							texture.Height - _gridHeight), 1000);
+						_animations.Start(unit, _gridWidth * unit.Position, 1000);
 						_isAnimating = true;
 					}
 					var message = _session.Execute(_contextMenuContext, selected, _cursorPos);
@@ -244,10 +253,7 @@ namespace TBS.UI.Screens
 
 			// Update cursor position
 	        if (!_showContextMenu)
-	        {
-		        var tile = _view.TileAt(MouseTracker.Get().Position, new Point(_gridWidth, _gridHeight), new Point(_session.Width, _session.Height));
-		        _cursorPos = tile.HasValue ? tile.Value.ToVector2() : _nullCursor;
-	        }
+				UpdateCursor();
 
 			// Right click: show a unit's attack range while held, or deselect
 		    if (_attacksShowing != null && !MouseTracker.Get().Pressed(MouseButton.Right))
@@ -300,6 +306,19 @@ namespace TBS.UI.Screens
 	        }
         }
 
+
+		/// <summary>The tile under the mouse, or none.</summary>
+		private void UpdateCursor()
+		{
+			var tile = _view.TileAt(MouseTracker.Get().Position, new Point(_gridWidth, _gridHeight), new Point(_session.Width, _session.Height));
+			_cursorPos = tile.HasValue ? tile.Value.ToVector2() : _nullCursor;
+		}
+
+		/// <summary>Slides an AI unit from the tile it started on to where it is now (#22).</summary>
+		private void SlideAIUnit(AIStep step, int milliseconds)
+		{
+			_animations.Start(step.Unit, _gridWidth * step.From, milliseconds);
+		}
 
         /// <summary>
         /// Lets the game respond to player input. Unlike the Update method,
@@ -409,6 +428,8 @@ namespace TBS.UI.Screens
 	        // Draw units
 	        foreach (var u in _session.Units)
 	        {
+				// Where the unit is drawn: part way to its tile while it slides there.
+				var at = _animations.DrawPosition(u, _gridWidth * u.Position);
 		        if (u == _session.SelectedUnit)
 		        {
 			        var texture = _texturesUnitsBig[u.Type];
@@ -418,7 +439,7 @@ namespace TBS.UI.Screens
 			        texture.Draw(
 						spriteBatch,
 						u.Position.Y / 100f + 0.106f,
-						_animations.DrawPosition(u, pos),
+						pos,
 				        3 * (u.Player.Version - 1),
 				        u.Moved && u.Player.Number == _session.CurrentPlayerNumber ? new Color(.6f, .6f, .6f) : Color.White,
 				        u.Player.Number == 1 ? SpriteEffects.FlipHorizontally : SpriteEffects.None);
@@ -427,7 +448,7 @@ namespace TBS.UI.Screens
 			        _texturesUnitsPreview[u.Type].Draw(
 				        spriteBatch,
 				        u.Position.Y / 100f + 0.106f,
-				        _gridWidth * u.Position,
+				        at,
 						u.Player.Version - 1,
 				        u.Moved && u.Player.Number == _session.CurrentPlayerNumber ? new Color(.6f, .6f, .6f) : Color.White,
 				        u.Player.Number == 1 ? SpriteEffects.FlipHorizontally : SpriteEffects.None);
@@ -435,7 +456,7 @@ namespace TBS.UI.Screens
 					_fontLife.Draw(
 						spriteBatch,
 						0.91f,
-						_gridWidth * u.Position + new Vector2(_gridWidth - 8, _gridHeight - 8),
+						at + new Vector2(_gridWidth - 8, _gridHeight - 8),
 						(int)Math.Ceiling((double)u.Life / 10));
 
 				// How many units are aboard (at most a few), opposite the life.
@@ -443,13 +464,13 @@ namespace TBS.UI.Screens
 					_fontLife.Draw(
 						spriteBatch,
 						0.91f,
-						_gridWidth * u.Position + new Vector2(0, _gridHeight - 8),
+						at + new Vector2(0, _gridHeight - 8),
 						Math.Min(u.Cargo.Count, 9),
 						Color.Gold);
 
 				// A gold shield in the top left while the unit defends (#51).
 				if (u.Defending)
-					_shield.Draw(spriteBatch, 0.91f, _gridWidth * u.Position);
+					_shield.Draw(spriteBatch, 0.91f, at);
 			}
 
 			// Cursor
