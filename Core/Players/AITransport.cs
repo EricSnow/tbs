@@ -28,7 +28,7 @@ namespace TBS.Core.Players
 			if (!unit.CanCapture || unit.Carrier != null)
 				return false;
 			var targets = Targets(unit.Player, buildings).ToList();
-			if (targets.Count == 0)
+			if (targets.Count == 0 || targets.Any(t => t.Position == unit.Position))
 				return false;
 			var pf = new AStar(terrain, allUnits, unit);
 			var start = Tile(unit.Position);

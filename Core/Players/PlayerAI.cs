@@ -123,6 +123,15 @@ namespace TBS.Core.Players
 
 			if (u.CanCapture)
 			{
+				// Standing on a building to capture (one it made neutral last turn, say):
+				// capture it where it is.
+				var here = allBuildings[(int)u.Position.Y, (int)u.Position.X];
+				if (here != null && here.Player != this)
+				{
+					u.Capture(here);
+					return;
+				}
+
 				// Search for capturable buildings in range
 				Building building = null;
 				Vector2? bPos = null;
