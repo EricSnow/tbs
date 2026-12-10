@@ -14,6 +14,9 @@ namespace TBS.Core.Players
 	{
 		private readonly DecisionFactory _decisions;
 
+		/// <summary>Index in <see cref="Player.Units"/> of the next unit to play this turn.</summary>
+		private int _nextUnit;
+
 		/// <summary>Creates a computer player with a number, a colour and starting money.</summary>
 		public PlayerAI(int number, int version, int money = 0)
 			: this(number, version, money, DecisionFactory.CreateDefault())
@@ -33,13 +36,61 @@ namespace TBS.Core.Players
 		}
 
 		/// <summary>
-		/// Plays the AI's turn: moves, attacks and captures with its units, then buys
-		/// new units with its free production buildings.
+		/// Plays the AI's turn all at once: moves, attacks and captures with its units,
+		/// then buys new units with its free production buildings.
 		/// </summary>
 		internal void Think(Terrain[,] terrain, Building[,] allBuildings, List<Unit> allUnits)
 		{
-			MoveUnits(terrain, allBuildings, allUnits);
+			StartTurn();
+			while (PlayNextUnit(terrain, allBuildings, allUnits) != null)
+			{
+			}
+			FinishTurn(terrain, allBuildings, allUnits);
+		}
 
+		/// <summary>Starts the AI's turn: <see cref="PlayNextUnit"/> starts again from its first unit.</summary>
+		internal void StartTurn()
+		{
+			_nextUnit = 0;
+		}
+
+		/// <summary>
+		/// Plays the next of the AI's units that can still act this turn, so the turn can
+		/// be shown one unit at a time (#22).
+		/// </summary>
+		/// <returns>The unit and where it started, or null once every unit has played.</returns>
+		internal AIStep PlayNextUnit(Terrain[,] terrain, Building[,] allBuildings, List<Unit> allUnits)
+		{
+			while (_nextUnit < Units.Count)
+			{
+				var u = Units[_nextUnit];
+
+				// Units aboard a carrier go where it goes; units that boarded or were
+				// dropped this turn are done.
+				if (u.Carrier != null || u.Moved)
+				{
+					++_nextUnit;
+					continue;
+				}
+
+				var from = u.Position;
+				PlayUnit(u, terrain, allBuildings, allUnits);
+
+				// A unit destroyed by a counter-attack leaves the list, and the next unit
+				// takes its place.
+				if (_nextUnit < Units.Count && Units[_nextUnit] == u)
+					++_nextUnit;
+				return new AIStep(u, from);
+			}
+			return null;
+		}
+
+		/// <summary>
+		/// Ends the AI's turn once its units have played: buys new units with its free
+		/// production buildings.
+		/// </summary>
+		internal void FinishTurn(Terrain[,] terrain, Building[,] allBuildings, List<Unit> allUnits)
+		{
 			// Buy after moving, so new units wait until next turn and units that
 			// stood on a factory no longer block it. A carrier for units that want a
 			// lift comes first (#47).
@@ -47,221 +98,205 @@ namespace TBS.Core.Players
 			AIPurchasing.BuyUnits(this, allBuildings, allUnits, _decisions);
 		}
 
-		private void MoveUnits(Terrain[,] terrain, Building[,] allBuildings, List<Unit> allUnits)
+		/// <summary>Plays one unit's turn: it captures, attacks, heals, advances or defends.</summary>
+		private void PlayUnit(Unit u, Terrain[,] terrain, Building[,] allBuildings, List<Unit> allUnits)
 		{
-			for (var i = 0; i < Units.Count; ++i)
+			// A loaded carrier takes its passengers towards something to capture (#47).
+			if (u.Cargo.Count > 0)
 			{
-				var u = Units[i];
+				AITransport.MoveLoaded(u, terrain, allBuildings, allUnits);
+				return;
+			}
 
-				// Units aboard a carrier go where it goes; units that boarded or were
-				// dropped this turn are done.
-				if (u.Carrier != null || u.Moved)
-					continue;
+			// An empty carrier goes to fetch a unit that wants a lift.
+			var pickUp = AITransport.PickUpTile(u, terrain, allBuildings, allUnits);
+			if (pickUp.HasValue)
+			{
+				u.Move(pickUp.Value);
+				u.Defend();
+				return;
+			}
 
-				// A loaded carrier takes its passengers towards something to capture (#47).
-				if (u.Cargo.Count > 0)
+			// Where the unit can get to this turn, worked out once for all the checks
+			// below (#12). Nothing else moves until this unit does.
+			var reach = new MovementRange(terrain, allUnits, u, u.MovingDistance);
+
+			if (u.CanCapture)
+			{
+				// Continue capturing if already
+				if (u.Capturing != null)
 				{
-					AITransport.MoveLoaded(u, terrain, allBuildings, allUnits);
-					continue;
+					u.Capture(u.Capturing);
+					return;
 				}
 
-				// An empty carrier goes to fetch a unit that wants a lift.
-				var pickUp = AITransport.PickUpTile(u, terrain, allBuildings, allUnits);
-				if (pickUp.HasValue)
-				{
-					u.Move(pickUp.Value);
-					u.Defend();
-					continue;
-				}
-
-				if (u.CanCapture)
-				{
-					// Continue capturing if already
-					if (u.Capturing != null)
-					{
-						u.Capture(u.Capturing);
-						continue;
-					}
-
-					// Search for capturable buildings in range
-					Building building = null;
-					Vector2? bPos = null;
-					for (var y = 0; y < allBuildings.GetLength(0); ++y)
-						for (var x = 0; x < allBuildings.GetLength(1); ++x)
-							if (allBuildings[y, x] != null
-								&& allBuildings[y, x].Player != this
-								&& u.CanMove(new Vector2(x, y), terrain, allUnits))
-							{
-								var pf = new AStar(terrain, allUnits, u);
-								var nodes = pf.FindPath(new Point((int)u.Position.X, (int)u.Position.Y), new Point(x, y));
-								if (nodes != null && nodes.Any() && nodes.Last().DistanceTraveled <= u.MovingDistance)
-								{
-									bPos = new Vector2(x, y);
-									building = allBuildings[y, x];
-								}
-							}
-					if (building != null)
-					{
-						u.Move(bPos.Value);
-						u.Capture(building);
-						continue;
-					}
-
-					// Nothing to capture nearby: board a carrier in reach, if any.
-					if (AITransport.NeedsLift(u, terrain, allBuildings, allUnits))
-					{
-						var carrier = AITransport.CarrierInReach(u, terrain, allUnits);
-						if (carrier != null)
-						{
-							AITransport.Board(u, carrier, allUnits);
-							continue;
-						}
-					}
-				}
-
-				// Ennemies in range
-				Unit foe = null;
-				Vector2? go = null;
-				var damage = 0;
-				foreach (var v in allUnits.Where(v => v.Player != this))
-				{
-					var d = AttackScore(u, v, terrain);
-					if (u.InRange(v) && d > damage && d >= 10)
-					{
-						foe = v;
-						go = null;
-						damage = d;
-					}
-					else
-					{
-						var ext = u.InExtandedRange(v, terrain, allUnits);
-						if (ext.HasValue && u.CanMoveAndAttack()
-							&& u.CanMove(ext.Value, terrain, allUnits)
-							&& d > damage && d >= 10)
-						{
-							foe = v;
-							go = ext;
-							damage = d;
-						}
-					}
-				}
-
-				// Attack weakest ennemy in range
-				if (foe != null)
-				{
-					if (go.HasValue)
-						u.Move(go.Value);
-					u.Attack(foe, terrain);
-					if (foe.Life <= 0)
-						allUnits.Remove(foe);
-					if (u.Life <= 0)
-					{
-						allUnits.Remove(u);
-						--i;
-					}
-					continue;
-				}
-
-				// Heal itself if possible and necessary
-				if (u.Life <= 90)
-				{
-					// If already on a friendly building, don't move
-					var under = allBuildings[(int)u.Position.Y, (int)u.Position.X];
-					if (under != null && under.Player == this)
-					{
-						u.Defend();
-						continue;
-					}
-
-					// Search for ally building in range
-					Vector2? hPos = null;
-					for (var y = 0; y < allBuildings.GetLength(0); ++y)
-						for (var x = 0; x < allBuildings.GetLength(1); ++x)
-							if (allBuildings[y, x] != null
-								&& allBuildings[y, x].Player == this
-								&& u.CanMove(new Vector2(x, y), terrain, allUnits))
-							{
-								var pf = new AStar(terrain, allUnits, u);
-								var nodes = pf.FindPath(new Point((int)u.Position.X, (int)u.Position.Y), new Point(x, y));
-								if (nodes != null && nodes.Any() && nodes.Last().DistanceTraveled <= u.MovingDistance)
-									hPos = new Vector2(x, y);
-							}
-					if (hPos.HasValue)
-					{
-						u.Move(hPos.Value);
-						u.Defend();
-						continue;
-					}
-				}
-
-				// Move closer to ennemy base if possible
-				Building ennemyBase = null;
-				Point? ennemyBasePos = null;
+				// Search for capturable buildings in range
+				Building building = null;
+				Vector2? bPos = null;
 				for (var y = 0; y < allBuildings.GetLength(0); ++y)
 					for (var x = 0; x < allBuildings.GetLength(1); ++x)
 						if (allBuildings[y, x] != null
 							&& allBuildings[y, x].Player != this
-							&& allBuildings[y, x].Type == "Headquarter")
+							&& reach.CanReach(new Point(x, y))
+							&& u.CanMove(new Vector2(x, y), terrain, allUnits))
 						{
-							ennemyBasePos = new Point(x, y);
-							ennemyBase = allBuildings[y, x];
-							break;
+							bPos = new Vector2(x, y);
+							building = allBuildings[y, x];
 						}
-
-				// If the ennemy hasn't been beaten yet
-				if (ennemyBase != null)
+				if (building != null)
 				{
-					var dist = Math.Abs(u.Position.X - ennemyBasePos.Value.X) + Math.Abs(u.Position.Y - ennemyBasePos.Value.Y);
-
-					// Move closer but not on the base itself
-					if (ennemyBase != null && dist > 1)
-					{
-						var pf = new AStar(terrain, allUnits, u);
-						var nodes = pf.FindPath(
-							new Point((int)u.Position.X, (int)u.Position.Y),
-							ennemyBasePos.Value,
-							0, true, true);
-						while (nodes != null && nodes.Any()
-							   && (nodes.Last().DistanceTraveled > u.MovingDistance
-								   || !u.CanMove(new Vector2(nodes.Last().Position.X, nodes.Last().Position.Y), terrain, allUnits)
-								   || Math.Abs(nodes.Last().Position.X - ennemyBasePos.Value.X)
-								   + Math.Abs(nodes.Last().Position.Y - ennemyBasePos.Value.Y) < 0.1))
-						{
-							nodes.RemoveAt(nodes.Count - 1);
-						}
-						if (nodes != null && nodes.Any())
-						{
-							u.Move(new Vector2(nodes.Last().Position.X, nodes.Last().Position.Y));
-							u.Defend();
-							continue;
-						}
-					}
-					else if (ennemyBase != null && dist < 0.1 && Headquarter != null)
-					{
-						var pf = new AStar(terrain, allUnits, u);
-						var nodes = pf.FindIntermediatePath(
-							new Point((int)u.Position.X, (int)u.Position.Y),
-							new Point((int)Headquarter.Position.X, (int)Headquarter.Position.Y),
-							u.MovingDistance);
-						while (nodes != null && nodes.Any()
-							&& nodes.First().DistanceTraveled <= u.MovingDistance
-							&& !u.CanMove(new Vector2(nodes.First().Position.X, nodes.First().Position.Y), terrain, allUnits))
-						{
-							nodes.RemoveAt(0);
-						}
-						if (nodes != null && nodes.Any() && nodes.First().DistanceTraveled <= u.MovingDistance
-							&& u.CanMove(new Vector2(nodes.First().Position.X, nodes.First().Position.Y), terrain, allUnits))
-						{
-							u.Move(new Vector2(nodes.First().Position.X, nodes.First().Position.Y));
-							u.Defend();
-							continue;
-						}
-					}
+					u.Move(bPos.Value);
+					u.Capture(building);
+					return;
 				}
 
-				// In other cases stay and defend (#51)
-				u.Defend();
+				// Nothing to capture nearby: board a carrier in reach, if any.
+				if (AITransport.NeedsLift(u, terrain, allBuildings, allUnits))
+				{
+					var carrier = AITransport.CarrierInReach(u, terrain, allUnits);
+					if (carrier != null)
+					{
+						AITransport.Board(u, carrier, allUnits);
+						return;
+					}
+				}
 			}
+
+			// Ennemies in range
+			Unit foe = null;
+			Vector2? go = null;
+			var damage = 0;
+			foreach (var v in allUnits.Where(v => v.Player != this))
+			{
+				var d = AttackScore(u, v, terrain);
+				if (u.InRange(v) && d > damage && d >= 10)
+				{
+					foe = v;
+					go = null;
+					damage = d;
+				}
+				else
+				{
+					var ext = u.InExtandedRange(v, reach);
+					if (ext.HasValue && u.CanMoveAndAttack()
+						&& u.CanMove(ext.Value, terrain, allUnits)
+						&& d > damage && d >= 10)
+					{
+						foe = v;
+						go = ext;
+						damage = d;
+					}
+				}
+			}
+
+			// Attack weakest ennemy in range
+			if (foe != null)
+			{
+				if (go.HasValue)
+					u.Move(go.Value);
+				u.Attack(foe, terrain);
+				if (foe.Life <= 0)
+					allUnits.Remove(foe);
+				if (u.Life <= 0)
+					allUnits.Remove(u);
+				return;
+			}
+
+			// Heal itself if possible and necessary
+			if (u.Life <= 90)
+			{
+				// If already on a friendly building, don't move
+				var under = allBuildings[(int)u.Position.Y, (int)u.Position.X];
+				if (under != null && under.Player == this)
+				{
+					u.Defend();
+					return;
+				}
+
+				// Search for ally building in range
+				Vector2? hPos = null;
+				for (var y = 0; y < allBuildings.GetLength(0); ++y)
+					for (var x = 0; x < allBuildings.GetLength(1); ++x)
+						if (allBuildings[y, x] != null
+							&& allBuildings[y, x].Player == this
+							&& reach.CanReach(new Point(x, y))
+							&& u.CanMove(new Vector2(x, y), terrain, allUnits))
+							hPos = new Vector2(x, y);
+				if (hPos.HasValue)
+				{
+					u.Move(hPos.Value);
+					u.Defend();
+					return;
+				}
+			}
+
+			// Move closer to ennemy base if possible
+			Building ennemyBase = null;
+			Point? ennemyBasePos = null;
+			for (var y = 0; y < allBuildings.GetLength(0); ++y)
+				for (var x = 0; x < allBuildings.GetLength(1); ++x)
+					if (allBuildings[y, x] != null
+						&& allBuildings[y, x].Player != this
+						&& allBuildings[y, x].Type == "Headquarter")
+					{
+						ennemyBasePos = new Point(x, y);
+						ennemyBase = allBuildings[y, x];
+						break;
+					}
+
+			// If the ennemy hasn't been beaten yet
+			if (ennemyBase != null)
+			{
+				var dist = Math.Abs(u.Position.X - ennemyBasePos.Value.X) + Math.Abs(u.Position.Y - ennemyBasePos.Value.Y);
+
+				// Move closer but not on the base itself
+				if (ennemyBase != null && dist > 1)
+				{
+					var pf = new AStar(terrain, allUnits, u);
+					var nodes = pf.FindPath(
+						new Point((int)u.Position.X, (int)u.Position.Y),
+						ennemyBasePos.Value,
+						0, true, true);
+					while (nodes != null && nodes.Any()
+						   && (nodes.Last().DistanceTraveled > u.MovingDistance
+							   || !u.CanMove(new Vector2(nodes.Last().Position.X, nodes.Last().Position.Y), terrain, allUnits)
+							   || Math.Abs(nodes.Last().Position.X - ennemyBasePos.Value.X)
+							   + Math.Abs(nodes.Last().Position.Y - ennemyBasePos.Value.Y) < 0.1))
+					{
+						nodes.RemoveAt(nodes.Count - 1);
+					}
+					if (nodes != null && nodes.Any())
+					{
+						u.Move(new Vector2(nodes.Last().Position.X, nodes.Last().Position.Y));
+						u.Defend();
+						return;
+					}
+				}
+				else if (ennemyBase != null && dist < 0.1 && Headquarter != null)
+				{
+					var pf = new AStar(terrain, allUnits, u);
+					var nodes = pf.FindIntermediatePath(
+						new Point((int)u.Position.X, (int)u.Position.Y),
+						new Point((int)Headquarter.Position.X, (int)Headquarter.Position.Y),
+						u.MovingDistance);
+					while (nodes != null && nodes.Any()
+						&& nodes.First().DistanceTraveled <= u.MovingDistance
+						&& !u.CanMove(new Vector2(nodes.First().Position.X, nodes.First().Position.Y), terrain, allUnits))
+					{
+						nodes.RemoveAt(0);
+					}
+					if (nodes != null && nodes.Any() && nodes.First().DistanceTraveled <= u.MovingDistance
+						&& u.CanMove(new Vector2(nodes.First().Position.X, nodes.First().Position.Y), terrain, allUnits))
+					{
+						u.Move(new Vector2(nodes.First().Position.X, nodes.First().Position.Y));
+						u.Defend();
+						return;
+					}
+				}
+			}
+
+			// In other cases stay and defend (#51)
+			u.Defend();
 		}
 
 		/// <summary>

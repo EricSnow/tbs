@@ -19,6 +19,7 @@
     <None Include="..\UI\Content\Units.xml" Link="TestData\Units.xml" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\UI\Content\AI\*.json" Link="TestData\AI\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\UI\Content\Maps\*.txt" Link="TestData\Maps\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\UI\Content\Units\**\*.png" Link="TestData\Units\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\Core\Localization\*.resx" Link="TestData\Localization\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

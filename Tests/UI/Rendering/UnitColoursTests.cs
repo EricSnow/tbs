@@ -113,6 +113,85 @@ namespace TBS.Tests.UI.Rendering
 		}
 
 		[TestMethod]
+		public void ExtendSheet_OnlyAddsTheColoursTheSheetLacks()
+		{
+			// 1 pixel wide, 1 row per colour: red, blue and hand-made yellow.
+			var yellow = new Color(240, 220, 30);
+			var pixels = new[] { Red, Color.Blue, yellow };
+
+			var extended = UnitColours.ExtendSheet(pixels, 1, 3, 1, 3);
+
+			Assert.AreEqual(5, extended.Length);
+			Assert.AreEqual(5, UnitColours.ExtendedHeight(3, 3));
+			Assert.AreEqual(yellow, extended[2], "the sheet's own yellow is kept");
+			Assert.AreEqual(UnitColours.Recolour(Red, 4), extended[3]);
+			Assert.AreEqual(UnitColours.Recolour(Red, 5), extended[4]);
+		}
+
+		[TestMethod]
+		public void ExtendSheet_AFullSheet_IsUnchanged()
+		{
+			var pixels = new[] { Red, Color.Blue, Color.Yellow, Color.Green, Color.DimGray };
+
+			CollectionAssert.AreEqual(pixels, UnitColours.ExtendSheet(pixels, 1, 5, 1, 5));
+		}
+
+		[TestMethod]
+		public void ExtendSheet_RejectsBadColourCounts()
+		{
+			Assert.ThrowsExactly<ArgumentException>(() => UnitColours.ExtendSheet(new Color[1], 1, 1, 1, 1), "red alone isn't enough");
+			Assert.ThrowsExactly<ArgumentException>(() => UnitColours.ExtendSheet(new Color[6], 1, 6, 1, 6));
+		}
+
+		[TestMethod]
+		[DataRow(96, 192, 3, 2, DisplayName = "Big or small sheet today: 32-pixel sprites, side/up/down, red and blue")]
+		[DataRow(72, 48, 1, 2, DisplayName = "Preview sheet today: 24-pixel sprites, one row per colour")]
+		[DataRow(96, 480, 3, 5, DisplayName = "A big sheet with all five colours")]
+		[DataRow(72, 72, 1, 3, DisplayName = "A preview sheet with yellow added")]
+		public void ColoursIn_CountsTheColoursFromTheSize(int width, int height, int rowsPerColour, int colours)
+		{
+			Assert.AreEqual(colours, UnitColours.ColoursIn(width, height, rowsPerColour, 3));
+		}
+
+		[TestMethod]
+		[DataRow(96, 200, 3, 3, DisplayName = "not a whole number of colours")]
+		[DataRow(72, 24, 1, 3, DisplayName = "only red")]
+		[DataRow(72, 144, 1, 3, DisplayName = "six colours")]
+		[DataRow(95, 192, 3, 3, DisplayName = "width not a whole number of frames")]
+		[DataRow(96, 192, 0, 3, DisplayName = "no rows")]
+		[DataRow(96, 192, 3, 0, DisplayName = "no frames")]
+		[DataRow(2, 192, 3, 3, DisplayName = "frames narrower than a pixel")]
+		public void ColoursIn_RejectsSheetsThatDontFit(int width, int height, int rowsPerColour, int frames)
+		{
+			Assert.ThrowsExactly<ArgumentException>(() => UnitColours.ColoursIn(width, height, rowsPerColour, frames));
+		}
+
+		[TestMethod]
+		public void EveryUnitSheet_HasRedAndBlue_SoTheRestCanBeMade()
+		{
+			// The sheets as they are in Content/Units: the game checks the same when it loads them.
+			foreach (var folder in new[] { ("Big", 3), ("Small", 3), ("Preview", 1) })
+				foreach (var file in UnitSpriteFiles.Names.Values.Distinct())
+				{
+					var (width, height) = PngSize(System.IO.Path.Combine(ContentUnits, folder.Item1, file + ".png"));
+					var colours = UnitColours.ColoursIn(width, height, folder.Item2, 3);
+					Assert.IsTrue(colours >= UnitColours.SheetColours, $"{folder.Item1}/{file}");
+				}
+		}
+
+		private static readonly string ContentUnits = System.IO.Path.Combine(AppContext.BaseDirectory, "TestData", "Units");
+
+		/// <summary>A PNG's size, from its header (width and height are bytes 16 to 23, big-endian).</summary>
+		private static (int Width, int Height) PngSize(string path)
+		{
+			var header = new byte[24];
+			using (var file = System.IO.File.OpenRead(path))
+				file.ReadExactly(header);
+			return (header[16] << 24 | header[17] << 16 | header[18] << 8 | header[19],
+				header[20] << 24 | header[21] << 16 | header[22] << 8 | header[23]);
+		}
+
+		[TestMethod]
 		public void ExtendSheet_RejectsBadSizes()
 		{
 			Assert.ThrowsExactly<ArgumentException>(() => UnitColours.ExtendSheet(new Color[5], 2, 4, 1));

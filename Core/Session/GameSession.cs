@@ -272,7 +272,7 @@ namespace TBS.Core.Session
 			}
 			if (unitUnder.Player == unit.Player && unitUnder.Definition.CanCarryType(unit.Type))
 				return Menu(ContextBoard, ActionBoard, ActionCancel);
-			if (unitUnder.Type == unit.Type)
+			if (unit.CanMergeInto(unitUnder))
 				return Menu(ContextMerge, ActionMerge, ActionCancel);
 			return null;
 		}
@@ -366,13 +366,28 @@ namespace TBS.Core.Session
 				AvailableMoves = new bool[Height, Width];
 				ClearSelection();
 			}
+			else if (action == ActionMerge)
+				Merge(tile);
 			else if (action == ActionBoard)
 				return Board(tile);
 			else if (action == ActionDrop)
 				return Drop(tile);
 			else if (action == ActionEndTurn)
-				EndTurn();
+				PassTurn(); // The screen then plays the AI's turn, if it is one (#22).
 			return null;
+		}
+
+		/// <summary>The selected unit joins the damaged unit of the same type on a tile (#49).</summary>
+		private void Merge(Vector2 tile)
+		{
+			var unit = SelectedUnit;
+			var other = UnitAt(tile);
+			if (other == null || !unit.CanMergeInto(other))
+				return;
+			Units.Remove(unit);
+			unit.MergeInto(other);
+			AvailableMoves = new bool[Height, Width];
+			ClearSelection();
 		}
 
 		/// <summary>The selected unit boards the carrier on a tile, leaving the map.</summary>
@@ -545,6 +560,57 @@ namespace TBS.Core.Session
 		/// </summary>
 		internal void EndTurn()
 		{
+			PassTurn();
+			FinishAITurns();
+		}
+
+		/// <summary>
+		/// Whether an AI player is playing its turn: call <see cref="PlayAIStep"/> or
+		/// <see cref="FinishAITurns"/> until it is a human player's turn again.
+		/// </summary>
+		public bool IsAITurn => !IsGameOver && CurrentPlayer is PlayerAI;
+
+		/// <summary>
+		/// Plays the next step of the AI's turn (#22): one of its units, or, once they
+		/// have all played, its purchases, after which the turn passes to the next player.
+		/// Does nothing unless <see cref="IsAITurn"/>; stops as soon as the game is over.
+		/// </summary>
+		/// <returns>The unit that played and where it started, or null when no unit played.</returns>
+		public AIStep PlayAIStep()
+		{
+			if (!IsAITurn)
+				return null;
+
+			var ai = (PlayerAI)CurrentPlayer;
+			var step = ai.PlayNextUnit(Terrains, Buildings, Units);
+			if (step != null)
+			{
+				CheckForGameOver();
+				return step;
+			}
+
+			ai.FinishTurn(Terrains, Buildings, Units);
+			if (!CheckForGameOver())
+				PassTurn();
+			return null;
+		}
+
+		/// <summary>
+		/// Plays the rest of the AI players' turns at once, until it is a human player's
+		/// turn or the game is over.
+		/// </summary>
+		public void FinishAITurns()
+		{
+			while (IsAITurn)
+				PlayAIStep();
+		}
+
+		/// <summary>
+		/// Ends the current player's turn and starts the next player's, without playing
+		/// it: an AI player's turn is left to <see cref="PlayAIStep"/>.
+		/// </summary>
+		private void PassTurn()
+		{
 			if (IsGameOver)
 				return;
 
@@ -580,14 +646,7 @@ namespace TBS.Core.Session
 			// Next turn
 			CurrentPlayer.NextTurn();
 
-			// AI thinking
-			var ai = CurrentPlayer as PlayerAI;
-			if (ai == null)
-				return;
-			ai.Think(Terrains, Buildings, Units);
-			if (CheckForGameOver())
-				return;
-			EndTurn();
+			(CurrentPlayer as PlayerAI)?.StartTurn();
 		}
 
 		/// <summary>

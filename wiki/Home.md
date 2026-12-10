@@ -8,6 +8,11 @@ The code, how to build and run it, and the license are in the [repository](https
 Every moderate or major change gets its own page, newest first:
 
 * 2026-12-10: [AI purchase rules in a file](Update-2026%E2%80%9012%E2%80%9010-AI-purchase-rules-in-a-file)
+* 2026-12-10: [AI turns shown step by step](Update-2026%E2%80%9012%E2%80%9010-AI-turns-shown-step-by-step)
+* 2026-12-09: [Unit life and details](Update-2026%E2%80%9012%E2%80%9009-Unit-life-and-details)
+* 2026-12-09: [Unit colours for players 3 to 5](Update-2026%E2%80%9012%E2%80%9009-Unit-colours-for-players-3-to-5)
+* 2026-12-09: [Merging units](Update-2026%E2%80%9012%E2%80%9009-Merging-units)
+* 2026-12-09: [Faster AI turns on large maps](Update-2026%E2%80%9012%E2%80%9009-Faster-AI-turns-on-large-maps)
 * 2026-12-09: [Confirm display changes](Update-2026%E2%80%9012%E2%80%9009-Confirm-display-changes)
 * 2026-12-08: [Animated water, shores and forests](Update-2026%E2%80%9012%E2%80%9008-Animated-water%2C-shores-and-forests)
 * 2026-12-08: [Defend, Recon capturing, and the AI using transports](Update-2026%E2%80%9012%E2%80%9008-Defend%2C-Recon-capturing%2C-and-the-AI-using-transports)
@@ -30,6 +35,3 @@ Every moderate or major change gets its own page, newest first:
 * 2026-11-30: [.NET 11 and DirectX 12](Update-2026%E2%80%9011%E2%80%9030-.NET-11-and-DirectX-12)
 * 2026-11-30: [MonoGame 3.8.6.1](Update-2026%E2%80%9011%E2%80%9030-MonoGame-3.8.6.1)
 * 2017-10-26: [Initial commits after original project fork](Update-2017%E2%80%9010%E2%80%9026-Initial-commits-after-original-project-fork)
-
-## TODO List
-* 

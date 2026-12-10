@@ -292,5 +292,40 @@ namespace TBS.Tests.Core
 			Assert.AreEqual(Vector2.Zero, artillery.InExtandedRange(inRange, _board.Terrains, _board.Units));
 			Assert.IsNull(artillery.InExtandedRange(outOfRange, _board.Terrains, _board.Units));
 		}
+
+		[TestMethod]
+		public void InExtandedRange_CantGetPastAnEnemy()
+		{
+			var board = new Board(6, 1, _red, _blue);
+			var infantry = board.AddUnit("Infantry", _red, 0, 0);
+			board.AddUnit("Infantry", _blue, 1, 0);
+			var target = board.AddUnit("Infantry", _blue, 3, 0);
+
+			Assert.IsNull(infantry.InExtandedRange(target, board.Terrains, board.Units), "(2, 0) is behind the enemy at (1, 0)");
+		}
+
+		[TestMethod]
+		public void InExtandedRange_DoesntStopOnAFriendThatHasMoved()
+		{
+			var board = new Board(6, 1, _red, _blue);
+			var infantry = board.AddUnit("Infantry", _red, 0, 0);
+			var friend = board.AddUnit("Tank", _red, 2, 0);
+			var target = board.AddUnit("Infantry", _blue, 3, 0);
+			friend.Moved = true;
+
+			Assert.IsNull(infantry.InExtandedRange(target, board.Terrains, board.Units), "the only tile next to the target is taken");
+
+			friend.Moved = false;
+			Assert.AreEqual(new Vector2(2, 0), infantry.InExtandedRange(target, board.Terrains, board.Units), "a friend that can still move is not in the way");
+		}
+
+		[TestMethod]
+		public void InExtandedRange_PicksTheFirstTileRowByRow()
+		{
+			var infantry = _board.AddUnit("Infantry", _red, 3, 3);
+			var target = _board.AddUnit("Infantry", _blue, 5, 3);
+
+			Assert.AreEqual(new Vector2(5, 2), infantry.InExtandedRange(target, _board.Terrains, _board.Units));
+		}
 	}
 }

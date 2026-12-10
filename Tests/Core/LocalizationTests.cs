@@ -7,6 +7,7 @@ using System.Xml.Linq;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using TBS.Core.Localization;
 using TBS.Core.Maps;
+using TBS.Core.Settings;
 
 namespace TBS.Tests.Core
 {
@@ -72,6 +73,9 @@ namespace TBS.Tests.Core
 			Assert.AreEqual("Bridge", DisplayNames.Terrain("BridgeSea"));
 			Assert.AreEqual("Rough Sea", DisplayNames.Terrain("Rough Sea"));
 			Assert.AreEqual("Headquarters", DisplayNames.Building("Headquarter"));
+			Assert.AreEqual("Instant", DisplayNames.AISpeed(AISpeed.Instant));
+			Assert.AreEqual("Fast", DisplayNames.AISpeed(AISpeed.Fast));
+			Assert.AreEqual("Normal", DisplayNames.AISpeed(AISpeed.Normal));
 		}
 
 		[TestMethod]
@@ -90,6 +94,7 @@ namespace TBS.Tests.Core
 			Assert.AreEqual("fr", CultureInfo.CurrentUICulture.Name);
 			Assert.AreEqual("Menu principal", Strings.MainMenu_Title);
 			Assert.AreEqual("Infanterie", DisplayNames.Unit("Infantry"));
+			Assert.AreEqual("Rapide", DisplayNames.AISpeed(AISpeed.Fast));
 			Assert.AreEqual("Français", Languages.Find("fr").DisplayName);
 			Assert.AreEqual("Langue du système", Languages.Find("").DisplayName);
 		}

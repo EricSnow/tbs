@@ -317,8 +317,8 @@ namespace TBS.Tests.Core
 		public void MenuForSelectedUnit_SameTypeFriend_Merge()
 		{
 			_board.AddUnit("Infantry", _blue, 8, 8);
-			_board.AddUnit("Infantry", _red, 1, 0);
-			_board.AddUnit("Tank", _red, 0, 1);
+			_board.AddUnit("Infantry", _red, 1, 0).Life = 50;
+			_board.AddUnit("Tank", _red, 0, 1).Life = 50;
 			var session = SelectAt("Infantry", 0, 0, out _);
 
 			Assert.AreEqual(GameSession.ContextMerge, session.MenuForSelectedUnit(new Vector2(1, 0)).Context);
@@ -567,12 +567,11 @@ namespace TBS.Tests.Core
 		}
 
 		[TestMethod]
-		public void Execute_MergeOrCancel_ChangesNothing()
+		public void Execute_Cancel_ChangesNothing()
 		{
 			_board.AddUnit("Infantry", _blue, 8, 8);
 			var session = SelectAt("Infantry", 0, 0, out var unit);
 
-			session.Execute(GameSession.ContextMerge, GameSession.ActionMerge, new Vector2(1, 0));
 			session.Execute(GameSession.ContextMove, GameSession.ActionCancel, new Vector2(1, 0));
 
 			Assert.AreSame(unit, session.SelectedUnit);
@@ -823,6 +822,135 @@ namespace TBS.Tests.Core
 			session.EndTurn();
 
 			Assert.AreEqual(1, session.CurrentPlayerNumber);
+		}
+
+		// ----- The AI's turn, step by step (#22)
+
+		[TestMethod]
+		public void Execute_EndTurn_ToAnAI_LeavesItsTurnToPlay()
+		{
+			var ai = new PlayerAI(2, 2);
+			var board = new Board(9, 9, _red, ai);
+			board.AddUnit("Infantry", _red, 0, 0);
+			var aiUnit = board.AddUnit("Tank", ai, 8, 8);
+			var session = board.Session();
+			Assert.IsFalse(session.IsAITurn, "player 1 is human");
+
+			session.Execute(GameSession.ContextEndTurn, GameSession.ActionEndTurn, Vector2.Zero);
+
+			Assert.AreEqual(2, session.CurrentPlayerNumber);
+			Assert.IsTrue(session.IsAITurn);
+			Assert.IsFalse(aiUnit.Moved, "nothing played yet");
+		}
+
+		[TestMethod]
+		public void PlayAIStep_PlaysOneUnitAtATime_ThenBuysAndPassesTheTurn()
+		{
+			var ai = new PlayerAI(2, 2, 5000);
+			var board = new Board(9, 9, _red, ai);
+			// Outnumbered on land, so the AI buys a unit.
+			board.AddUnit("Infantry", _red, 0, 0);
+			board.AddUnit("Infantry", _red, 0, 1);
+			board.AddUnit("Infantry", _red, 0, 2);
+			var first = board.AddUnit("Tank", ai, 8, 0);
+			var second = board.AddUnit("Tank", ai, 8, 4);
+			board.AddBuilding("Factory", ai, 8, 8);
+			var session = board.Session();
+			session.Execute(GameSession.ContextEndTurn, GameSession.ActionEndTurn, Vector2.Zero);
+
+			var step = session.PlayAIStep();
+			Assert.AreSame(first, step.Unit);
+			Assert.AreEqual(new Vector2(8, 0), step.From);
+			Assert.IsFalse(second.Moved);
+			Assert.AreEqual(2, session.CurrentPlayerNumber);
+
+			Assert.AreSame(second, session.PlayAIStep().Unit);
+			Assert.AreEqual(2, session.CurrentPlayerNumber, "the purchases are still to come");
+			Assert.AreEqual(2, board.Units.Count(u => u.Player == ai));
+
+			Assert.IsNull(session.PlayAIStep(), "no unit played: the AI bought and passed");
+			Assert.AreEqual(3, board.Units.Count(u => u.Player == ai), "bought a unit");
+			Assert.AreEqual(1, session.CurrentPlayerNumber);
+			Assert.AreEqual(2, session.Turn);
+			Assert.IsFalse(session.IsAITurn);
+		}
+
+		[TestMethod]
+		public void PlayAIStep_OnAHumansTurn_DoesNothing()
+		{
+			var ai = new PlayerAI(2, 2);
+			var board = new Board(9, 9, _red, ai);
+			var unit = board.AddUnit("Infantry", _red, 0, 0);
+			board.AddUnit("Tank", ai, 8, 8);
+			var session = board.Session();
+
+			Assert.IsNull(session.PlayAIStep());
+			session.FinishAITurns();
+
+			Assert.AreEqual(1, session.CurrentPlayerNumber);
+			Assert.IsFalse(unit.Moved);
+		}
+
+		[TestMethod]
+		public void PlayAIStep_StopsAsSoonAsTheGameIsOver()
+		{
+			var ai = new PlayerAI(2, 2);
+			var board = new Board(9, 9, _red, ai);
+			var victim = board.AddUnit("Infantry", _red, 0, 0);
+			board.AddUnit("Artillery", ai, 2, 0);
+			var waiting = board.AddUnit("Tank", ai, 8, 8);
+			var session = board.Session();
+			victim.Life = 10;
+			session.Execute(GameSession.ContextEndTurn, GameSession.ActionEndTurn, Vector2.Zero);
+
+			session.PlayAIStep();
+
+			Assert.IsTrue(session.IsGameOver);
+			Assert.IsFalse(session.IsAITurn);
+			Assert.IsNull(session.PlayAIStep());
+			Assert.IsFalse(waiting.Moved, "no unit plays after the game ends");
+		}
+
+		[TestMethod]
+		public void PlayAIStep_AfterOneAI_TheNextAIPlays()
+		{
+			var second = new PlayerAI(2, 2);
+			var third = new PlayerAI(3, 3);
+			var board = new Board(9, 9, _red, second, third);
+			board.AddUnit("Infantry", _red, 0, 0);
+			board.AddUnit("Tank", second, 8, 0);
+			var thirdUnit = board.AddUnit("Tank", third, 8, 8);
+			var session = board.Session();
+			session.Execute(GameSession.ContextEndTurn, GameSession.ActionEndTurn, Vector2.Zero);
+
+			session.PlayAIStep();
+			Assert.IsNull(session.PlayAIStep());
+
+			Assert.AreEqual(3, session.CurrentPlayerNumber);
+			Assert.IsTrue(session.IsAITurn);
+			Assert.AreSame(thirdUnit, session.PlayAIStep().Unit);
+		}
+
+		[TestMethod]
+		public void FinishAITurns_PlaysEveryAIUntilAHumansTurn()
+		{
+			var second = new PlayerAI(2, 2);
+			var third = new PlayerAI(3, 3);
+			var board = new Board(9, 9, _red, second, third);
+			board.AddUnit("Infantry", _red, 0, 0);
+			var secondUnit = board.AddUnit("Tank", second, 8, 0);
+			var thirdUnit = board.AddUnit("Tank", third, 8, 8);
+			var session = board.Session();
+			session.Execute(GameSession.ContextEndTurn, GameSession.ActionEndTurn, Vector2.Zero);
+			session.PlayAIStep();
+
+			session.FinishAITurns();
+
+			Assert.AreEqual(1, session.CurrentPlayerNumber);
+			Assert.AreEqual(2, session.Turn);
+			Assert.IsTrue(secondUnit.Moved);
+			Assert.IsTrue(thirdUnit.Moved);
+			Assert.IsFalse(session.IsAITurn);
 		}
 
 		// ----- End of the game

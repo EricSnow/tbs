@@ -16,10 +16,12 @@ namespace TBS.UI.Screens
 		private readonly MenuEntry _applyMenuEntry;
 		private readonly MenuEntry _showFpsMenuEntry;
 		private readonly MenuEntry _showDebugInfoMenuEntry;
+		private readonly MenuEntry _aiSpeedMenuEntry;
 
 		private int _currentLanguage;
 		private bool _showFps;
 		private bool _showDebugInfo;
+		private AISpeed _aiSpeed;
 		// Full screen and resolution take effect only when applied and kept (#9).
 		private readonly DisplayChoice _display;
 
@@ -43,6 +45,7 @@ namespace TBS.UI.Screens
 			var settings = new SettingsManager().Load<GeneralSettings>();
 			_showFps = settings.ShowFps;
 			_showDebugInfo = settings.ShowDebugInfo;
+			_aiSpeed = settings.AISpeed;
 			_currentLanguage = IndexOf(Languages.Find(settings.Language));
 
 			var display = GraphicsAdapter.DefaultAdapter.CurrentDisplayMode;
@@ -61,6 +64,7 @@ namespace TBS.UI.Screens
 			_applyMenuEntry = new MenuEntry(Strings.Options_Apply);
 			_showFpsMenuEntry = new MenuEntry(string.Empty);
 			_showDebugInfoMenuEntry = new MenuEntry(string.Empty);
+			_aiSpeedMenuEntry = new MenuEntry(string.Empty);
 			SetMenuEntryText();
 			var reset = new MenuEntry(Strings.Options_ResetDefaults);
 			var back = new MenuEntry(Strings.Common_Back);
@@ -72,6 +76,7 @@ namespace TBS.UI.Screens
 			_applyMenuEntry.Selected += ApplyMenuEntrySelected;
 			_showFpsMenuEntry.Selected += ShowFpsMenuEntrySelected;
 			_showDebugInfoMenuEntry.Selected += ShowDebugInfoMenuEntrySelected;
+			_aiSpeedMenuEntry.Selected += AISpeedMenuEntrySelected;
 			reset.Selected += ResetMenuEntrySelected;
 			back.Selected += OnCancel;
 
@@ -82,6 +87,7 @@ namespace TBS.UI.Screens
 			MenuEntries.Add(_applyMenuEntry);
 			MenuEntries.Add(_showFpsMenuEntry);
 			MenuEntries.Add(_showDebugInfoMenuEntry);
+			MenuEntries.Add(_aiSpeedMenuEntry);
 			MenuEntries.Add(reset);
 			MenuEntries.Add(back);
 		}
@@ -127,6 +133,7 @@ namespace TBS.UI.Screens
 			settings.Language = Languages.Available[_currentLanguage].CultureName;
 			settings.ShowFps = _showFps;
 			settings.ShowDebugInfo = _showDebugInfo;
+			settings.AISpeed = _aiSpeed;
 			manager.TrySave(settings, out var error);
 			return error;
 		}
@@ -187,6 +194,8 @@ namespace TBS.UI.Screens
 				_display.ToggleFullScreen();
 			else if (entry == _resolutionMenuEntry)
 				_display.StepResolution(step);
+			else if (entry == _aiSpeedMenuEntry)
+				StepAISpeed(step);
 			else
 				return;
 			SetMenuEntryText();
@@ -234,6 +243,19 @@ namespace TBS.UI.Screens
 			SetMenuEntryText();
 		}
 
+		void AISpeedMenuEntrySelected(object sender, PlayerIndexEventArgs e)
+		{
+			StepAISpeed(1);
+			SetMenuEntryText();
+		}
+
+		/// <summary>Instant, Fast, Normal, then Instant again (wrapping both ways).</summary>
+		void StepAISpeed(int step)
+		{
+			var speeds = (AISpeed[])Enum.GetValues(typeof(AISpeed));
+			_aiSpeed = speeds[Cycle.Step(Array.IndexOf(speeds, _aiSpeed), step, 0, speeds.Length - 1)];
+		}
+
 		void FullScreenMenuEntrySelected(object sender, PlayerIndexEventArgs e)
 		{
 			_display.ToggleFullScreen();
@@ -253,6 +275,7 @@ namespace TBS.UI.Screens
 			_resolutionMenuEntry.Text = string.Format(Strings.Options_Resolution, display.Resolution.X, display.Resolution.Y);
 			_showFpsMenuEntry.Text = string.Format(Strings.Options_ShowFps, _showFps ? Strings.Common_Yes : Strings.Common_No);
 			_showDebugInfoMenuEntry.Text = string.Format(Strings.Options_ShowDebugInfo, _showDebugInfo ? Strings.Common_Yes : Strings.Common_No);
+			_aiSpeedMenuEntry.Text = string.Format(Strings.Options_AISpeed, DisplayNames.AISpeed(_aiSpeed));
 		}
 	}
 }

@@ -10,6 +10,7 @@ namespace TBS.Core.Settings
 	/// <list type="bullet">
 	/// <item>0: no version recorded (kept in the game's install folder).</item>
 	/// <item>1: version recorded; window position added.</item>
+	/// <item>2: AI speed added (Normal in older files).</item>
 	/// </list>
 	/// When changing the format, raise <see cref="CurrentVersion"/> and convert
 	/// older files in <see cref="SettingsBase.UpgradeFrom"/>.
@@ -23,7 +24,7 @@ namespace TBS.Core.Settings
 		public const int DefaultHeight = 480;
 
 		/// <inheritdoc/>
-		public override int CurrentVersion => 1;
+		public override int CurrentVersion => 2;
 
 		/// <summary>Whether the game runs full screen.</summary>
 		public bool Fullscreen;
@@ -52,6 +53,9 @@ namespace TBS.Core.Settings
 		/// <summary>The window's top edge; see <see cref="WindowX"/>.</summary>
 		public int WindowY;
 
+		/// <summary>How the AI players' turns are shown (#22).</summary>
+		public AISpeed AISpeed;
+
 		/// <summary>Creates the default settings.</summary>
 		public GeneralSettings()
 		{
@@ -62,6 +66,7 @@ namespace TBS.Core.Settings
 			ShowFps = false;
 			ShowDebugInfo = false;
 			HasWindowPosition = false;
+			AISpeed = AISpeed.Normal;
 		}
 	}
 }
