@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Linq;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Content;
@@ -76,10 +77,15 @@ namespace TBS.UI.Screens
 			_nullCursor = new Vector2(-1, -1);
 			_terrains = GameData.CreateTerrains();
 
+			// The AI's rules files (#31); a bad file falls back to the built-in rules.
+			var decisions = AIRulesFiles.Load();
+			foreach (var problem in decisions.Problems)
+				Trace.TraceWarning(problem);
+
 			// Load the map. Player 1 is human, the others are AI.
 			var map = new MapStore().Load(mapName, _terrains, (index, version) => index == 0
 				? new Player(index + 1, version)
-				: new PlayerAI(index + 1, version));
+				: new PlayerAI(index + 1, version, 0, decisions));
 			_session = new GameSession(map);
 			_availableAttacksOther = new int[_session.Height, _session.Width];
 			_overlay = DebugOverlay.FromSettings(new SettingsManager().Load<GeneralSettings>());

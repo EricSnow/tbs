@@ -1,0 +1,28 @@
+﻿using System.IO;
+using TBS.AI;
+using TBS.Core.IO;
+
+namespace TBS.Core.Players
+{
+	/// <summary>
+	/// Loads the AI's decision rules from the game's <c>Content/AI</c> folder (#31),
+	/// one <c>&lt;decision name&gt;.json</c> file per decision, so they can be changed
+	/// without recompiling. Missing files mean the built-in rules.
+	/// </summary>
+	public static class AIRulesFiles
+	{
+		/// <summary>
+		/// The decisions to give AI players, from the game's rules files. Files that
+		/// couldn't be used are listed in <see cref="DecisionFactory.Problems"/>.
+		/// </summary>
+		public static DecisionFactory Load() => Load(PhysicalFileSystem.Instance, GamePaths.AIDirectory);
+
+		/// <summary>The decisions from the rules files in a folder.</summary>
+		internal static DecisionFactory Load(IFileSystem files, string directory) =>
+			DecisionFactory.CreateFromFiles(name =>
+			{
+				var path = Path.Combine(directory, name + ".json");
+				return files.FileExists(path) ? string.Join("\n", files.ReadLines(path)) : null;
+			});
+	}
+}
