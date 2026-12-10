@@ -13,7 +13,10 @@ namespace TBS.Core.Maps
 	/// <remarks>
 	/// Errors: an empty name or one starting with '#' (map files would misread
 	/// it), a player without exactly one headquarters, a headquarters with no
-	/// owner, a unit on terrain it can't stand on.
+	/// owner, a unit on terrain it can't stand on, a unit aboard a carrier that
+	/// doesn't carry its type, a carrier with more aboard than it has room for.
+	/// (Only empty units can be aboard, as the document can't put units aboard
+	/// units that are aboard.)
 	/// Warnings: a player with no factory and no units, who would lose at once.
 	/// </remarks>
 	public static class MapChecks
@@ -50,6 +53,9 @@ namespace TBS.Core.Maps
 						DisplayNames.Unit(unit.Value.Type), unit.Key.X + 1, unit.Key.Y + 1, DisplayNames.Terrain(terrain.Type))));
 			}
 
+			foreach (var carrier in document.Units.OrderBy(u => u.Key.Y).ThenBy(u => u.Key.X))
+				problems.AddRange(CheckCargo(carrier.Key, carrier.Value, document.CargoAt(carrier.Key)));
+
 			for (var player = 1; player <= document.PlayerCount; ++player)
 			{
 				var owner = player;
@@ -59,6 +65,37 @@ namespace TBS.Core.Maps
 			}
 
 			return problems;
+		}
+
+		/// <summary>Boards the units aboard a carrier one by one, with the game's own rule, and reports what doesn't fit.</summary>
+		private static IEnumerable<MapProblem> CheckCargo(Point tile, PlacedUnit placed, IReadOnlyList<PlacedUnit> cargo)
+		{
+			if (cargo.Count == 0)
+				yield break;
+			var player = new Player(placed.Owner, 1);
+			var carrier = UnitCreator.Unit(placed.Type, player, Vector2.Zero);
+			var notCarried = new HashSet<string>();
+			var noRoom = false;
+			foreach (var aboard in cargo)
+			{
+				var unit = UnitCreator.Unit(aboard.Type, player, Vector2.Zero);
+				switch (unit.CanBoard(carrier))
+				{
+					case BoardCheck.Allowed:
+						unit.Board(carrier);
+						break;
+					case BoardCheck.NoRoom:
+						noRoom = true;
+						break;
+					default:
+						if (notCarried.Add(aboard.Type))
+							yield return Error(string.Format(Strings.MapCheck_CargoNotCarried,
+								DisplayNames.Unit(placed.Type), tile.X + 1, tile.Y + 1, DisplayNames.Unit(aboard.Type)));
+						break;
+				}
+			}
+			if (noRoom)
+				yield return Error(string.Format(Strings.MapCheck_CargoNoRoom, DisplayNames.Unit(placed.Type), tile.X + 1, tile.Y + 1));
 		}
 
 		private static bool CanStandOn(string unitType, Terrain terrain)

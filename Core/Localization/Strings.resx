@@ -427,6 +427,14 @@ characters that can't be used in a file name.</value>
     <value>{0} at column {1}, row {2} cannot stand on {3}.</value>
     <comment>{0} = unit name, {1}, {2} = tile position from 1, {3} = terrain name</comment>
   </data>
+  <data name="MapCheck_CargoNotCarried" xml:space="preserve">
+    <value>{0} at column {1}, row {2} cannot carry {3}.</value>
+    <comment>{0} = carrier name, {1}, {2} = tile position from 1, {3} = name of the unit aboard</comment>
+  </data>
+  <data name="MapCheck_CargoNoRoom" xml:space="preserve">
+    <value>{0} at column {1}, row {2} has more units aboard than it has room for.</value>
+    <comment>{0} = carrier name, {1}, {2} = tile position from 1</comment>
+  </data>
   <data name="MapCheck_NoFactoryNoUnits" xml:space="preserve">
     <value>Player {0} has no factory and no units, so they would lose at once.</value>
   </data>
