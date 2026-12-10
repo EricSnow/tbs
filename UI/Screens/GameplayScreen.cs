@@ -427,12 +427,14 @@ namespace TBS.UI.Screens
 						u.Player.Version - 1,
 				        u.Moved && u.Player.Number == _session.CurrentPlayerNumber ? new Color(.6f, .6f, .6f) : Color.White,
 				        u.Player.Number == 1 ? SpriteEffects.FlipHorizontally : SpriteEffects.None);
-				if (u.Life <= 90)
+				// Always shown, 10 for a new unit (#33).
+				var digits = LifeLabel.Digits(u.ShownLife);
+				for (var d = 0; d < digits.Count; ++d)
 					_fontLife.Draw(
 						spriteBatch,
 						0.91f,
-						_gridWidth * u.Position + new Vector2(_gridWidth - 8, _gridHeight - 8),
-						(int)Math.Ceiling((double)u.Life / 10));
+						_gridWidth * u.Position + new Vector2(_gridWidth + LifeLabel.Offset(d, digits.Count), _gridHeight - 8),
+						digits[d]);
 
 				// How many units are aboard (at most a few), opposite the life.
 				if (u.Cargo.Count > 0)
@@ -501,6 +503,16 @@ namespace TBS.UI.Screens
 					{
 						var nameWidth = _fontPopup.MeasureString(DisplayNames.Unit(unitUnder.Type)).X;
 						_flag.Draw(spriteBatch, 0.99f, new Vector2(34 + nameWidth + 4, topy + 4));
+					}
+
+					// Life, movement, weapons and range, to the right of the box (#33).
+					var lines = UnitDetails.Lines(unitUnder);
+					var lineHeight = HudLayout.BottomBarHeight / 4;
+					for (var i = 0; i < lines.Count; ++i)
+					{
+						var at = new Vector2(148, topy + 2 + i * lineHeight);
+						spriteBatch.DrawString(_fontPopup, lines[i], at + Vector2.One, Color.Black, 0f, Vector2.Zero, 1.0f, SpriteEffects.None, 0.98f);
+						spriteBatch.DrawString(_fontPopup, lines[i], at, Color.White, 0f, Vector2.Zero, 1.0f, SpriteEffects.None, 0.99f);
 					}
 		        }
 
