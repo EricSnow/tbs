@@ -156,6 +156,20 @@ namespace TBS.Tests.Core
 		}
 
 		[TestMethod]
+		public void ToLines_ListsTheUnitsAboardAfterTheirCarrier_AndReadsBack()
+		{
+			var document = WithLoadedRig();
+
+			var lines = document.ToLines();
+
+			CollectionAssert.AreEqual(
+				new[] { "1,0,1,Infantry,10", "1,1,1,Rig,10", "1,1,1,Infantry,10,aboard", "1,1,1,Mech,4,aboard", "1,3,2,Tank,7" },
+				lines.SkipWhile(l => !l.StartsWith("# Units")).Skip(2).ToArray());
+			var map = Map.Parse("reloaded", lines, TerrainTypes, (index, version) => new Player(index + 1, version));
+			CollectionAssert.AreEqual(lines.ToArray(), MapDocument.FromMap(map, TerrainTypes).ToLines().ToArray());
+		}
+
+		[TestMethod]
 		public void FromMap_CopiesTheUnitsAboard()
 		{
 			var map = WithLoadedRig().ToMap(TerrainTypes, (index, colour) => new Player(index + 1, colour));

@@ -24,12 +24,18 @@ namespace TBS.Core.Maps
 	/// terrain rows       (height lines of width characters, see GameData.CreateTerrains)
 	/// y,x,player,buildingType       (buildings; player 0 = neutral)
 	/// y,x,player,unitType,life      (units; life from 1 to 10)
+	/// y,x,player,unitType,life,aboard   (a unit aboard the carrier on that tile)
 	/// </code>
+	/// Units aboard follow their carrier and board it in the order listed; they
+	/// must be of a type it carries, fit in its room and belong to its player.
 	/// </remarks>
 	public class Map
 	{
 		private const int PlayerSlots = 4;
 		private const int HeaderLines = 3 + PlayerSlots;
+
+		/// <summary>The last field of a unit line for a unit aboard the carrier on its tile.</summary>
+		internal const string AboardField = "aboard";
 
 		/// <summary>Map name, which is also its file name.</summary>
 		public string Name { get; private set; }
@@ -132,10 +138,12 @@ namespace TBS.Core.Maps
 			// Buildings and units
 			map.Buildings = new Building[map.Height, map.Width];
 			map.Units = new List<Unit>();
+			var aboard = new List<(Unit Unit, string Line)>();
 			foreach (var line in lines.Skip(HeaderLines + map.Height))
 			{
 				var data = line.Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries);
-				if (data.Length != 4 && data.Length != 5)
+				var isAboard = data.Length == 6 && data[5].Trim() == AboardField;
+				if (data.Length != 4 && data.Length != 5 && !isAboard)
 					continue;
 
 				var y = ParseInt(data[0]);
@@ -146,7 +154,7 @@ namespace TBS.Core.Maps
 				if (p < 0 || p > map.Players.Length)
 					throw new InvalidDataException(string.Format(Strings.MapError_UnknownPlayer, line));
 
-				if (data.Length == 5)
+				if (data.Length >= 5)
 				{
 					if (p == 0)
 						throw new InvalidDataException(string.Format(Strings.MapError_UnitNoOwner, line));
@@ -154,7 +162,10 @@ namespace TBS.Core.Maps
 					if (unit == null)
 						throw new InvalidDataException(string.Format(Strings.MapError_UnknownUnit, data[3]));
 					unit.Life = ParseInt(data[4]) * 10;
-					map.Units.Add(unit);
+					if (isAboard)
+						aboard.Add((unit, line));
+					else
+						map.Units.Add(unit);
 				}
 				else
 				{
@@ -163,6 +174,17 @@ namespace TBS.Core.Maps
 						throw new InvalidDataException(string.Format(Strings.MapError_UnknownBuilding, line));
 					map.Buildings[y, x] = new Building(GameData.BuildingTypes[type], p == 0 ? null : map.Players[p - 1], new Vector2(x, y));
 				}
+			}
+
+			// Units aboard, once every carrier is on the map
+			foreach (var (unit, line) in aboard)
+			{
+				var carrier = map.Units.FirstOrDefault(u => u.Position == unit.Position);
+				if (carrier == null)
+					throw new InvalidDataException(string.Format(Strings.MapError_NoCarrier, line));
+				if (unit.CanBoard(carrier) != BoardCheck.Allowed)
+					throw new InvalidDataException(string.Format(Strings.MapError_CannotBoard, line, DisplayNames.Unit(carrier.Type)));
+				unit.BoardAtStart(carrier);
 			}
 
 			return map;

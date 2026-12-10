@@ -401,6 +401,14 @@ des caractères interdits dans un nom de fichier.</value>
   <data name="MapError_UnknownBuilding" xml:space="preserve">
     <value>Type de bâtiment inconnu : {0}</value>
   </data>
+  <data name="MapError_NoCarrier" xml:space="preserve">
+    <value>Aucune unité sur cette case pour transporter l'unité à bord : {0}</value>
+    <comment>{0} = line from the map file</comment>
+  </data>
+  <data name="MapError_CannotBoard" xml:space="preserve">
+    <value>{1} : cette unité ne peut pas être à bord (type, place ou joueur) : {0}</value>
+    <comment>{0} = line from the map file, {1} = name of the carrier on that tile</comment>
+  </data>
   <data name="Hud_Day" xml:space="preserve">
     <value>Jour {0}</value>
   </data>

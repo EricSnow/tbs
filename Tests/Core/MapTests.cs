@@ -174,5 +174,55 @@ namespace TBS.Tests.Core
 
 			Assert.AreEqual(2, map.Units.Count);
 		}
+
+		/// <summary>The test map with player 1's Rig at column 2, row 2, then <paramref name="more"/> lines.</summary>
+		private static List<string> WithRig(params string[] more) =>
+			With(l => { l.Add("1,1,1,Rig,10"); l.AddRange(more); });
+
+		[TestMethod]
+		public void Parse_PutsUnitsAboardTheirCarrier_InOrder_ReadyToMove()
+		{
+			var map = Parse(WithRig("1,1,1,Infantry,10,aboard", "1,1,1,Mech,5, aboard "));
+
+			Assert.AreEqual(3, map.Units.Count, "units aboard are not on the map");
+			var rig = map.Units.Single(u => u.Type == "Rig");
+			CollectionAssert.AreEqual(new[] { "Infantry", "Mech" }, rig.Cargo.Select(u => u.Type).ToArray());
+			Assert.AreEqual(50, rig.Cargo[1].Life);
+			Assert.IsTrue(rig.Cargo.All(u => u.Carrier == rig && u.Position == rig.Position && !u.Moved));
+			Assert.AreEqual(4, map.Players[0].Units.Count, "but they are the player's");
+		}
+
+		[TestMethod]
+		public void Parse_UnitsAboard_MayComeBeforeTheirCarrier()
+		{
+			var map = Parse(With(l => l.InsertRange(l.IndexOf("# Units") + 1, new[] { "1,1,1,Mech,10,aboard", "1,1,1,Rig,10" })));
+
+			Assert.AreEqual("Mech", map.Units.Single(u => u.Type == "Rig").Cargo.Single().Type);
+		}
+
+		[TestMethod]
+		public void Parse_UnitAboardWithoutACarrier() =>
+			AssertInvalid(With(l => l.Add("1,1,1,Infantry,10,aboard")), "no unit on this tile to carry");
+
+		[TestMethod]
+		public void Parse_UnitAboardACarrierThatDoesntCarryIt() =>
+			AssertInvalid(With(l => l.Add("1,3,2,Infantry,10,aboard")), "Tank: this unit can't be aboard");
+
+		[TestMethod]
+		public void Parse_UnitAboardAnotherPlayersCarrier() =>
+			AssertInvalid(WithRig("1,1,2,Infantry,10,aboard"), "Rig: this unit can't be aboard");
+
+		[TestMethod]
+		public void Parse_UnitAboardAFullCarrier() =>
+			AssertInvalid(WithRig(Enumerable.Repeat("1,1,1,Infantry,10,aboard", 5).ToArray()), "Rig: this unit can't be aboard (type, room or player): 1,1,1,Infantry,10,aboard");
+
+		[TestMethod]
+		public void Parse_IgnoresSixFieldLinesThatAreNotAboard()
+		{
+			var map = Parse(WithRig("1,1,1,Infantry,10,beside"));
+
+			Assert.AreEqual(0, map.Units.Single(u => u.Type == "Rig").Cargo.Count);
+			Assert.AreEqual(3, map.Units.Count);
+		}
 	}
 }

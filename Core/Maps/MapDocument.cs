@@ -398,11 +398,18 @@ namespace TBS.Core.Maps
 			lines.AddRange(InRowOrder(_buildings).Select(b => Invariant($"{b.Key.Y},{b.Key.X},{b.Value.Owner},{b.Value.Type}")));
 
 			lines.Add("");
-			lines.Add("# Units (y,x,player,type,life)");
+			lines.Add("# Units (y,x,player,type,life), each followed by the units aboard it (same, then ," + Map.AboardField + ")");
 			lines.Add("");
-			lines.AddRange(InRowOrder(_units).Select(u => Invariant($"{u.Key.Y},{u.Key.X},{u.Value.Owner},{u.Value.Type},{u.Value.Life}")));
+			foreach (var u in InRowOrder(_units))
+			{
+				lines.Add(UnitLine(u.Key, u.Value));
+				lines.AddRange(CargoAt(u.Key).Select(aboard => UnitLine(u.Key, aboard) + "," + Map.AboardField));
+			}
 			return lines;
 		}
+
+		private static string UnitLine(Point tile, PlacedUnit unit) =>
+			Invariant($"{tile.Y},{tile.X},{unit.Owner},{unit.Type},{unit.Life}");
 
 		/// <summary>The character for a terrain index in map files: 0-9, then a-z.</summary>
 		internal static char TerrainCode(int terrain) => terrain < 10 ? (char)('0' + terrain) : (char)('a' + terrain - 10);

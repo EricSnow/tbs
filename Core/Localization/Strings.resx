@@ -450,6 +450,14 @@ characters that can't be used in a file name.</value>
     <value>Unknown building type: {0}</value>
     <comment>{0} = line from the map file</comment>
   </data>
+  <data name="MapError_NoCarrier" xml:space="preserve">
+    <value>There is no unit on this tile to carry the unit aboard: {0}</value>
+    <comment>{0} = line from the map file</comment>
+  </data>
+  <data name="MapError_CannotBoard" xml:space="preserve">
+    <value>{1}: this unit can't be aboard (type, room or player): {0}</value>
+    <comment>{0} = line from the map file, {1} = name of the carrier on that tile</comment>
+  </data>
   <data name="Hud_Day" xml:space="preserve">
     <value>Day {0}</value>
     <comment>{0} = turn number</comment>
