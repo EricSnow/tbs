@@ -1,0 +1,21 @@
+{
+	// What the AI buys at each of its free production buildings (#23, #31).
+	// The format is described in the README, under "AI rules".
+	// The rules are checked in order: the first one whose conditions ("if") all
+	// hold chooses what kind of unit to buy ("buy"): Any, Land, Sea, Air or None.
+	"rules": [
+		{ "if": { "canAffordMostExpensive": true }, "buy": "Any", "reason": "can afford the most expensive unit" },
+		{ "if": { "hasNoUnits": true, "enemyCanCapture": true }, "buy": "Land", "reason": "no units, and an enemy can capture the headquarters" },
+		{ "if": { "hasNoUnits": true, "enemiesHave": "Land" }, "buy": "Land", "reason": "no units, and the enemies have land units" },
+		{ "if": { "hasNoUnits": true, "enemiesHave": "Air" }, "buy": "Air", "reason": "no units, and the enemies have air units" },
+		{ "if": { "hasNoUnits": true, "enemiesHave": "Sea" }, "buy": "Sea", "reason": "no units, and the enemies have sea units" },
+		{ "if": { "hasNoUnits": true }, "buy": "Land", "reason": "no units on either side" },
+		{ "if": { "outnumberedIn": "Land" }, "buy": "Land", "reason": "outnumbered on land" },
+		{ "if": { "outnumberedIn": "Air" }, "buy": "Air", "reason": "outnumbered in the air" },
+		{ "if": { "outnumberedIn": "Sea" }, "buy": "Sea", "reason": "outnumbered at sea" },
+		// The last rule has no "if", so a priority is always chosen.
+		{ "buy": "None", "reason": "not outnumbered; saving money" }
+	],
+	// When the building makes no affordable unit of the chosen kind, these are tried in order.
+	"fallback": [ "Land", "Any" ]
+}
