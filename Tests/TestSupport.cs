@@ -36,6 +36,7 @@ namespace TBS.Tests
 		public static string UnitsFile => Path.Combine(Directory, "Units.xml");
 		public static string MapsDirectory => Path.Combine(Directory, "Maps");
 		public static string LocalizationDirectory => Path.Combine(Directory, "Localization");
+		public static string AIDirectory => Path.Combine(Directory, "AI");
 
 		public static XDocument UnitsXml() => XDocument.Load(UnitsFile);
 

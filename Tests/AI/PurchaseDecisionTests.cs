@@ -10,7 +10,7 @@ namespace TBS.Tests.AI
 	{
 		private static readonly UnitCounts OneLand = new UnitCounts(1, 0, 0);
 
-		private static PurchasePriority Priority(PurchaseRequest request) => PurchaseDecision.ChoosePriority(request).Priority;
+		private static PurchasePriority Priority(PurchaseRequest request) => PurchaseRules.BuiltIn.Choose(request).Priority;
 
 		// ---- Part 1: priority ----
 
@@ -83,9 +83,9 @@ namespace TBS.Tests.AI
 		}
 
 		[TestMethod]
-		public void ChoosePriority_GivesAReason()
+		public void Choose_GivesAReason()
 		{
-			Assert.AreEqual("outnumbered on land", PurchaseDecision.ChoosePriority(Request(5000, own: OneLand, enemies: new UnitCounts(2, 0, 0))).Reason);
+			Assert.AreEqual("outnumbered on land", PurchaseRules.BuiltIn.Choose(Request(5000, own: OneLand, enemies: new UnitCounts(2, 0, 0))).Reason);
 		}
 
 		// ---- Part 2: choice ----

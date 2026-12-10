@@ -1,4 +1,5 @@
-﻿using System.Collections.Generic;
+﻿using System;
+using System.Collections.Generic;
 using System.Linq;
 
 namespace TBS.AI
@@ -10,6 +11,15 @@ namespace TBS.AI
 		public static readonly UnitCounts None = new UnitCounts(0, 0, 0);
 
 		internal int Total => Land + Sea + Air;
+
+		/// <summary>How many units are in a category.</summary>
+		internal int In(UnitCategory category) => category switch
+		{
+			UnitCategory.Land => Land,
+			UnitCategory.Sea => Sea,
+			UnitCategory.Air => Air,
+			_ => throw new ArgumentOutOfRangeException(nameof(category)),
+		};
 
 		/// <summary>Counts units by their category.</summary>
 		public static UnitCounts Of(IEnumerable<UnitCategory> units)

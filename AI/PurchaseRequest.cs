@@ -57,5 +57,8 @@ namespace TBS.AI
 				return prices.Count == 0 ? (int?)null : prices.Max();
 			}
 		}
+
+		/// <summary>Whether the AI can afford the most expensive unit its free buildings make (false when they make nothing).</summary>
+		internal bool CanAffordMostExpensive => MostExpensiveAvailable is int most && Money >= most;
 	}
 }

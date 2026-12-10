@@ -23,6 +23,9 @@ namespace TBS.Core
 		internal static string LegacySettingsDirectory { get; } = Path.Combine(ContentDirectory, "Settings");
 		internal static string UnitsFile { get; } = Path.Combine(ContentDirectory, "Units.xml");
 
+		/// <summary>The AI's decision rules, one <c>&lt;decision name&gt;.json</c> file per decision (#31).</summary>
+		internal static string AIDirectory { get; } = Path.Combine(ContentDirectory, "AI");
+
 		/// <summary>
 		/// Whether a user-typed map name can safely be used as a file name.
 		/// </summary>
