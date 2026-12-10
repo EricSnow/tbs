@@ -655,4 +655,82 @@ characters that can't be used in a file name.</value>
   <data name="Unit_Lander" xml:space="preserve">
     <value>Lander</value>
   </data>
+  <data name="Weapon_MachineGun" xml:space="preserve">
+    <value>Machine gun</value>
+  </data>
+  <data name="Weapon_Bazooka" xml:space="preserve">
+    <value>Bazooka</value>
+  </data>
+  <data name="Weapon_VulcanCannon" xml:space="preserve">
+    <value>Vulcan cannon</value>
+  </data>
+  <data name="Weapon_Cannon" xml:space="preserve">
+    <value>Cannon</value>
+  </data>
+  <data name="Weapon_Rockets" xml:space="preserve">
+    <value>Rockets</value>
+  </data>
+  <data name="Weapon_TankGun" xml:space="preserve">
+    <value>Tank gun</value>
+  </data>
+  <data name="Weapon_HeavyTankGun" xml:space="preserve">
+    <value>Heavy tank gun</value>
+  </data>
+  <data name="Weapon_MegaGun" xml:space="preserve">
+    <value>Mega gun</value>
+  </data>
+  <data name="Weapon_AntiShipMissiles" xml:space="preserve">
+    <value>Anti-ship missiles</value>
+  </data>
+  <data name="Weapon_Torpedo" xml:space="preserve">
+    <value>Torpedoes</value>
+  </data>
+  <data name="Weapon_AntiAirGun" xml:space="preserve">
+    <value>Anti-air gun</value>
+  </data>
+  <data name="Weapon_AntiAirMissiles" xml:space="preserve">
+    <value>Anti-air missiles</value>
+  </data>
+  <data name="Weapon_AirToGroundMissile" xml:space="preserve">
+    <value>Air-to-ground missiles</value>
+  </data>
+  <data name="Weapon_Bomb" xml:space="preserve">
+    <value>Bombs</value>
+  </data>
+  <data name="Weapon_Missile" xml:space="preserve">
+    <value>Missiles</value>
+  </data>
+  <data name="Weapon_CruiseMissile" xml:space="preserve">
+    <value>Cruise missile</value>
+  </data>
+  <data name="UnitInfo_Life" xml:space="preserve">
+    <value>Life {0}/{1}</value>
+    <comment>{0} = life now, {1} = full life (both in tenths, as on the map)</comment>
+  </data>
+  <data name="UnitInfo_Defending" xml:space="preserve">
+    <value>defending: 10% less damage</value>
+  </data>
+  <data name="UnitInfo_Move" xml:space="preserve">
+    <value>Move {0}</value>
+    <comment>{0} = tiles the unit can move per turn</comment>
+  </data>
+  <data name="UnitInfo_WeaponAmmo" xml:space="preserve">
+    <value>{0} ({1})</value>
+    <comment>{0} = weapon name, {1} = ammo left</comment>
+  </data>
+  <data name="UnitInfo_NoWeapons" xml:space="preserve">
+    <value>No weapons</value>
+  </data>
+  <data name="UnitInfo_Range" xml:space="preserve">
+    <value>Range {0}</value>
+    <comment>{0} = attack range in tiles</comment>
+  </data>
+  <data name="UnitInfo_RangeSpan" xml:space="preserve">
+    <value>Range {0}–{1}</value>
+    <comment>{0} = nearest, {1} = farthest attack range in tiles</comment>
+  </data>
+  <data name="UnitInfo_Separator" xml:space="preserve">
+    <value>, </value>
+    <comment>Between weapons, and before "defending". Keep the space.</comment>
+  </data>
 </root>
