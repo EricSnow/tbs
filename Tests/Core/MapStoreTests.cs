@@ -12,7 +12,8 @@ namespace TBS.Tests.Core
 	[TestClass]
 	public class MapStoreTests
 	{
-		private const string Folder = @"C:\Game\Content\Maps";
+		private const string BundledFolder = @"C:\Game\Content\Maps";
+		private const string UserFolder = @"C:\Users\Me\AppData\Local\TBS\Maps";
 		private IFileSystem _fileSystem;
 		private MapStore _store;
 
@@ -20,20 +21,48 @@ namespace TBS.Tests.Core
 		public void SetUp()
 		{
 			_fileSystem = A.Fake<IFileSystem>();
-			_store = new MapStore(_fileSystem, Folder);
+			_store = new MapStore(_fileSystem, BundledFolder, UserFolder);
+		}
+
+		private void GivenFiles(string folder, params string[] mapNames)
+		{
+			A.CallTo(() => _fileSystem.DirectoryExists(folder)).Returns(true);
+			A.CallTo(() => _fileSystem.GetFiles(folder, "*.txt")).Returns(mapNames.Select(n => Path.Combine(folder, n + ".txt")).ToArray());
+			foreach (var name in mapNames)
+				A.CallTo(() => _fileSystem.FileExists(Path.Combine(folder, name + ".txt"))).Returns(true);
+		}
+
+		private static void NothingWrittenIn(IFileSystem fileSystem, string folder)
+		{
+			A.CallTo(() => fileSystem.WriteAllText(A<string>.That.StartsWith(folder), A<string>._)).MustNotHaveHappened();
+			A.CallTo(() => fileSystem.MoveFile(A<string>._, A<string>.That.StartsWith(folder), A<bool>._)).MustNotHaveHappened();
+			A.CallTo(() => fileSystem.DeleteFile(A<string>.That.StartsWith(folder))).MustNotHaveHappened();
+			A.CallTo(() => fileSystem.CreateDirectory(folder)).MustNotHaveHappened();
 		}
 
 		[TestMethod]
 		public void Save_ChecksTheMap_WritesATemporaryFile_ThenReplacesTheOldOne()
 		{
 			var lines = MapDocumentTests.TwoPlayerDocument().ToLines();
-			var path = Path.Combine(Folder, "My map.txt");
+			var path = Path.Combine(UserFolder, "My map.txt");
 
 			_store.Save("My map", lines, GameData.CreateTerrains());
 
-			A.CallTo(() => _fileSystem.CreateDirectory(Folder)).MustHaveHappenedOnceExactly()
+			A.CallTo(() => _fileSystem.CreateDirectory(UserFolder)).MustHaveHappenedOnceExactly()
 				.Then(A.CallTo(() => _fileSystem.WriteAllText(path + ".tmp", string.Join("\r\n", lines) + "\r\n")).MustHaveHappenedOnceExactly())
 				.Then(A.CallTo(() => _fileSystem.MoveFile(path + ".tmp", path, true)).MustHaveHappenedOnceExactly());
+		}
+
+		[TestMethod]
+		public void Save_ABundledMap_WritesACopyInTheUserFolder_AndLeavesTheBundledFile()
+		{
+			GivenFiles(BundledFolder, "Island");
+			var userPath = Path.Combine(UserFolder, "Island.txt");
+
+			_store.Save("Island", MapTests.TwoPlayerMap(), GameData.CreateTerrains());
+
+			A.CallTo(() => _fileSystem.MoveFile(userPath + ".tmp", userPath, true)).MustHaveHappenedOnceExactly();
+			NothingWrittenIn(_fileSystem, BundledFolder);
 		}
 
 		[TestMethod]
@@ -51,7 +80,7 @@ namespace TBS.Tests.Core
 		[TestMethod]
 		public void Save_DiskError_RemovesTheTemporaryFile_AndLeavesTheOldOne()
 		{
-			var path = Path.Combine(Folder, "My map.txt");
+			var path = Path.Combine(UserFolder, "My map.txt");
 			A.CallTo(() => _fileSystem.MoveFile(A<string>._, A<string>._, A<bool>._)).Throws(new IOException("Disk full."));
 
 			var e = Assert.ThrowsExactly<IOException>(() => _store.Save("My map", MapTests.TwoPlayerMap(), GameData.CreateTerrains()));
@@ -71,41 +100,84 @@ namespace TBS.Tests.Core
 		}
 
 		[TestMethod]
-		public void PathFor_IsTheNameWithTheTxtExtensionInTheFolder()
+		public void PathFor_AMapOnlyBundled_IsTheBundledFile()
 		{
-			Assert.AreEqual(Path.Combine(Folder, "My map.txt"), _store.PathFor("My map"));
+			GivenFiles(BundledFolder, "Island");
+
+			Assert.AreEqual(Path.Combine(BundledFolder, "Island.txt"), _store.PathFor("Island"));
+		}
+
+		[TestMethod]
+		public void PathFor_AUserMap_IsTheUserFile_EvenWhenABundledMapHasTheSameName()
+		{
+			GivenFiles(BundledFolder, "Island");
+			GivenFiles(UserFolder, "Island");
+
+			Assert.AreEqual(Path.Combine(UserFolder, "Island.txt"), _store.PathFor("Island"));
+		}
+
+		[TestMethod]
+		public void UserPathFor_IsTheNameWithTheTxtExtensionInTheUserFolder()
+		{
+			Assert.AreEqual(Path.Combine(UserFolder, "My map.txt"), _store.UserPathFor("My map"));
 		}
 
 		[TestMethod]
 		public void GetMapNames_ListsTxtFilesSortedWithoutExtensions()
 		{
-			A.CallTo(() => _fileSystem.DirectoryExists(Folder)).Returns(true);
-			A.CallTo(() => _fileSystem.GetFiles(Folder, "*.txt")).Returns(new[]
-			{
-				Path.Combine(Folder, "b.txt"),
-				Path.Combine(Folder, "A.txt"),
-				Path.Combine(Folder, "c.txt"),
-			});
+			GivenFiles(BundledFolder, "b", "A", "c");
 
 			CollectionAssert.AreEqual(new[] { "A", "b", "c" }, _store.GetMapNames());
 		}
 
 		[TestMethod]
-		public void GetMapNames_WithoutTheFolder_IsEmpty()
+		public void GetMapNames_ListsBothFolders_EachNameOnce_WithTheUserSpelling()
 		{
-			A.CallTo(() => _fileSystem.DirectoryExists(Folder)).Returns(false);
+			GivenFiles(BundledFolder, "Island", "Desert");
+			GivenFiles(UserFolder, "My map", "ISLAND");
 
+			CollectionAssert.AreEqual(new[] { "Desert", "ISLAND", "My map" }, _store.GetMapNames());
+		}
+
+		[TestMethod]
+		public void GetMapNames_WithoutTheFolders_IsEmpty()
+		{
 			Assert.AreEqual(0, _store.GetMapNames().Length);
 			A.CallTo(() => _fileSystem.GetFiles(A<string>._, A<string>._)).MustNotHaveHappened();
 		}
 
 		[TestMethod]
-		public void Exists_ChecksTheMapFile()
+		public void GetMapNames_WithOnlyTheBundledFolder_ListsTheBundledMaps()
 		{
-			A.CallTo(() => _fileSystem.FileExists(_store.PathFor("here"))).Returns(true);
+			GivenFiles(BundledFolder, "Island");
 
-			Assert.IsTrue(_store.Exists("here"));
+			CollectionAssert.AreEqual(new[] { "Island" }, _store.GetMapNames());
+			A.CallTo(() => _fileSystem.GetFiles(UserFolder, A<string>._)).MustNotHaveHappened();
+		}
+
+		[TestMethod]
+		public void Exists_IsTrueForAMapInEitherFolder()
+		{
+			GivenFiles(BundledFolder, "Bundled");
+			GivenFiles(UserFolder, "Mine");
+
+			Assert.IsTrue(_store.Exists("Bundled"));
+			Assert.IsTrue(_store.Exists("Mine"));
 			Assert.IsFalse(_store.Exists("missing"));
+		}
+
+		[TestMethod]
+		public void IsUserMap_AndIsBundledMap_SayWhichFolderHasTheMap()
+		{
+			GivenFiles(BundledFolder, "Bundled", "Copied");
+			GivenFiles(UserFolder, "Mine", "Copied");
+
+			Assert.IsFalse(_store.IsUserMap("Bundled"));
+			Assert.IsTrue(_store.IsBundledMap("Bundled"));
+			Assert.IsTrue(_store.IsUserMap("Mine"));
+			Assert.IsFalse(_store.IsBundledMap("Mine"));
+			Assert.IsTrue(_store.IsUserMap("Copied"));
+			Assert.IsTrue(_store.IsBundledMap("Copied"));
 		}
 
 		[TestMethod]
@@ -119,6 +191,19 @@ namespace TBS.Tests.Core
 		}
 
 		[TestMethod]
+		public void Load_PrefersTheUsersCopyOfABundledMap()
+		{
+			GivenFiles(BundledFolder, "test");
+			GivenFiles(UserFolder, "test");
+			A.CallTo(() => _fileSystem.ReadLines(Path.Combine(UserFolder, "test.txt"))).Returns(MapTests.TwoPlayerMap());
+
+			var map = _store.Load("test", GameData.CreateTerrains(), (i, v) => new Player(i + 1, v));
+
+			Assert.AreEqual("Test map", map.Name);
+			A.CallTo(() => _fileSystem.ReadLines(Path.Combine(BundledFolder, "test.txt"))).MustNotHaveHappened();
+		}
+
+		[TestMethod]
 		public void Load_PassesOnReadErrors()
 		{
 			A.CallTo(() => _fileSystem.ReadLines(A<string>._)).Throws(new FileNotFoundException("gone"));
@@ -128,25 +213,51 @@ namespace TBS.Tests.Core
 		}
 
 		[TestMethod]
-		public void Create_WritesANewMapInTheFolder()
+		public void Create_WritesANewMapInTheUserFolder()
 		{
 			string written = null;
-			A.CallTo(() => _fileSystem.WriteAllText(_store.PathFor("New"), A<string>._))
-				.Invokes((string path, string contents) => written = contents);
+			var path = Path.Combine(UserFolder, "New.txt");
+			A.CallTo(() => _fileSystem.WriteAllText(path, A<string>._))
+				.Invokes((string p, string contents) => written = contents);
 
 			_store.Create("New", 5, 4);
 
-			A.CallTo(() => _fileSystem.CreateDirectory(Folder)).MustHaveHappenedOnceExactly()
-				.Then(A.CallTo(() => _fileSystem.WriteAllText(_store.PathFor("New"), A<string>._)).MustHaveHappenedOnceExactly());
+			A.CallTo(() => _fileSystem.CreateDirectory(UserFolder)).MustHaveHappenedOnceExactly()
+				.Then(A.CallTo(() => _fileSystem.WriteAllText(path, A<string>._)).MustHaveHappenedOnceExactly());
 			Assert.AreEqual(MapStore.NewMapText("New", 5, 4), written);
+			NothingWrittenIn(_fileSystem, BundledFolder);
 		}
 
 		[TestMethod]
-		public void Delete_DeletesTheMapFile()
+		public void Delete_DeletesTheUsersMapFile()
 		{
+			GivenFiles(UserFolder, "Old");
+
 			_store.Delete("Old");
 
-			A.CallTo(() => _fileSystem.DeleteFile(_store.PathFor("Old"))).MustHaveHappenedOnceExactly();
+			A.CallTo(() => _fileSystem.DeleteFile(Path.Combine(UserFolder, "Old.txt"))).MustHaveHappenedOnceExactly();
+		}
+
+		[TestMethod]
+		public void Delete_TheUsersCopyOfABundledMap_LeavesTheBundledMap()
+		{
+			GivenFiles(BundledFolder, "Island");
+			GivenFiles(UserFolder, "Island");
+
+			_store.Delete("Island");
+
+			A.CallTo(() => _fileSystem.DeleteFile(Path.Combine(UserFolder, "Island.txt"))).MustHaveHappenedOnceExactly();
+			NothingWrittenIn(_fileSystem, BundledFolder);
+		}
+
+		[TestMethod]
+		public void Delete_ABundledMap_IsRefused()
+		{
+			GivenFiles(BundledFolder, "Island");
+
+			Assert.ThrowsExactly<InvalidOperationException>(() => _store.Delete("Island"));
+
+			A.CallTo(() => _fileSystem.DeleteFile(A<string>._)).MustNotHaveHappened();
 		}
 
 		[TestMethod]

@@ -17,9 +17,16 @@ namespace TBS.Tests
 	public class DefaultsTests
 	{
 		[TestMethod]
-		public void MapStore_UsesTheGameMapsFolder()
+		public void MapStore_SavesInTheUserMapsFolder()
 		{
-			Assert.AreEqual(Path.Combine(GamePaths.MapsDirectory, "x.txt"), new MapStore().PathFor("x"));
+			Assert.AreEqual(Path.Combine(GamePaths.UserMapsDirectory, "x.txt"), new MapStore().UserPathFor("x"));
+		}
+
+		[TestMethod]
+		public void MapStore_ReadsTheBundledMapsFolder()
+		{
+			// No map has this name in either folder, so the bundled path is used.
+			Assert.AreEqual(Path.Combine(GamePaths.MapsDirectory, "no such map 0f3c.txt"), new MapStore().PathFor("no such map 0f3c"));
 		}
 
 		[TestMethod]

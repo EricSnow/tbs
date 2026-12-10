@@ -36,6 +36,12 @@ namespace TBS.Tests.Core
 			Assert.AreEqual(Path.Combine(GamePaths.ContentDirectory, "Settings"), GamePaths.LegacySettingsDirectory, "settings used to live here; now they are per user");
 			Assert.AreEqual(Path.Combine(GamePaths.ContentDirectory, "Units.xml"), GamePaths.UnitsFile);
 		}
+
+		[TestMethod]
+		public void UserMaps_AreInTheUsersSettingsFolder()
+		{
+			Assert.AreEqual(Path.Combine(GamePaths.SettingsDirectory, "Maps"), GamePaths.UserMapsDirectory);
+		}
 	}
 
 	[TestClass]
