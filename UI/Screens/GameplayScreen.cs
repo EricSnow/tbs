@@ -198,6 +198,10 @@ namespace TBS.UI.Screens
 		    if (_isAnimating)
 			    return;
 
+			// The AI plays its turn (#22).
+			if (_session.IsAITurn)
+				_session.FinishAITurns();
+
 			// Once the last move has finished animating, show who won.
 			if (_session.CheckForGameOver())
 			{
