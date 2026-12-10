@@ -43,4 +43,4 @@ Then open `TestResults/coverage.cobertura.xml` in a coverage viewer (for example
 The [TBS wiki](https://github.com/EricSnow/tbs/wiki) has a page for every moderate or major update: what changed for players and in the code, newest first.
 
 ---
-Last update: 2026-12-10, [AI turns shown step by step](https://github.com/EricSnow/tbs/wiki/Update-2026%E2%80%9012%E2%80%9010-AI-turns-shown-step-by-step)
+Last update: 2026-12-09, [New capture rules](https://github.com/EricSnow/tbs/wiki/Update-2026%E2%80%9012%E2%80%9009-New-capture-rules)
