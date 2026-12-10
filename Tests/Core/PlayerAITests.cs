@@ -1,4 +1,5 @@
-﻿using Microsoft.VisualStudio.TestTools.UnitTesting;
+﻿using System.Linq;
+using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Microsoft.Xna.Framework;
 using TBS.Core.Players;
 
@@ -175,6 +176,97 @@ namespace TBS.Tests.Core
 
 			Assert.AreEqual(Vector2.Zero, tank.Position);
 			Assert.IsTrue(tank.Moved);
+		}
+
+		// ----- One unit at a time (#22)
+
+		private AIStep PlayNextUnit() => _ai.PlayNextUnit(_board.Terrains, _board.Buildings, _board.Units);
+
+		[TestMethod]
+		public void PlayNextUnit_PlaysOneUnitPerCall_ThenNull()
+		{
+			var first = _board.AddUnit("Tank", _ai, 0, 0);
+			var second = _board.AddUnit("Tank", _ai, 0, 8);
+			_ai.StartTurn();
+
+			var step = PlayNextUnit();
+			Assert.AreSame(first, step.Unit);
+			Assert.IsTrue(first.Moved);
+			Assert.IsFalse(second.Moved, "the second unit waits for the next step");
+
+			Assert.AreSame(second, PlayNextUnit().Unit);
+			Assert.IsNull(PlayNextUnit());
+			Assert.IsNull(PlayNextUnit(), "still null");
+		}
+
+		[TestMethod]
+		public void PlayNextUnit_ReturnsWhereTheUnitStarted()
+		{
+			var infantry = _board.AddUnit("Infantry", _ai, 0, 0);
+			_board.AddBuilding("City", null, 2, 0);
+			_ai.StartTurn();
+
+			var step = PlayNextUnit();
+
+			Assert.AreEqual(Vector2.Zero, step.From);
+			Assert.AreEqual(new Vector2(2, 0), infantry.Position);
+		}
+
+		[TestMethod]
+		public void PlayNextUnit_SkipsUnitsThatAlreadyMoved()
+		{
+			var done = _board.AddUnit("Tank", _ai, 0, 0);
+			var next = _board.AddUnit("Tank", _ai, 0, 8);
+			done.Moved = true;
+			_ai.StartTurn();
+
+			Assert.AreSame(next, PlayNextUnit().Unit);
+			Assert.IsNull(PlayNextUnit());
+		}
+
+		[TestMethod]
+		public void PlayNextUnit_AfterAUnitIsDestroyedByItsOwnAttack_PlaysTheNextUnit()
+		{
+			// A Cruise Missile is used up by attacking, so it leaves the AI's units mid-turn.
+			var missile = _board.AddUnit("Cruise Missile", _ai, 4, 4);
+			_board.AddUnit("War Tank", _human, 3, 4);
+			var tank = _board.AddUnit("Tank", _ai, 0, 8);
+			_ai.StartTurn();
+
+			Assert.AreSame(missile, PlayNextUnit().Unit);
+			CollectionAssert.DoesNotContain(_ai.Units, missile);
+			Assert.AreSame(tank, PlayNextUnit().Unit, "the tank isn't skipped");
+			Assert.IsNull(PlayNextUnit());
+		}
+
+		[TestMethod]
+		public void StartTurn_StartsAgainFromTheFirstUnit()
+		{
+			var first = _board.AddUnit("Tank", _ai, 0, 0);
+			_ai.StartTurn();
+			PlayNextUnit();
+			Assert.IsNull(PlayNextUnit());
+			first.Moved = false;
+
+			_ai.StartTurn();
+
+			Assert.AreSame(first, PlayNextUnit().Unit);
+		}
+
+		[TestMethod]
+		public void FinishTurn_BuysUnits()
+		{
+			var ai = new PlayerAI(2, 2, 6000);
+			var board = new Board(9, 9, _human, ai);
+			board.AddBuilding("Factory", ai, 8, 8);
+			ai.StartTurn();
+			Assert.IsNull(ai.PlayNextUnit(board.Terrains, board.Buildings, board.Units));
+
+			ai.FinishTurn(board.Terrains, board.Buildings, board.Units);
+
+			var bought = board.Units.Single(u => u.Player == ai);
+			Assert.AreEqual(new Vector2(8, 8), bought.Position);
+			Assert.IsTrue(bought.Moved, "new units wait until the next turn");
 		}
 	}
 }

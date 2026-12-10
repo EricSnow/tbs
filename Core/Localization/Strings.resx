@@ -141,6 +141,20 @@ Esc = cancel</value>
     <value>Debug information: {0}</value>
     <comment>Memory, camera and path details during battles. {0} = Yes or No</comment>
   </data>
+  <data name="Options_AISpeed" xml:space="preserve">
+    <value>AI speed: {0}</value>
+    <comment>How the computer players' turns are shown (#22). {0} = Instant, Fast or Normal (AISpeed_*)</comment>
+  </data>
+  <data name="AISpeed_Instant" xml:space="preserve">
+    <value>Instant</value>
+    <comment>AI speed: the AI's whole turn at once, without showing its moves</comment>
+  </data>
+  <data name="AISpeed_Fast" xml:space="preserve">
+    <value>Fast</value>
+  </data>
+  <data name="AISpeed_Normal" xml:space="preserve">
+    <value>Normal</value>
+  </data>
   <data name="Options_ResetDefaults" xml:space="preserve">
     <value>Reset to defaults</value>
   </data>

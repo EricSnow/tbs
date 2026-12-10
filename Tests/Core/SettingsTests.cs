@@ -67,7 +67,8 @@ namespace TBS.Tests.Core
 			Assert.IsFalse(settings.ShowFps, "the frame rate is hidden by default");
 			Assert.IsFalse(settings.ShowDebugInfo, "debug information is hidden by default");
 			Assert.IsFalse(settings.HasWindowPosition);
-			Assert.AreEqual(1, settings.CurrentVersion);
+			Assert.AreEqual(AISpeed.Normal, settings.AISpeed, "the AI's turn is shown at normal speed by default");
+			Assert.AreEqual(2, settings.CurrentVersion);
 		}
 
 		[TestMethod]
@@ -96,7 +97,7 @@ namespace TBS.Tests.Core
 			var original = new GeneralSettings
 			{
 				Fullscreen = true, Width = 1920, Height = 1080, Language = "fr", ShowFps = true, ShowDebugInfo = true,
-				HasWindowPosition = true, WindowX = -1200, WindowY = 40, Version = 1
+				HasWindowPosition = true, WindowX = -1200, WindowY = 40, AISpeed = AISpeed.Fast, Version = 2
 			};
 
 			var copy = Serializer.Read<GeneralSettings>(new MemoryStream(Xml(original)));
@@ -110,7 +111,8 @@ namespace TBS.Tests.Core
 			Assert.IsTrue(copy.HasWindowPosition);
 			Assert.AreEqual(-1200, copy.WindowX);
 			Assert.AreEqual(40, copy.WindowY);
-			Assert.AreEqual(1, copy.Version);
+			Assert.AreEqual(AISpeed.Fast, copy.AISpeed);
+			Assert.AreEqual(2, copy.Version);
 		}
 
 		[TestMethod]
@@ -132,7 +134,7 @@ namespace TBS.Tests.Core
 			var settings = _manager.Load<GeneralSettings>();
 
 			Assert.AreEqual(800, settings.Width);
-			Assert.AreEqual(1, settings.Version);
+			Assert.AreEqual(2, settings.Version);
 			A.CallTo(() => _fileSystem.Create(A<string>._)).MustNotHaveHappened();
 		}
 
@@ -192,13 +194,13 @@ namespace TBS.Tests.Core
 			Assert.AreEqual(1024, settings.Width);
 			Assert.AreEqual("fr", settings.Language);
 			Assert.IsFalse(settings.ShowFps, "fields added later have their defaults");
-			Assert.AreEqual(1, settings.Version, "upgraded to the current version");
+			Assert.AreEqual(2, settings.Version, "upgraded to the current version");
 
 			A.CallTo(() => _fileSystem.CreateDirectory(Folder)).MustHaveHappenedOnceExactly();
 			A.CallTo(() => _fileSystem.MoveFile(TemporaryFile, SettingsFile, true)).MustHaveHappenedOnceExactly();
 			var copy = Read(written);
 			Assert.AreEqual(1024, copy.Width);
-			Assert.AreEqual(1, copy.Version);
+			Assert.AreEqual(2, copy.Version);
 		}
 
 		[TestMethod]
@@ -228,8 +230,21 @@ namespace TBS.Tests.Core
 
 			var settings = _manager.Load<GeneralSettings>();
 
-			Assert.AreEqual(1, settings.Version);
+			Assert.AreEqual(2, settings.Version);
 			Assert.AreEqual(1024, settings.Width);
+		}
+
+		[TestMethod]
+		public void Load_AVersion1File_GetsTheNormalAISpeed()
+		{
+			// Written before the AI speed option (#22): no AISpeed element.
+			FileContains(SettingsFile, "<?xml version=\"1.0\"?><GeneralSettings><Version>1</Version><Width>1024</Width><Height>768</Height></GeneralSettings>");
+
+			var settings = _manager.Load<GeneralSettings>();
+
+			Assert.AreEqual(AISpeed.Normal, settings.AISpeed);
+			Assert.AreEqual(1024, settings.Width);
+			Assert.AreEqual(2, settings.Version);
 		}
 
 		[TestMethod]
@@ -252,7 +267,7 @@ namespace TBS.Tests.Core
 				.Then(A.CallTo(() => _fileSystem.MoveFile(TemporaryFile, SettingsFile, true)).MustHaveHappenedOnceExactly());
 			var copy = Read(written);
 			Assert.AreEqual("fr", copy.Language);
-			Assert.AreEqual(1, copy.Version, "the current version is recorded");
+			Assert.AreEqual(2, copy.Version, "the current version is recorded");
 		}
 
 		[TestMethod]

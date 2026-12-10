@@ -134,6 +134,18 @@ Entrée = OK
   <data name="Options_ShowDebugInfo" xml:space="preserve">
     <value>Informations de débogage : {0}</value>
   </data>
+  <data name="Options_AISpeed" xml:space="preserve">
+    <value>Vitesse de l'IA : {0}</value>
+  </data>
+  <data name="AISpeed_Instant" xml:space="preserve">
+    <value>Instantanée</value>
+  </data>
+  <data name="AISpeed_Fast" xml:space="preserve">
+    <value>Rapide</value>
+  </data>
+  <data name="AISpeed_Normal" xml:space="preserve">
+    <value>Normale</value>
+  </data>
   <data name="Options_ResetDefaults" xml:space="preserve">
     <value>Rétablir les valeurs par défaut</value>
   </data>
