@@ -36,6 +36,12 @@ namespace TBS.Core.Localization
 			return Lookup("AISpeed_", speed.ToString());
 		}
 
+		/// <summary>Name of a weapon (key Weapon_TankGun).</summary>
+		internal static string Weapon(Weapon weapon)
+		{
+			return Lookup("Weapon_", weapon.ToString());
+		}
+
 		private static string Lookup(string prefix, string id)
 		{
 			var key = prefix + new string(id.Where(char.IsLetterOrDigit).ToArray());

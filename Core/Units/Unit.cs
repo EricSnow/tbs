@@ -291,6 +291,12 @@ namespace TBS.Core.Units
 		/// <summary>Full life.</summary>
 		internal const int MaxLife = 100;
 
+		/// <summary>Life as players see it, from 1 to <see cref="MaxShownLife"/>: tenths, rounded up.</summary>
+		public int ShownLife => (int)Math.Ceiling(Life / 10.0);
+
+		/// <summary>Shown life of a unit at full life, as every unit starts.</summary>
+		public const int MaxShownLife = MaxLife / 10;
+
 		/// <summary>
 		/// Whether this unit can join another (#49): a damaged unit of the same type and
 		/// player, with neither of them carrying units or being carried.
