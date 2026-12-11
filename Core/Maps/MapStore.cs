@@ -9,53 +9,98 @@ using TBS.Core.Players;
 namespace TBS.Core.Maps
 {
 	/// <summary>
-	/// The map files in the maps folder: listing, loading, creating, saving and deleting them.
+	/// The map files: listing, loading, creating, saving and deleting them.
+	/// Maps come from two folders: the ones bundled with the game, which are never
+	/// changed, and the user's own. A user map hides a bundled map of the same name,
+	/// so editing a bundled map saves a copy in the user's folder.
 	/// </summary>
 	public class MapStore
 	{
 		private readonly IFileSystem _fileSystem;
-		private readonly string _directory;
+		private readonly string _bundledDirectory;
+		private readonly string _userDirectory;
 
 		/// <summary>
-		/// The maps in the game's Content/Maps folder on disk.
+		/// The maps bundled in the game's Content/Maps folder and the user's maps in
+		/// <c>%LOCALAPPDATA%\TBS\Maps</c>.
 		/// </summary>
 		public MapStore()
-			: this(PhysicalFileSystem.Instance, GamePaths.MapsDirectory)
+			: this(PhysicalFileSystem.Instance, GamePaths.MapsDirectory, GamePaths.UserMapsDirectory)
 		{
 		}
 
-		internal MapStore(IFileSystem fileSystem, string directory)
+		internal MapStore(IFileSystem fileSystem, string bundledDirectory, string userDirectory)
 		{
 			_fileSystem = fileSystem;
-			_directory = directory;
+			_bundledDirectory = bundledDirectory;
+			_userDirectory = userDirectory;
 		}
 
 		/// <summary>
-		/// Path of the file for a map name.
+		/// Path of the file a map is read from: the user's map if there is one,
+		/// otherwise the bundled map (whether or not it exists).
 		/// </summary>
 		internal string PathFor(string mapName)
 		{
-			return Path.Combine(_directory, mapName + GamePaths.MapExtension);
+			var userPath = UserPathFor(mapName);
+			return _fileSystem.FileExists(userPath) ? userPath : BundledPathFor(mapName);
+		}
+
+		/// <summary>Path of the user's file for a map name, where maps are created and saved.</summary>
+		internal string UserPathFor(string mapName)
+		{
+			return Path.Combine(_userDirectory, mapName + GamePaths.MapExtension);
+		}
+
+		private string BundledPathFor(string mapName)
+		{
+			return Path.Combine(_bundledDirectory, mapName + GamePaths.MapExtension);
 		}
 
 		/// <summary>
-		/// Names (without extension) of every map file, sorted alphabetically.
+		/// Names (without extension) of every map in both folders, each once, sorted alphabetically.
+		/// Names are compared ignoring case, as on Windows; the user's spelling wins.
 		/// </summary>
 		public string[] GetMapNames()
 		{
-			if (!_fileSystem.DirectoryExists(_directory))
-				return Array.Empty<string>();
-
-			return _fileSystem.GetFiles(_directory, "*" + GamePaths.MapExtension)
-				.Select(f => Path.GetFileNameWithoutExtension(f))
+			return MapNamesIn(_userDirectory)
+				.Concat(MapNamesIn(_bundledDirectory))
+				.Distinct(StringComparer.OrdinalIgnoreCase)
 				.OrderBy(n => n, StringComparer.OrdinalIgnoreCase)
 				.ToArray();
 		}
 
-		/// <summary>Whether a map with this name is saved.</summary>
+		private IEnumerable<string> MapNamesIn(string directory)
+		{
+			if (!_fileSystem.DirectoryExists(directory))
+				return Enumerable.Empty<string>();
+
+			return _fileSystem.GetFiles(directory, "*" + GamePaths.MapExtension)
+				.Select(f => Path.GetFileNameWithoutExtension(f));
+		}
+
+		/// <summary>Whether a map with this name exists, in either folder.</summary>
 		public bool Exists(string mapName)
 		{
-			return _fileSystem.FileExists(PathFor(mapName));
+			return IsUserMap(mapName) || IsBundledMap(mapName);
+		}
+
+		/// <summary>
+		/// Whether the user has their own map with this name: one they created, or their
+		/// saved copy of a bundled map. Only these can be deleted.
+		/// </summary>
+		public bool IsUserMap(string mapName)
+		{
+			return _fileSystem.FileExists(UserPathFor(mapName));
+		}
+
+		/// <summary>
+		/// Whether the game ships a map with this name. It stays available after the
+		/// user's copy of it is deleted.
+		/// </summary>
+		public bool IsBundledMap(string mapName)
+		{
+			return _fileSystem.FileExists(BundledPathFor(mapName));
 		}
 
 		/// <summary>
@@ -69,16 +114,18 @@ namespace TBS.Core.Maps
 		}
 
 		/// <summary>
-		/// Creates a map file of plains for two players, creating the maps folder if needed.
+		/// Creates a map file of plains for two players in the user's folder, creating
+		/// the folder if needed.
 		/// </summary>
 		public void Create(string mapName, int width, int height)
 		{
-			_fileSystem.CreateDirectory(_directory);
-			_fileSystem.WriteAllText(PathFor(mapName), NewMapText(mapName, width, height));
+			_fileSystem.CreateDirectory(_userDirectory);
+			_fileSystem.WriteAllText(UserPathFor(mapName), NewMapText(mapName, width, height));
 		}
 
 		/// <summary>
-		/// Saves a map, replacing its file. The lines are first checked with
+		/// Saves a map in the user's folder, replacing the user's file for it if there is
+		/// one; a bundled map is never changed, the user's copy hides it instead. The lines are first checked with
 		/// <see cref="Map.Parse(string, IEnumerable{string}, Terrain[], Func{int, int, Player})"/>, so an invalid map is never written; the file is
 		/// then written next to the old one and replaces it, so a failed save leaves
 		/// the old file as it was.
@@ -92,9 +139,9 @@ namespace TBS.Core.Maps
 		{
 			Map.Parse(mapName, lines, terrainTypes, (index, version) => new Player(index + 1, version));
 
-			var path = PathFor(mapName);
+			var path = UserPathFor(mapName);
 			var temporary = path + ".tmp";
-			_fileSystem.CreateDirectory(_directory);
+			_fileSystem.CreateDirectory(_userDirectory);
 			try
 			{
 				_fileSystem.WriteAllText(temporary, string.Join("\r\n", lines) + "\r\n");
@@ -114,10 +161,17 @@ namespace TBS.Core.Maps
 			}
 		}
 
-		/// <summary>Deletes a saved map.</summary>
+		/// <summary>
+		/// Deletes the user's map. If it was a copy of a bundled map, the bundled map is
+		/// used again.
+		/// </summary>
+		/// <exception cref="InvalidOperationException">The user has no map with this name; bundled maps can't be deleted.</exception>
 		public void Delete(string mapName)
 		{
-			_fileSystem.DeleteFile(PathFor(mapName));
+			if (!IsUserMap(mapName))
+				throw new InvalidOperationException($"\"{mapName}\" is not one of the user's maps; bundled maps can't be deleted.");
+
+			_fileSystem.DeleteFile(UserPathFor(mapName));
 		}
 
 		/// <summary>

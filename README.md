@@ -15,6 +15,30 @@ The game is licensed under the [Apache License 2.0](http://www.apache.org/licens
 ## Contributing
 Contributions are welcome, from people and from AI tools and agents alike. Please follow the [code of conduct](CODE_OF_CONDUCT.md). Agents (and people) can find how work is planned, tested and reviewed in [`CLAUDE.md`](CLAUDE.md).
 
+## Building and running
+Needs Windows and the .NET 11 SDK.
+```
+dotnet tool restore
+dotnet build TBS.sln --configuration Release
+dotnet run --project UI/TBS.UI.csproj
+```
+Settings and the maps you create or edit in the map editor are saved per user, in `%LOCALAPPDATA%\TBS` (maps in its `Maps` folder). The maps that come with the game (`UI/Content/Maps`) are never changed: editing one saves your own copy, which the game then uses instead.
+
+### Running the tests
+```
+dotnet test --project Tests/TBS.Tests.csproj
+```
+Visual Studio's Test Explorer runs them too. Test data comes from the game itself: `Units.xml`, the maps in `UI/Content/Maps` and the `.resx` files are copied next to the tests.
+
+### Code coverage
+* CI measures line coverage of the **game logic**: the `TBS.Core`, `TBS.UI` and `TBS.AI` assemblies, without the UI's screens and screen management (`TBS.UI.Screens`, `TBS.UI.ScreenManagement`) and without code marked `[ExcludeFromCodeCoverage]`.
+* The minimum is **95%**, set by `MINIMUM_LINE_COVERAGE` in `.github/workflows/ci.yml`. A pull request into `master` can only be merged once the **Build and test** check passes.
+
+To see coverage locally:
+```
+dotnet test --project Tests/TBS.Tests.csproj --coverage --coverage-output-format cobertura --coverage-output coverage.cobertura.xml --results-directory TestResults
+```
+Then open `TestResults/coverage.cobertura.xml` in a coverage viewer (for example [ReportGenerator](https://github.com/danielpalme/ReportGenerator)), or run `./.github/scripts/report-coverage.ps1 -ResultsDirectory TestResults` in PowerShell for the same summary CI prints.
 ## Installing and building
 [`INSTALL.md`](INSTALL.md) explains how to get the game running: what you need (Windows, a Direct3D 12 graphics card and the .NET 11 SDK), how to build and run it, where it keeps your settings, and how to run the tests and measure code coverage.
 
@@ -22,4 +46,4 @@ Contributions are welcome, from people and from AI tools and agents alike. Pleas
 The [TBS wiki](https://github.com/EricSnow/tbs/wiki) has a page for every moderate or major update: what changed for players and in the code, newest first.
 
 ---
-Last update: 2026-12-10, [AI turns shown step by step](https://github.com/EricSnow/tbs/wiki/Update-2026%E2%80%9012%E2%80%9010-AI-turns-shown-step-by-step)
+Last update: 2026-12-10, [Maps saved per user](https://github.com/EricSnow/tbs/wiki/Update-2026%E2%80%9012%E2%80%9010-Maps-saved-per-user)

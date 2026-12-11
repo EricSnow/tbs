@@ -13,11 +13,18 @@ namespace TBS.Core
 		internal const string MapExtension = ".txt";
 
 		internal static string ContentDirectory { get; } = Path.Combine(AppContext.BaseDirectory, "Content");
+		/// <summary>The maps that ship with the game; the game never writes here.</summary>
 		internal static string MapsDirectory { get; } = Path.Combine(ContentDirectory, "Maps");
 
 		/// <summary>The user's own settings folder: <c>%LOCALAPPDATA%\TBS</c>.</summary>
 		internal static string SettingsDirectory { get; } = Path.Combine(
 			Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData, Environment.SpecialFolderOption.DoNotVerify), "TBS");
+
+		/// <summary>
+		/// The maps the user creates or edits: <c>%LOCALAPPDATA%\TBS\Maps</c>. Kept out of the game's
+		/// folder so they survive reinstalling it, and saving works when that folder is read-only.
+		/// </summary>
+		internal static string UserMapsDirectory { get; } = Path.Combine(SettingsDirectory, "Maps");
 
 		/// <summary>Where older versions kept settings, inside the game's folder; migrated on first run.</summary>
 		internal static string LegacySettingsDirectory { get; } = Path.Combine(ContentDirectory, "Settings");

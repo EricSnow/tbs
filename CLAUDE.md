@@ -26,7 +26,7 @@ Guidance for Claude sessions working on **TBS**, a turn-based strategy game. Sha
   - `TBS.Core.IO.IFileSystem` for files.
   - `TBS.UI.Input.IInputDevices` and `IGameActivity` for input.
   - `SettingsManager` for settings, which live in `%LOCALAPPDATA%\TBS\settings.xml`.
-- **Data files:** `UI/Content/Units.xml`, `UI/Content/Maps/*.txt`; art via MGCB (`UI/Content/Content.mgcb`).
+- **Data files:** `UI/Content/Units.xml`, `UI/Content/Maps/*.txt` (bundled maps, never written; the editor saves to `%LOCALAPPDATA%\TBS\Maps`, see `MapStore`); art via MGCB (`UI/Content/Content.mgcb`).
 
 ## Build and test
 
