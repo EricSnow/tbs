@@ -39,6 +39,8 @@ To see coverage locally:
 dotnet test --project Tests/TBS.Tests.csproj --coverage --coverage-output-format cobertura --coverage-output coverage.cobertura.xml --results-directory TestResults
 ```
 Then open `TestResults/coverage.cobertura.xml` in a coverage viewer (for example [ReportGenerator](https://github.com/danielpalme/ReportGenerator)), or run `./.github/scripts/report-coverage.ps1 -ResultsDirectory TestResults` in PowerShell for the same summary CI prints.
+## Installing and building
+[`INSTALL.md`](INSTALL.md) explains how to get the game running: what you need (Windows, a Direct3D 12 graphics card and the .NET 11 SDK), how to build and run it, where it keeps your settings, and how to run the tests and measure code coverage.
 
 ## Update notes
 The [TBS wiki](https://github.com/EricSnow/tbs/wiki) has a page for every moderate or major update: what changed for players and in the code, newest first.

@@ -11,7 +11,7 @@ permissions:
 
 env:
   # CI fails if the game logic's line coverage drops below this percentage.
-  # Raise it as coverage improves; see "Code coverage" in the README.
+  # Raise it as coverage improves; see "Code coverage" in INSTALL.md.
   MINIMUM_LINE_COVERAGE: 95
 
 jobs:
