@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-Guidance for Claude sessions working on **TBS**, a turn-based strategy game. Shared by everyone on the project: "the requester" is whoever started the session. `README.md` covers building and testing; the [wiki](https://github.com/EricSnow/tbs/wiki) (published from `wiki/`) has an update note for every moderate or major change.
+Guidance for Claude sessions working on **TBS**, a turn-based strategy game. Shared by everyone on the project: "the requester" is whoever started the session. `INSTALL.md` covers building and testing; the [wiki](https://github.com/EricSnow/tbs/wiki) (published from `wiki/`) has an update note for every moderate or major change.
 
 ## Project at a glance
 
@@ -26,14 +26,14 @@ Guidance for Claude sessions working on **TBS**, a turn-based strategy game. Sha
   - `TBS.Core.IO.IFileSystem` for files.
   - `TBS.UI.Input.IInputDevices` and `IGameActivity` for input.
   - `SettingsManager` for settings, which live in `%LOCALAPPDATA%\TBS\settings.xml`.
-- **Data files:** `UI/Content/Units.xml`, `UI/Content/Maps/*.txt`; art via MGCB (`UI/Content/Content.mgcb`).
+- **Data files:** `UI/Content/Units.xml`, `UI/Content/Maps/*.txt` (bundled maps, never written; the editor saves to `%LOCALAPPDATA%\TBS\Maps`, see `MapStore`); art via MGCB (`UI/Content/Content.mgcb`).
 
 ## Build and test
 
 ```powershell
 dotnet tool restore                                  # MGCB tools
 dotnet build TBS.sln --configuration Release
-dotnet test --project Tests/TBS.Tests.csproj         # README.md "Code coverage" shows the coverage options
+dotnet test --project Tests/TBS.Tests.csproj         # INSTALL.md "Code coverage" shows the coverage options
 dotnet run --project UI/TBS.UI.csproj
 ```
 

@@ -217,6 +217,12 @@ Entrée = conserver
   <data name="LoadMap_ConfirmDelete" xml:space="preserve">
     <value>Voulez-vous vraiment supprimer « {0} » ?</value>
   </data>
+  <data name="LoadMap_ConfirmDeleteCopy" xml:space="preserve">
+    <value>Supprimer vos modifications de « {0} » ? La carte d'origine fournie avec le jeu sera de nouveau utilisée.</value>
+  </data>
+  <data name="LoadMap_CannotDeleteBundled" xml:space="preserve">
+    <value>« {0} » est fournie avec le jeu et ne peut pas être supprimée.</value>
+  </data>
   <data name="Error_DeleteMap" xml:space="preserve">
     <value>Impossible de supprimer la carte :
 {0}</value>

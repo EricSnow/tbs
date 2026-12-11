@@ -8,6 +8,7 @@ The code, how to build and run it, and the license are in the [repository](https
 Every moderate or major change gets its own page, newest first:
 
 * 2026-12-09: [New capture rules](Update-2026%E2%80%9012%E2%80%9009-New-capture-rules)
+* 2026-12-10: [Maps saved per user](Update-2026%E2%80%9012%E2%80%9010-Maps-saved-per-user)
 * 2026-12-10: [AI turns shown step by step](Update-2026%E2%80%9012%E2%80%9010-AI-turns-shown-step-by-step)
 * 2026-12-09: [Unit life and details](Update-2026%E2%80%9012%E2%80%9009-Unit-life-and-details)
 * 2026-12-09: [Unit colours for players 3 to 5](Update-2026%E2%80%9012%E2%80%9009-Unit-colours-for-players-3-to-5)

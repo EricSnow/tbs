@@ -22,6 +22,7 @@ dotnet tool restore
 dotnet build TBS.sln --configuration Release
 dotnet run --project UI/TBS.UI.csproj
 ```
+Settings and the maps you create or edit in the map editor are saved per user, in `%LOCALAPPDATA%\TBS` (maps in its `Maps` folder). The maps that come with the game (`UI/Content/Maps`) are never changed: editing one saves your own copy, which the game then uses instead.
 
 ### Running the tests
 ```
@@ -38,9 +39,11 @@ To see coverage locally:
 dotnet test --project Tests/TBS.Tests.csproj --coverage --coverage-output-format cobertura --coverage-output coverage.cobertura.xml --results-directory TestResults
 ```
 Then open `TestResults/coverage.cobertura.xml` in a coverage viewer (for example [ReportGenerator](https://github.com/danielpalme/ReportGenerator)), or run `./.github/scripts/report-coverage.ps1 -ResultsDirectory TestResults` in PowerShell for the same summary CI prints.
+## Installing and building
+[`INSTALL.md`](INSTALL.md) explains how to get the game running: what you need (Windows, a Direct3D 12 graphics card and the .NET 11 SDK), how to build and run it, where it keeps your settings, and how to run the tests and measure code coverage.
 
 ## Update notes
 The [TBS wiki](https://github.com/EricSnow/tbs/wiki) has a page for every moderate or major update: what changed for players and in the code, newest first.
 
 ---
-Last update: 2026-12-09, [New capture rules](https://github.com/EricSnow/tbs/wiki/Update-2026%E2%80%9012%E2%80%9009-New-capture-rules)
+Last update: 2026-12-10, [Maps saved per user](https://github.com/EricSnow/tbs/wiki/Update-2026%E2%80%9012%E2%80%9010-Maps-saved-per-user)
