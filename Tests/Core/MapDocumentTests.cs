@@ -103,7 +103,7 @@ namespace TBS.Tests.Core
 				"0,3,2,2",
 				"2,0,0,1",
 				"",
-				"# Units (y,x,player,type,life)",
+				"# Units (y,x,player,type,life), each followed by the units aboard it (same, then ,aboard)",
 				"",
 				"1,0,1,Infantry,10",
 				"1,3,2,Tank,7",

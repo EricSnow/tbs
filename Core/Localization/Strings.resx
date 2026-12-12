@@ -435,6 +435,14 @@ characters that can't be used in a file name.</value>
     <value>{0} at column {1}, row {2} cannot stand on {3}.</value>
     <comment>{0} = unit name, {1}, {2} = tile position from 1, {3} = terrain name</comment>
   </data>
+  <data name="MapCheck_CargoNotCarried" xml:space="preserve">
+    <value>{0} at column {1}, row {2} cannot carry {3}.</value>
+    <comment>{0} = carrier name, {1}, {2} = tile position from 1, {3} = name of the unit aboard</comment>
+  </data>
+  <data name="MapCheck_CargoNoRoom" xml:space="preserve">
+    <value>{0} at column {1}, row {2} has more units aboard than it has room for.</value>
+    <comment>{0} = carrier name, {1}, {2} = tile position from 1</comment>
+  </data>
   <data name="MapCheck_NoFactoryNoUnits" xml:space="preserve">
     <value>Player {0} has no factory and no units, so they would lose at once.</value>
   </data>
@@ -457,6 +465,14 @@ characters that can't be used in a file name.</value>
   <data name="MapError_UnknownBuilding" xml:space="preserve">
     <value>Unknown building type: {0}</value>
     <comment>{0} = line from the map file</comment>
+  </data>
+  <data name="MapError_NoCarrier" xml:space="preserve">
+    <value>There is no unit on this tile to carry the unit aboard: {0}</value>
+    <comment>{0} = line from the map file</comment>
+  </data>
+  <data name="MapError_CannotBoard" xml:space="preserve">
+    <value>{1}: this unit can't be aboard (type, room or player): {0}</value>
+    <comment>{0} = line from the map file, {1} = name of the carrier on that tile</comment>
   </data>
   <data name="Hud_Day" xml:space="preserve">
     <value>Day {0}</value>
