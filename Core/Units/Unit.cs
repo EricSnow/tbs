@@ -36,7 +36,6 @@ namespace TBS.Core.Units
 		internal UnitType UType => Definition.UnitType;
 		internal Weapon MainWeapon => Definition.MainWeapon;
 		internal Weapon SecondaryWeapon => Definition.SecondaryWeapon;
-		internal Building Capturing { get; private set; }
 		/// <summary>Type of building that produces this unit, such as "Factory".</summary>
 		public string Building => Definition.Building;
 
@@ -67,8 +66,6 @@ namespace TBS.Core.Units
 		{
 			if (Moved)
 				return;
-			if (Capturing != null && position != Position)
-				Capturing.StopCapture();
 			Position = position;
 			foreach (var u in _cargo)
 				u.Position = position;
@@ -95,9 +92,6 @@ namespace TBS.Core.Units
 		{
 			if (CanBoard(carrier) != BoardCheck.Allowed)
 				throw new InvalidOperationException($"{Type} can't board {carrier.Type}.");
-			if (Capturing != null)
-				Capturing.StopCapture();
-			Capturing = null;
 			Position = carrier.Position;
 			Moved = true;
 			Carrier = carrier;
@@ -125,8 +119,6 @@ namespace TBS.Core.Units
 		/// <summary>Ends the unit's turn where it is, defending (#51). Call after any move.</summary>
 		internal void Defend()
 		{
-			if (Capturing != null)
-				Capturing.StopCapture();
 			Moved = true;
 			Defending = true;
 		}
@@ -329,8 +321,6 @@ namespace TBS.Core.Units
 			other.Moved = true;
 			other.Defending = false;
 
-			if (Capturing != null)
-				Capturing.StopCapture();
 			Player.Units.Remove(this);
 			Player.Money = AddWithoutOverflow(Player.Money, refund);
 			return refund;
@@ -342,8 +332,6 @@ namespace TBS.Core.Units
 		internal void Die()
 		{
 			Player.Units.Remove(this);
-			if (Capturing != null)
-				Capturing.StopCapture();
 
 			// Units aboard go down with their carrier.
 			foreach (var u in _cargo)
@@ -351,10 +339,13 @@ namespace TBS.Core.Units
 			_cargo.Clear();
 		}
 
+		/// <summary>
+		/// Captures a building (#77): an enemy's becomes neutral, a neutral one becomes
+		/// this unit's player's. Either way, the unit is done for the turn.
+		/// </summary>
 		internal void Capture(Building target)
 		{
 			target.Capture(this);
-			Capturing = target.Player != Player ? target : null;
 			Moved = true;
 		}
 

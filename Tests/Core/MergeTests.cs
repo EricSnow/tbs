@@ -148,23 +148,6 @@ namespace TBS.Tests.Core
 		}
 
 		[TestMethod]
-		public void MergeInto_StopsTheMovingUnitsCapture_ButNotTheOthers()
-		{
-			var city = _board.AddBuilding("City", null, 0, 0);
-			var hq = _board.AddBuilding("City", null, 1, 0);
-			var moving = Add("Infantry", _red, 0, 0, 50);
-			var other = Add("Infantry", _red, 1, 0, 50);
-			moving.Capture(city);
-			other.Capture(hq);
-
-			moving.MergeInto(other);
-
-			Assert.AreEqual(20, city.CaptureStatus);
-			Assert.IsTrue(hq.CaptureStatus < 20);
-			Assert.AreSame(hq, other.Capturing);
-		}
-
-		[TestMethod]
 		public void MergeInto_WhenNotAllowed_Throws()
 		{
 			var moving = Add("Infantry", _red, 0, 0, 50);

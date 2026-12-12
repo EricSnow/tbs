@@ -25,10 +25,10 @@ namespace TBS.Core.Players
 		/// </summary>
 		internal static bool NeedsLift(Unit unit, Terrain[,] terrain, Building[,] buildings, List<Unit> allUnits)
 		{
-			if (!unit.CanCapture || unit.Carrier != null || unit.Capturing != null)
+			if (!unit.CanCapture || unit.Carrier != null)
 				return false;
 			var targets = Targets(unit.Player, buildings).ToList();
-			if (targets.Count == 0)
+			if (targets.Count == 0 || targets.Any(t => t.Position == unit.Position))
 				return false;
 			var pf = new AStar(terrain, allUnits, unit);
 			var start = Tile(unit.Position);
