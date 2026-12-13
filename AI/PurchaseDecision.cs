@@ -1,26 +1,34 @@
 ﻿using System;
+using System.Collections.Generic;
 using System.Linq;
 
 namespace TBS.AI
 {
 	/// <summary>
-	/// Chooses a unit for the AI to buy at one of its free production buildings
-	/// (issue #23).
+	/// Chooses the AI's next purchase this turn, and the building type to make it
+	/// at (issues #23 and #97). The game asks again after each purchase, until the
+	/// answer is to buy nothing.
 	/// </summary>
 	/// <remarks>
-	/// <para>Part 1 chooses a <see cref="PurchasePriority"/>:</para>
 	/// <list type="number">
-	/// <item>If the AI can afford the most expensive unit its free buildings make: Any.</item>
-	/// <item>If the AI has no units: Land if an enemy unit can capture (to defend
-	/// the headquarters) or the enemies have land units; otherwise Air, then Sea,
-	/// if the enemies have those; otherwise Land, so an AI with no units always
-	/// tries to rebuild.</item>
-	/// <item>If the AI has units: the first of Land, Air and Sea in which the
-	/// enemies (all together) have more units than the AI; otherwise None.</item>
+	/// <item>Units that can capture (#50): if the AI has none, or fewer than there
+	/// are buildings that aren't its own, and it bought none this turn or on its
+	/// previous turn, it buys the most expensive affordable one.</item>
+	/// <item>If the AI can afford the most expensive unit its free buildings make,
+	/// it buys it.</item>
+	/// <item>Groupings (<see cref="PurchaseGrouping"/>): land, air and sea are each
+	/// compared with the strongest enemy player in that grouping. Outnumbered ones
+	/// go first, the one that wants the most units first; ties go land, air, sea. An
+	/// AI with no units buys land first if an enemy can capture its headquarters,
+	/// and one land unit if nobody has any.</item>
+	/// <item>Outnumbered by one, the AI draws level with the best unit it can
+	/// afford. Outnumbered by two or more, it aims to outnumber that enemy by one,
+	/// sharing its money between as many units as its free buildings can make.</item>
+	/// <item>A grouping no free building makes is skipped, so its money isn't spent
+	/// elsewhere by mistake. If no other grouping can buy anything, the AI buys the
+	/// best land unit, or failing that any unit.</item>
+	/// <item>Otherwise it saves its money.</item>
 	/// </list>
-	/// <para>Part 2 buys the most expensive affordable unit of that priority this
-	/// building makes. If there is none (for example Air at a factory), it tries
-	/// Land, then Any. None buys nothing.</para>
 	/// <para>Units of the same price are ordered by <see cref="UnitOption.Attack"/>,
 	/// then <see cref="UnitOption.Toughness"/>, then <see cref="UnitOption.Movement"/>
 	/// (all highest first), then by name so the choice is always the same.</para>
@@ -39,56 +47,87 @@ namespace TBS.AI
 			if (request == null)
 				throw new ArgumentNullException(nameof(request));
 
-			var (priority, why) = ChoosePriority(request);
-			if (priority == PurchasePriority.None)
-				return PurchaseResponse.Nothing(priority, why);
-
-			foreach (var wanted in new[] { priority, PurchasePriority.Land, PurchasePriority.Any }.Distinct())
+			var captureReason = WhyBuyACaptureUnit(request);
+			if (captureReason != null)
 			{
-				var unit = request.Affordable
-					.Where(o => o.Matches(wanted))
-					.OrderByDescending(o => o.Price)
-					.ThenByDescending(o => o.Attack)
-					.ThenByDescending(o => o.Toughness)
-					.ThenByDescending(o => o.Movement)
-					.ThenBy(o => o.Type, StringComparer.Ordinal)
-					.FirstOrDefault();
-				if (unit != null)
-					return PurchaseResponse.Buy(unit, priority,
-						wanted == priority ? why : why + "; no " + priority + " unit here, so " + wanted);
+				var captureUnit = UnitRanking.Best(request.Affordable.Where(o => o.Matches(PurchasePriority.Capture)));
+				if (captureUnit != null)
+					return PurchaseResponse.Buy(captureUnit, PurchasePriority.Capture, captureReason);
 			}
-			return PurchaseResponse.Nothing(priority, why + "; nothing affordable at the " + request.Building);
-		}
 
-		/// <summary>Part 1: what kind of unit to buy, and why.</summary>
-		internal static (PurchasePriority Priority, string Reason) ChoosePriority(PurchaseRequest request)
-		{
 			var most = request.MostExpensiveAvailable;
 			if (most.HasValue && request.Money >= most.Value)
-				return (PurchasePriority.Any, "can afford the most expensive unit");
+				return PurchaseResponse.Buy(UnitRanking.Best(request.Affordable), PurchasePriority.Any, "can afford the most expensive unit");
 
-			var own = request.Own;
-			var enemies = request.Enemies;
-			if (own.Total == 0)
+			var plan = Plan(request);
+			if (plan.Count == 0)
+				return PurchaseResponse.Nothing(PurchasePriority.None, "not outnumbered; saving money");
+
+			var notMade = new List<PurchasePlanStep>();
+			foreach (var step in plan)
 			{
-				if (request.EnemyCanCapture)
-					return (PurchasePriority.Land, "no units, and an enemy can capture the headquarters");
-				if (enemies.Land > 0)
-					return (PurchasePriority.Land, "no units, and the enemies have land units");
-				if (enemies.Air > 0)
-					return (PurchasePriority.Air, "no units, and the enemies have air units");
-				if (enemies.Sea > 0)
-					return (PurchasePriority.Sea, "no units, and the enemies have sea units");
-				return (PurchasePriority.Land, "no units on either side");
+				if (!step.Grouping.CanBeMade(request))
+				{
+					notMade.Add(step);
+					continue;
+				}
+				var unit = step.Grouping.Choose(request, step.Wanted);
+				if (unit != null)
+					return PurchaseResponse.Buy(unit, step.Grouping.Priority, step.Why);
 			}
 
-			if (enemies.Land > own.Land)
-				return (PurchasePriority.Land, "outnumbered on land");
-			if (enemies.Air > own.Air)
-				return (PurchasePriority.Air, "outnumbered in the air");
-			if (enemies.Sea > own.Sea)
-				return (PurchasePriority.Sea, "outnumbered at sea");
-			return (PurchasePriority.None, "not outnumbered; saving money");
+			if (notMade.Count > 0)
+			{
+				var step = notMade[0];
+				foreach (var fallback in new[] { PurchasePriority.Land, PurchasePriority.Any })
+				{
+					var unit = UnitRanking.Best(request.Affordable.Where(o => o.Matches(fallback)));
+					if (unit != null)
+						return PurchaseResponse.Buy(unit, step.Grouping.Priority,
+							step.Why + "; no free building makes " + step.Grouping + " units, so " + fallback);
+				}
+			}
+			return PurchaseResponse.Nothing(plan[0].Grouping.Priority, plan[0].Why + "; nothing affordable");
+		}
+
+		/// <summary>
+		/// Part 0: why the AI should buy a unit that can capture first, or null when
+		/// it shouldn't (#50).
+		/// </summary>
+		internal static string WhyBuyACaptureUnit(PurchaseRequest request)
+		{
+			if (request.BoughtCaptureUnitRecently)
+				return null;
+			if (request.CaptureUnits == 0)
+				return "no units that can capture";
+			if (request.CaptureUnits < request.CapturableBuildings)
+				return "fewer units that can capture (" + request.CaptureUnits + ") than buildings to capture ("
+					+ request.CapturableBuildings + ")";
+			return null;
+		}
+
+		/// <summary>The groupings that want units, in the order they buy them.</summary>
+		internal static IReadOnlyList<PurchasePlanStep> Plan(PurchaseRequest request)
+		{
+			// OrderByDescending is stable, so ties keep the order of PurchaseGrouping.All.
+			var plan = PurchaseGrouping.All
+				.Select(g => new PurchasePlanStep(g, g.Wanted(request), g.WhyBuy(request)))
+				.Where(step => step.Wanted > 0)
+				.OrderByDescending(step => step.Wanted)
+				.ToList();
+
+			if (request.Own.Total == 0)
+			{
+				var land = PurchaseGrouping.Land;
+				if (request.EnemyCanCapture)
+				{
+					plan.RemoveAll(step => step.Grouping == land);
+					plan.Insert(0, new PurchasePlanStep(land, Math.Max(1, land.Wanted(request)), "no units, and an enemy can capture the headquarters"));
+				}
+				else if (plan.Count == 0)
+					plan.Add(new PurchasePlanStep(land, 1, "no units on either side"));
+			}
+			return plan;
 		}
 	}
 }

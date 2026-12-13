@@ -1,5 +1,6 @@
 ﻿using static TBS.Tests.AI.PurchaseDataTests;
 using System;
+using System.Linq;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using TBS.AI;
 
@@ -10,153 +11,176 @@ namespace TBS.Tests.AI
 	{
 		private static readonly UnitCounts OneLand = new UnitCounts(1, 0, 0);
 
-		private static PurchasePriority Priority(PurchaseRequest request) => PurchaseDecision.ChoosePriority(request).Priority;
+		private static PurchaseResponse Decide(PurchaseRequest request) => new PurchaseDecision().Decide(request);
 
-		// ---- Part 1: priority ----
+		private static string[] Plan(PurchaseRequest request) =>
+			PurchaseDecision.Plan(request).Select(step => step.Grouping + " " + step.Wanted).ToArray();
+
+		// ---- The most expensive unit ----
 
 		[TestMethod]
-		public void AffordingTheMostExpensiveUnit_MeansAny()
+		public void AffordingTheMostExpensiveUnit_BuysIt()
 		{
-			Assert.AreEqual(PurchasePriority.Any, Priority(Request(16000, own: OneLand)));
-			Assert.AreEqual(PurchasePriority.Any, Priority(Request(16000)), "before the no-units rules");
-			Assert.AreNotEqual(PurchasePriority.Any, Priority(Request(16000, free: new[] { "Factory", "Port" })), "the carrier costs 28000");
+			var response = Decide(Request(16000, own: OneLand));
+			Assert.AreEqual(WarTank, response.Unit);
+			Assert.AreEqual(PurchasePriority.Any, response.Priority);
+			Assert.AreEqual("can afford the most expensive unit", response.Reason);
+
+			Assert.AreEqual(Carrier, Decide(Request(30000, free: new[] { "Factory", "Port" }, own: OneLand)).Unit, "at any free building");
+			Assert.IsFalse(Decide(Request(16000, free: new[] { "Factory", "Port" }, own: OneLand)).HasAction, "the carrier costs 28000");
 		}
 
 		[TestMethod]
 		public void NoBuildingsMakeAnything_SkipsTheAnyRule()
 		{
-			Assert.AreEqual(PurchasePriority.None, Priority(Request(99000, "Lab", own: OneLand)));
-		}
-
-		[TestMethod]
-		public void NoUnits_AnEnemyCanCapture_MeansLand()
-		{
-			Assert.AreEqual(PurchasePriority.Land, Priority(Request(5000, enemies: new UnitCounts(0, 0, 3), enemyCanCapture: true)));
-		}
-
-		[TestMethod]
-		public void NoUnits_EnemyLandUnits_MeansLand()
-		{
-			Assert.AreEqual(PurchasePriority.Land, Priority(Request(5000, enemies: new UnitCounts(1, 2, 2))));
-		}
-
-		[TestMethod]
-		public void NoUnits_EnemyAirUnits_MeansAir()
-		{
-			Assert.AreEqual(PurchasePriority.Air, Priority(Request(5000, enemies: new UnitCounts(0, 2, 1))));
-		}
-
-		[TestMethod]
-		public void NoUnits_EnemySeaUnits_MeansSea()
-		{
-			Assert.AreEqual(PurchasePriority.Sea, Priority(Request(5000, enemies: new UnitCounts(0, 1, 0))));
-		}
-
-		[TestMethod]
-		public void NoUnitsOnEitherSide_StillMeansLand()
-		{
-			Assert.AreEqual(PurchasePriority.Land, Priority(Request(5000)));
-		}
-
-		[TestMethod]
-		public void WithUnits_OutnumberedOnLand_MeansLand()
-		{
-			Assert.AreEqual(PurchasePriority.Land, Priority(Request(5000, own: new UnitCounts(1, 0, 0), enemies: new UnitCounts(2, 5, 5))));
-		}
-
-		[TestMethod]
-		public void WithUnits_OutnumberedInTheAir_MeansAir()
-		{
-			Assert.AreEqual(PurchasePriority.Air, Priority(Request(5000, own: new UnitCounts(2, 0, 0), enemies: new UnitCounts(2, 5, 1))));
-		}
-
-		[TestMethod]
-		public void WithUnits_OutnumberedAtSea_MeansSea()
-		{
-			Assert.AreEqual(PurchasePriority.Sea, Priority(Request(5000, own: new UnitCounts(2, 0, 1), enemies: new UnitCounts(2, 1, 1))));
-		}
-
-		[TestMethod]
-		public void WithUnits_NotOutnumbered_MeansNone()
-		{
-			Assert.AreEqual(PurchasePriority.None, Priority(Request(5000, own: new UnitCounts(2, 1, 1), enemies: new UnitCounts(2, 1, 1), enemyCanCapture: true)));
-		}
-
-		[TestMethod]
-		public void ChoosePriority_GivesAReason()
-		{
-			Assert.AreEqual("outnumbered on land", PurchaseDecision.ChoosePriority(Request(5000, own: OneLand, enemies: new UnitCounts(2, 0, 0))).Reason);
-		}
-
-		// ---- Part 2: choice ----
-
-		[TestMethod]
-		public void Buys_TheMostExpensiveAffordableUnitOfThePriority()
-		{
-			var response = new PurchaseDecision().Decide(Request(9000, own: OneLand, enemies: new UnitCounts(3, 0, 0)));
-
-			Assert.IsTrue(response.HasAction);
-			Assert.AreEqual(Tank, response.Unit);
-			Assert.AreEqual(PurchasePriority.Land, response.Priority);
-			Assert.AreEqual("outnumbered on land", response.Reason);
-		}
-
-		[TestMethod]
-		public void Any_BuysTheMostExpensiveUnitHere()
-		{
-			var response = new PurchaseDecision().Decide(Request(30000, "Port", free: new[] { "Port", "Factory" }, own: OneLand));
-
-			Assert.AreEqual(Carrier, response.Unit);
-			Assert.AreEqual(PurchasePriority.Any, response.Priority);
-		}
-
-		[TestMethod]
-		public void None_BuysNothing()
-		{
-			var response = new PurchaseDecision().Decide(Request(9000, own: OneLand, enemies: OneLand));
+			var response = Decide(Request(99000, "Lab", own: OneLand));
 
 			Assert.IsFalse(response.HasAction);
-			Assert.IsNull(response.Unit);
 			Assert.AreEqual(PurchasePriority.None, response.Priority);
 		}
 
+		// ---- The plan: which groupings want units, in which order ----
+
 		[TestMethod]
-		public void APriorityThisBuildingCantMake_FallsBackToLand()
+		public void Plan_TheGroupingsThatWantUnits_MostWantedFirst()
 		{
-			// Outnumbered in the air, but this is a factory.
-			var response = new PurchaseDecision().Decide(Request(9000, own: OneLand, enemies: new UnitCounts(1, 0, 2)));
+			// Air: 0 against 3, so 4 to outnumber; sea: 0 against 1, so 1 to draw level.
+			CollectionAssert.AreEqual(new[] { "Air 4", "Sea 1" }, Plan(Request(5000, own: new UnitCounts(2, 0, 0), enemies: new UnitCounts(2, 1, 3))));
+		}
+
+		[TestMethod]
+		public void Plan_TiesGoLandAirSea()
+		{
+			CollectionAssert.AreEqual(new[] { "Land 1", "Air 1", "Sea 1" }, Plan(Request(5000, own: new UnitCounts(1, 1, 1), enemies: new UnitCounts(2, 2, 2))));
+		}
+
+		[TestMethod]
+		public void Plan_NotOutnumbered_IsEmpty_AndTheAISaves()
+		{
+			var request = Request(9000, own: new UnitCounts(2, 1, 1), enemies: new UnitCounts(2, 1, 1), enemyCanCapture: true);
+
+			Assert.AreEqual(0, PurchaseDecision.Plan(request).Count);
+			var response = Decide(request);
+			Assert.IsFalse(response.HasAction);
+			Assert.IsNull(response.Unit);
+			Assert.AreEqual(PurchasePriority.None, response.Priority);
+			Assert.AreEqual("not outnumbered; saving money", response.Reason);
+		}
+
+		[TestMethod]
+		public void Plan_NoUnits_AnEnemyCanCapture_PutsLandFirst()
+		{
+			var request = Request(5000, enemies: new UnitCounts(0, 0, 3), enemyCanCapture: true);
+
+			CollectionAssert.AreEqual(new[] { "Land 1", "Air 4" }, Plan(request));
+			Assert.AreEqual("no units, and an enemy can capture the headquarters", PurchaseDecision.Plan(request)[0].Why);
+			Assert.AreEqual("Land 3", Plan(Request(5000, enemies: new UnitCounts(2, 0, 0), enemyCanCapture: true))[0], "keeps the land target");
+		}
+
+		[TestMethod]
+		public void Plan_NoUnitsOnEitherSide_OneLandUnit()
+		{
+			var request = Request(5000);
+
+			CollectionAssert.AreEqual(new[] { "Land 1" }, Plan(request));
+			Assert.AreEqual(Infantry, Decide(request).Unit);
+			Assert.AreEqual("no units on either side", Decide(request).Reason);
+		}
+
+		// ---- Buying for a grouping ----
+
+		[TestMethod]
+		public void OutnumberedByOne_BuysTheBestAffordableUnit()
+		{
+			var response = Decide(Request(9000, own: OneLand, enemies: new UnitCounts(2, 0, 0)));
 
 			Assert.AreEqual(Tank, response.Unit);
-			Assert.AreEqual(PurchasePriority.Air, response.Priority, "the response keeps the chosen priority");
-			Assert.AreEqual("outnumbered in the air; no Air unit here, so Land", response.Reason);
+			Assert.AreEqual(PurchasePriority.Land, response.Priority);
+			Assert.AreEqual("outnumbered on land (1 against 2)", response.Reason);
+		}
+
+		[TestMethod]
+		public void OutnumberedAtSea_BuysAtThePort_NotAtTheFactory()
+		{
+			var response = Decide(Request(20000, free: new[] { "Factory", "Port" }, own: new UnitCounts(2, 0, 0), enemies: new UnitCounts(2, 1, 0)));
+
+			Assert.AreEqual(Gunboat, response.Unit, "the best ship for 20000; the money isn't spent at the factory first");
+			Assert.AreEqual(PurchasePriority.Sea, response.Priority);
+		}
+
+		[TestMethod]
+		public void OutnumberedByTwoOrMore_SharesTheMoney()
+		{
+			// 2 against 6 on land: 5 more to outnumber, but only 2 free factories, so 6000 each.
+			// The War Tank (16000) keeps the "most expensive unit" rule out of the way.
+			var options = new[] { Infantry, Artillery, Tank, MediumTank, WarTank };
+			var free = new[] { "Factory", "Factory" };
+			var first = Decide(Request(12000, free: free, own: new UnitCounts(2, 0, 0), enemies: new UnitCounts(6, 0, 0), options: options));
+			Assert.AreEqual(Artillery, first.Unit);
+			Assert.AreEqual("outnumbered on land (2 against 6); aiming for 7", first.Reason);
+
+			// After buying it: 6000 left for the last free factory.
+			var second = Decide(Request(6000, own: new UnitCounts(3, 0, 0), enemies: new UnitCounts(6, 0, 0), options: options,
+				bought: new UnitCounts(1, 0, 0)));
+			Assert.AreEqual(Artillery, second.Unit);
+
+			Assert.AreEqual(MediumTank, Decide(Request(12000, free: free, own: new UnitCounts(5, 0, 0), enemies: new UnitCounts(6, 0, 0), options: options)).Unit,
+				"outnumbered by one: the best unit");
+		}
+
+		// ---- Groupings no free building makes ----
+
+		[TestMethod]
+		public void AGroupingNoFreeBuildingMakes_FallsBackToLand()
+		{
+			// Outnumbered in the air, but the only free building is a factory.
+			var response = Decide(Request(9000, own: OneLand, enemies: new UnitCounts(1, 0, 1)));
+
+			Assert.AreEqual(Tank, response.Unit);
+			Assert.AreEqual(PurchasePriority.Air, response.Priority, "the response keeps the grouping that wanted units");
+			Assert.AreEqual("outnumbered in the air (0 against 1); no free building makes Air units, so Land", response.Reason);
 		}
 
 		[TestMethod]
 		public void ThenToAny()
 		{
-			// Outnumbered on land, but this is a port.
-			var response = new PurchaseDecision().Decide(Request(9000, "Port", own: OneLand, enemies: new UnitCounts(2, 0, 0)));
+			var response = Decide(Request(9000, "Port", own: OneLand, enemies: new UnitCounts(2, 0, 0)));
 
 			Assert.AreEqual(Gunboat, response.Unit);
-			Assert.AreEqual("outnumbered on land; no Land unit here, so Any", response.Reason);
+			Assert.AreEqual("outnumbered on land (1 against 2); no free building makes Land units, so Any", response.Reason);
+		}
+
+		[TestMethod]
+		public void NoFallback_WhileAnotherOutnumberedGroupingCanBuy()
+		{
+			// Air wants 3 but can't be made here; land wants 1 and can.
+			var response = Decide(Request(9000, own: OneLand, enemies: new UnitCounts(2, 0, 2)));
+
+			Assert.AreEqual(Tank, response.Unit);
+			Assert.AreEqual(PurchasePriority.Land, response.Priority);
+			Assert.AreEqual("outnumbered on land (1 against 2)", response.Reason);
 		}
 
 		[TestMethod]
 		public void NothingAffordable_BuysNothing()
 		{
-			var response = new PurchaseDecision().Decide(Request(1000, enemies: new UnitCounts(2, 0, 0)));
+			var response = Decide(Request(1000, enemies: new UnitCounts(2, 0, 0)));
 
 			Assert.IsFalse(response.HasAction);
 			Assert.AreEqual(PurchasePriority.Land, response.Priority);
-			Assert.AreEqual("no units, and the enemies have land units; nothing affordable at the Factory", response.Reason);
+			Assert.AreEqual("outnumbered on land (0 against 2); aiming for 3; nothing affordable", response.Reason);
+
+			Assert.IsFalse(Decide(Request(1000, "Port", own: OneLand, enemies: new UnitCounts(2, 0, 0))).HasAction, "no fallback affordable either");
 		}
+
+		// ---- Units of the same price ----
 
 		/// <summary>What the decision buys at a factory for 7000 from two units of that price.</summary>
 		private static UnitOption Pick(UnitOption first, UnitOption second)
 		{
-			var request = new PurchaseRequest(7000, "Factory", new[] { "Factory" }, new[] { first, second },
-				OneLand, new UnitCounts(2, 0, 0), false);
-			return new PurchaseDecision().Decide(request).Unit;
+			var request = new PurchaseRequest(7000, new[] { "Factory" }, new[] { first, second },
+				OneLand, new[] { new UnitCounts(2, 0, 0) }, false);
+			return Decide(request).Unit;
 		}
 
 		private static UnitOption At7000(string type, double attack, double toughness, int movement) =>

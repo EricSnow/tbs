@@ -173,7 +173,7 @@ namespace TBS.Tests.Core
 			var tank = _board.AddUnit("War Tank", _blue, 2, 1);
 			rig.Life = 1;
 
-			tank.Attack(rig, _board.Terrains);
+			tank.Attack(rig, _board.Terrains, _board.Buildings);
 
 			Assert.AreEqual(0, _red.Units.Count);
 		}
