@@ -42,34 +42,16 @@ Then open `TestResults/coverage.cobertura.xml` in a coverage viewer (for example
 ## Installing and building
 [`INSTALL.md`](INSTALL.md) explains how to get the game running: what you need (Windows, a Direct3D 12 graphics card and the .NET 11 SDK), how to build and run it, where it keeps your settings, and how to run the tests and measure code coverage.
 
-## AI rules
-How the AI buys units is tuned by `Content/AI/Purchase.json` in the game's folder (`UI/Content/AI/Purchase.json` in the code), so it can be changed without recompiling. Every setting is optional: a missing one keeps the value built into the game, and a missing file means all the built-in values. If the file can't be read or a value is wrong, the game uses the built-in values and says why in a message when a game starts.
+## AI settings
+How the AI buys units can be tuned without recompiling, in `Content/AI/Purchase.json` in the game's folder (`UI/Content/AI/Purchase.json` in the code). The settings cover:
+* whether it buys a unit that can capture first;
+* whether it buys the most expensive unit when it can afford it;
+* how far behind it must be before it aims to get ahead, and by how much;
+* whether it shares its money between units;
+* which grouping buys first on a tie;
+* what it buys when no free building makes what it needs.
 
-```jsonc
-{
-  "buyCaptureUnits": true,
-  "buyMostExpensiveWhenAffordable": true,
-  "getAheadWhenBehindBy": 2,
-  "getAheadBy": 1,
-  "shareMoney": true,
-  "tieOrder": [ "Land", "Air", "Sea" ],
-  "fallback": [ "Land", "Any" ]
-}
-```
-The values above are the built-in ones.
-
-| Setting | Values | What it does |
-| --- | --- | --- |
-| `buyCaptureUnits` | `true` or `false` | Buy a unit that can capture (Infantry, Mech, Bike, Recon) first, when the AI has fewer than there are buildings to capture. At most one every other turn. |
-| `buyMostExpensiveWhenAffordable` | `true` or `false` | Buy the most expensive unit its free buildings make whenever the AI can afford it. |
-| `getAheadWhenBehindBy` | 1 to 99 | The AI compares itself with its strongest enemy in each grouping: land, sea and air. Behind by this many units or more at the start of its turn, it aims to get ahead; behind by fewer, it just draws level. |
-| `getAheadBy` | 0 to 99 | How many units ahead it then aims to be (0 means draw level). |
-| `shareMoney` | `true` or `false` | When buying several units for one grouping, give each an equal share of the money (the cheapest unit if none fits a share). With `false`, it buys the best unit it can afford each time. |
-| `tieOrder` | `Land`, `Sea` and `Air`, once each | Which grouping buys first when they want as many units. The most outnumbered grouping always buys first. |
-| `fallback` | a list of `Land`, `Sea`, `Air` or `Any` | What to buy, in order, when no free building makes the units an outnumbered grouping needs (for example ships with no port) and no other grouping can buy. An empty list buys nothing. |
-
-* Between units of the same price, the AI prefers the highest attack, then the toughest, then the fastest. This isn't in the file.
-* Setting names are case-sensitive. `Land`, `Any` and the other kinds aren't. Comments (`//`, `/* */`) and trailing commas are allowed.
+[`AI_SETTINGS.md`](AI_SETTINGS.md) explains each setting, how the AI uses them, example files, and what happens when the file has a mistake.
 
 ## Update notes
 The [TBS wiki](https://github.com/EricSnow/tbs/wiki) has a page for every moderate or major update: what changed for players and in the code, newest first.

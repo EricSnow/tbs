@@ -8,8 +8,8 @@ namespace TBS.AI
 {
 	/// <summary>
 	/// Reads <see cref="PurchaseSettings"/> from JSON (#31), such as the game's
-	/// <c>Content/AI/Purchase.json</c>. The format is described in the README
-	/// ("AI rules"). People edit these files by hand, so comments and trailing
+	/// <c>Content/AI/Purchase.json</c>. The format is described in
+	/// <c>AI_SETTINGS.md</c>. People edit these files by hand, so comments and trailing
 	/// commas are allowed, names of categories ignore case, a missing value keeps
 	/// the built-in one, and every mistake is reported with where it is.
 	/// </summary>

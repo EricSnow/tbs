@@ -1,6 +1,6 @@
 {
-	// How the AI buys units (#23, #31, #50, #97). The format is described in the
-	// README, under "AI rules". Every setting is optional: a missing one keeps the
+	// How the AI buys units (#23, #31, #50, #97). AI_SETTINGS.md, in the code or
+	// on GitHub, explains each setting. Every setting is optional: a missing one keeps the
 	// value built into the game, which is the value shown here.
 
 	// Buy a unit that can capture first, when the AI has fewer than there are
