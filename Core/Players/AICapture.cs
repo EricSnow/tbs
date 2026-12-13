@@ -16,26 +16,80 @@ namespace TBS.Core.Players
 	{
 		/// <summary>
 		/// Moves a unit that can capture towards the nearest building its player
-		/// doesn't own, by path cost, skipping buildings in <paramref name="claimed"/>
-		/// and those a unit of its player stands on (it is capturing them). The building
-		/// chosen is added to <paramref name="claimed"/>, so each one is wanted by one
-		/// unit at most.
+		/// doesn't own (see <see cref="PlanTowardsABuilding"/>), and claims it.
 		/// </summary>
 		/// <returns>The building headed for, or null when there is none it can walk to.</returns>
 		internal static Building MoveTowardsABuilding(Unit unit, Terrain[,] terrain, Building[,] buildings, List<Unit> allUnits,
 			ISet<Building> claimed)
 		{
+			var plan = PlanTowardsABuilding(unit, terrain, buildings, allUnits, claimed);
+			Follow(unit, plan, claimed);
+			return plan.Target;
+		}
+
+		/// <summary>
+		/// Where a unit that can capture would go this turn: towards the nearest building
+		/// its player doesn't own, by path cost, skipping buildings in
+		/// <paramref name="claimed"/> and those a unit of its player stands on (it is
+		/// capturing them). <c>Stop</c> is as far along the path as it can go and stop,
+		/// or null when it can't move closer.
+		/// </summary>
+		/// <returns>The building and where to stop; the building is null when there is none it can walk to.</returns>
+		internal static (Building Target, Vector2? Stop) PlanTowardsABuilding(Unit unit, Terrain[,] terrain, Building[,] buildings,
+			List<Unit> allUnits, ISet<Building> claimed)
+		{
 			var (target, path) = NearestTarget(unit, terrain, buildings, allUnits, claimed);
 			if (target == null)
-				return null;
-			claimed.Add(target);
-
-			// As far along the path as the unit can go this turn and stop.
+				return (null, null);
 			var stop = path.LastOrDefault(n => n.DistanceTraveled <= unit.MovingDistance
 				&& unit.CanMove(new Vector2(n.Position.X, n.Position.Y), terrain, allUnits));
-			if (stop != null)
-				unit.Move(new Vector2(stop.Position.X, stop.Position.Y));
-			return target;
+			return (target, stop == null ? (Vector2?)null : new Vector2(stop.Position.X, stop.Position.Y));
+		}
+
+		/// <summary>
+		/// Carries out a plan from <see cref="PlanTowardsABuilding"/>: claims the
+		/// building, so each one is wanted by one unit at most, and moves.
+		/// </summary>
+		internal static void Follow(Unit unit, (Building Target, Vector2? Stop) plan, ISet<Building> claimed)
+		{
+			if (plan.Target == null)
+				return;
+			claimed.Add(plan.Target);
+			if (plan.Stop.HasValue)
+				unit.Move(plan.Stop.Value);
+		}
+
+		/// <summary>
+		/// Whether an enemy unit could likely attack <paramref name="unit"/> on
+		/// <paramref name="tile"/> next turn: one that can damage it and is within its
+		/// move plus its range (units that move and attack), or within its range where it
+		/// stands (units that fire from afar). Terrain costs are left out: a rough guess.
+		/// </summary>
+		internal static bool Threatened(Unit unit, Vector2 tile, Terrain[,] terrain, IEnumerable<Unit> allUnits) =>
+			allUnits.Any(enemy =>
+			{
+				if (enemy.Player == unit.Player || enemy.Life <= 0 || enemy.Damage(unit, terrain) <= 0)
+					return false;
+				var distance = Math.Abs(enemy.Position.X - tile.X) + Math.Abs(enemy.Position.Y - tile.Y);
+				return enemy.CanMoveAndAttack()
+					? distance <= enemy.MovingDistance + enemy.RangeMax
+					: distance >= enemy.RangeMin && distance <= enemy.RangeMax;
+			});
+
+		/// <summary>
+		/// Which enemies a unit that can capture may attack this turn instead of
+		/// heading for a building (#50), or null when it may attack any. Threatened
+		/// where it would stop, it fights back; otherwise a Mech still attacks vehicles,
+		/// and the others leave every enemy alone.
+		/// </summary>
+		internal static Func<Unit, bool> Targets(Unit unit, (Building Target, Vector2? Stop) plan, Terrain[,] terrain,
+			IEnumerable<Unit> allUnits)
+		{
+			if (plan.Target == null || Threatened(unit, plan.Stop ?? unit.Position, terrain, allUnits))
+				return null;
+			if (unit.Type == "Mech")
+				return enemy => enemy.UType == UnitType.Vehicle;
+			return enemy => false;
 		}
 
 		/// <summary>

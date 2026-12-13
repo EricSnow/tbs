@@ -194,11 +194,21 @@ namespace TBS.Core.Players
 				}
 			}
 
+			// A unit that can capture would rather head for a building than fight,
+			// unless it would be attacked there anyway or is a Mech next to a vehicle (#50).
+			(Building Target, Vector2? Stop) plan = (null, null);
+			Func<Unit, bool> mayAttack = null;
+			if (u.CanCapture)
+			{
+				plan = AICapture.PlanTowardsABuilding(u, terrain, allBuildings, allUnits, _claimedBuildings);
+				mayAttack = AICapture.Targets(u, plan, terrain, allUnits);
+			}
+
 			// Ennemies in range
 			Unit foe = null;
 			Vector2? go = null;
 			var damage = 0;
-			foreach (var v in allUnits.Where(v => v.Player != this))
+			foreach (var v in allUnits.Where(v => v.Player != this && (mayAttack == null || mayAttack(v))))
 			{
 				var d = AttackScore(u, v, terrain);
 				if (u.InRange(v) && d > damage && d >= 10)
@@ -264,8 +274,9 @@ namespace TBS.Core.Players
 
 			// A unit that can capture heads for the nearest building to capture
 			// instead of the enemy headquarters (#50).
-			if (u.CanCapture && AICapture.MoveTowardsABuilding(u, terrain, allBuildings, allUnits, _claimedBuildings) != null)
+			if (plan.Target != null)
 			{
+				AICapture.Follow(u, plan, _claimedBuildings);
 				u.Defend();
 				return;
 			}

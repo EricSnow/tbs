@@ -263,5 +263,121 @@ namespace TBS.Tests.Core
 			Assert.AreSame(quick, HeadFor(infantry, new HashSet<Building>()));
 			Assert.IsNotNull(slow);
 		}
+
+		// ---- Step 4: when a unit that can capture attacks instead ----
+
+		private bool Threatened(Unit unit, int x, int y) =>
+			AICapture.Threatened(unit, new Vector2(x, y), _board.Terrains, _board.Units);
+
+		[TestMethod]
+		public void Threatened_ByAnEnemyThatCanMoveAndHitIt()
+		{
+			var infantry = _board.AddUnit("Infantry", _ai, 0, 0);
+			_board.AddUnit("Tank", _human, 8, 0);
+
+			Assert.IsTrue(Threatened(infantry, 1, 0), "7 tiles: the tank's move (6) plus its range (1)");
+			Assert.IsFalse(Threatened(infantry, 0, 0), "8 tiles");
+		}
+
+		[TestMethod]
+		public void Threatened_ByUnitsThatFireFromAfar_OnlyWithinTheirRange()
+		{
+			var infantry = _board.AddUnit("Infantry", _ai, 0, 0);
+			_board.AddUnit("Artillery", _human, 5, 5);
+
+			Assert.IsTrue(Threatened(infantry, 5, 2), "3 tiles");
+			Assert.IsTrue(Threatened(infantry, 5, 3), "2 tiles");
+			Assert.IsFalse(Threatened(infantry, 5, 4), "it can't fire at a neighbour");
+			Assert.IsFalse(Threatened(infantry, 5, 1), "4 tiles: it can't move and fire");
+		}
+
+		[TestMethod]
+		public void Threatened_NotByUnitsThatCantHurtIt_OwnUnitsOrDeadOnes()
+		{
+			var infantry = _board.AddUnit("Infantry", _ai, 0, 0);
+			_board.AddUnit("Transport Copter", _human, 1, 1);
+			_board.AddUnit("Tank", _ai, 2, 2);
+			_board.AddUnit("Tank", _human, 3, 3).Life = 0;
+
+			Assert.IsFalse(Threatened(infantry, 1, 0));
+		}
+
+		[TestMethod]
+		public void Think_ThreatenedWhereItWouldGo_AttacksInstead()
+		{
+			var infantry = _board.AddUnit("Infantry", _ai, 0, 0);
+			_board.AddBuilding("City", null, 8, 0);
+			var enemy = _board.AddUnit("Infantry", _human, 0, 1);
+
+			Think();
+
+			Assert.AreEqual(Vector2.Zero, infantry.Position, "(3, 0) is in reach of the enemy infantry");
+			Assert.IsTrue(enemy.Life < 100);
+		}
+
+		[TestMethod]
+		public void Think_NotThreatened_WalksPastAnEnemy()
+		{
+			var infantry = _board.AddUnit("Infantry", _ai, 0, 0);
+			_board.AddBuilding("City", null, 8, 0);
+			var artillery = _board.AddUnit("Artillery", _human, 0, 2);
+
+			Think();
+
+			Assert.AreEqual(new Vector2(3, 0), infantry.Position, "5 tiles from the artillery, out of its range");
+			Assert.AreEqual(100, artillery.Life, "it could have attacked it from (0, 1)");
+		}
+
+		[TestMethod]
+		public void Think_AMech_AttacksAVehicle_EvenWhenNotThreatened()
+		{
+			var mech = _board.AddUnit("Mech", _ai, 0, 0);
+			_board.AddBuilding("City", null, 8, 0);
+			var artillery = _board.AddUnit("Artillery", _human, 0, 2);
+
+			Think();
+
+			Assert.AreEqual(new Vector2(0, 1), mech.Position);
+			Assert.IsTrue(artillery.Life < 100);
+		}
+
+		[TestMethod]
+		public void Think_AMech_LeavesOtherUnitsAlone_WhenNotThreatened()
+		{
+			var mech = _board.AddUnit("Mech", _ai, 0, 0);
+			_board.AddBuilding("City", null, 8, 0);
+			var copter = _board.AddUnit("Transport Copter", _human, 0, 2);
+
+			Think();
+
+			Assert.AreEqual(new Vector2(2, 0), mech.Position, "on its way to the city");
+			Assert.AreEqual(100, copter.Life, "a helicopter, not a vehicle; and it can't fire back");
+		}
+
+		[TestMethod]
+		public void Think_NoBuildingToHeadFor_AttacksAsBefore()
+		{
+			var infantry = _board.AddUnit("Infantry", _ai, 0, 0);
+			var artillery = _board.AddUnit("Artillery", _human, 0, 2);
+
+			Think();
+
+			Assert.AreEqual(new Vector2(0, 1), infantry.Position);
+			Assert.IsTrue(artillery.Life < 100);
+		}
+
+		[TestMethod]
+		public void Think_CapturingStillComesFirst()
+		{
+			var infantry = _board.AddUnit("Infantry", _ai, 0, 0);
+			var city = _board.AddBuilding("City", null, 2, 0);
+			var enemy = _board.AddUnit("Infantry", _human, 0, 1);
+
+			Think();
+
+			Assert.AreEqual(new Vector2(2, 0), infantry.Position);
+			Assert.AreSame(_ai, city.Player);
+			Assert.AreEqual(100, enemy.Life);
+		}
 	}
 }
