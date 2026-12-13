@@ -21,7 +21,7 @@ namespace TBS.Core.Players
 		/// turn and units no longer block the buildings they stood on.
 		/// </summary>
 		/// <returns>The units bought.</returns>
-		public static List<Unit> BuyUnits(Player ai, Building[,] buildings, List<Unit> allUnits, DecisionFactory decisions)
+		public static List<Unit> BuyUnits(PlayerAI ai, Building[,] buildings, List<Unit> allUnits, DecisionFactory decisions)
 		{
 			var decision = decisions.Create<PurchaseRequest, PurchaseResponse>(PurchaseDecision.DecisionName);
 			var options = Options();
@@ -31,7 +31,10 @@ namespace TBS.Core.Players
 				var request = RequestFor(ai, building, FreeProductionBuildings(ai, buildings, allUnits), allUnits, options);
 				var handler = new PurchaseHandler(ai, building, allUnits);
 				if (handler.Handle(decision.Decide(request)))
+				{
 					bought.Add(handler.Bought);
+					ai.RecordPurchase(handler.Bought);
+				}
 			}
 			return bought;
 		}

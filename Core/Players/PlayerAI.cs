@@ -17,6 +17,12 @@ namespace TBS.Core.Players
 		/// <summary>Index in <see cref="Player.Units"/> of the next unit to play this turn.</summary>
 		private int _nextUnit;
 
+		/// <summary>Whether the AI bought a unit that can capture this turn (#50).</summary>
+		private bool _boughtCaptureUnitThisTurn;
+
+		/// <summary>Whether the AI bought a unit that can capture on its previous turn (#50).</summary>
+		private bool _boughtCaptureUnitLastTurn;
+
 		/// <summary>Creates a computer player with a number, a colour and starting money.</summary>
 		public PlayerAI(int number, int version, int money = 0)
 			: this(number, version, money, DecisionFactory.CreateDefault())
@@ -48,10 +54,28 @@ namespace TBS.Core.Players
 			FinishTurn(terrain, allBuildings, allUnits);
 		}
 
-		/// <summary>Starts the AI's turn: <see cref="PlayNextUnit"/> starts again from its first unit.</summary>
+		/// <summary>
+		/// Starts the AI's turn: <see cref="PlayNextUnit"/> starts again from its first
+		/// unit, and this turn's purchases become last turn's.
+		/// </summary>
 		internal void StartTurn()
 		{
 			_nextUnit = 0;
+			_boughtCaptureUnitLastTurn = _boughtCaptureUnitThisTurn;
+			_boughtCaptureUnitThisTurn = false;
+		}
+
+		/// <summary>
+		/// Whether the AI bought a unit that can capture this turn or on its own
+		/// previous turn, so it buys at most one every other turn (#50).
+		/// </summary>
+		internal bool BoughtCaptureUnitRecently => _boughtCaptureUnitThisTurn || _boughtCaptureUnitLastTurn;
+
+		/// <summary>Remembers a unit the AI bought this turn, for <see cref="BoughtCaptureUnitRecently"/>.</summary>
+		internal void RecordPurchase(Unit unit)
+		{
+			if (unit.CanCapture)
+				_boughtCaptureUnitThisTurn = true;
 		}
 
 		/// <summary>
