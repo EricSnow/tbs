@@ -359,6 +359,8 @@ namespace TBS.Tests.Core
 		{
 			var infantry = _board.AddUnit("Infantry", _ai, 0, 0);
 			var artillery = _board.AddUnit("Artillery", _human, 0, 2);
+			// On a road: on plains its defence star (#85) would cut the 10 damage under the AI's threshold.
+			_board.Set(0, 2, "Road");
 
 			Think();
 
