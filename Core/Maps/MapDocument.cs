@@ -193,6 +193,15 @@ namespace TBS.Core.Maps
 		}
 
 		/// <summary>
+		/// Gives the map its file name as title, when they differ (a hand-edited file):
+		/// players see the file name, and the editor saves under the title, so otherwise
+		/// saving would rename the file. Does nothing when the file name isn't a valid
+		/// map name.
+		/// </summary>
+		/// <returns>Whether the title changed, which counts as an unsaved change.</returns>
+		public bool UseFileNameAsTitle(string fileName) => GamePaths.IsValidMapName(fileName) && Rename(fileName);
+
+		/// <summary>
 		/// What resizing to <paramref name="width"/> x <paramref name="height"/> would
 		/// remove (everything placed outside the new size), so the editor can warn first.
 		/// </summary>

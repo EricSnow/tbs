@@ -273,7 +273,7 @@ Esc = revert</value>
     <value>Create</value>
   </data>
   <data name="CreateMap_InvalidName" xml:space="preserve">
-    <value>The map name is empty or contains
+    <value>The map name is empty, starts with #, or contains
 characters that can't be used in a file name.</value>
   </data>
   <data name="CreateMap_AlreadyExists" xml:space="preserve">
@@ -324,6 +324,9 @@ characters that can't be used in a file name.</value>
   <data name="EditorMenu_Resize" xml:space="preserve">
     <value>Resize map</value>
   </data>
+  <data name="EditorMenu_Rename" xml:space="preserve">
+    <value>Rename map</value>
+  </data>
   <data name="EditorMenu_Quit" xml:space="preserve">
     <value>Quit editor</value>
   </data>
@@ -338,6 +341,11 @@ characters that can't be used in a file name.</value>
   <data name="Editor_CannotSave" xml:space="preserve">
     <value>The map cannot be saved yet:</value>
     <comment>Followed by one problem per line</comment>
+  </data>
+  <data name="Editor_SavedOldFileKept" xml:space="preserve">
+    <value>Map saved as "{0}", but the old file
+"{1}" could not be deleted.</value>
+    <comment>{0} = the new map name, {1} = the old map name</comment>
   </data>
   <data name="Editor_SaveAnyway" xml:space="preserve">
     <value>Save anyway?</value>
@@ -379,6 +387,12 @@ characters that can't be used in a file name.</value>
   </data>
   <data name="Colour_Grey" xml:space="preserve">
     <value>Grey</value>
+  </data>
+  <data name="Rename_Title" xml:space="preserve">
+    <value>Rename map</value>
+  </data>
+  <data name="Rename_Apply" xml:space="preserve">
+    <value>Rename</value>
   </data>
   <data name="Resize_Title" xml:space="preserve">
     <value>Resize map</value>

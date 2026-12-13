@@ -279,6 +279,38 @@ namespace TBS.Tests.Core
 		}
 
 		[TestMethod]
+		public void UseFileNameAsTitle_WhenTheyDiffer_RenamesTheMap()
+		{
+			var document = TwoPlayerDocument();
+
+			Assert.IsTrue(document.UseFileNameAsTitle("Island"));
+
+			Assert.AreEqual("Island", document.Name);
+			Assert.IsTrue(document.HasUnsavedChanges, "saving writes the new title");
+		}
+
+		[TestMethod]
+		public void UseFileNameAsTitle_WhenTheyMatch_ChangesNothing()
+		{
+			var document = TwoPlayerDocument();
+
+			Assert.IsFalse(document.UseFileNameAsTitle("Test map"));
+
+			Assert.IsFalse(document.HasUnsavedChanges);
+		}
+
+		[TestMethod]
+		public void UseFileNameAsTitle_WithAFileNameThatIsNoValidTitle_KeepsTheTitle()
+		{
+			var document = TwoPlayerDocument();
+
+			Assert.IsFalse(document.UseFileNameAsTitle("#1"));
+
+			Assert.AreEqual("Test map", document.Name);
+			Assert.IsFalse(document.HasUnsavedChanges);
+		}
+
+		[TestMethod]
 		[DataRow(null)]
 		[DataRow("")]
 		[DataRow("   ")]

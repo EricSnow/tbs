@@ -246,7 +246,7 @@ Entrée = conserver
     <value>Créer</value>
   </data>
   <data name="CreateMap_InvalidName" xml:space="preserve">
-    <value>Le nom de la carte est vide ou contient
+    <value>Le nom de la carte est vide, commence par # ou contient
 des caractères interdits dans un nom de fichier.</value>
   </data>
   <data name="CreateMap_AlreadyExists" xml:space="preserve">
@@ -292,6 +292,9 @@ des caractères interdits dans un nom de fichier.</value>
   <data name="EditorMenu_Resize" xml:space="preserve">
     <value>Redimensionner la carte</value>
   </data>
+  <data name="EditorMenu_Rename" xml:space="preserve">
+    <value>Renommer la carte</value>
+  </data>
   <data name="EditorMenu_Quit" xml:space="preserve">
     <value>Quitter l'éditeur</value>
   </data>
@@ -304,6 +307,11 @@ des caractères interdits dans un nom de fichier.</value>
   </data>
   <data name="Editor_CannotSave" xml:space="preserve">
     <value>La carte ne peut pas encore être enregistrée :</value>
+  </data>
+  <data name="Editor_SavedOldFileKept" xml:space="preserve">
+    <value>Carte enregistrée sous « {0} », mais l'ancien fichier
+« {1} » n'a pas pu être supprimé.</value>
+    <comment>{0} = the new map name, {1} = the old map name</comment>
   </data>
   <data name="Editor_SaveAnyway" xml:space="preserve">
     <value>Enregistrer quand même ?</value>
@@ -340,6 +348,12 @@ des caractères interdits dans un nom de fichier.</value>
   </data>
   <data name="Colour_Grey" xml:space="preserve">
     <value>Gris</value>
+  </data>
+  <data name="Rename_Title" xml:space="preserve">
+    <value>Renommer la carte</value>
+  </data>
+  <data name="Rename_Apply" xml:space="preserve">
+    <value>Renommer</value>
   </data>
   <data name="Resize_Title" xml:space="preserve">
     <value>Redimensionner la carte</value>
