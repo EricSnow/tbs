@@ -23,6 +23,9 @@ namespace TBS.Core.Players
 		/// <summary>Whether the AI bought a unit that can capture on its previous turn (#50).</summary>
 		private bool _boughtCaptureUnitLastTurn;
 
+		/// <summary>Buildings a unit that can capture is heading for this turn, one unit each (#50).</summary>
+		private readonly HashSet<Building> _claimedBuildings = new HashSet<Building>();
+
 		/// <summary>Creates a computer player with a number, a colour and starting money.</summary>
 		public PlayerAI(int number, int version, int money = 0)
 			: this(number, version, money, DecisionFactory.CreateDefault())
@@ -63,6 +66,7 @@ namespace TBS.Core.Players
 			_nextUnit = 0;
 			_boughtCaptureUnitLastTurn = _boughtCaptureUnitThisTurn;
 			_boughtCaptureUnitThisTurn = false;
+			_claimedBuildings.Clear();
 		}
 
 		/// <summary>
@@ -256,6 +260,14 @@ namespace TBS.Core.Players
 					u.Defend();
 					return;
 				}
+			}
+
+			// A unit that can capture heads for the nearest building to capture
+			// instead of the enemy headquarters (#50).
+			if (u.CanCapture && AICapture.MoveTowardsABuilding(u, terrain, allBuildings, allUnits, _claimedBuildings) != null)
+			{
+				u.Defend();
+				return;
 			}
 
 			// Move closer to ennemy base if possible
