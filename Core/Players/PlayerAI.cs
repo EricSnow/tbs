@@ -201,7 +201,7 @@ namespace TBS.Core.Players
 			if (u.CanCapture)
 			{
 				plan = AICapture.PlanTowardsABuilding(u, terrain, allBuildings, allUnits, _claimedBuildings);
-				mayAttack = AICapture.Targets(u, plan, terrain, allUnits);
+				mayAttack = AICapture.Targets(u, plan, terrain, allBuildings, allUnits);
 			}
 
 			// Ennemies in range
@@ -210,7 +210,7 @@ namespace TBS.Core.Players
 			var damage = 0;
 			foreach (var v in allUnits.Where(v => v.Player != this && (mayAttack == null || mayAttack(v))))
 			{
-				var d = AttackScore(u, v, terrain);
+				var d = AttackScore(u, v, terrain, allBuildings);
 				if (u.InRange(v) && d > damage && d >= 10)
 				{
 					foe = v;
@@ -236,7 +236,7 @@ namespace TBS.Core.Players
 			{
 				if (go.HasValue)
 					u.Move(go.Value);
-				u.Attack(foe, terrain);
+				u.Attack(foe, terrain, allBuildings);
 				if (foe.Life <= 0)
 					allUnits.Remove(foe);
 				if (u.Life <= 0)
@@ -356,9 +356,9 @@ namespace TBS.Core.Players
 		/// worth the value it destroys instead (damage × the target's price), and only
 		/// on a target worth at least half its own price, so it isn't wasted.
 		/// </summary>
-		internal static int AttackScore(Unit attacker, Unit target, Terrain[,] terrain)
+		internal static int AttackScore(Unit attacker, Unit target, Terrain[,] terrain, Building[,] buildings)
 		{
-			var damage = attacker.Damage(target, terrain);
+			var damage = attacker.Damage(target, terrain, buildings);
 			if (!attacker.Definition.DestroyedAfterAttacking)
 				return damage;
 			if (target.Price * 2 < attacker.Price)

@@ -343,7 +343,7 @@ namespace TBS.Core.Session
 				SelectedUnit.Moved = true;
 				if (target != null)
 				{
-					SelectedUnit.Attack(target, Terrains);
+					SelectedUnit.Attack(target, Terrains, Buildings);
 					if (SelectedUnit.Life <= 0)
 						Units.Remove(SelectedUnit);
 					if (target.Life <= 0)

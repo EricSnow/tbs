@@ -267,7 +267,7 @@ namespace TBS.Tests.Core
 		// ---- Step 4: when a unit that can capture attacks instead ----
 
 		private bool Threatened(Unit unit, int x, int y) =>
-			AICapture.Threatened(unit, new Vector2(x, y), _board.Terrains, _board.Units);
+			AICapture.Threatened(unit, new Vector2(x, y), _board.Terrains, _board.Buildings, _board.Units);
 
 		[TestMethod]
 		public void Threatened_ByAnEnemyThatCanMoveAndHitIt()

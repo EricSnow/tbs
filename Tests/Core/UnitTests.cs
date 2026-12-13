@@ -95,11 +95,12 @@ namespace TBS.Tests.Core
 		{
 			var attacker = _board.AddUnit("Infantry", _red, 0, 0);
 			var defender = _board.AddUnit("Infantry", _blue, 1, 0);
+			_board.Set(1, 0, "Road"); // no defence stars (#85)
 
-			Assert.AreEqual(55, attacker.Damage(defender, _board.Terrains));
+			Assert.AreEqual(55, attacker.Damage(defender, _board.Terrains, _board.Buildings));
 
 			attacker.Life = 45; // shows as 5 hit points
-			Assert.AreEqual(27, attacker.Damage(defender, _board.Terrains));
+			Assert.AreEqual(27, attacker.Damage(defender, _board.Terrains, _board.Buildings));
 		}
 
 		[TestMethod]
@@ -108,9 +109,10 @@ namespace TBS.Tests.Core
 			var tank = _board.AddUnit("Tank", _red, 0, 0);
 			var enemyTank = _board.AddUnit("Tank", _blue, 1, 0);
 			var infantry = _board.AddUnit("Infantry", _blue, 0, 1);
+			_board.Set(1, 0, "Road").Set(0, 1, "Road"); // no defence stars (#85)
 
-			Assert.AreEqual(55, tank.Damage(enemyTank, _board.Terrains), "cannon against tanks");
-			Assert.AreEqual(75, tank.Damage(infantry, _board.Terrains), "machine gun against infantry");
+			Assert.AreEqual(55, tank.Damage(enemyTank, _board.Terrains, _board.Buildings), "cannon against tanks");
+			Assert.AreEqual(75, tank.Damage(infantry, _board.Terrains, _board.Buildings), "machine gun against infantry");
 		}
 
 		[TestMethod]
@@ -120,8 +122,8 @@ namespace TBS.Tests.Core
 			var fighter = _board.AddUnit("Fighter", _blue, 1, 0);
 			var rig = _board.AddUnit("Rig", _red, 2, 0);
 
-			Assert.AreEqual(0, infantry.Damage(fighter, _board.Terrains));
-			Assert.AreEqual(0, rig.Damage(fighter, _board.Terrains));
+			Assert.AreEqual(0, infantry.Damage(fighter, _board.Terrains, _board.Buildings));
+			Assert.AreEqual(0, rig.Damage(fighter, _board.Terrains, _board.Buildings));
 		}
 
 		[TestMethod]
@@ -129,8 +131,9 @@ namespace TBS.Tests.Core
 		{
 			var tank = _board.AddUnit("Tank", _red, 0, 0);
 			var enemy = _board.AddUnit("Tank", _blue, 1, 0);
+			_board.Set(0, 0, "Road").Set(1, 0, "Road"); // no defence stars (#85)
 
-			tank.Attack(enemy, _board.Terrains);
+			tank.Attack(enemy, _board.Terrains, _board.Buildings);
 
 			Assert.AreEqual(45, enemy.Life);
 			Assert.AreEqual(5, tank.Ammo);
@@ -144,7 +147,7 @@ namespace TBS.Tests.Core
 			var tank = _board.AddUnit("Tank", _red, 0, 0);
 			var enemy = _board.AddUnit("Tank", _blue, 2, 0);
 
-			tank.Attack(enemy, _board.Terrains);
+			tank.Attack(enemy, _board.Terrains, _board.Buildings);
 
 			Assert.AreEqual(100, enemy.Life);
 			Assert.AreEqual(100, tank.Life);
@@ -157,7 +160,7 @@ namespace TBS.Tests.Core
 			var enemy = _board.AddUnit("Tank", _blue, 1, 0);
 			tank.Life = 0;
 
-			tank.Attack(enemy, _board.Terrains);
+			tank.Attack(enemy, _board.Terrains, _board.Buildings);
 
 			Assert.AreEqual(100, enemy.Life);
 		}
@@ -167,8 +170,9 @@ namespace TBS.Tests.Core
 		{
 			var infantry = _board.AddUnit("Infantry", _red, 0, 0);
 			var artillery = _board.AddUnit("Artillery", _blue, 1, 0);
+			_board.Set(1, 0, "Road"); // no defence stars (#85)
 
-			infantry.Attack(artillery, _board.Terrains);
+			infantry.Attack(artillery, _board.Terrains, _board.Buildings);
 
 			Assert.AreEqual(90, artillery.Life);
 			Assert.AreEqual(100, infantry.Life);
@@ -181,7 +185,7 @@ namespace TBS.Tests.Core
 			var infantry = _board.AddUnit("Infantry", _blue, 2, 0);
 			infantry.Life = 50;
 
-			artillery.Attack(infantry, _board.Terrains);
+			artillery.Attack(infantry, _board.Terrains, _board.Buildings);
 
 			Assert.IsTrue(infantry.Life <= 0);
 			Assert.IsFalse(_blue.Units.Contains(infantry));
