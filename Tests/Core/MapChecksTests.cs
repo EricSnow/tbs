@@ -66,6 +66,35 @@ namespace TBS.Tests.Core
 		}
 
 		[TestMethod]
+		public void UnitsAboard_MustBeOfATypeTheCarrierCarries()
+		{
+			var document = ValidDocument();
+			document.PlaceUnit(new Point(1, 1), "Rig", 1, 10);
+			document.LoadUnit(new Point(1, 1), "Infantry", 10);
+			document.LoadUnit(new Point(1, 1), "Mech", 10);
+			Assert.AreEqual(0, MapChecks.Check(document, TerrainTypes).Count, "a Rig carries both");
+
+			document.LoadUnit(new Point(1, 1), "Tank", 10);
+			document.LoadUnit(new Point(1, 1), "Tank", 10);
+
+			CollectionAssert.AreEqual(new[] { "Rig at column 2, row 2 cannot carry Tank." }, Messages(document, MapProblemSeverity.Error), "once per type");
+		}
+
+		[TestMethod]
+		public void UnitsAboard_MustFitInTheCarriersRoom()
+		{
+			var document = ValidDocument();
+			document.PlaceUnit(new Point(1, 1), "Rig", 1, 10);
+			for (var i = 0; i < 4; ++i)
+				document.LoadUnit(new Point(1, 1), "Infantry", 10);
+			Assert.AreEqual(0, MapChecks.Check(document, TerrainTypes).Count, "room for 4");
+
+			document.LoadUnit(new Point(1, 1), "Mech", 10);
+
+			CollectionAssert.AreEqual(new[] { "Rig at column 2, row 2 has more units aboard than it has room for." }, Messages(document, MapProblemSeverity.Error));
+		}
+
+		[TestMethod]
 		public void TheName_MustBeReadableFromTheFile()
 		{
 			// A blank name line, or a name line that only looks like a comment once trimmed.

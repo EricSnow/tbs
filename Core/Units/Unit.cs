@@ -98,6 +98,16 @@ namespace TBS.Core.Units
 			carrier._cargo.Add(this);
 		}
 
+		/// <summary>
+		/// Starts a map aboard a carrier (see <see cref="CanBoard"/>): like <see cref="Board"/>,
+		/// but the unit is not done for the turn, like every unit when a map starts.
+		/// </summary>
+		internal void BoardAtStart(Unit carrier)
+		{
+			Board(carrier);
+			Moved = false;
+		}
+
 		internal bool CanMove(Vector2 position, Terrain[,] terrain, List<Unit> allUnits)
 		{
 			return !(position.X < 0 || position.Y < 0
