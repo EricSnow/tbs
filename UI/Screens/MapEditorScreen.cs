@@ -412,6 +412,11 @@ namespace TBS.UI.Screens
 					u.Player.Number == 1 ? SpriteEffects.FlipHorizontally : SpriteEffects.None);
 				if (u.Life <= 90)
 					_fontLife.Draw(spriteBatch, 0.91f, _gridWidth * u.Position + new Vector2(_gridWidth - 8, _gridHeight - 8), (int)Math.Ceiling((double)u.Life / 10));
+
+				// How many units are aboard, opposite the life, as in the game (#48)
+				var aboard = _document.CargoAt(u.Position.ToPoint()).Count;
+				if (aboard > 0)
+					_fontLife.Draw(spriteBatch, 0.91f, _gridWidth * u.Position + new Vector2(0, _gridHeight - 8), Math.Min(aboard, 9), Color.Gold);
 			}
 			if (_cursorTile.HasValue)
 				_cursor.Draw(spriteBatch, 0.899f, new Vector2(_cursorTile.Value.X * _gridWidth, _cursorTile.Value.Y * _gridHeight));
@@ -459,10 +464,12 @@ namespace TBS.UI.Screens
 			if (_tools.Tool == EditorTool.Unit)
 				Button(spriteBatch, _palette.Life, LifeText, false, hit == PaletteHit.Life);
 
-			// The hovered item's name, otherwise the map's name (with * when there are unsaved changes)
+			// The hovered item's name, or what the hovered carrier holds (#48), otherwise
+			// the map's name (with * when there are unsaved changes)
 			var caption = hit == PaletteHit.Item
 				? ItemName(hitIndex)
-				: _document.Name + (_document.HasUnsavedChanges ? " *" : string.Empty);
+				: (hit == PaletteHit.None && _cursorTile.HasValue ? CargoCaption.For(_document, _cursorTile.Value) : null)
+					?? _document.Name + (_document.HasUnsavedChanges ? " *" : string.Empty);
 			var lastTab = _palette.Tabs[_palette.Tabs.Length - 1];
 			Text(spriteBatch, caption, new Vector2(lastTab.Right + 3 * EditorPalette.Gap, lastTab.Y + 2), 0.9f);
 

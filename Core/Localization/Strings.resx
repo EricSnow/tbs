@@ -432,6 +432,18 @@ characters that can't be used in a file name.</value>
     <value>HP: {0}</value>
     <comment>Starting health of placed units, {0} = 1 to 10</comment>
   </data>
+  <data name="Editor_Cargo" xml:space="preserve">
+    <value>{0}: {1}</value>
+    <comment>Caption while the mouse is over a loaded carrier, e.g. "Lander: Tank, Infantry (8)". {0} = the carrier's name, {1} = the units aboard, each an Editor_CargoUnit or a unit name, joined by Editor_CargoSeparator</comment>
+  </data>
+  <data name="Editor_CargoUnit" xml:space="preserve">
+    <value>{0} ({1})</value>
+    <comment>A unit aboard that isn't at full health, in Editor_Cargo. {0} = the unit's name, {1} = its life, 1 to 9</comment>
+  </data>
+  <data name="Editor_CargoSeparator" xml:space="preserve">
+    <value>, </value>
+    <comment>Between the units aboard, in Editor_Cargo. Keep the space.</comment>
+  </data>
   <data name="MapCheck_InvalidName" xml:space="preserve">
     <value>The map name must not be empty or start with #.</value>
   </data>
