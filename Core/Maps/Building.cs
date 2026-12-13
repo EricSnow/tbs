@@ -27,6 +27,12 @@ namespace TBS.Core.Maps
 
 		/// <summary>Tile position (x, y).</summary>
 		public Vector2 Position { get; private set; }
+
+		/// <summary>
+		/// Defence stars for a unit on the building (#85), in place of the terrain's:
+		/// the same for every building type, as the HUD has always shown.
+		/// </summary>
+		public int Defense => 4;
 		private Player _player;
 		/// <summary>The owner, or null for a neutral building.</summary>
 		public Player Player

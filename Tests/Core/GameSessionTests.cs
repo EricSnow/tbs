@@ -454,8 +454,8 @@ namespace TBS.Tests.Core
 			session.Execute(GameSession.ContextDirectAttack, GameSession.ActionAttack, new Vector2(3, 0));
 
 			Assert.AreEqual(new Vector2(2, 0), unit.Position);
-			Assert.AreEqual(45, enemy.Life);
-			Assert.AreEqual(73, unit.Life, "counterattack");
+			Assert.AreEqual(51, enemy.Life, "55 cut by the plains' defence star (#85): 49.5");
+			Assert.AreEqual(71, unit.Life, "counterattack at 6 hit points, on plains: 55 × 0.6 × 0.9 = 29.7");
 			Assert.IsTrue(unit.Moved);
 			Assert.IsNull(session.SelectedUnit);
 		}

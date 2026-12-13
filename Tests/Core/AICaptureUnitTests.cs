@@ -266,7 +266,7 @@ namespace TBS.Tests.Core
 		// ---- Step 4: when a unit that can capture attacks instead ----
 
 		private bool Threatened(Unit unit, int x, int y) =>
-			AICapture.Threatened(unit, new Vector2(x, y), _board.Terrains, _board.Units);
+			AICapture.Threatened(unit, new Vector2(x, y), _board.Terrains, _board.Buildings, _board.Units);
 
 		[TestMethod]
 		public void Threatened_ByAnEnemyThatCanMoveAndHitIt()
@@ -358,6 +358,8 @@ namespace TBS.Tests.Core
 		{
 			var infantry = _board.AddUnit("Infantry", _ai, 0, 0);
 			var artillery = _board.AddUnit("Artillery", _human, 0, 2);
+			// On a road: on plains its defence star (#85) would cut the 10 damage under the AI's threshold.
+			_board.Set(0, 2, "Road");
 
 			Think();
 

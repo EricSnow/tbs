@@ -72,9 +72,25 @@ namespace TBS.Tests.Core
 
 			Think();
 
-			Assert.AreEqual(25, infantry.Life, "machine gun: 75 damage");
+			Assert.AreEqual(33, infantry.Life, "machine gun: 75 damage, less the plains' defence star (#85)");
 			Assert.AreEqual(100, enemyTank.Life);
 			Assert.AreEqual(new Vector2(4, 4), tank.Position, "already in range");
+		}
+
+		[TestMethod]
+		public void Think_PrefersAnEnemyInTheOpen_ToTheSameEnemyInAWood()
+		{
+			// Listed first, the infantry in the wood would win a tie (#85).
+			var tank = _board.AddUnit("Tank", _ai, 4, 4);
+			var inWood = _board.AddUnit("Infantry", _human, 5, 4);
+			var onRoad = _board.AddUnit("Infantry", _human, 3, 4);
+			_board.Set(5, 4, "Wood").Set(3, 4, "Road");
+
+			Think();
+
+			Assert.AreEqual(100, inWood.Life);
+			Assert.AreEqual(25, onRoad.Life, "75 damage with no defence star");
+			Assert.AreEqual(new Vector2(4, 4), tank.Position);
 		}
 
 		[TestMethod]
