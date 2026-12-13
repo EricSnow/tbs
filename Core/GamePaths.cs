@@ -31,12 +31,15 @@ namespace TBS.Core
 		internal static string UnitsFile { get; } = Path.Combine(ContentDirectory, "Units.xml");
 
 		/// <summary>
-		/// Whether a user-typed map name can safely be used as a file name.
+		/// Whether a user-typed map name can safely be used as a file name and as the
+		/// map's title, the file's first line (which map files would skip as a comment
+		/// if it started with '#').
 		/// </summary>
 		public static bool IsValidMapName(string mapName)
 		{
 			return !string.IsNullOrWhiteSpace(mapName)
 				&& mapName.Trim() == mapName
+				&& !mapName.StartsWith("#")
 				&& !mapName.EndsWith(".")
 				&& mapName.IndexOfAny(Path.GetInvalidFileNameChars()) < 0;
 		}

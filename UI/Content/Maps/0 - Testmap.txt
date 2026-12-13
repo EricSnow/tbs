@@ -1,6 +1,6 @@
 # General information
 
-Test map
+0 - Testmap
 7
 7
 1

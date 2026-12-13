@@ -33,7 +33,8 @@ namespace TBS.UI.Screens
 
 		private readonly string[] _unitTypes;
 
-		private readonly string _mapName;
+		/// <summary>The name the map was opened or last saved under: its file name until a renamed map is saved.</summary>
+		private string _mapName;
 		private readonly Terrain[] _terrains;
 		private TerrainSprites _terrainSprites;
 		private readonly MapDocument _document;
@@ -66,6 +67,7 @@ namespace TBS.UI.Screens
 			_terrains = GameData.CreateTerrains();
 			_map = new MapStore().Load(mapName, _terrains, CreatePlayer);
 			_document = MapDocument.FromMap(_map, _terrains);
+			_document.UseFileNameAsTitle(mapName);
 		}
 
 		private static Player CreatePlayer(int index, int colour) => new Player(index + 1, colour);
@@ -125,6 +127,9 @@ namespace TBS.UI.Screens
 
 		/// <summary>The map being edited, for the editor's menus.</summary>
 		internal MapDocument Document => _document;
+
+		/// <summary>The name the map was opened or last saved under, which a rename may keep (another map can't have it).</summary>
+		internal string SavedName => _mapName;
 
 		/// <summary>Called by the editor's menus after they change the document.</summary>
 		internal void DocumentChanged() => Rebuild();
@@ -343,9 +348,10 @@ namespace TBS.UI.Screens
 
 		private void WriteMap(PlayerIndex playerIndex)
 		{
+			bool oldFileDeleted;
 			try
 			{
-				new MapStore().Save(_mapName, _document.ToLines(), _terrains);
+				oldFileDeleted = new MapStore().Save(_document.Name, _document.ToLines(), _terrains, _mapName);
 			}
 			catch (Exception e) when (e is System.IO.IOException || e is UnauthorizedAccessException || e is System.IO.InvalidDataException)
 			{
@@ -353,8 +359,11 @@ namespace TBS.UI.Screens
 				return;
 			}
 
+			var previousName = _mapName;
+			_mapName = _document.Name;
 			_document.MarkSaved();
-			ScreenManager.AddScreen(new MessageBoxScreen(Strings.Editor_Saved, false), playerIndex);
+			ScreenManager.AddScreen(new MessageBoxScreen(
+				oldFileDeleted ? Strings.Editor_Saved : string.Format(Strings.Editor_SavedOldFileKept, _mapName, previousName), false), playerIndex);
 		}
 
 		/// <summary>

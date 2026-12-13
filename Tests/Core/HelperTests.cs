@@ -22,6 +22,8 @@ namespace TBS.Tests.Core
 		[DataRow("a\\b", false)]
 		[DataRow("a:b", false)]
 		[DataRow("a?b", false)]
+		[DataRow("# comment", false)]
+		[DataRow("Island #2", true)]
 		[DataRow(null, false)]
 		public void IsValidMapName(string name, bool valid)
 		{

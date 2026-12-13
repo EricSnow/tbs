@@ -229,6 +229,93 @@ namespace TBS.Tests.Core
 		}
 
 		[TestMethod]
+		public void Save_Renamed_WritesTheNewFile_ThenDeletesTheOldOne()
+		{
+			GivenFiles(UserFolder, "Old");
+			var newPath = Path.Combine(UserFolder, "New.txt");
+
+			Assert.IsTrue(_store.Save("New", MapTests.TwoPlayerMap(), GameData.CreateTerrains(), "Old"));
+
+			A.CallTo(() => _fileSystem.MoveFile(newPath + ".tmp", newPath, true)).MustHaveHappenedOnceExactly()
+				.Then(A.CallTo(() => _fileSystem.DeleteFile(Path.Combine(UserFolder, "Old.txt"))).MustHaveHappenedOnceExactly());
+		}
+
+		[TestMethod]
+		public void Save_ARenamedBundledMap_WritesTheNewFile_AndLeavesTheBundledMap()
+		{
+			GivenFiles(BundledFolder, "Island");
+
+			Assert.IsTrue(_store.Save("My island", MapTests.TwoPlayerMap(), GameData.CreateTerrains(), "Island"));
+
+			var newPath = Path.Combine(UserFolder, "My island.txt");
+			A.CallTo(() => _fileSystem.MoveFile(newPath + ".tmp", newPath, true)).MustHaveHappenedOnceExactly();
+			A.CallTo(() => _fileSystem.DeleteFile(A<string>._)).MustNotHaveHappened();
+			NothingWrittenIn(_fileSystem, BundledFolder);
+		}
+
+		[TestMethod]
+		public void Save_RenamedToTheNameOfAnotherMap_IsRefused_AndWritesNothing()
+		{
+			GivenFiles(UserFolder, "Old");
+			GivenFiles(BundledFolder, "Island");
+
+			var e = Assert.ThrowsExactly<IOException>(() => _store.Save("Island", MapTests.TwoPlayerMap(), GameData.CreateTerrains(), "Old"));
+
+			Assert.AreEqual("A map named \"Island\" already exists.", e.Message);
+			A.CallTo(() => _fileSystem.WriteAllText(A<string>._, A<string>._)).MustNotHaveHappened();
+			A.CallTo(() => _fileSystem.MoveFile(A<string>._, A<string>._, A<bool>._)).MustNotHaveHappened();
+			A.CallTo(() => _fileSystem.DeleteFile(A<string>._)).MustNotHaveHappened();
+		}
+
+		[TestMethod]
+		public void Save_RenamedOnlyInCase_WritesTheFile_AndDeletesNothing()
+		{
+			GivenFiles(UserFolder, "island");
+			var newPath = Path.Combine(UserFolder, "Island.txt");
+
+			Assert.IsTrue(_store.Save("Island", MapTests.TwoPlayerMap(), GameData.CreateTerrains(), "island"));
+
+			A.CallTo(() => _fileSystem.MoveFile(newPath + ".tmp", newPath, true)).MustHaveHappenedOnceExactly();
+			A.CallTo(() => _fileSystem.DeleteFile(A<string>._)).MustNotHaveHappened();
+		}
+
+		[TestMethod]
+		public void Save_Renamed_WhenWritingFails_KeepsTheOldFile()
+		{
+			GivenFiles(UserFolder, "Old");
+			A.CallTo(() => _fileSystem.MoveFile(A<string>._, A<string>._, A<bool>._)).Throws(new IOException("Disk full."));
+
+			Assert.ThrowsExactly<IOException>(() => _store.Save("New", MapTests.TwoPlayerMap(), GameData.CreateTerrains(), "Old"));
+
+			A.CallTo(() => _fileSystem.DeleteFile(Path.Combine(UserFolder, "Old.txt"))).MustNotHaveHappened();
+		}
+
+		[TestMethod]
+		public void Save_Renamed_WhenTheOldFileCantBeDeleted_StillSaves_AndSaysSo()
+		{
+			GivenFiles(UserFolder, "Old");
+			A.CallTo(() => _fileSystem.DeleteFile(Path.Combine(UserFolder, "Old.txt"))).Throws(new UnauthorizedAccessException("Access denied."));
+			var newPath = Path.Combine(UserFolder, "New.txt");
+
+			Assert.IsFalse(_store.Save("New", MapTests.TwoPlayerMap(), GameData.CreateTerrains(), "Old"));
+
+			A.CallTo(() => _fileSystem.MoveFile(newPath + ".tmp", newPath, true)).MustHaveHappenedOnceExactly();
+		}
+
+		[TestMethod]
+		public void IsTakenByAnotherMap_IgnoresCase_AndTheMapItself()
+		{
+			GivenFiles(UserFolder, "Old");
+			GivenFiles(BundledFolder, "Island");
+
+			Assert.IsTrue(_store.IsTakenByAnotherMap("Island", "Old"));
+			Assert.IsTrue(_store.IsTakenByAnotherMap("Old", "Island"));
+			Assert.IsFalse(_store.IsTakenByAnotherMap("New", "Old"));
+			Assert.IsFalse(_store.IsTakenByAnotherMap("OLD", "Old"), "the map itself, in another case");
+			Assert.IsFalse(_store.IsTakenByAnotherMap("Old", "Old"));
+		}
+
+		[TestMethod]
 		public void Delete_DeletesTheUsersMapFile()
 		{
 			GivenFiles(UserFolder, "Old");
