@@ -21,17 +21,20 @@ namespace TBS.Core.Players
 		/// turn and units no longer block the buildings they stood on.
 		/// </summary>
 		/// <returns>The units bought.</returns>
-		public static List<Unit> BuyUnits(Player ai, Building[,] buildings, List<Unit> allUnits, DecisionFactory decisions)
+		public static List<Unit> BuyUnits(PlayerAI ai, Building[,] buildings, List<Unit> allUnits, DecisionFactory decisions)
 		{
 			var decision = decisions.Create<PurchaseRequest, PurchaseResponse>(PurchaseDecision.DecisionName);
 			var options = Options();
 			var bought = new List<Unit>();
 			foreach (var building in FreeProductionBuildings(ai, buildings, allUnits).ToList())
 			{
-				var request = RequestFor(ai, building, FreeProductionBuildings(ai, buildings, allUnits), allUnits, options);
+				var request = RequestFor(ai, building, FreeProductionBuildings(ai, buildings, allUnits), buildings, allUnits, options);
 				var handler = new PurchaseHandler(ai, building, allUnits);
 				if (handler.Handle(decision.Decide(request)))
+				{
 					bought.Add(handler.Bought);
+					ai.RecordPurchase(handler.Bought);
+				}
 			}
 			return bought;
 		}
@@ -67,6 +70,7 @@ namespace TBS.Core.Players
 						Attack = AttackValue(price.Key),
 						Toughness = Toughness(price.Key),
 						Movement = unit.MovingDistance,
+						CanCapture = unit.CanCapture,
 					};
 				}))
 				.ToList();
@@ -116,19 +120,25 @@ namespace TBS.Core.Players
 		}
 
 		/// <summary>What the purchase decision needs to know to buy at one building.</summary>
-		public static PurchaseRequest RequestFor(Player ai, Building building, IEnumerable<Building> freeBuildings,
-			IEnumerable<Unit> allUnits, IReadOnlyList<UnitOption> options)
+		public static PurchaseRequest RequestFor(PlayerAI ai, Building building, IEnumerable<Building> freeBuildings,
+			Building[,] buildings, IEnumerable<Unit> allUnits, IReadOnlyList<UnitOption> options)
 		{
 			var alive = allUnits.Where(u => u.Life > 0).ToList();
+			var own = alive.Where(u => u.Player == ai).ToList();
 			var enemies = alive.Where(u => u.Player != ai).ToList();
+			// Units aboard a carrier aren't on the map, but still count (#50).
+			var captureUnits = own.Count(u => u.CanCapture) + own.Sum(u => u.Cargo.Count(c => c.CanCapture));
 			return new PurchaseRequest(
 				ai.Money,
 				building.Type,
 				freeBuildings.Select(b => b.Type),
 				options,
-				UnitCounts.Of(alive.Where(u => u.Player == ai).Select(u => CategoryOf(u.MovementType))),
+				UnitCounts.Of(own.Select(u => CategoryOf(u.MovementType))),
 				UnitCounts.Of(enemies.Select(u => CategoryOf(u.MovementType))),
-				enemies.Any(u => u.CanCapture));
+				enemies.Any(u => u.CanCapture),
+				captureUnits,
+				buildings.Cast<Building>().Count(b => b != null && b.Player != ai),
+				ai.BoughtCaptureUnitRecently);
 		}
 	}
 }

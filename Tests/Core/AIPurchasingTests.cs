@@ -26,6 +26,12 @@ namespace TBS.Tests.Core
 
 		private List<Unit> Buy() => AIPurchasing.BuyUnits(_ai, _board.Buildings, _board.Units, DecisionFactory.CreateDefault());
 
+		/// <summary>
+		/// The AI bought a unit that can capture this turn, so the rule that buys one
+		/// first (#50) leaves the purchase to the other rules.
+		/// </summary>
+		private void CaptureUnitBoughtThisTurn() => _ai.RecordPurchase(UnitCreator.Unit("Infantry", new Player(0, 1), Vector2.Zero));
+
 		// ---- Step 6: requests from the game state ----
 
 		[TestMethod]
@@ -44,13 +50,16 @@ namespace TBS.Tests.Core
 			var options = AIPurchasing.Options();
 			UnitOption Find(string type) => options.Single(o => o.Type == type);
 
-			Assert.AreEqual(new UnitOption("Infantry", UnitCategory.Land, 1500, "Factory"), Find("Infantry") with { Attack = 0, Toughness = 0, Movement = 0 });
+			Assert.AreEqual(new UnitOption("Infantry", UnitCategory.Land, 1500, "Factory"), Find("Infantry") with { Attack = 0, Toughness = 0, Movement = 0, CanCapture = false });
 			Assert.AreEqual(new UnitOption("Lander", UnitCategory.Sea, 10000, "Port"), Find("Lander") with { Attack = 0, Toughness = 0, Movement = 0 });
 			Assert.AreEqual(new UnitOption("Fighter", UnitCategory.Air, 20000, "Airport"), Find("Fighter") with { Attack = 0, Toughness = 0, Movement = 0 });
 			Assert.AreEqual(AIPurchasing.AttackValue("Tank"), Find("Tank").Attack);
 			Assert.AreEqual(AIPurchasing.Toughness("Tank"), Find("Tank").Toughness);
 			Assert.AreEqual(6, Find("Tank").Movement);
 			Assert.AreEqual(9, Find("Fighter").Movement);
+			Assert.IsTrue(Find("Infantry").CanCapture);
+			Assert.IsTrue(Find("Recon").CanCapture);
+			Assert.IsFalse(Find("Tank").CanCapture);
 			Assert.IsFalse(options.Any(o => o.Type == "Seaplane"), "made by carriers, not buildings");
 			Assert.AreEqual(26, options.Count);
 		}
@@ -129,7 +138,7 @@ namespace TBS.Tests.Core
 			_board.AddUnit("Tank", _human, 8, 6).Life = 0;
 			_ai.Money = 12000;
 
-			var request = AIPurchasing.RequestFor(_ai, factory, new[] { factory, port }, _board.Units, AIPurchasing.Options());
+			var request = AIPurchasing.RequestFor(_ai, factory, new[] { factory, port }, _board.Buildings, _board.Units, AIPurchasing.Options());
 
 			Assert.AreEqual(12000, request.Money);
 			Assert.AreEqual("Factory", request.Building);
@@ -149,7 +158,7 @@ namespace TBS.Tests.Core
 			board.AddUnit("Tank", other, 5, 6);
 			board.AddUnit("Lander", other, 5, 7);
 
-			var request = AIPurchasing.RequestFor(_ai, factory, new[] { factory }, board.Units, AIPurchasing.Options());
+			var request = AIPurchasing.RequestFor(_ai, factory, new[] { factory }, board.Buildings, board.Units, AIPurchasing.Options());
 
 			Assert.AreEqual(new UnitCounts(2, 1, 0), request.Enemies);
 			Assert.IsFalse(request.EnemyCanCapture);
@@ -163,6 +172,7 @@ namespace TBS.Tests.Core
 			_board.AddBuilding("Factory", _ai, 4, 4);
 			_board.AddUnit("Infantry", _human, 0, 0);
 			_ai.Money = 6000;
+			CaptureUnitBoughtThisTurn();
 
 			var bought = Buy();
 
@@ -187,6 +197,7 @@ namespace TBS.Tests.Core
 			_board.AddUnit("Infantry", _human, 8, 7);
 			_board.AddUnit("Infantry", _human, 8, 6);
 			_ai.Money = 9000;
+			CaptureUnitBoughtThisTurn();
 
 			var bought = Buy();
 
@@ -203,6 +214,7 @@ namespace TBS.Tests.Core
 			_board.AddBuilding("Factory", _ai, 1, 0);
 			_board.AddUnit("Infantry", _human, 8, 8);
 			_ai.Money = 9000;
+			CaptureUnitBoughtThisTurn();
 
 			var bought = Buy();
 
@@ -318,9 +330,9 @@ namespace TBS.Tests.Core
 			Assert.AreEqual(1, session.CurrentPlayerNumber);
 			var bought = board.Units.SingleOrDefault(u => u.Player == ai);
 			Assert.IsNotNull(bought, "the AI bought a unit");
-			Assert.AreEqual("Artillery", bought.Type, "5000 + 1000 income buys the best land unit for 6000");
+			Assert.AreEqual("Recon", bought.Type, "it has no unit that can capture (#50): the best one for 5000 + 1000 income");
 			Assert.AreEqual(new Vector2(8, 8), bought.Position);
-			Assert.AreEqual(0, ai.Money);
+			Assert.AreEqual(2000, ai.Money);
 		}
 	}
 }

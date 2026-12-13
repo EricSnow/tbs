@@ -17,11 +17,19 @@ namespace TBS.AI
 		/// <param name="own">The AI's units.</param>
 		/// <param name="enemies">All its enemies' units together.</param>
 		/// <param name="enemyCanCapture">Whether any enemy unit can capture buildings (and so the AI's headquarters).</param>
+		/// <param name="captureUnits">How many units the AI has that can capture, those aboard carriers included.</param>
+		/// <param name="capturableBuildings">How many buildings on the map aren't the AI's (neutral or other players').</param>
+		/// <param name="boughtCaptureUnitRecently">Whether the AI bought a unit that can capture this turn or on its previous turn.</param>
 		public PurchaseRequest(int money, string building, IEnumerable<string> freeBuildings, IEnumerable<UnitOption> options,
-			UnitCounts own, UnitCounts enemies, bool enemyCanCapture)
+			UnitCounts own, UnitCounts enemies, bool enemyCanCapture,
+			int captureUnits = 0, int capturableBuildings = 0, bool boughtCaptureUnitRecently = false)
 		{
 			if (money < 0)
 				throw new ArgumentOutOfRangeException(nameof(money));
+			if (captureUnits < 0)
+				throw new ArgumentOutOfRangeException(nameof(captureUnits));
+			if (capturableBuildings < 0)
+				throw new ArgumentOutOfRangeException(nameof(capturableBuildings));
 			Money = money;
 			Building = building ?? throw new ArgumentNullException(nameof(building));
 			FreeBuildings = (freeBuildings ?? throw new ArgumentNullException(nameof(freeBuildings))).Distinct().ToList();
@@ -29,6 +37,9 @@ namespace TBS.AI
 			Own = own ?? throw new ArgumentNullException(nameof(own));
 			Enemies = enemies ?? throw new ArgumentNullException(nameof(enemies));
 			EnemyCanCapture = enemyCanCapture;
+			CaptureUnits = captureUnits;
+			CapturableBuildings = capturableBuildings;
+			BoughtCaptureUnitRecently = boughtCaptureUnitRecently;
 		}
 
 		/// <summary>Money the player can spend.</summary>
@@ -41,6 +52,9 @@ namespace TBS.AI
 		internal UnitCounts Own { get; }
 		internal UnitCounts Enemies { get; }
 		internal bool EnemyCanCapture { get; }
+		internal int CaptureUnits { get; }
+		internal int CapturableBuildings { get; }
+		internal bool BoughtCaptureUnitRecently { get; }
 
 		/// <summary>Units that <see cref="Building"/> makes and the AI can afford.</summary>
 		internal IEnumerable<UnitOption> Affordable => Options.Where(o => o.Building == Building && o.Price <= Money);
