@@ -42,8 +42,19 @@ Then open `TestResults/coverage.cobertura.xml` in a coverage viewer (for example
 ## Installing and building
 [`INSTALL.md`](INSTALL.md) explains how to get the game running: what you need (Windows, a Direct3D 12 graphics card and the .NET 11 SDK), how to build and run it, where it keeps your settings, and how to run the tests and measure code coverage.
 
+## AI settings
+How the AI buys units can be tuned without recompiling, in `Content/AI/Purchase.json` in the game's folder (`UI/Content/AI/Purchase.json` in the code). The settings cover:
+* whether it buys a unit that can capture first;
+* whether it buys the most expensive unit when it can afford it;
+* how far behind it must be before it aims to get ahead, and by how much;
+* whether it shares its money between units;
+* which grouping buys first on a tie;
+* what it buys when no free building makes what it needs.
+
+[`AI_SETTINGS.md`](AI_SETTINGS.md) explains each setting, how the AI uses them, example files, and what happens when the file has a mistake.
+
 ## Update notes
 The [TBS wiki](https://github.com/EricSnow/tbs/wiki) has a page for every moderate or major update: what changed for players and in the code, newest first.
 
 ---
-Last update: 2026-12-13, [Units that start aboard a carrier](https://github.com/EricSnow/tbs/wiki/Update-2026%E2%80%9012%E2%80%9013-Units-that-start-aboard-a-carrier)
+Last update: 2026-12-13, [AI purchase settings in a file](https://github.com/EricSnow/tbs/wiki/Update-2026%E2%80%9012%E2%80%9013-AI-purchase-settings-in-a-file)

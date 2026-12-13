@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Linq;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Content;
@@ -65,6 +66,7 @@ namespace TBS.UI.Screens
 
 		private readonly DebugOverlay _overlay;
 		private readonly AITurnPlayback _aiTurn;
+		private string _aiSettingsProblems;
 		private readonly Dictionary<Color, Texture2D> _colors = new Dictionary<Color, Texture2D>();
 
 	    public GameplayScreen(string mapName)
@@ -77,10 +79,17 @@ namespace TBS.UI.Screens
 			_nullCursor = new Vector2(-1, -1);
 			_terrains = GameData.CreateTerrains();
 
+			// The AI's settings files (#31); a bad file falls back to the built-in
+			// settings, and the player is told when the screen appears.
+			var decisions = AIRulesFiles.Load();
+			foreach (var problem in decisions.Problems)
+				Trace.TraceWarning(problem);
+			_aiSettingsProblems = AIRulesFiles.ProblemsMessage(decisions);
+
 			// Load the map. Player 1 is human, the others are AI.
 			var map = new MapStore().Load(mapName, _terrains, (index, version) => index == 0
 				? new Player(index + 1, version)
-				: new PlayerAI(index + 1, version));
+				: new PlayerAI(index + 1, version, 0, decisions));
 			_session = new GameSession(map);
 			_availableAttacksOther = new int[_session.Height, _session.Width];
 			var settings = new SettingsManager().Load<GeneralSettings>();
@@ -144,6 +153,12 @@ namespace TBS.UI.Screens
 					.Concat(_texturesUnitsBig.Values)
 					.Concat(_texturesUnitsPreview.Values)));
 			FitView();
+
+			if (_aiSettingsProblems != null)
+			{
+				ScreenManager.AddScreen(new MessageBoxScreen(_aiSettingsProblems, false), ControllingPlayer);
+				_aiSettingsProblems = null;
+			}
 
 			GC.Collect();
             ScreenManager.Game.ResetElapsedTime();

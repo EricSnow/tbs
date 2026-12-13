@@ -1,0 +1,30 @@
+{
+	// How the AI buys units (#23, #31, #50, #97). AI_SETTINGS.md, in the code or
+	// on GitHub, explains each setting. Every setting is optional: a missing one keeps the
+	// value built into the game, which is the value shown here.
+
+	// Buy a unit that can capture first, when the AI has fewer than there are
+	// buildings to capture (at most one every other turn).
+	"buyCaptureUnits": true,
+
+	// Buy the most expensive unit whenever the AI can afford it.
+	"buyMostExpensiveWhenAffordable": true,
+
+	// Behind the strongest enemy by this many units or more in a grouping (land,
+	// sea or air), aim to get ahead; behind by fewer, just draw level.
+	"getAheadWhenBehindBy": 2,
+
+	// ... by this many units (0: draw level).
+	"getAheadBy": 1,
+
+	// Share the money between the units bought for one grouping in a turn, rather
+	// than buying the best unit each time.
+	"shareMoney": true,
+
+	// Which grouping buys first when they want as many units: Land, Sea and Air once each.
+	"tieOrder": [ "Land", "Air", "Sea" ],
+
+	// What to buy, in order, when no free building makes the units a grouping
+	// needs: Land, Sea, Air or Any. An empty list buys nothing.
+	"fallback": [ "Land", "Any" ]
+}

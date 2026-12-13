@@ -33,5 +33,6 @@
     <!-- Raw (non-pipeline) content read directly from disk at runtime by TBS.Core. -->
     <None Update="Content\Maps\*.txt" CopyToOutputDirectory="PreserveNewest" />
     <None Update="Content\Units.xml" CopyToOutputDirectory="PreserveNewest" />
+    <None Update="Content\AI\*.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

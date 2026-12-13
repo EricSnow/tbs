@@ -14,7 +14,7 @@ namespace TBS.Tests.AI
 		private static PurchaseResponse Decide(PurchaseRequest request) => new PurchaseDecision().Decide(request);
 
 		private static string[] Plan(PurchaseRequest request) =>
-			PurchaseDecision.Plan(request).Select(step => step.Grouping + " " + step.Wanted).ToArray();
+			PurchaseDecision.Plan(request, PurchaseSettings.BuiltIn).Select(step => step.Grouping + " " + step.Wanted).ToArray();
 
 		// ---- The most expensive unit ----
 
@@ -59,7 +59,7 @@ namespace TBS.Tests.AI
 		{
 			var request = Request(9000, own: new UnitCounts(2, 1, 1), enemies: new UnitCounts(2, 1, 1), enemyCanCapture: true);
 
-			Assert.AreEqual(0, PurchaseDecision.Plan(request).Count);
+			Assert.AreEqual(0, PurchaseDecision.Plan(request, PurchaseSettings.BuiltIn).Count);
 			var response = Decide(request);
 			Assert.IsFalse(response.HasAction);
 			Assert.IsNull(response.Unit);
@@ -73,7 +73,7 @@ namespace TBS.Tests.AI
 			var request = Request(5000, enemies: new UnitCounts(0, 0, 3), enemyCanCapture: true);
 
 			CollectionAssert.AreEqual(new[] { "Land 1", "Air 4" }, Plan(request));
-			Assert.AreEqual("no units, and an enemy can capture the headquarters", PurchaseDecision.Plan(request)[0].Why);
+			Assert.AreEqual("no units, and an enemy can capture the headquarters", PurchaseDecision.Plan(request, PurchaseSettings.BuiltIn)[0].Why);
 			Assert.AreEqual("Land 3", Plan(Request(5000, enemies: new UnitCounts(2, 0, 0), enemyCanCapture: true))[0], "keeps the land target");
 		}
 

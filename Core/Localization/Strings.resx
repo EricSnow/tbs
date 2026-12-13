@@ -210,6 +210,11 @@ Esc = revert</value>
     <value>(none)</value>
     <comment>Shown instead of a map name when there are no maps.</comment>
   </data>
+  <data name="Error_AISettings" xml:space="preserve">
+    <value>The AI's settings file couldn't be used, so the built-in settings are used instead:
+{0}</value>
+    <comment>{0} = what is wrong with each file, one per line (in English)</comment>
+  </data>
   <data name="Error_LoadMap" xml:space="preserve">
     <value>Could not load the map:
 {0}</value>

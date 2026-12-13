@@ -15,8 +15,11 @@ namespace TBS.AI
 		public static readonly PurchaseGrouping Air = new PurchaseGrouping(UnitCategory.Air, PurchasePriority.Air, "in the air");
 		public static readonly PurchaseGrouping Sea = new PurchaseGrouping(UnitCategory.Sea, PurchasePriority.Sea, "at sea");
 
-		/// <summary>Every grouping, in the order that breaks ties.</summary>
+		/// <summary>Every grouping, in the built-in order that breaks ties.</summary>
 		public static readonly IReadOnlyList<PurchaseGrouping> All = new[] { Land, Air, Sea };
+
+		/// <summary>The grouping of a category.</summary>
+		public static PurchaseGrouping For(UnitCategory category) => All.First(g => g.Category == category);
 
 		private PurchaseGrouping(UnitCategory category, PurchasePriority priority, string where)
 		{
@@ -33,20 +36,21 @@ namespace TBS.AI
 		public string Where { get; }
 
 		/// <summary>
-		/// How many more units of this grouping the AI wants this turn. Outnumbered by
-		/// one at the start of the turn, it wants to draw level; by two or more, to
-		/// outnumber the strongest enemy by one.
+		/// How many more units of this grouping the AI wants this turn. Behind the
+		/// strongest enemy at the start of the turn, it wants to draw level; behind by
+		/// <see cref="PurchaseSettings.GetAheadWhenBehindBy"/> or more (2 built in), to
+		/// get <see cref="PurchaseSettings.GetAheadBy"/> ahead (1 built in).
 		/// </summary>
 		/// <remarks>
 		/// The target comes from the count at the start of the turn, so it doesn't
 		/// drop to "draw level" halfway through the purchases.
 		/// </remarks>
-		public int Wanted(PurchaseRequest request) => Math.Max(0, Target(request) - request.Own[Category]);
+		public int Wanted(PurchaseRequest request, PurchaseSettings settings) => Math.Max(0, Target(request, settings) - request.Own[Category]);
 
-		public string WhyBuy(PurchaseRequest request)
+		public string WhyBuy(PurchaseRequest request, PurchaseSettings settings)
 		{
 			var why = "outnumbered " + Where + " (" + request.Own[Category] + " against " + request.Enemies[Category] + ")";
-			return AimsToOutnumber(request) ? why + "; aiming for " + Target(request) : why;
+			return AimsToGetAhead(request, settings) ? why + "; aiming for " + Target(request, settings) : why;
 		}
 
 		/// <summary>Whether a free building makes units of this grouping.</summary>
@@ -54,27 +58,28 @@ namespace TBS.AI
 
 		/// <summary>
 		/// The unit to buy next, when the AI wants <paramref name="wanted"/> more, or
-		/// null when it can afford none. The money is shared between the units it
-		/// can make this turn: the best unit within an equal share, or the cheapest
-		/// if none fits a share.
+		/// null when it can afford none. With <see cref="PurchaseSettings.ShareMoney"/>,
+		/// the money is shared between the units it can make this turn: the best unit
+		/// within an equal share, or the cheapest if none fits a share. Without it,
+		/// the best unit it can afford.
 		/// </summary>
-		public UnitOption Choose(PurchaseRequest request, int wanted)
+		public UnitOption Choose(PurchaseRequest request, int wanted, PurchaseSettings settings)
 		{
 			var units = request.Affordable.Where(o => o.Category == Category).ToList();
-			var count = Math.Max(1, Math.Min(wanted, request.FreeBuildingsFor(Category)));
+			var count = settings.ShareMoney ? Math.Max(1, Math.Min(wanted, request.FreeBuildingsFor(Category))) : 1;
 			var share = request.Money / count;
 			return UnitRanking.Best(units.Where(o => o.Price <= share)) ?? UnitRanking.Cheapest(units);
 		}
 
 		public override string ToString() => Priority.ToString();
 
-		private bool AimsToOutnumber(PurchaseRequest request)
+		private bool AimsToGetAhead(PurchaseRequest request, PurchaseSettings settings)
 		{
 			var atStartOfTurn = request.Own[Category] - request.BoughtThisTurn[Category];
-			return request.Enemies[Category] - atStartOfTurn >= 2;
+			return request.Enemies[Category] - atStartOfTurn >= settings.GetAheadWhenBehindBy;
 		}
 
-		private int Target(PurchaseRequest request) =>
-			AimsToOutnumber(request) ? request.Enemies[Category] + 1 : request.Enemies[Category];
+		private int Target(PurchaseRequest request, PurchaseSettings settings) =>
+			AimsToGetAhead(request, settings) ? request.Enemies[Category] + settings.GetAheadBy : request.Enemies[Category];
 	}
 }

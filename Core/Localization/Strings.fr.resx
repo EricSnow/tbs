@@ -192,6 +192,10 @@ Entrée = conserver
   <data name="MapSelect_None" xml:space="preserve">
     <value>(aucune)</value>
   </data>
+  <data name="Error_AISettings" xml:space="preserve">
+    <value>Le fichier de réglages de l'IA n'a pas pu être utilisé, les réglages intégrés sont donc utilisés à la place :
+{0}</value>
+  </data>
   <data name="Error_LoadMap" xml:space="preserve">
     <value>Impossible de charger la carte :
 {0}</value>

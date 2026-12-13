@@ -29,6 +29,8 @@ namespace TBS.AI
 	/// best land unit, or failing that any unit.</item>
 	/// <item>Otherwise it saves its money.</item>
 	/// </list>
+	/// <para>The numbers and orders in these rules come from <see cref="PurchaseSettings"/>,
+	/// which the game can read from a file (#31); the values above are the built-in ones.</para>
 	/// <para>Units of the same price are ordered by <see cref="UnitOption.Attack"/>,
 	/// then <see cref="UnitOption.Toughness"/>, then <see cref="UnitOption.Movement"/>
 	/// (all highest first), then by name so the choice is always the same.</para>
@@ -37,6 +39,19 @@ namespace TBS.AI
 	{
 		/// <summary>The name this decision is registered under in <see cref="DecisionFactory"/>.</summary>
 		public const string DecisionName = "Purchase";
+
+		/// <summary>A purchase decision with the built-in settings.</summary>
+		public PurchaseDecision()
+			: this(PurchaseSettings.BuiltIn)
+		{
+		}
+
+		internal PurchaseDecision(PurchaseSettings settings)
+		{
+			Settings = settings ?? throw new ArgumentNullException(nameof(settings));
+		}
+
+		internal PurchaseSettings Settings { get; }
 
 		/// <inheritdoc/>
 		public string Name => DecisionName;
@@ -47,7 +62,7 @@ namespace TBS.AI
 			if (request == null)
 				throw new ArgumentNullException(nameof(request));
 
-			var captureReason = WhyBuyACaptureUnit(request);
+			var captureReason = Settings.BuyCaptureUnits ? WhyBuyACaptureUnit(request) : null;
 			if (captureReason != null)
 			{
 				var captureUnit = UnitRanking.Best(request.Affordable.Where(o => o.Matches(PurchasePriority.Capture)));
@@ -56,10 +71,10 @@ namespace TBS.AI
 			}
 
 			var most = request.MostExpensiveAvailable;
-			if (most.HasValue && request.Money >= most.Value)
+			if (Settings.BuyMostExpensiveWhenAffordable && most.HasValue && request.Money >= most.Value)
 				return PurchaseResponse.Buy(UnitRanking.Best(request.Affordable), PurchasePriority.Any, "can afford the most expensive unit");
 
-			var plan = Plan(request);
+			var plan = Plan(request, Settings);
 			if (plan.Count == 0)
 				return PurchaseResponse.Nothing(PurchasePriority.None, "not outnumbered; saving money");
 
@@ -71,7 +86,7 @@ namespace TBS.AI
 					notMade.Add(step);
 					continue;
 				}
-				var unit = step.Grouping.Choose(request, step.Wanted);
+				var unit = step.Grouping.Choose(request, step.Wanted, Settings);
 				if (unit != null)
 					return PurchaseResponse.Buy(unit, step.Grouping.Priority, step.Why);
 			}
@@ -79,7 +94,7 @@ namespace TBS.AI
 			if (notMade.Count > 0)
 			{
 				var step = notMade[0];
-				foreach (var fallback in new[] { PurchasePriority.Land, PurchasePriority.Any })
+				foreach (var fallback in Settings.Fallback)
 				{
 					var unit = UnitRanking.Best(request.Affordable.Where(o => o.Matches(fallback)));
 					if (unit != null)
@@ -107,11 +122,12 @@ namespace TBS.AI
 		}
 
 		/// <summary>The groupings that want units, in the order they buy them.</summary>
-		internal static IReadOnlyList<PurchasePlanStep> Plan(PurchaseRequest request)
+		internal static IReadOnlyList<PurchasePlanStep> Plan(PurchaseRequest request, PurchaseSettings settings)
 		{
-			// OrderByDescending is stable, so ties keep the order of PurchaseGrouping.All.
-			var plan = PurchaseGrouping.All
-				.Select(g => new PurchasePlanStep(g, g.Wanted(request), g.WhyBuy(request)))
+			// OrderByDescending is stable, so ties keep the settings' tie order.
+			var plan = settings.TieOrder
+				.Select(PurchaseGrouping.For)
+				.Select(g => new PurchasePlanStep(g, g.Wanted(request, settings), g.WhyBuy(request, settings)))
 				.Where(step => step.Wanted > 0)
 				.OrderByDescending(step => step.Wanted)
 				.ToList();
@@ -122,7 +138,7 @@ namespace TBS.AI
 				if (request.EnemyCanCapture)
 				{
 					plan.RemoveAll(step => step.Grouping == land);
-					plan.Insert(0, new PurchasePlanStep(land, Math.Max(1, land.Wanted(request)), "no units, and an enemy can capture the headquarters"));
+					plan.Insert(0, new PurchasePlanStep(land, Math.Max(1, land.Wanted(request, settings)), "no units, and an enemy can capture the headquarters"));
 				}
 				else if (plan.Count == 0)
 					plan.Add(new PurchasePlanStep(land, 1, "no units on either side"));
