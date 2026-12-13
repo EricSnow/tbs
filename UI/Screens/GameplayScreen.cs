@@ -553,7 +553,7 @@ namespace TBS.UI.Screens
 				{
 					_texturesBuildings[buildingUnder.Type].Draw(spriteBatch, 0.99f, new Vector2(4, topy + 30 + +_gridHeight - _texturesBuildings[buildingUnder.Type].Height), buildingUnder.Player == null ? 0 : buildingUnder.Player.Version);
 					for (var i = 0; i < 4; ++i)
-						_star.Draw(spriteBatch, 0.99f, new Vector2(34 + 12 * i, topy + 44), 1);
+						_star.Draw(spriteBatch, 0.99f, new Vector2(34 + 12 * i, topy + 44), i < buildingUnder.Defense ? 1 : 0);
 					spriteBatch.DrawString(_fontPopup, DisplayNames.Building(buildingUnder.Type), new Vector2(34, topy + 30), Color.Black, 0f, Vector2.Zero, 1.0f, SpriteEffects.None, 0.98f);
 					spriteBatch.DrawString(_fontPopup, DisplayNames.Building(buildingUnder.Type), new Vector2(34, topy + 30), Color.White, 0f, Vector2.Zero, 1.0f, SpriteEffects.None, 0.99f);
 		        }
