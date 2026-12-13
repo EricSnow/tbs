@@ -131,10 +131,28 @@ namespace TBS.Core.Units
 		internal bool FiresFirstAt(Unit attacker) =>
 			Defending && Life > 0 && !Definition.DestroyedWhenAttacked && CanFire && InRange(attacker);
 
-		/// <summary>Damage done by a base damage, scaled by the attacker's life and the target's defence.</summary>
-		private int Hit(int baseDamage, Unit target) =>
-			(int)(baseDamage
-				  * (Math.Ceiling((double)Life / 10f) / 10f)
+		/// <summary>
+		/// Defence stars the unit gets where it stands (#85): its building's, or else its
+		/// terrain's. Air units fly above it and get none.
+		/// </summary>
+		/// <param name="terrain">The map, indexed [y, x].</param>
+		/// <param name="buildings">The buildings, indexed [y, x]; null where there are none.</param>
+		internal int DefenseStars(Terrain[,] terrain, Building[,] buildings)
+		{
+			if (MovementType == MoveType.Air)
+				return 0;
+			var x = (int)Position.X;
+			var y = (int)Position.Y;
+			return buildings[y, x]?.Defense ?? terrain[y, x].Defense;
+		}
+
+		/// <summary>
+		/// Damage done by a base damage (as in Advance Wars), scaled by the attacker's
+		/// shown life, then cut by 10% of the target's shown life per defence star
+		/// (#85), and by <see cref="DefendingDamage"/> when the target is defending.
+		/// </summary>
+		private int Hit(int baseDamage, Unit target, int targetStars) =>
+			(int)(baseDamage * ShownLife * (100 - targetStars * target.ShownLife) / 1000.0
 				  * (target.Defending ? DefendingDamage : 1));
 
 		/// <summary>Whether the unit attacks only adjacent tiles, and so can move and attack in one turn.</summary>
@@ -151,7 +169,14 @@ namespace TBS.Core.Units
 		/// <summary>Whether the unit can fire: main weapon ammo left, or a secondary weapon (which never runs out).</summary>
 		internal bool CanFire => MainWeapon != Weapon.None && Ammo > 0 || SecondaryWeapon != Weapon.None;
 
-		internal int Damage(Unit other, Terrain[,] map)
+		/// <summary>
+		/// The damage this unit would do attacking another on the tile it stands on now,
+		/// without using any ammo: the same rule as <see cref="Attack"/>, which the AI scores with.
+		/// </summary>
+		/// <param name="other">The target.</param>
+		/// <param name="terrain">The map, indexed [y, x].</param>
+		/// <param name="buildings">The buildings, indexed [y, x].</param>
+		internal int Damage(Unit other, Terrain[,] terrain, Building[,] buildings)
 		{
 			if (CanFire && other.Definition.DestroyedWhenAttacked)
 				return other.Life;
@@ -164,12 +189,12 @@ namespace TBS.Core.Units
 				else
 					basedamage = dmg.Item2;
 				if (basedamage > 0)
-					return Hit(basedamage, other);
+					return Hit(basedamage, other, other.DefenseStars(terrain, buildings));
 			}
 			return 0;
 		}
 
-		internal void Attack(Unit other, Terrain[,] map, bool counter = true)
+		internal void Attack(Unit other, Terrain[,] terrain, Building[,] buildings, bool counter = true)
 		{
 			// If the enemy is not in range or we're dead, we don't attack
 			if (!InRange(other) || Life <= 0)
@@ -180,7 +205,7 @@ namespace TBS.Core.Units
 			var preempted = counter && other.FiresFirstAt(this);
 			if (preempted)
 			{
-				other.Attack(this, map, false);
+				other.Attack(this, terrain, buildings, false);
 				if (Life <= 0)
 					return;
 			}
@@ -205,7 +230,7 @@ namespace TBS.Core.Units
 					basedamage = dmg.Item2;
 				if (basedamage > 0)
 				{
-					other.Life -= Hit(basedamage, other);
+					other.Life -= Hit(basedamage, other, other.DefenseStars(terrain, buildings));
 					if (other.Life <= 0)
 						other.Die();
 				}
@@ -221,7 +246,7 @@ namespace TBS.Core.Units
 
 			// Ennemy's counter-attack (if it's not already one)
 			if (counter && !preempted && !other.Definition.DestroyedWhenAttacked)
-				other.Attack(this, map, false);
+				other.Attack(this, terrain, buildings, false);
 		}
 
 		/// <summary>How far, in tiles, units can be dropped from their carrier; a diagonal step counts as one.</summary>

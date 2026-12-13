@@ -65,10 +65,10 @@ namespace TBS.Core.Players
 		/// move plus its range (units that move and attack), or within its range where it
 		/// stands (units that fire from afar). Terrain costs are left out: a rough guess.
 		/// </summary>
-		internal static bool Threatened(Unit unit, Vector2 tile, Terrain[,] terrain, IEnumerable<Unit> allUnits) =>
+		internal static bool Threatened(Unit unit, Vector2 tile, Terrain[,] terrain, Building[,] buildings, IEnumerable<Unit> allUnits) =>
 			allUnits.Any(enemy =>
 			{
-				if (enemy.Player == unit.Player || enemy.Life <= 0 || enemy.Damage(unit, terrain) <= 0)
+				if (enemy.Player == unit.Player || enemy.Life <= 0 || enemy.Damage(unit, terrain, buildings) <= 0)
 					return false;
 				var distance = Math.Abs(enemy.Position.X - tile.X) + Math.Abs(enemy.Position.Y - tile.Y);
 				return enemy.CanMoveAndAttack()
@@ -83,9 +83,9 @@ namespace TBS.Core.Players
 		/// and the others leave every enemy alone.
 		/// </summary>
 		internal static Func<Unit, bool> Targets(Unit unit, (Building Target, Vector2? Stop) plan, Terrain[,] terrain,
-			IEnumerable<Unit> allUnits)
+			Building[,] buildings, IEnumerable<Unit> allUnits)
 		{
-			if (plan.Target == null || Threatened(unit, plan.Stop ?? unit.Position, terrain, allUnits))
+			if (plan.Target == null || Threatened(unit, plan.Stop ?? unit.Position, terrain, buildings, allUnits))
 				return null;
 			if (unit.Type == "Mech")
 				return enemy => enemy.UType == UnitType.Vehicle;
