@@ -33,7 +33,7 @@ namespace TBS.Core.Players
 				var request = RequestFor(ai, free, buildings, allUnits, options,
 					UnitCounts.Of(bought.Select(u => CategoryOf(u.MovementType))));
 				var response = decision.Decide(request);
-				var building = response.HasAction ? free.FirstOrDefault(b => b.Type == response.Unit.Building) : null;
+				var building = response.Unit == null ? null : free.FirstOrDefault(b => b.Type == response.Unit.Building);
 				if (building == null)
 					return bought;
 				var handler = new PurchaseHandler(ai, building, allUnits);
