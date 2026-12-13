@@ -112,19 +112,19 @@ namespace TBS.Tests.Core
 			_board.AddUnit("Infantry", _ai, 7, 8).Life = 0;
 			_board.AddUnit("Infantry", _human, 8, 8);
 
-			var request = AIPurchasing.RequestFor(_ai, factory, new[] { factory }, _board.Buildings, _board.Units, AIPurchasing.Options());
+			var request = AIPurchasing.RequestFor(_ai, new[] { factory }, _board.Buildings, _board.Units, AIPurchasing.Options());
 
 			Assert.AreEqual(3, request.CaptureUnits, "the infantry, the recon and the mech aboard it; not the dead one");
 			Assert.AreEqual(3, request.CapturableBuildings, "the neutral city and the enemy's HQ and city");
 			Assert.IsFalse(request.BoughtCaptureUnitRecently);
 
 			_ai.RecordPurchase(UnitCreator.Unit("Bike", _ai, Vector2.Zero));
-			Assert.IsTrue(AIPurchasing.RequestFor(_ai, factory, new[] { factory }, _board.Buildings, _board.Units, AIPurchasing.Options())
+			Assert.IsTrue(AIPurchasing.RequestFor(_ai, new[] { factory }, _board.Buildings, _board.Units, AIPurchasing.Options())
 				.BoughtCaptureUnitRecently);
 		}
 
 		[TestMethod]
-		public void BuyUnits_BuysOneCaptureUnit_ThenUsesTheOtherRules()
+		public void BuyUnits_BuysOneCaptureUnit_ThenTheOtherRulesShareTheMoney()
 		{
 			_board.AddBuilding("Factory", _ai, 0, 0);
 			_board.AddBuilding("Factory", _ai, 1, 0);
@@ -137,11 +137,10 @@ namespace TBS.Tests.Core
 
 			var bought = AIPurchasing.BuyUnits(_ai, _board.Buildings, _board.Units, DecisionFactory.CreateDefault());
 
-			// No units that can capture: a Recon (4000). Then outnumbered on land: the
-			// best land unit for the 5000 left, which can't capture. Nothing for 0.
-			Assert.AreEqual(2, bought.Count);
-			Assert.AreEqual("Recon", bought[0].Type);
-			Assert.IsFalse(bought[1].CanCapture);
+			// No units that can capture: a Recon (4000). Then 0 against 3 on land at the
+			// start of the turn, so the AI aims for 4: 5000 shared between the 2 free
+			// factories buys a Mech each (#97).
+			CollectionAssert.AreEqual(new[] { "Recon", "Mech", "Mech" }, bought.Select(u => u.Type).ToArray());
 			Assert.AreEqual(0, _ai.Money);
 		}
 

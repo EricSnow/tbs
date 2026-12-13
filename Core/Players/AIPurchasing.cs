@@ -15,8 +15,9 @@ namespace TBS.Core.Players
 	internal static class AIPurchasing
 	{
 		/// <summary>
-		/// Buys units for an AI at each of its free production buildings, one
-		/// decision per building, while the decisions say to and the money lasts.
+		/// Buys units for an AI: asks the purchase decision what to buy next, makes
+		/// it at the first free building of the type it names, and asks again until
+		/// it says to buy nothing (#97). Each purchase fills a building, so this ends.
 		/// Call after the AI has moved its units, so bought units wait until next
 		/// turn and units no longer block the buildings they stood on.
 		/// </summary>
@@ -26,17 +27,21 @@ namespace TBS.Core.Players
 			var decision = decisions.Create<PurchaseRequest, PurchaseResponse>(PurchaseDecision.DecisionName);
 			var options = Options();
 			var bought = new List<Unit>();
-			foreach (var building in FreeProductionBuildings(ai, buildings, allUnits).ToList())
+			while (true)
 			{
-				var request = RequestFor(ai, building, FreeProductionBuildings(ai, buildings, allUnits), buildings, allUnits, options);
+				var free = FreeProductionBuildings(ai, buildings, allUnits).ToList();
+				var request = RequestFor(ai, free, buildings, allUnits, options,
+					UnitCounts.Of(bought.Select(u => CategoryOf(u.MovementType))));
+				var response = decision.Decide(request);
+				var building = response.HasAction ? free.FirstOrDefault(b => b.Type == response.Unit.Building) : null;
+				if (building == null)
+					return bought;
 				var handler = new PurchaseHandler(ai, building, allUnits);
-				if (handler.Handle(decision.Decide(request)))
-				{
-					bought.Add(handler.Bought);
-					ai.RecordPurchase(handler.Bought);
-				}
+				if (!handler.Handle(response))
+					return bought;
+				bought.Add(handler.Bought);
+				ai.RecordPurchase(handler.Bought);
 			}
-			return bought;
 		}
 
 		/// <summary>The category of a unit, from how it moves.</summary>
@@ -119,26 +124,32 @@ namespace TBS.Core.Players
 				}
 		}
 
-		/// <summary>What the purchase decision needs to know to buy at one building.</summary>
-		public static PurchaseRequest RequestFor(PlayerAI ai, Building building, IEnumerable<Building> freeBuildings,
-			Building[,] buildings, IEnumerable<Unit> allUnits, IReadOnlyList<UnitOption> options)
+		/// <summary>What the purchase decision needs to know to choose the next purchase.</summary>
+		/// <param name="boughtThisTurn">The units already bought this turn, by category.</param>
+		public static PurchaseRequest RequestFor(PlayerAI ai, IEnumerable<Building> freeBuildings,
+			Building[,] buildings, IEnumerable<Unit> allUnits, IReadOnlyList<UnitOption> options, UnitCounts boughtThisTurn = null)
 		{
 			var alive = allUnits.Where(u => u.Life > 0).ToList();
 			var own = alive.Where(u => u.Player == ai).ToList();
 			var enemies = alive.Where(u => u.Player != ai).ToList();
+			// Each enemy player is counted on its own: the AI measures itself against
+			// the strongest, not against all of them added up (#97).
+			var enemyPlayers = enemies
+				.GroupBy(u => u.Player)
+				.Select(units => UnitCounts.Of(units.Select(u => CategoryOf(u.MovementType))));
 			// Units aboard a carrier aren't on the map, but still count (#50).
 			var captureUnits = own.Count(u => u.CanCapture) + own.Sum(u => u.Cargo.Count(c => c.CanCapture));
 			return new PurchaseRequest(
 				ai.Money,
-				building.Type,
 				freeBuildings.Select(b => b.Type),
 				options,
 				UnitCounts.Of(own.Select(u => CategoryOf(u.MovementType))),
-				UnitCounts.Of(enemies.Select(u => CategoryOf(u.MovementType))),
+				enemyPlayers,
 				enemies.Any(u => u.CanCapture),
 				captureUnits,
 				buildings.Cast<Building>().Count(b => b != null && b.Player != ai),
-				ai.BoughtCaptureUnitRecently);
+				ai.BoughtCaptureUnitRecently,
+				boughtThisTurn);
 		}
 	}
 }
