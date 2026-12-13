@@ -10,9 +10,9 @@ namespace TBS.Core.Editor
 		Terrain,
 		/// <summary>Places the chosen building for the chosen owner.</summary>
 		Building,
-		/// <summary>Places the chosen unit for the chosen player.</summary>
+		/// <summary>Places the chosen unit for the chosen player, or puts it aboard their carrier on the tile.</summary>
 		Unit,
-		/// <summary>Removes the unit, or else the building, on the tile.</summary>
+		/// <summary>Removes the last unit aboard the unit on the tile, or else the unit, or else the building.</summary>
 		Erase,
 	}
 }

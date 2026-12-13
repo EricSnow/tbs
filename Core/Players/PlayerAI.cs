@@ -17,6 +17,15 @@ namespace TBS.Core.Players
 		/// <summary>Index in <see cref="Player.Units"/> of the next unit to play this turn.</summary>
 		private int _nextUnit;
 
+		/// <summary>Whether the AI bought a unit that can capture this turn (#50).</summary>
+		private bool _boughtCaptureUnitThisTurn;
+
+		/// <summary>Whether the AI bought a unit that can capture on its previous turn (#50).</summary>
+		private bool _boughtCaptureUnitLastTurn;
+
+		/// <summary>Buildings a unit that can capture is heading for this turn, one unit each (#50).</summary>
+		private readonly HashSet<Building> _claimedBuildings = new HashSet<Building>();
+
 		/// <summary>Creates a computer player with a number, a colour and starting money.</summary>
 		public PlayerAI(int number, int version, int money = 0)
 			: this(number, version, money, DecisionFactory.CreateDefault())
@@ -48,10 +57,29 @@ namespace TBS.Core.Players
 			FinishTurn(terrain, allBuildings, allUnits);
 		}
 
-		/// <summary>Starts the AI's turn: <see cref="PlayNextUnit"/> starts again from its first unit.</summary>
+		/// <summary>
+		/// Starts the AI's turn: <see cref="PlayNextUnit"/> starts again from its first
+		/// unit, and this turn's purchases become last turn's.
+		/// </summary>
 		internal void StartTurn()
 		{
 			_nextUnit = 0;
+			_boughtCaptureUnitLastTurn = _boughtCaptureUnitThisTurn;
+			_boughtCaptureUnitThisTurn = false;
+			_claimedBuildings.Clear();
+		}
+
+		/// <summary>
+		/// Whether the AI bought a unit that can capture this turn or on its own
+		/// previous turn, so it buys at most one every other turn (#50).
+		/// </summary>
+		internal bool BoughtCaptureUnitRecently => _boughtCaptureUnitThisTurn || _boughtCaptureUnitLastTurn;
+
+		/// <summary>Remembers a unit the AI bought this turn, for <see cref="BoughtCaptureUnitRecently"/>.</summary>
+		internal void RecordPurchase(Unit unit)
+		{
+			if (unit.CanCapture)
+				_boughtCaptureUnitThisTurn = true;
 		}
 
 		/// <summary>
@@ -94,7 +122,9 @@ namespace TBS.Core.Players
 			// Buy after moving, so new units wait until next turn and units that
 			// stood on a factory no longer block it. A carrier for units that want a
 			// lift comes first (#47).
-			AITransport.BuyCarrier(this, terrain, allBuildings, allUnits);
+			var carrier = AITransport.BuyCarrier(this, terrain, allBuildings, allUnits);
+			if (carrier != null)
+				RecordPurchase(carrier);
 			AIPurchasing.BuyUnits(this, allBuildings, allUnits, _decisions);
 		}
 
@@ -123,10 +153,12 @@ namespace TBS.Core.Players
 
 			if (u.CanCapture)
 			{
-				// Continue capturing if already
-				if (u.Capturing != null)
+				// Standing on a building to capture (one it made neutral last turn, say):
+				// capture it where it is.
+				var here = allBuildings[(int)u.Position.Y, (int)u.Position.X];
+				if (here != null && here.Player != this)
 				{
-					u.Capture(u.Capturing);
+					u.Capture(here);
 					return;
 				}
 
@@ -162,13 +194,23 @@ namespace TBS.Core.Players
 				}
 			}
 
+			// A unit that can capture would rather head for a building than fight,
+			// unless it would be attacked there anyway or is a Mech next to a vehicle (#50).
+			(Building Target, Vector2? Stop) plan = (null, null);
+			Func<Unit, bool> mayAttack = null;
+			if (u.CanCapture)
+			{
+				plan = AICapture.PlanTowardsABuilding(u, terrain, allBuildings, allUnits, _claimedBuildings);
+				mayAttack = AICapture.Targets(u, plan, terrain, allBuildings, allUnits);
+			}
+
 			// Ennemies in range
 			Unit foe = null;
 			Vector2? go = null;
 			var damage = 0;
-			foreach (var v in allUnits.Where(v => v.Player != this))
+			foreach (var v in allUnits.Where(v => v.Player != this && (mayAttack == null || mayAttack(v))))
 			{
-				var d = AttackScore(u, v, terrain);
+				var d = AttackScore(u, v, terrain, allBuildings);
 				if (u.InRange(v) && d > damage && d >= 10)
 				{
 					foe = v;
@@ -194,7 +236,7 @@ namespace TBS.Core.Players
 			{
 				if (go.HasValue)
 					u.Move(go.Value);
-				u.Attack(foe, terrain);
+				u.Attack(foe, terrain, allBuildings);
 				if (foe.Life <= 0)
 					allUnits.Remove(foe);
 				if (u.Life <= 0)
@@ -228,6 +270,15 @@ namespace TBS.Core.Players
 					u.Defend();
 					return;
 				}
+			}
+
+			// A unit that can capture heads for the nearest building to capture
+			// instead of the enemy headquarters (#50).
+			if (plan.Target != null)
+			{
+				AICapture.Follow(u, plan, _claimedBuildings);
+				u.Defend();
+				return;
 			}
 
 			// Move closer to ennemy base if possible
@@ -305,9 +356,9 @@ namespace TBS.Core.Players
 		/// worth the value it destroys instead (damage × the target's price), and only
 		/// on a target worth at least half its own price, so it isn't wasted.
 		/// </summary>
-		internal static int AttackScore(Unit attacker, Unit target, Terrain[,] terrain)
+		internal static int AttackScore(Unit attacker, Unit target, Terrain[,] terrain, Building[,] buildings)
 		{
-			var damage = attacker.Damage(target, terrain);
+			var damage = attacker.Damage(target, terrain, buildings);
 			if (!attacker.Definition.DestroyedAfterAttacking)
 				return damage;
 			if (target.Price * 2 < attacker.Price)

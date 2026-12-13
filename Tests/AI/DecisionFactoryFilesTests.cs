@@ -10,58 +10,57 @@ namespace TBS.Tests.AI
 	[TestClass]
 	public class DecisionFactoryFilesTests
 	{
-		private const string AlwaysSea = "{ \"rules\": [ { \"buy\": \"Sea\", \"reason\": \"from the file\" } ] }";
-
-		/// <summary>A request the built-in rules answer with None, and "always Sea" with a gunboat.</summary>
+		/// <summary>
+		/// What the purchase decision buys at a factory for 16000 when it isn't
+		/// outnumbered: the built-in settings buy the most expensive unit.
+		/// </summary>
 		private static PurchaseResponse Decide(DecisionFactory factory) =>
 			factory.Create<PurchaseRequest, PurchaseResponse>(PurchaseDecision.DecisionName)
-				.Decide(Request(9000, "Port", own: new UnitCounts(1, 0, 0)));
+				.Decide(Request(16000, own: new UnitCounts(1, 0, 0)));
 
 		[TestMethod]
-		public void AValidFile_ReplacesTheBuiltInRules()
+		public void AValidFile_ReplacesTheBuiltInSettings()
 		{
 			var asked = new List<string>();
 			var factory = DecisionFactory.CreateFromFiles(name =>
 			{
 				asked.Add(name);
-				return AlwaysSea;
+				return "{ \"buyMostExpensiveWhenAffordable\": false }";
 			});
 
 			CollectionAssert.AreEqual(new[] { "Purchase" }, asked);
-			Assert.AreEqual(Gunboat, Decide(factory).Unit);
-			Assert.AreEqual("from the file", Decide(factory).Reason);
+			Assert.IsFalse(Decide(factory).HasAction, "saves its money instead");
 			Assert.AreEqual(0, factory.Problems.Count);
 		}
 
 		[TestMethod]
-		public void NoFile_MeansTheBuiltInRules_WithoutAProblem()
+		public void NoFile_MeansTheBuiltInSettings_WithoutAProblem()
 		{
 			var factory = DecisionFactory.CreateFromFiles(name => null);
 
-			Assert.IsFalse(Decide(factory).HasAction);
-			Assert.AreEqual("not outnumbered; saving money", Decide(factory).Reason);
+			Assert.AreEqual(WarTank, Decide(factory).Unit);
 			Assert.AreEqual(0, factory.Problems.Count);
 		}
 
 		[TestMethod]
-		public void AnInvalidFile_MeansTheBuiltInRules_AndAProblem()
+		public void AnInvalidFile_MeansTheBuiltInSettings_AndAProblem()
 		{
-			var factory = DecisionFactory.CreateFromFiles(name => "{ \"rules\": [] }");
+			var factory = DecisionFactory.CreateFromFiles(name => "{ \"getAheadBy\": -1 }");
 
-			Assert.IsFalse(Decide(factory).HasAction);
-			Assert.AreEqual("Purchase: \"rules\" is empty: there must be at least one rule. The built-in rules are used instead.", factory.Problems[0]);
+			Assert.AreEqual(WarTank, Decide(factory).Unit);
+			Assert.AreEqual("Purchase: \"getAheadBy\" must be a whole number from 0 to 99, not -1. The built-in settings are used instead.", factory.Problems[0]);
 			Assert.AreEqual(1, factory.Problems.Count);
 		}
 
 		[TestMethod]
-		public void AnUnreadableFile_MeansTheBuiltInRules_AndAProblem()
+		public void AnUnreadableFile_MeansTheBuiltInSettings_AndAProblem()
 		{
 			var locked = DecisionFactory.CreateFromFiles(name => throw new IOException("The file is locked."));
 			var forbidden = DecisionFactory.CreateFromFiles(name => throw new UnauthorizedAccessException("Access denied."));
 
-			Assert.IsFalse(Decide(locked).HasAction);
-			Assert.AreEqual("Purchase: The file is locked. The built-in rules are used instead.", locked.Problems[0]);
-			Assert.AreEqual("Purchase: Access denied. The built-in rules are used instead.", forbidden.Problems[0]);
+			Assert.AreEqual(WarTank, Decide(locked).Unit);
+			Assert.AreEqual("Purchase: The file is locked. The built-in settings are used instead.", locked.Problems[0]);
+			Assert.AreEqual("Purchase: Access denied. The built-in settings are used instead.", forbidden.Problems[0]);
 		}
 
 		[TestMethod]

@@ -7,7 +7,14 @@ The code, how to build and run it, and the license are in the [repository](https
 ## Update notes
 Every moderate or major change gets its own page, newest first:
 
-* 2026-12-10: [AI purchase rules in a file](Update-2026%E2%80%9012%E2%80%9010-AI-purchase-rules-in-a-file)
+* 2026-12-13: [AI purchase settings in a file](Update-2026%E2%80%9012%E2%80%9013-AI-purchase-settings-in-a-file)
+* 2026-12-13: [Units that start aboard a carrier](Update-2026%E2%80%9012%E2%80%9013-Units-that-start-aboard-a-carrier)
+* 2026-12-13: [The AI buys several units](Update-2026%E2%80%9012%E2%80%9013-The-AI-buys-several-units)
+* 2026-12-13: [Terrain defence reduces damage](Update-2026%E2%80%9012%E2%80%9013-Terrain-defence-reduces-damage)
+* 2026-12-13: [The AI captures more buildings](Update-2026%E2%80%9012%E2%80%9013-The-AI-captures-more-buildings)
+* 2026-12-12: [Rename a map in the editor](Update-2026%E2%80%9012%E2%80%9012-Rename-a-map-in-the-editor)
+* 2026-12-09: [New capture rules](Update-2026%E2%80%9012%E2%80%9009-New-capture-rules)
+* 2026-12-10: [Maps saved per user](Update-2026%E2%80%9012%E2%80%9010-Maps-saved-per-user)
 * 2026-12-10: [AI turns shown step by step](Update-2026%E2%80%9012%E2%80%9010-AI-turns-shown-step-by-step)
 * 2026-12-09: [Unit life and details](Update-2026%E2%80%9012%E2%80%9009-Unit-life-and-details)
 * 2026-12-09: [Unit colours for players 3 to 5](Update-2026%E2%80%9012%E2%80%9009-Unit-colours-for-players-3-to-5)

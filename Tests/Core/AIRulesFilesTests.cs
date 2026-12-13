@@ -4,6 +4,7 @@ using FakeItEasy;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using TBS.AI;
 using TBS.Core.IO;
+using TBS.Core.Localization;
 using TBS.Core.Players;
 
 namespace TBS.Tests.Core
@@ -21,10 +22,16 @@ namespace TBS.Tests.Core
 			_fileSystem = A.Fake<IFileSystem>();
 		}
 
-		/// <summary>The reason the purchase decision gives with no units anywhere (the built-in rules say "no units on either side").</summary>
+		private const string BuiltIn = "outnumbered in the air (0 against 2); aiming for 3; nothing affordable";
+
+		/// <summary>
+		/// The reason the purchase decision gives when it is 0 against 2 in the air and
+		/// can buy nothing. The built-in settings aim to get ahead when behind by 2.
+		/// </summary>
 		private static string Reason(DecisionFactory factory) =>
 			factory.Create<PurchaseRequest, PurchaseResponse>(PurchaseDecision.DecisionName)
-				.Decide(new PurchaseRequest(0, "Factory", new[] { "Factory" }, Array.Empty<UnitOption>(), UnitCounts.None, UnitCounts.None, false))
+				.Decide(new PurchaseRequest(0, new[] { "Factory" }, Array.Empty<UnitOption>(), new UnitCounts(1, 0, 0),
+					new[] { new UnitCounts(1, 0, 2) }, false))
 				.Reason;
 
 		[TestMethod]
@@ -34,23 +41,23 @@ namespace TBS.Tests.Core
 			A.CallTo(() => _fileSystem.ReadLines(PurchaseFile)).Returns(new[]
 			{
 				"{ // a comment ends at the end of its line",
-				"  \"rules\": [ { \"buy\": \"Sea\", \"reason\": \"from the file\" } ] }",
+				"  \"getAheadWhenBehindBy\": 3 }",
 			});
 
 			var factory = AIRulesFiles.Load(_fileSystem, Folder);
 
-			Assert.AreEqual("from the file; nothing affordable at the Factory", Reason(factory));
+			Assert.AreEqual("outnumbered in the air (0 against 2); nothing affordable", Reason(factory), "only aims to get ahead when behind by 3");
 			Assert.AreEqual(0, factory.Problems.Count);
 		}
 
 		[TestMethod]
-		public void NoFile_MeansTheBuiltInRules()
+		public void NoFile_MeansTheBuiltInSettings()
 		{
 			A.CallTo(() => _fileSystem.FileExists(PurchaseFile)).Returns(false);
 
 			var factory = AIRulesFiles.Load(_fileSystem, Folder);
 
-			Assert.AreEqual("no units on either side; nothing affordable at the Factory", Reason(factory));
+			Assert.AreEqual(BuiltIn, Reason(factory));
 			Assert.AreEqual(0, factory.Problems.Count);
 			A.CallTo(() => _fileSystem.ReadLines(A<string>._)).MustNotHaveHappened();
 		}
@@ -58,10 +65,10 @@ namespace TBS.Tests.Core
 		[TestMethod]
 		public void Load_ReadsTheGamesFolder()
 		{
-			// The tests' folder has no Content/AI, so this is the built-in rules.
+			// The tests' folder has no Content/AI, so this is the built-in settings.
 			var factory = AIRulesFiles.Load();
 
-			Assert.AreEqual("no units on either side; nothing affordable at the Factory", Reason(factory));
+			Assert.AreEqual(BuiltIn, Reason(factory));
 			Assert.AreEqual(0, factory.Problems.Count);
 		}
 
@@ -73,8 +80,26 @@ namespace TBS.Tests.Core
 
 			var factory = AIRulesFiles.Load(_fileSystem, Folder);
 
-			Assert.AreEqual("no units on either side; nothing affordable at the Factory", Reason(factory));
-			Assert.AreEqual("Purchase: Locked. The built-in rules are used instead.", factory.Problems[0]);
+			Assert.AreEqual(BuiltIn, Reason(factory));
+			Assert.AreEqual("Purchase: Locked. The built-in settings are used instead.", factory.Problems[0]);
+		}
+
+		[TestMethod]
+		public void ProblemsMessage_ListsEachProblemUnderAHeading()
+		{
+			A.CallTo(() => _fileSystem.FileExists(PurchaseFile)).Returns(true);
+			A.CallTo(() => _fileSystem.ReadLines(PurchaseFile)).Returns(new[] { "{ \"shareMoney\": 1 }" });
+
+			var message = AIRulesFiles.ProblemsMessage(AIRulesFiles.Load(_fileSystem, Folder));
+
+			Assert.AreEqual(string.Format(Strings.Error_AISettings,
+				"Purchase: \"shareMoney\" must be true or false, not 1. The built-in settings are used instead."), message);
+		}
+
+		[TestMethod]
+		public void ProblemsMessage_NoProblems_IsNull()
+		{
+			Assert.IsNull(AIRulesFiles.ProblemsMessage(DecisionFactory.CreateDefault()));
 		}
 	}
 }

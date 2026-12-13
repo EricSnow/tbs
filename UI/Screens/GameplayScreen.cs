@@ -66,6 +66,7 @@ namespace TBS.UI.Screens
 
 		private readonly DebugOverlay _overlay;
 		private readonly AITurnPlayback _aiTurn;
+		private string _aiSettingsProblems;
 		private readonly Dictionary<Color, Texture2D> _colors = new Dictionary<Color, Texture2D>();
 
 	    public GameplayScreen(string mapName)
@@ -78,10 +79,12 @@ namespace TBS.UI.Screens
 			_nullCursor = new Vector2(-1, -1);
 			_terrains = GameData.CreateTerrains();
 
-			// The AI's rules files (#31); a bad file falls back to the built-in rules.
+			// The AI's settings files (#31); a bad file falls back to the built-in
+			// settings, and the player is told when the screen appears.
 			var decisions = AIRulesFiles.Load();
 			foreach (var problem in decisions.Problems)
 				Trace.TraceWarning(problem);
+			_aiSettingsProblems = AIRulesFiles.ProblemsMessage(decisions);
 
 			// Load the map. Player 1 is human, the others are AI.
 			var map = new MapStore().Load(mapName, _terrains, (index, version) => index == 0
@@ -150,6 +153,12 @@ namespace TBS.UI.Screens
 					.Concat(_texturesUnitsBig.Values)
 					.Concat(_texturesUnitsPreview.Values)));
 			FitView();
+
+			if (_aiSettingsProblems != null)
+			{
+				ScreenManager.AddScreen(new MessageBoxScreen(_aiSettingsProblems, false), ControllingPlayer);
+				_aiSettingsProblems = null;
+			}
 
 			GC.Collect();
             ScreenManager.Game.ResetElapsedTime();
@@ -559,7 +568,7 @@ namespace TBS.UI.Screens
 				{
 					_texturesBuildings[buildingUnder.Type].Draw(spriteBatch, 0.99f, new Vector2(4, topy + 30 + +_gridHeight - _texturesBuildings[buildingUnder.Type].Height), buildingUnder.Player == null ? 0 : buildingUnder.Player.Version);
 					for (var i = 0; i < 4; ++i)
-						_star.Draw(spriteBatch, 0.99f, new Vector2(34 + 12 * i, topy + 44), 1);
+						_star.Draw(spriteBatch, 0.99f, new Vector2(34 + 12 * i, topy + 44), i < buildingUnder.Defense ? 1 : 0);
 					spriteBatch.DrawString(_fontPopup, DisplayNames.Building(buildingUnder.Type), new Vector2(34, topy + 30), Color.Black, 0f, Vector2.Zero, 1.0f, SpriteEffects.None, 0.98f);
 					spriteBatch.DrawString(_fontPopup, DisplayNames.Building(buildingUnder.Type), new Vector2(34, topy + 30), Color.White, 0f, Vector2.Zero, 1.0f, SpriteEffects.None, 0.99f);
 		        }

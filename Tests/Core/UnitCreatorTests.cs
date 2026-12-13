@@ -95,7 +95,6 @@ namespace TBS.Tests.Core
 			Assert.AreEqual(Weapon.MachineGun, mech.SecondaryWeapon);
 			Assert.AreEqual("Factory", mech.Building);
 			Assert.IsFalse(mech.Moved);
-			Assert.IsNull(mech.Capturing);
 		}
 
 		[TestMethod]

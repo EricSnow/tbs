@@ -21,11 +21,15 @@ namespace TBS.AI
 		/// <summary>How far the unit moves each turn.</summary>
 		public int Movement { get; init; }
 
+		/// <summary>Whether the unit can capture buildings (#50).</summary>
+		public bool CanCapture { get; init; }
+
 		/// <summary>Whether this unit belongs to a priority (Any matches every unit, None none).</summary>
 		internal bool Matches(PurchasePriority priority) =>
 			priority == PurchasePriority.Any
 			|| (priority == PurchasePriority.Land && Category == UnitCategory.Land)
 			|| (priority == PurchasePriority.Sea && Category == UnitCategory.Sea)
-			|| (priority == PurchasePriority.Air && Category == UnitCategory.Air);
+			|| (priority == PurchasePriority.Air && Category == UnitCategory.Air)
+			|| (priority == PurchasePriority.Capture && CanCapture);
 	}
 }

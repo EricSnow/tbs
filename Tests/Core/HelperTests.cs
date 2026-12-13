@@ -22,6 +22,8 @@ namespace TBS.Tests.Core
 		[DataRow("a\\b", false)]
 		[DataRow("a:b", false)]
 		[DataRow("a?b", false)]
+		[DataRow("# comment", false)]
+		[DataRow("Island #2", true)]
 		[DataRow(null, false)]
 		public void IsValidMapName(string name, bool valid)
 		{
@@ -35,6 +37,12 @@ namespace TBS.Tests.Core
 			Assert.AreEqual(Path.Combine(GamePaths.ContentDirectory, "Maps"), GamePaths.MapsDirectory);
 			Assert.AreEqual(Path.Combine(GamePaths.ContentDirectory, "Settings"), GamePaths.LegacySettingsDirectory, "settings used to live here; now they are per user");
 			Assert.AreEqual(Path.Combine(GamePaths.ContentDirectory, "Units.xml"), GamePaths.UnitsFile);
+		}
+
+		[TestMethod]
+		public void UserMaps_AreInTheUsersSettingsFolder()
+		{
+			Assert.AreEqual(Path.Combine(GamePaths.SettingsDirectory, "Maps"), GamePaths.UserMapsDirectory);
 		}
 	}
 

@@ -31,8 +31,7 @@ namespace TBS.Tests.Core
 			Think();
 
 			Assert.AreEqual(new Vector2(2, 0), infantry.Position);
-			Assert.AreEqual(10, city.CaptureStatus);
-			Assert.AreSame(city, infantry.Capturing);
+			Assert.AreSame(_ai, city.Player, "a neutral building is taken at once (#77)");
 		}
 
 		[TestMethod]
@@ -46,21 +45,22 @@ namespace TBS.Tests.Core
 			_ai.Think(board.Terrains, board.Buildings, board.Units);
 
 			Assert.AreEqual(Vector2.Zero, infantry.Position, "it can't get past the enemy, so it attacks from where it is");
-			Assert.IsNull(infantry.Capturing);
-			Assert.AreEqual(20, city.CaptureStatus);
+			Assert.IsNull(city.Player);
 		}
 
 		[TestMethod]
-		public void Think_KeepsCapturing()
+		public void Think_NeutralizesAnEnemyBuilding_ThenTakesIt()
 		{
 			var infantry = _board.AddUnit("Infantry", _ai, 2, 0);
 			var city = _board.AddBuilding("City", _human, 2, 0);
-			infantry.Capture(city);
-			infantry.Moved = false;
 
 			Think();
+			Assert.IsNull(city.Player, "first the enemy's building turns neutral");
 
+			_ai.NextTurn();
+			Think();
 			Assert.AreSame(_ai, city.Player);
+			Assert.AreEqual(new Vector2(2, 0), infantry.Position);
 		}
 
 		[TestMethod]
@@ -72,9 +72,25 @@ namespace TBS.Tests.Core
 
 			Think();
 
-			Assert.AreEqual(25, infantry.Life, "machine gun: 75 damage");
+			Assert.AreEqual(33, infantry.Life, "machine gun: 75 damage, less the plains' defence star (#85)");
 			Assert.AreEqual(100, enemyTank.Life);
 			Assert.AreEqual(new Vector2(4, 4), tank.Position, "already in range");
+		}
+
+		[TestMethod]
+		public void Think_PrefersAnEnemyInTheOpen_ToTheSameEnemyInAWood()
+		{
+			// Listed first, the infantry in the wood would win a tie (#85).
+			var tank = _board.AddUnit("Tank", _ai, 4, 4);
+			var inWood = _board.AddUnit("Infantry", _human, 5, 4);
+			var onRoad = _board.AddUnit("Infantry", _human, 3, 4);
+			_board.Set(5, 4, "Wood").Set(3, 4, "Road");
+
+			Think();
+
+			Assert.AreEqual(100, inWood.Life);
+			Assert.AreEqual(25, onRoad.Life, "75 damage with no defence star");
+			Assert.AreEqual(new Vector2(4, 4), tank.Position);
 		}
 
 		[TestMethod]

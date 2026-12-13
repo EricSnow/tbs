@@ -23,41 +23,41 @@ namespace TBS.AI
 		}
 
 		/// <summary>
-		/// A factory whose decisions follow the rules in data files where there are
-		/// some (#31), and the built-in rules otherwise. A file that can't be read or
-		/// holds invalid rules is reported in <see cref="Problems"/>, and the built-in
-		/// rules are used instead, so a bad file never stops the game.
+		/// A factory whose decisions use the settings in data files where there are
+		/// some (#31), and the built-in settings otherwise. A file that can't be read
+		/// or holds invalid settings is reported in <see cref="Problems"/>, and the
+		/// built-in settings are used instead, so a bad file never stops the game.
 		/// </summary>
-		/// <param name="readRules">
-		/// Gives the text of a decision's rules file from the decision's name (such as
-		/// <see cref="PurchaseDecision.DecisionName"/>), or null when it has none. It
+		/// <param name="readSettings">
+		/// Gives the text of a decision's settings file from the decision's name (such
+		/// as <see cref="PurchaseDecision.DecisionName"/>), or null when it has none. It
 		/// may throw <see cref="IOException"/> or <see cref="UnauthorizedAccessException"/>.
 		/// </param>
-		public static DecisionFactory CreateFromFiles(Func<string, string> readRules)
+		public static DecisionFactory CreateFromFiles(Func<string, string> readSettings)
 		{
-			if (readRules == null)
-				throw new ArgumentNullException(nameof(readRules));
+			if (readSettings == null)
+				throw new ArgumentNullException(nameof(readSettings));
 
 			var factory = CreateDefault();
 			var name = PurchaseDecision.DecisionName;
 			try
 			{
-				var text = readRules(name);
+				var text = readSettings(name);
 				if (text != null)
 				{
-					var rules = PurchaseRulesReader.Parse(text);
-					factory.Register<PurchaseRequest, PurchaseResponse>(name, () => new PurchaseDecision(rules));
+					var settings = PurchaseSettingsReader.Parse(text);
+					factory.Register<PurchaseRequest, PurchaseResponse>(name, () => new PurchaseDecision(settings));
 				}
 			}
 			catch (Exception ex) when (ex is InvalidDataException || ex is IOException || ex is UnauthorizedAccessException)
 			{
-				factory._problems.Add(name + ": " + ex.Message + " The built-in rules are used instead.");
+				factory._problems.Add(name + ": " + ex.Message + " The built-in settings are used instead.");
 			}
 			return factory;
 		}
 
 		/// <summary>
-		/// Why rules files couldn't be used, one message per decision, each starting
+		/// Why settings files couldn't be used, one message per decision, each starting
 		/// with the decision's name. Empty when every file was fine (or there were none).
 		/// </summary>
 		public IReadOnlyList<string> Problems => _problems;

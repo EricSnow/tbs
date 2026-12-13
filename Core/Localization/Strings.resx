@@ -210,6 +210,11 @@ Esc = revert</value>
     <value>(none)</value>
     <comment>Shown instead of a map name when there are no maps.</comment>
   </data>
+  <data name="Error_AISettings" xml:space="preserve">
+    <value>The AI's settings file couldn't be used, so the built-in settings are used instead:
+{0}</value>
+    <comment>{0} = what is wrong with each file, one per line (in English)</comment>
+  </data>
   <data name="Error_LoadMap" xml:space="preserve">
     <value>Could not load the map:
 {0}</value>
@@ -235,6 +240,14 @@ Esc = revert</value>
   </data>
   <data name="LoadMap_ConfirmDelete" xml:space="preserve">
     <value>Are you sure you want to delete "{0}"?</value>
+    <comment>{0} = map name</comment>
+  </data>
+  <data name="LoadMap_ConfirmDeleteCopy" xml:space="preserve">
+    <value>Delete your changes to "{0}"? The original map that comes with the game will be used again.</value>
+    <comment>Asked before deleting the user's saved copy of a map bundled with the game. {0} = map name</comment>
+  </data>
+  <data name="LoadMap_CannotDeleteBundled" xml:space="preserve">
+    <value>"{0}" comes with the game and can't be deleted.</value>
     <comment>{0} = map name</comment>
   </data>
   <data name="Error_DeleteMap" xml:space="preserve">
@@ -265,7 +278,7 @@ Esc = revert</value>
     <value>Create</value>
   </data>
   <data name="CreateMap_InvalidName" xml:space="preserve">
-    <value>The map name is empty or contains
+    <value>The map name is empty, starts with #, or contains
 characters that can't be used in a file name.</value>
   </data>
   <data name="CreateMap_AlreadyExists" xml:space="preserve">
@@ -316,6 +329,9 @@ characters that can't be used in a file name.</value>
   <data name="EditorMenu_Resize" xml:space="preserve">
     <value>Resize map</value>
   </data>
+  <data name="EditorMenu_Rename" xml:space="preserve">
+    <value>Rename map</value>
+  </data>
   <data name="EditorMenu_Quit" xml:space="preserve">
     <value>Quit editor</value>
   </data>
@@ -330,6 +346,11 @@ characters that can't be used in a file name.</value>
   <data name="Editor_CannotSave" xml:space="preserve">
     <value>The map cannot be saved yet:</value>
     <comment>Followed by one problem per line</comment>
+  </data>
+  <data name="Editor_SavedOldFileKept" xml:space="preserve">
+    <value>Map saved as "{0}", but the old file
+"{1}" could not be deleted.</value>
+    <comment>{0} = the new map name, {1} = the old map name</comment>
   </data>
   <data name="Editor_SaveAnyway" xml:space="preserve">
     <value>Save anyway?</value>
@@ -372,6 +393,12 @@ characters that can't be used in a file name.</value>
   <data name="Colour_Grey" xml:space="preserve">
     <value>Grey</value>
   </data>
+  <data name="Rename_Title" xml:space="preserve">
+    <value>Rename map</value>
+  </data>
+  <data name="Rename_Apply" xml:space="preserve">
+    <value>Rename</value>
+  </data>
   <data name="Resize_Title" xml:space="preserve">
     <value>Resize map</value>
   </data>
@@ -410,6 +437,18 @@ characters that can't be used in a file name.</value>
     <value>HP: {0}</value>
     <comment>Starting health of placed units, {0} = 1 to 10</comment>
   </data>
+  <data name="Editor_Cargo" xml:space="preserve">
+    <value>{0}: {1}</value>
+    <comment>Caption while the mouse is over a loaded carrier, e.g. "Lander: Tank, Infantry (8)". {0} = the carrier's name, {1} = the units aboard, each an Editor_CargoUnit or a unit name, joined by Editor_CargoSeparator</comment>
+  </data>
+  <data name="Editor_CargoUnit" xml:space="preserve">
+    <value>{0} ({1})</value>
+    <comment>A unit aboard that isn't at full health, in Editor_Cargo. {0} = the unit's name, {1} = its life, 1 to 9</comment>
+  </data>
+  <data name="Editor_CargoSeparator" xml:space="preserve">
+    <value>, </value>
+    <comment>Between the units aboard, in Editor_Cargo. Keep the space.</comment>
+  </data>
   <data name="MapCheck_InvalidName" xml:space="preserve">
     <value>The map name must not be empty or start with #.</value>
   </data>
@@ -426,6 +465,14 @@ characters that can't be used in a file name.</value>
   <data name="MapCheck_UnitOnBadTerrain" xml:space="preserve">
     <value>{0} at column {1}, row {2} cannot stand on {3}.</value>
     <comment>{0} = unit name, {1}, {2} = tile position from 1, {3} = terrain name</comment>
+  </data>
+  <data name="MapCheck_CargoNotCarried" xml:space="preserve">
+    <value>{0} at column {1}, row {2} cannot carry {3}.</value>
+    <comment>{0} = carrier name, {1}, {2} = tile position from 1, {3} = name of the unit aboard</comment>
+  </data>
+  <data name="MapCheck_CargoNoRoom" xml:space="preserve">
+    <value>{0} at column {1}, row {2} has more units aboard than it has room for.</value>
+    <comment>{0} = carrier name, {1}, {2} = tile position from 1</comment>
   </data>
   <data name="MapCheck_NoFactoryNoUnits" xml:space="preserve">
     <value>Player {0} has no factory and no units, so they would lose at once.</value>
@@ -449,6 +496,14 @@ characters that can't be used in a file name.</value>
   <data name="MapError_UnknownBuilding" xml:space="preserve">
     <value>Unknown building type: {0}</value>
     <comment>{0} = line from the map file</comment>
+  </data>
+  <data name="MapError_NoCarrier" xml:space="preserve">
+    <value>There is no unit on this tile to carry the unit aboard: {0}</value>
+    <comment>{0} = line from the map file</comment>
+  </data>
+  <data name="MapError_CannotBoard" xml:space="preserve">
+    <value>{1}: this unit can't be aboard (type, room or player): {0}</value>
+    <comment>{0} = line from the map file, {1} = name of the carrier on that tile</comment>
   </data>
   <data name="Hud_Day" xml:space="preserve">
     <value>Day {0}</value>

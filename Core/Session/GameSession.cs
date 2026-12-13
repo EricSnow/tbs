@@ -343,7 +343,7 @@ namespace TBS.Core.Session
 				SelectedUnit.Moved = true;
 				if (target != null)
 				{
-					SelectedUnit.Attack(target, Terrains);
+					SelectedUnit.Attack(target, Terrains, Buildings);
 					if (SelectedUnit.Life <= 0)
 						Units.Remove(SelectedUnit);
 					if (target.Life <= 0)
@@ -628,11 +628,11 @@ namespace TBS.Core.Session
 				}
 			} while (CurrentPlayer.Defeated);
 
-			// Update buildings capture count
+			// Neutral marks go once their capturer plays again (#77).
 			for (var y = 0; y < Height; ++y)
 				for (var x = 0; x < Width; ++x)
 					if (Buildings[y, x] != null)
-						Buildings[y, x].NextTurn();
+						Buildings[y, x].NextTurn(CurrentPlayer);
 
 			// Heal units on friendly buildings
 			foreach (var u in Units.Where(u =>
@@ -654,9 +654,6 @@ namespace TBS.Core.Session
 		/// </summary>
 		private void RemoveFromPlay(Player player)
 		{
-			foreach (var u in player.Units)
-				if (u.Capturing != null)
-					u.Capturing.StopCapture();
 			Units.RemoveAll(u => u.Player == player);
 			player.Units.Clear();
 			foreach (var b in player.Buildings.ToList())

@@ -130,21 +130,6 @@ namespace TBS.Tests.Core
 		}
 
 		[TestMethod]
-		public void Board_StopsACapture()
-		{
-			var city = _board.AddBuilding("City", null, 1, 2);
-			var rig = _board.AddUnit("Rig", _red, 1, 1);
-			var infantry = _board.AddUnit("Infantry", _red, 1, 2);
-			infantry.Capture(city);
-			infantry.Moved = false;
-
-			infantry.Board(rig);
-
-			Assert.IsNull(infantry.Capturing);
-			Assert.AreEqual(20, city.CaptureStatus);
-		}
-
-		[TestMethod]
 		public void Board_WhenNotAllowed_Throws()
 		{
 			var rig = _board.AddUnit("Rig", _red, 1, 1);
@@ -188,7 +173,7 @@ namespace TBS.Tests.Core
 			var tank = _board.AddUnit("War Tank", _blue, 2, 1);
 			rig.Life = 1;
 
-			tank.Attack(rig, _board.Terrains);
+			tank.Attack(rig, _board.Terrains, _board.Buildings);
 
 			Assert.AreEqual(0, _red.Units.Count);
 		}
