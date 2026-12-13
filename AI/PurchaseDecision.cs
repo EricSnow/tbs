@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Collections.Generic;
 using System.Linq;
 
 namespace TBS.AI
@@ -8,6 +9,11 @@ namespace TBS.AI
 	/// (issue #23).
 	/// </summary>
 	/// <remarks>
+	/// <para>Part 0, first of all (#50): if the AI has no units that can capture, or
+	/// fewer than there are buildings that aren't its own, and it bought none this
+	/// turn or on its previous turn, it buys one here: the most expensive
+	/// affordable one. If this building makes none it can afford, parts 1 and 2
+	/// decide as usual.</para>
 	/// <para>Part 1 chooses a <see cref="PurchasePriority"/>:</para>
 	/// <list type="number">
 	/// <item>If the AI can afford the most expensive unit its free buildings make: Any.</item>
@@ -39,26 +45,56 @@ namespace TBS.AI
 			if (request == null)
 				throw new ArgumentNullException(nameof(request));
 
+			var captureReason = WhyBuyACaptureUnit(request);
+			if (captureReason != null)
+			{
+				var captureUnit = Best(request.Affordable.Where(o => o.Matches(PurchasePriority.Capture)));
+				if (captureUnit != null)
+					return PurchaseResponse.Buy(captureUnit, PurchasePriority.Capture, captureReason);
+			}
+
 			var (priority, why) = ChoosePriority(request);
 			if (priority == PurchasePriority.None)
 				return PurchaseResponse.Nothing(priority, why);
 
 			foreach (var wanted in new[] { priority, PurchasePriority.Land, PurchasePriority.Any }.Distinct())
 			{
-				var unit = request.Affordable
-					.Where(o => o.Matches(wanted))
-					.OrderByDescending(o => o.Price)
-					.ThenByDescending(o => o.Attack)
-					.ThenByDescending(o => o.Toughness)
-					.ThenByDescending(o => o.Movement)
-					.ThenBy(o => o.Type, StringComparer.Ordinal)
-					.FirstOrDefault();
+				var unit = Best(request.Affordable.Where(o => o.Matches(wanted)));
 				if (unit != null)
 					return PurchaseResponse.Buy(unit, priority,
 						wanted == priority ? why : why + "; no " + priority + " unit here, so " + wanted);
 			}
 			return PurchaseResponse.Nothing(priority, why + "; nothing affordable at the " + request.Building);
 		}
+
+		/// <summary>
+		/// Part 0: why the AI should buy a unit that can capture first, or null when
+		/// it shouldn't (#50).
+		/// </summary>
+		internal static string WhyBuyACaptureUnit(PurchaseRequest request)
+		{
+			if (request.BoughtCaptureUnitRecently)
+				return null;
+			if (request.CaptureUnits == 0)
+				return "no units that can capture";
+			if (request.CaptureUnits < request.CapturableBuildings)
+				return "fewer units that can capture (" + request.CaptureUnits + ") than buildings to capture ("
+					+ request.CapturableBuildings + ")";
+			return null;
+		}
+
+		/// <summary>
+		/// The unit to buy among <paramref name="units"/>: the most expensive, then by
+		/// attack, toughness and movement (highest first), then by name; or null.
+		/// </summary>
+		private static UnitOption Best(IEnumerable<UnitOption> units) =>
+			units
+				.OrderByDescending(o => o.Price)
+				.ThenByDescending(o => o.Attack)
+				.ThenByDescending(o => o.Toughness)
+				.ThenByDescending(o => o.Movement)
+				.ThenBy(o => o.Type, StringComparer.Ordinal)
+				.FirstOrDefault();
 
 		/// <summary>Part 1: what kind of unit to buy, and why.</summary>
 		internal static (PurchasePriority Priority, string Reason) ChoosePriority(PurchaseRequest request)

@@ -1,4 +1,5 @@
-﻿using Microsoft.VisualStudio.TestTools.UnitTesting;
+﻿using System.Linq;
+using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Microsoft.Xna.Framework;
 using TBS.AI;
 using TBS.Core.Players;
@@ -90,6 +91,70 @@ namespace TBS.Tests.Core
 
 			session.EndTurn(); // the AI's next turn: its own previous turn still counts
 			Assert.IsTrue(ai.BoughtCaptureUnitRecently, "bought on its previous turn");
+		}
+
+		// ---- Step 2: buying one first ----
+
+		[TestMethod]
+		public void RequestFor_CountsCaptureUnitsAndBuildingsToCapture()
+		{
+			var factory = _board.AddBuilding("Factory", _ai, 0, 0);
+			_board.AddBuilding("City", null, 1, 0);
+			_board.AddBuilding("Headquarter", _human, 2, 0);
+			_board.AddBuilding("City", _human, 3, 0);
+			_board.AddBuilding("City", _ai, 4, 0);
+			_board.AddUnit("Infantry", _ai, 5, 5);
+			var recon = _board.AddUnit("Recon", _ai, 6, 6);
+			AITransport.Board(_board.AddUnit("Mech", _ai, 6, 5), recon, _board.Units);
+			_board.AddUnit("Tank", _ai, 7, 7);
+			_board.AddUnit("Infantry", _ai, 7, 8).Life = 0;
+			_board.AddUnit("Infantry", _human, 8, 8);
+
+			var request = AIPurchasing.RequestFor(_ai, factory, new[] { factory }, _board.Buildings, _board.Units, AIPurchasing.Options());
+
+			Assert.AreEqual(3, request.CaptureUnits, "the infantry, the recon and the mech aboard it; not the dead one");
+			Assert.AreEqual(3, request.CapturableBuildings, "the neutral city and the enemy's HQ and city");
+			Assert.IsFalse(request.BoughtCaptureUnitRecently);
+
+			_ai.RecordPurchase(UnitCreator.Unit("Bike", _ai, Vector2.Zero));
+			Assert.IsTrue(AIPurchasing.RequestFor(_ai, factory, new[] { factory }, _board.Buildings, _board.Units, AIPurchasing.Options())
+				.BoughtCaptureUnitRecently);
+		}
+
+		[TestMethod]
+		public void BuyUnits_BuysOneCaptureUnit_ThenUsesTheOtherRules()
+		{
+			_board.AddBuilding("Factory", _ai, 0, 0);
+			_board.AddBuilding("Factory", _ai, 1, 0);
+			_board.AddBuilding("Factory", _ai, 2, 0);
+			_board.AddBuilding("City", null, 4, 4);
+			_board.AddUnit("Infantry", _human, 8, 8);
+			_board.AddUnit("Infantry", _human, 8, 7);
+			_board.AddUnit("Infantry", _human, 8, 6);
+			_ai.Money = 9000;
+
+			var bought = AIPurchasing.BuyUnits(_ai, _board.Buildings, _board.Units, DecisionFactory.CreateDefault());
+
+			// No units that can capture: a Recon (4000). Then outnumbered on land: the
+			// best land unit for the 5000 left, which can't capture. Nothing for 0.
+			Assert.AreEqual(2, bought.Count);
+			Assert.AreEqual("Recon", bought[0].Type);
+			Assert.IsFalse(bought[1].CanCapture);
+			Assert.AreEqual(0, _ai.Money);
+		}
+
+		[TestMethod]
+		public void BuyUnits_ACaptureUnitBoughtLastTurn_BuysNoneThisTurn()
+		{
+			_board.AddBuilding("Factory", _ai, 0, 0);
+			_board.AddUnit("Infantry", _human, 8, 8);
+			_ai.Money = 9000;
+			_ai.RecordPurchase(UnitCreator.Unit("Infantry", new Player(0, 1), Vector2.Zero));
+			_ai.StartTurn();
+
+			var bought = AIPurchasing.BuyUnits(_ai, _board.Buildings, _board.Units, DecisionFactory.CreateDefault());
+
+			Assert.IsFalse(bought.Single().CanCapture, "no units, an enemy can capture: the best land unit");
 		}
 	}
 }

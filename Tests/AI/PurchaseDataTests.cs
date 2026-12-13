@@ -8,7 +8,7 @@ namespace TBS.Tests.AI
 	[TestClass]
 	public class PurchaseDataTests
 	{
-		internal static readonly UnitOption Infantry = new UnitOption("Infantry", UnitCategory.Land, 1500, "Factory");
+		internal static readonly UnitOption Infantry = new UnitOption("Infantry", UnitCategory.Land, 1500, "Factory") { CanCapture = true };
 		internal static readonly UnitOption Tank = new UnitOption("Tank", UnitCategory.Land, 7000, "Factory");
 		internal static readonly UnitOption WarTank = new UnitOption("War Tank", UnitCategory.Land, 16000, "Factory");
 		internal static readonly UnitOption Gunboat = new UnitOption("Gunboat", UnitCategory.Sea, 6000, "Port");
@@ -17,10 +17,16 @@ namespace TBS.Tests.AI
 		internal static readonly UnitOption Fighter = new UnitOption("Fighter", UnitCategory.Air, 20000, "Airport");
 		internal static readonly UnitOption[] AllOptions = { Infantry, Tank, WarTank, Gunboat, Carrier, Copter, Fighter };
 
+		/// <remarks>
+		/// By default the AI bought a unit that can capture recently, so the rule that
+		/// buys one first (#50) leaves the decision to the other rules.
+		/// </remarks>
 		internal static PurchaseRequest Request(int money, string building = "Factory", string[] free = null,
-			UnitCounts own = null, UnitCounts enemies = null, bool enemyCanCapture = false) =>
-			new PurchaseRequest(money, building, free ?? new[] { building }, AllOptions,
-				own ?? UnitCounts.None, enemies ?? UnitCounts.None, enemyCanCapture);
+			UnitCounts own = null, UnitCounts enemies = null, bool enemyCanCapture = false,
+			int captureUnits = 0, int capturableBuildings = 0, bool boughtCaptureUnitRecently = true, UnitOption[] options = null) =>
+			new PurchaseRequest(money, building, free ?? new[] { building }, options ?? AllOptions,
+				own ?? UnitCounts.None, enemies ?? UnitCounts.None, enemyCanCapture,
+				captureUnits, capturableBuildings, boughtCaptureUnitRecently);
 
 		[TestMethod]
 		public void UnitOption_MatchesPriorities()
@@ -33,6 +39,8 @@ namespace TBS.Tests.AI
 			Assert.IsFalse(Gunboat.Matches(PurchasePriority.Air));
 			Assert.IsTrue(Fighter.Matches(PurchasePriority.Air));
 			Assert.IsFalse(Fighter.Matches(PurchasePriority.Land));
+			Assert.IsTrue(Infantry.Matches(PurchasePriority.Capture));
+			Assert.IsFalse(Tank.Matches(PurchasePriority.Capture));
 		}
 
 		[TestMethod]
@@ -41,6 +49,7 @@ namespace TBS.Tests.AI
 			Assert.AreEqual(0, Tank.Attack);
 			Assert.AreEqual(0, Tank.Toughness);
 			Assert.AreEqual(0, Tank.Movement);
+			Assert.IsFalse(Tank.CanCapture);
 
 			var withStats = Tank with { Attack = 42.5, Toughness = 1.8, Movement = 6 };
 			Assert.AreEqual(42.5, withStats.Attack);
@@ -72,6 +81,15 @@ namespace TBS.Tests.AI
 			Assert.AreEqual(1, request.Own.Land);
 			Assert.AreEqual(2, request.Enemies.Sea);
 			Assert.IsTrue(request.EnemyCanCapture);
+			Assert.AreEqual(0, request.CaptureUnits, "by default");
+			Assert.AreEqual(0, request.CapturableBuildings);
+			Assert.IsFalse(request.BoughtCaptureUnitRecently);
+
+			var capture = new PurchaseRequest(9000, "Factory", new[] { "Factory" }, AllOptions,
+				UnitCounts.None, UnitCounts.None, false, 2, 5, true);
+			Assert.AreEqual(2, capture.CaptureUnits);
+			Assert.AreEqual(5, capture.CapturableBuildings);
+			Assert.IsTrue(capture.BoughtCaptureUnitRecently);
 		}
 
 		[TestMethod]
@@ -99,6 +117,8 @@ namespace TBS.Tests.AI
 			Assert.ThrowsExactly<ArgumentNullException>(() => new PurchaseRequest(0, "Factory", new string[0], null, UnitCounts.None, UnitCounts.None, false));
 			Assert.ThrowsExactly<ArgumentNullException>(() => new PurchaseRequest(0, "Factory", new string[0], AllOptions, null, UnitCounts.None, false));
 			Assert.ThrowsExactly<ArgumentNullException>(() => new PurchaseRequest(0, "Factory", new string[0], AllOptions, UnitCounts.None, null, false));
+			Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => new PurchaseRequest(0, "Factory", new string[0], AllOptions, UnitCounts.None, UnitCounts.None, false, -1, 0));
+			Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => new PurchaseRequest(0, "Factory", new string[0], AllOptions, UnitCounts.None, UnitCounts.None, false, 0, -1));
 		}
 
 		[TestMethod]

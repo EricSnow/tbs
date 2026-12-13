@@ -209,6 +209,7 @@ namespace TBS.Tests.Core
 			Assert.AreEqual("Recon", bought.Type, "4,000: the cheapest Factory unit that carries Infantry");
 			Assert.AreEqual(0, _ai.Money);
 			CollectionAssert.Contains(_board.Units, bought);
+			Assert.IsTrue(_ai.BoughtCaptureUnitRecently, "a Recon can capture (#50)");
 		}
 
 		[TestMethod]

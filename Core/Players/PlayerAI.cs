@@ -118,7 +118,9 @@ namespace TBS.Core.Players
 			// Buy after moving, so new units wait until next turn and units that
 			// stood on a factory no longer block it. A carrier for units that want a
 			// lift comes first (#47).
-			AITransport.BuyCarrier(this, terrain, allBuildings, allUnits);
+			var carrier = AITransport.BuyCarrier(this, terrain, allBuildings, allUnits);
+			if (carrier != null)
+				RecordPurchase(carrier);
 			AIPurchasing.BuyUnits(this, allBuildings, allUnits, _decisions);
 		}
 
