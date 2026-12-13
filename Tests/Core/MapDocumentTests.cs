@@ -246,6 +246,56 @@ namespace TBS.Tests.Core
 			Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => document.SetPlayerColour(1, 6));
 		}
 
+		[TestMethod]
+		public void Rename_TrimsSpaces_AndIsAnUnsavedChange()
+		{
+			var document = TwoPlayerDocument();
+
+			Assert.IsTrue(document.Rename("  Island  "));
+
+			Assert.AreEqual("Island", document.Name);
+			Assert.IsTrue(document.HasUnsavedChanges);
+			Assert.AreEqual("Island", document.ToLines()[2], "the title line");
+		}
+
+		[TestMethod]
+		public void Rename_ToTheSameName_ChangesNothing()
+		{
+			var document = TwoPlayerDocument();
+
+			Assert.IsFalse(document.Rename("Test map "));
+
+			Assert.IsFalse(document.HasUnsavedChanges);
+		}
+
+		[TestMethod]
+		public void Rename_ChangingOnlyTheCase_IsAChange()
+		{
+			var document = TwoPlayerDocument();
+
+			Assert.IsTrue(document.Rename("Test Map"));
+
+			Assert.AreEqual("Test Map", document.Name);
+		}
+
+		[TestMethod]
+		[DataRow(null)]
+		[DataRow("")]
+		[DataRow("   ")]
+		[DataRow("# comment")]
+		[DataRow(" #comment")]
+		[DataRow("a/b")]
+		[DataRow("dot.")]
+		public void Rename_ToAnInvalidName_IsRefused(string name)
+		{
+			var document = TwoPlayerDocument();
+
+			Assert.ThrowsExactly<ArgumentException>(() => document.Rename(name));
+
+			Assert.AreEqual("Test map", document.Name);
+			Assert.IsFalse(document.HasUnsavedChanges);
+		}
+
 		/// <summary>A 6x6 map with a unit in the bottom-right corner and a city just above it.</summary>
 		private static MapDocument SixBySix()
 		{

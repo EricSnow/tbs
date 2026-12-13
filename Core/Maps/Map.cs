@@ -31,7 +31,10 @@ namespace TBS.Core.Maps
 		private const int PlayerSlots = 4;
 		private const int HeaderLines = 3 + PlayerSlots;
 
-		/// <summary>Map name, which is also its file name.</summary>
+		/// <summary>
+		/// The map's title, read from the file's first line. The map editor keeps it the
+		/// same as the file name, but a hand-edited file may differ.
+		/// </summary>
 		public string Name { get; private set; }
 		/// <summary>Width in tiles.</summary>
 		public int Width { get; private set; }

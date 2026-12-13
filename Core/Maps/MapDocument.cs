@@ -49,8 +49,11 @@ namespace TBS.Core.Maps
 			_colours = colours.ToList();
 		}
 
-		/// <summary>Map name, which is also its file name.</summary>
-		public string Name { get; }
+		/// <summary>
+		/// The map's title, the first line of its file. The editor saves the map under
+		/// this name, so it is also the file name (see <see cref="Rename"/>).
+		/// </summary>
+		public string Name { get; private set; }
 		/// <summary>Width in tiles.</summary>
 		public int Width => _terrain.GetLength(1);
 		/// <summary>Height in tiles.</summary>
@@ -169,6 +172,24 @@ namespace TBS.Core.Maps
 			if (_units.Remove(tile) || _buildings.Remove(tile))
 				return Changed();
 			return false;
+		}
+
+		/// <summary>
+		/// Renames the map, after trimming spaces. The name is both the title and the
+		/// file name, so it must pass <see cref="GamePaths.IsValidMapName"/>. A change
+		/// of case alone counts as a change.
+		/// </summary>
+		/// <returns>Whether anything changed.</returns>
+		/// <exception cref="ArgumentException">The name is not a valid map name.</exception>
+		public bool Rename(string name)
+		{
+			var trimmed = name?.Trim();
+			if (!GamePaths.IsValidMapName(trimmed))
+				throw new ArgumentException("Invalid map name: " + name, nameof(name));
+			if (trimmed == Name)
+				return false;
+			Name = trimmed;
+			return Changed();
 		}
 
 		/// <summary>
