@@ -31,7 +31,10 @@ namespace TBS.Core.Editor
 		/// <summary>Building type index placed by <see cref="EditorTool.Building"/>.</summary>
 		public int Building { get; set; }
 
-		/// <summary>Unit type placed by <see cref="EditorTool.Unit"/>.</summary>
+		/// <summary>
+		/// Unit type placed by <see cref="EditorTool.Unit"/>, or put aboard a carrier of
+		/// the same owner that takes it.
+		/// </summary>
 		public string Unit
 		{
 			get => _unit;
@@ -83,10 +86,28 @@ namespace TBS.Core.Editor
 				case EditorTool.Building:
 					return document.PlaceBuilding(tile, Building, Math.Max(0, owner));
 				case EditorTool.Unit:
-					return document.PlaceUnit(tile, Unit, Math.Max(1, owner), Life);
+					return PlaceOrLoadUnit(document, tile, Math.Max(1, owner));
 				default:
 					return document.Erase(tile);
 			}
+		}
+
+		/// <summary>
+		/// Puts the selected unit aboard the owner's own carrier on the tile when that
+		/// carrier takes its type (one unit per click; nothing changes when it is full).
+		/// Otherwise places it, replacing any unit there.
+		/// </summary>
+		private bool PlaceOrLoadUnit(MapDocument document, Point tile, int owner)
+		{
+			if (document.UnitAt(tile)?.Owner == owner)
+				switch (document.CanLoad(tile, Unit))
+				{
+					case BoardCheck.Allowed:
+						return document.LoadUnit(tile, Unit, Life);
+					case BoardCheck.NoRoom:
+						return false;
+				}
+			return document.PlaceUnit(tile, Unit, owner, Life);
 		}
 
 		/// <summary>

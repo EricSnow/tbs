@@ -182,7 +182,7 @@ namespace TBS.Core.Maps
 		/// <summary>
 		/// Puts a unit aboard the unit on a tile, for that unit's owner, after the units
 		/// already aboard. Whether the carrier takes that type and has room is left to
-		/// <see cref="MapChecks"/>, so a map can be put right in any order.
+		/// the caller (see <see cref="CanLoad"/>) and to <see cref="MapChecks"/>.
 		/// </summary>
 		/// <returns>Whether anything changed (always, as a unit is added).</returns>
 		/// <exception cref="InvalidOperationException">There is no unit on the tile.</exception>
@@ -199,16 +199,55 @@ namespace TBS.Core.Maps
 		}
 
 		/// <summary>
-		/// Removes what is on top of a tile: its unit (with the units aboard) if it
-		/// has one, otherwise its building. Terrain stays (paint over it instead).
+		/// Whether a unit of <paramref name="type"/> could be put aboard the unit on a
+		/// tile, after the units already aboard, by the game's own rule
+		/// (<see cref="Unit.CanBoard"/>): <see cref="BoardCheck.NotCarried"/> when there
+		/// is no unit there or it doesn't carry that type, <see cref="BoardCheck.NoRoom"/>
+		/// when it is too full.
+		/// </summary>
+		internal BoardCheck CanLoad(Point tile, string type)
+		{
+			CheckTile(tile);
+			if (!UnitCreator.IsKnown(type))
+				throw new ArgumentException("Unknown unit type: " + type, nameof(type));
+			if (!_units.TryGetValue(tile, out var placed))
+				return BoardCheck.NotCarried;
+
+			// Throwaway game units, only to apply the rule
+			var player = new Player(placed.Owner, 1);
+			var carrier = UnitCreator.Unit(placed.Type, player, Vector2.Zero);
+			foreach (var aboard in CargoAt(tile))
+			{
+				var unit = UnitCreator.Unit(aboard.Type, player, Vector2.Zero);
+				if (unit.CanBoard(carrier) == BoardCheck.Allowed)
+					unit.Board(carrier);
+			}
+			return UnitCreator.Unit(type, player, Vector2.Zero).CanBoard(carrier);
+		}
+
+		/// <summary>
+		/// Removes what is on top of a tile: the last unit aboard its unit if there is
+		/// one, otherwise its unit, otherwise its building. So a loaded carrier is
+		/// emptied one unit at a time before it goes. Terrain stays (paint over it instead).
 		/// </summary>
 		/// <returns>Whether anything changed.</returns>
 		public bool Erase(Point tile)
 		{
 			CheckTile(tile);
-			if (RemoveUnit(tile) || _buildings.Remove(tile))
+			if (RemoveLastAboard(tile) || _units.Remove(tile) || _buildings.Remove(tile))
 				return Changed();
 			return false;
+		}
+
+		/// <summary>Removes the last unit aboard the unit on a tile, if there is one.</summary>
+		private bool RemoveLastAboard(Point tile)
+		{
+			if (!_cargo.TryGetValue(tile, out var cargo))
+				return false;
+			cargo.RemoveAt(cargo.Count - 1);
+			if (cargo.Count == 0)
+				_cargo.Remove(tile);
+			return true;
 		}
 
 		/// <summary>Removes the unit on a tile and the units aboard it.</summary>

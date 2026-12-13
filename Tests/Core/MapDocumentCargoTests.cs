@@ -4,6 +4,7 @@ using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Microsoft.Xna.Framework;
 using TBS.Core.Maps;
 using TBS.Core.Players;
+using TBS.Core.Units;
 
 namespace TBS.Tests.Core
 {
@@ -87,15 +88,41 @@ namespace TBS.Tests.Core
 		}
 
 		[TestMethod]
-		public void Erase_RemovesTheUnitsAboardWithTheirCarrier()
+		public void Erase_RemovesTheLastUnitAboardFirst_ThenTheCarrier()
 		{
 			var document = WithLoadedRig();
 
 			Assert.IsTrue(document.Erase(Carrier));
+			CollectionAssert.AreEqual(new[] { new PlacedUnit("Infantry", 1, 10) }, document.CargoAt(Carrier).ToArray());
+			Assert.IsTrue(document.HasUnsavedChanges);
+
+			Assert.IsTrue(document.Erase(Carrier));
 			Assert.AreEqual(0, document.CargoAt(Carrier).Count);
+			Assert.AreEqual(new PlacedUnit("Rig", 1, 10), document.UnitAt(Carrier));
+
+			Assert.IsTrue(document.Erase(Carrier));
+			Assert.IsNull(document.UnitAt(Carrier));
+			Assert.IsFalse(document.Erase(Carrier), "nothing left");
 
 			document.PlaceUnit(Carrier, "Rig", 1, 10);
 			Assert.AreEqual(0, document.CargoAt(Carrier).Count, "a new carrier starts empty");
+		}
+
+		[TestMethod]
+		public void CanLoad_AppliesTheGamesBoardingRule_AfterTheUnitsAboard()
+		{
+			var document = WithLoadedRig(); // a Rig has room for 4 Infantry or Mechs
+
+			Assert.AreEqual(BoardCheck.Allowed, document.CanLoad(Carrier, "Infantry"));
+			Assert.AreEqual(BoardCheck.NotCarried, document.CanLoad(Carrier, "Tank"));
+			document.LoadUnit(Carrier, "Infantry", 10);
+			document.LoadUnit(Carrier, "Mech", 10);
+			Assert.AreEqual(BoardCheck.NoRoom, document.CanLoad(Carrier, "Infantry"));
+
+			Assert.AreEqual(BoardCheck.NotCarried, document.CanLoad(new Point(2, 1), "Infantry"), "no unit there");
+			Assert.AreEqual(BoardCheck.NotCarried, document.CanLoad(new Point(0, 1), "Infantry"), "an Infantry carries nothing");
+			Assert.ThrowsExactly<ArgumentException>(() => document.CanLoad(Carrier, "Dragon"));
+			Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => document.CanLoad(new Point(9, 9), "Infantry"));
 		}
 
 		[TestMethod]
