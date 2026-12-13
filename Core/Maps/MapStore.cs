@@ -4,6 +4,7 @@ using System.IO;
 using System.Linq;
 using System.Text;
 using TBS.Core.IO;
+using TBS.Core.Localization;
 using TBS.Core.Players;
 
 namespace TBS.Core.Maps
@@ -130,14 +131,28 @@ namespace TBS.Core.Maps
 		/// then written next to the old one and replaces it, so a failed save leaves
 		/// the old file as it was.
 		/// </summary>
+		/// <remarks>
+		/// When the map was renamed, the user's file under the previous name is deleted
+		/// only after the new file is written, so a failed save loses nothing. A bundled
+		/// map under the previous name stays (it can't be deleted), and shows again if
+		/// the user's copy of it was the file renamed.
+		/// </remarks>
 		/// <param name="mapName">The map's name, which is also its file name.</param>
 		/// <param name="lines">The map file's lines, for example from <see cref="MapDocument.ToLines"/>.</param>
 		/// <param name="terrainTypes">The terrain table, to check the terrain.</param>
+		/// <param name="previousName">The name the map was opened or last saved under, if it was renamed since; otherwise null.</param>
+		/// <returns>False when the map was saved under its new name but the file under the previous name could not be deleted.</returns>
 		/// <exception cref="InvalidDataException">The lines are not a valid map; nothing was written.</exception>
-		/// <exception cref="IOException">The file could not be written; the old file is unchanged.</exception>
-		public void Save(string mapName, IReadOnlyList<string> lines, Terrain[] terrainTypes)
+		/// <exception cref="IOException">
+		/// The file could not be written, or the map was renamed and another map has the
+		/// new name; the old file is unchanged.
+		/// </exception>
+		public bool Save(string mapName, IReadOnlyList<string> lines, Terrain[] terrainTypes, string previousName = null)
 		{
 			Map.Parse(mapName, lines, terrainTypes, (index, version) => new Player(index + 1, version));
+			previousName ??= mapName;
+			if (IsTakenByAnotherMap(mapName, previousName))
+				throw new IOException(string.Format(Strings.CreateMap_AlreadyExists, mapName));
 
 			var path = UserPathFor(mapName);
 			var temporary = path + ".tmp";
@@ -159,6 +174,30 @@ namespace TBS.Core.Maps
 				}
 				throw;
 			}
+
+			// A change of case alone writes the same file on Windows: deleting it would lose the map.
+			if (string.Equals(mapName, previousName, StringComparison.OrdinalIgnoreCase) || !IsUserMap(previousName))
+				return true;
+			try
+			{
+				_fileSystem.DeleteFile(UserPathFor(previousName));
+				return true;
+			}
+			catch (Exception e) when (e is IOException || e is UnauthorizedAccessException)
+			{
+				// The map is saved under its new name; the old file just stays as a second map.
+				return false;
+			}
+		}
+
+		/// <summary>
+		/// Whether another map already has this name, so the map called
+		/// <paramref name="currentName"/> can't be renamed to it. Names are compared
+		/// ignoring case, as on Windows, so changing only the case is allowed.
+		/// </summary>
+		public bool IsTakenByAnotherMap(string mapName, string currentName)
+		{
+			return !string.Equals(mapName, currentName, StringComparison.OrdinalIgnoreCase) && Exists(mapName);
 		}
 
 		/// <summary>
