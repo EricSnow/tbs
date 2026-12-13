@@ -510,8 +510,9 @@ namespace TBS.Tests.Core
 			session.Execute(GameSession.ContextCapture, GameSession.ActionCapture, new Vector2(2, 0));
 
 			Assert.AreEqual(new Vector2(2, 0), unit.Position);
-			Assert.AreEqual(10, city.CaptureStatus);
-			Assert.AreSame(city, unit.Capturing);
+			Assert.IsNull(city.Player, "an enemy building turns neutral (#77)");
+			Assert.IsTrue(city.Neutralized);
+			Assert.IsTrue(unit.Moved);
 			Assert.IsNull(session.SelectedUnit);
 		}
 
@@ -749,19 +750,35 @@ namespace TBS.Tests.Core
 		}
 
 		[TestMethod]
-		public void EndTurn_RemovesDeadUnitsAndUpdatesCaptures()
+		public void EndTurn_RemovesDeadUnits()
 		{
 			var dead = _board.AddUnit("Infantry", _red, 0, 0);
 			_board.AddUnit("Infantry", _red, 1, 1);
 			_board.AddUnit("Infantry", _blue, 8, 8);
-			var city = _board.AddBuilding("City", null, 4, 4);
 			var session = _board.Session();
 			dead.Life = 0;
 
 			session.EndTurn();
 
 			Assert.IsFalse(session.Units.Contains(dead));
-			Assert.AreEqual(20, city.CaptureStatus);
+		}
+
+		[TestMethod]
+		public void EndTurn_TheNeutralMarkStaysUntilTheCapturerPlaysAgain()
+		{
+			_board.AddUnit("Infantry", _blue, 8, 8);
+			var city = _board.AddBuilding("City", _blue, 4, 4);
+			var capturer = _board.AddUnit("Infantry", _red, 4, 4);
+			var session = _board.Session();
+			capturer.Capture(city);
+
+			session.EndTurn();
+			Assert.AreEqual(2, session.CurrentPlayerNumber);
+			Assert.IsTrue(city.Neutralized, "blue sees it during their turn");
+
+			session.EndTurn();
+			Assert.AreEqual(1, session.CurrentPlayerNumber);
+			Assert.IsFalse(city.Neutralized);
 		}
 
 		[TestMethod]
@@ -992,9 +1009,12 @@ namespace TBS.Tests.Core
 			_board.AddUnit("Infantry", _red, 0, 0);
 			_board.AddUnit("Infantry", _blue, 8, 8);
 			var hq = _board.AddBuilding("Headquarter", _blue, 4, 4);
+			var capturer = _board.AddUnit("Infantry", _red, 4, 4);
 			var session = _board.Session();
 
-			hq.Player = _red;
+			capturer.Capture(hq);
+			Assert.IsFalse(session.CheckForGameOver(), "neutral: Blue can still win it back (#77)");
+			capturer.Capture(hq);
 
 			Assert.IsTrue(session.CheckForGameOver());
 			Assert.AreEqual("Player 1 wins on day 1!\nPlayer 1 captured Player 2's HQ.", session.GameOverMessage);
@@ -1032,18 +1052,19 @@ namespace TBS.Tests.Core
 			var board = new Board(5, 5, _red, _blue, green);
 			board.AddUnit("Infantry", _red, 0, 0);
 			board.AddUnit("Infantry", _blue, 1, 1);
-			var capturer = board.AddUnit("Infantry", green, 2, 2);
-			var city = board.AddBuilding("City", null, 2, 2);
-			capturer.Capture(city);
+			var loser = board.AddUnit("Infantry", green, 2, 2);
+			var city = board.AddBuilding("City", green, 2, 2);
 			var hq = board.AddBuilding("Headquarter", green, 4, 4);
+			var capturer = board.AddUnit("Infantry", _red, 4, 4);
 			var session = board.Session();
 
-			hq.Player = _red;
+			capturer.Capture(hq);
+			capturer.Capture(hq);
 
 			Assert.IsFalse(session.CheckForGameOver());
 			Assert.IsTrue(green.Defeated);
-			Assert.IsFalse(session.Units.Contains(capturer));
-			Assert.AreEqual(20, city.CaptureStatus, "the loser's capture is cancelled");
+			Assert.IsFalse(session.Units.Contains(loser));
+			Assert.IsNull(city.Player, "the loser's buildings turn neutral");
 		}
 
 		[TestMethod]

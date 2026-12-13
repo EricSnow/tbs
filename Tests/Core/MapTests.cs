@@ -120,6 +120,14 @@ namespace TBS.Tests.Core
 		}
 
 		[TestMethod]
+		public void ShippedMaps_TitlesMatchTheirFileNames()
+		{
+			// The editor keeps them the same, and saving a map renames its file to its title.
+			foreach (var file in Directory.GetFiles(TestData.MapsDirectory, "*.txt"))
+				Assert.AreEqual(Path.GetFileNameWithoutExtension(file), Parse(File.ReadLines(file)).Name, file);
+		}
+
+		[TestMethod]
 		public void Parse_IncompleteHeader() =>
 			AssertInvalid(TwoPlayerMap().Take(6), "header is incomplete");
 

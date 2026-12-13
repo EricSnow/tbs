@@ -70,18 +70,19 @@ namespace TBS.Tests.Core
 		}
 
 		[TestMethod]
-		public void NeedsLift_UnitsThatDontCapture_OrAreCapturing_OrAboard_False()
+		public void NeedsLift_UnitsThatDontCapture_OrStandOnABuildingToCapture_OrAboard_False()
 		{
 			var city = _board.AddBuilding("City", null, 20, 0);
 			var tank = _board.AddUnit("Tank", _ai, 0, 0);
-			var capturing = _board.AddUnit("Infantry", _ai, 0, 1);
-			capturing.Capture(_board.AddBuilding("City", null, 0, 1));
+			// Standing on a building it neutralized: something to capture right here.
+			var neutralizing = _board.AddUnit("Infantry", _ai, 0, 1);
+			_board.AddBuilding("City", _red, 0, 1);
 			var rig = _board.AddUnit("Rig", _ai, 0, 2);
 			var aboard = _board.AddUnit("Infantry", _ai, 0, 2);
 			AITransport.Board(aboard, rig, _board.Units);
 
 			Assert.IsFalse(NeedsLift(tank));
-			Assert.IsFalse(NeedsLift(capturing));
+			Assert.IsFalse(NeedsLift(neutralizing));
 			Assert.IsFalse(NeedsLift(aboard));
 			Assert.IsNotNull(city);
 		}

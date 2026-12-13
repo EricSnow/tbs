@@ -37,7 +37,10 @@ namespace TBS.Core.Maps
 		/// <summary>The last field of a unit line for a unit aboard the carrier on its tile.</summary>
 		internal const string AboardField = "aboard";
 
-		/// <summary>Map name, which is also its file name.</summary>
+		/// <summary>
+		/// The map's title, read from the file's first line. The map editor keeps it the
+		/// same as the file name, but a hand-edited file may differ.
+		/// </summary>
 		public string Name { get; private set; }
 		/// <summary>Width in tiles.</summary>
 		public int Width { get; private set; }

@@ -50,8 +50,11 @@ namespace TBS.Core.Maps
 			_colours = colours.ToList();
 		}
 
-		/// <summary>Map name, which is also its file name.</summary>
-		public string Name { get; }
+		/// <summary>
+		/// The map's title, the first line of its file. The editor saves the map under
+		/// this name, so it is also the file name (see <see cref="Rename"/>).
+		/// </summary>
+		public string Name { get; private set; }
 		/// <summary>Width in tiles.</summary>
 		public int Width => _terrain.GetLength(1);
 		/// <summary>Height in tiles.</summary>
@@ -218,6 +221,33 @@ namespace TBS.Core.Maps
 		/// <summary>The number of units on the given tiles, counting the units aboard them.</summary>
 		private int CountUnits(Func<Point, PlacedUnit, bool> where) =>
 			_units.Where(u => where(u.Key, u.Value)).Sum(u => 1 + CargoAt(u.Key).Count);
+
+		/// <summary>
+		/// Renames the map, after trimming spaces. The name is both the title and the
+		/// file name, so it must pass <see cref="GamePaths.IsValidMapName"/>. A change
+		/// of case alone counts as a change.
+		/// </summary>
+		/// <returns>Whether anything changed.</returns>
+		/// <exception cref="ArgumentException">The name is not a valid map name.</exception>
+		public bool Rename(string name)
+		{
+			var trimmed = name?.Trim();
+			if (!GamePaths.IsValidMapName(trimmed))
+				throw new ArgumentException("Invalid map name: " + name, nameof(name));
+			if (trimmed == Name)
+				return false;
+			Name = trimmed;
+			return Changed();
+		}
+
+		/// <summary>
+		/// Gives the map its file name as title, when they differ (a hand-edited file):
+		/// players see the file name, and the editor saves under the title, so otherwise
+		/// saving would rename the file. Does nothing when the file name isn't a valid
+		/// map name.
+		/// </summary>
+		/// <returns>Whether the title changed, which counts as an unsaved change.</returns>
+		public bool UseFileNameAsTitle(string fileName) => GamePaths.IsValidMapName(fileName) && Rename(fileName);
 
 		/// <summary>
 		/// What resizing to <paramref name="width"/> x <paramref name="height"/> would

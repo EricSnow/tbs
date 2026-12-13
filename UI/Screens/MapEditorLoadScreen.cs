@@ -78,7 +78,16 @@ namespace TBS.UI.Screens
 			if (_maps.Count == 0)
 				return;
 
-			var message = string.Format(Strings.LoadMap_ConfirmDelete, _maps[_currentMap]);
+			var mapName = _maps[_currentMap];
+			if (!_store.IsUserMap(mapName))
+			{
+				ScreenManager.AddScreen(new MessageBoxScreen(string.Format(Strings.LoadMap_CannotDeleteBundled, mapName), false), e.PlayerIndex);
+				return;
+			}
+
+			// Deleting the user's copy of a bundled map brings the original back, so say so.
+			var question = _store.IsBundledMap(mapName) ? Strings.LoadMap_ConfirmDeleteCopy : Strings.LoadMap_ConfirmDelete;
+			var message = string.Format(question, mapName);
 			var confirmDeleteMessageBox = new MessageBoxScreen(message);
 			confirmDeleteMessageBox.Accepted += ConfirmDeleteMessageBoxAccepted;
 			ScreenManager.AddScreen(confirmDeleteMessageBox, e.PlayerIndex);
@@ -86,15 +95,20 @@ namespace TBS.UI.Screens
 
 		void ConfirmDeleteMessageBoxAccepted(object sender, PlayerIndexEventArgs e)
 		{
+			var mapName = _maps[_currentMap];
 			try
 			{
-				_store.Delete(_maps[_currentMap]);
+				_store.Delete(mapName);
 			}
 			catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
 			{
 				ScreenManager.AddScreen(new MessageBoxScreen(string.Format(Strings.Error_DeleteMap, ex.Message)), e.PlayerIndex);
 				return;
 			}
+
+			// A deleted copy of a bundled map leaves the bundled map in the list.
+			if (_store.Exists(mapName))
+				return;
 
 			_maps.RemoveAt(_currentMap);
 			_currentMap = _maps.Count == 0 ? 0 : _currentMap % _maps.Count;

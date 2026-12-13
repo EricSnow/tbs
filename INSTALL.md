@@ -1,0 +1,45 @@
+# Installing TBS
+
+TBS has no installer or downloadable release yet: you get the code, build it and run it. This page covers what you need, how to build and run the game, and how to run the tests.
+
+## Requirements
+* **Windows**, with a graphics card that supports **Direct3D 12**. The game uses MonoGame's `WindowsDX12` platform, so it doesn't run on Linux or macOS.
+* The **.NET 11 SDK**.
+* **Git**, to get the code (or download it as a ZIP from GitHub).
+* *Optional:* Visual Studio, to open `TBS.sln` and run the tests from its Test Explorer.
+
+Everything else comes with the build:
+* **MonoGame 3.8.6.1** and the test libraries (MSTest, FakeItEasy) are NuGet packages, restored when you build.
+* The **MonoGame Content Builder** tools (`mgcb`, and `mgcb-editor` for editing `UI/Content/Content.mgcb`) are .NET local tools listed in `.config/dotnet-tools.json`, restored by `dotnet tool restore`.
+
+## Getting the code
+```
+git clone https://github.com/EricSnow/tbs.git
+cd tbs
+```
+
+## Building and running
+```
+dotnet tool restore
+dotnet build TBS.sln --configuration Release
+dotnet run --project UI/TBS.UI.csproj
+```
+The release build puts the game in `UI/bin/Release/net11.0-windows/`; you can also start it from there with `TBS.UI.exe`.
+
+The game keeps your options in `%LOCALAPPDATA%\TBS\settings.xml`. To uninstall, delete the folder you built the game in and the `%LOCALAPPDATA%\TBS` folder.
+
+## Running the tests
+```
+dotnet test --project Tests/TBS.Tests.csproj
+```
+Visual Studio's Test Explorer runs them too. Test data comes from the game itself: `Units.xml`, the maps in `UI/Content/Maps` and the `.resx` files are copied next to the tests.
+
+## Code coverage
+* CI measures line coverage of the **game logic**: the `TBS.Core`, `TBS.UI` and `TBS.AI` assemblies, without the UI's screens and screen management (`TBS.UI.Screens`, `TBS.UI.ScreenManagement`) and without code marked `[ExcludeFromCodeCoverage]`.
+* The minimum is **95%**, set by `MINIMUM_LINE_COVERAGE` in `.github/workflows/ci.yml`. A pull request into `master` can only be merged once the **Build and test** check passes.
+
+To see coverage locally:
+```
+dotnet test --project Tests/TBS.Tests.csproj --coverage --coverage-output-format cobertura --coverage-output coverage.cobertura.xml --results-directory TestResults
+```
+Then open `TestResults/coverage.cobertura.xml` in a coverage viewer (for example [ReportGenerator](https://github.com/danielpalme/ReportGenerator)), or run `./.github/scripts/report-coverage.ps1 -ResultsDirectory TestResults` in PowerShell for the same summary CI prints.

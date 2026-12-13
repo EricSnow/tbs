@@ -43,31 +43,14 @@ namespace TBS.Tests.Core
 		}
 
 		[TestMethod]
-		public void Move_AwayFromABuildingBeingCaptured_StopsTheCapture()
+		public void Defend_MarksTheUnitMovedAndDefending()
 		{
-			var city = _board.AddBuilding("City", null, 0, 0);
 			var unit = _board.AddUnit("Infantry", _red, 0, 0);
-			unit.Capture(city);
-			unit.Moved = false;
-
-			unit.Move(new Vector2(1, 0));
-
-			Assert.AreEqual(20, city.CaptureStatus);
-		}
-
-		[TestMethod]
-		public void Defend_MarksTheUnitMovedAndDefendingAndStopsAnyCapture()
-		{
-			var city = _board.AddBuilding("City", null, 0, 0);
-			var unit = _board.AddUnit("Infantry", _red, 0, 0);
-			unit.Capture(city);
-			unit.Moved = false;
 
 			unit.Defend();
 
 			Assert.IsTrue(unit.Moved);
 			Assert.IsTrue(unit.Defending);
-			Assert.AreEqual(20, city.CaptureStatus);
 		}
 
 		[TestMethod]
@@ -206,42 +189,37 @@ namespace TBS.Tests.Core
 		}
 
 		[TestMethod]
-		public void Die_RemovesTheUnitAndStopsItsCapture()
+		public void Die_RemovesTheUnit()
 		{
-			var city = _board.AddBuilding("City", null, 0, 0);
 			var unit = _board.AddUnit("Infantry", _red, 0, 0);
-			unit.Capture(city);
 
 			unit.Die();
 
 			Assert.IsFalse(_red.Units.Contains(unit));
-			Assert.AreEqual(20, city.CaptureStatus);
 		}
 
 		[TestMethod]
-		public void Capture_RemembersThePartlyCapturedBuilding()
+		public void Capture_AnEnemyBuilding_NeutralizesItAndEndsTheTurn()
 		{
 			var city = _board.AddBuilding("City", _blue, 0, 0);
 			var unit = _board.AddUnit("Infantry", _red, 0, 0);
 
 			unit.Capture(city);
 
-			Assert.AreSame(city, unit.Capturing);
+			Assert.IsNull(city.Player);
 			Assert.IsTrue(unit.Moved);
-			Assert.AreEqual(10, city.CaptureStatus);
 		}
 
 		[TestMethod]
-		public void Capture_Completed_ChangesTheOwnerAndForgetsTheBuilding()
+		public void Capture_ANeutralBuilding_TakesItAndEndsTheTurn()
 		{
-			var city = _board.AddBuilding("City", _blue, 0, 0);
+			var city = _board.AddBuilding("City", null, 0, 0);
 			var unit = _board.AddUnit("Infantry", _red, 0, 0);
 
-			unit.Capture(city);
 			unit.Capture(city);
 
 			Assert.AreSame(_red, city.Player);
-			Assert.IsNull(unit.Capturing);
+			Assert.IsTrue(unit.Moved);
 		}
 
 		[TestMethod]

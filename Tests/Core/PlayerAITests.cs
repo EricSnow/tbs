@@ -31,8 +31,7 @@ namespace TBS.Tests.Core
 			Think();
 
 			Assert.AreEqual(new Vector2(2, 0), infantry.Position);
-			Assert.AreEqual(10, city.CaptureStatus);
-			Assert.AreSame(city, infantry.Capturing);
+			Assert.AreSame(_ai, city.Player, "a neutral building is taken at once (#77)");
 		}
 
 		[TestMethod]
@@ -46,21 +45,22 @@ namespace TBS.Tests.Core
 			_ai.Think(board.Terrains, board.Buildings, board.Units);
 
 			Assert.AreEqual(Vector2.Zero, infantry.Position, "it can't get past the enemy, so it attacks from where it is");
-			Assert.IsNull(infantry.Capturing);
-			Assert.AreEqual(20, city.CaptureStatus);
+			Assert.IsNull(city.Player);
 		}
 
 		[TestMethod]
-		public void Think_KeepsCapturing()
+		public void Think_NeutralizesAnEnemyBuilding_ThenTakesIt()
 		{
 			var infantry = _board.AddUnit("Infantry", _ai, 2, 0);
 			var city = _board.AddBuilding("City", _human, 2, 0);
-			infantry.Capture(city);
-			infantry.Moved = false;
 
 			Think();
+			Assert.IsNull(city.Player, "first the enemy's building turns neutral");
 
+			_ai.NextTurn();
+			Think();
 			Assert.AreSame(_ai, city.Player);
+			Assert.AreEqual(new Vector2(2, 0), infantry.Position);
 		}
 
 		[TestMethod]

@@ -11,9 +11,20 @@ namespace TBS.Core.Maps
 	{
 		/// <summary>Building type, such as "Headquarter", "City" or "Factory".</summary>
 		public string Type { get; set; }
-		private int _previousCaptureStatus;
-		/// <summary>Capture points left before the building changes owner; 20 when not being captured.</summary>
-		public int CaptureStatus { get; private set; }
+		/// <summary>
+		/// Whether an enemy capture made this building neutral during the last round
+		/// (#77). It stays marked until the start of that enemy's next turn.
+		/// </summary>
+		public bool Neutralized => _neutralizedBy != null;
+
+		private Player _neutralizedBy;
+
+		/// <summary>
+		/// For a headquarters, the player whose headquarters it is, even while it is
+		/// neutral; null for other buildings and for headquarters nobody started with.
+		/// </summary>
+		internal Player HomePlayer { get; }
+
 		/// <summary>Tile position (x, y).</summary>
 		public Vector2 Position { get; private set; }
 		private Player _player;
@@ -26,16 +37,7 @@ namespace TBS.Core.Maps
 				if (_player == value)
 					return;
 				if (_player != null)
-				{
 					_player.Buildings.Remove(this);
-					if (Type == "Headquarter")
-					{
-						_player.Headquarter = null;
-						// Losing the HQ to another player loses the game.
-						if (value != null)
-							_player.Defeat(string.Format(Strings.Defeat_HqCaptured, value.Number, _player.Number));
-					}
-				}
 				_player = value;
 				if (value != null)
 					value.Buildings.Add(this);
@@ -51,37 +53,42 @@ namespace TBS.Core.Maps
 			{
 				_player.Buildings.Add(this);
 				if (Type == "Headquarter")
+				{
 					_player.Headquarter = this;
+					HomePlayer = _player;
+				}
 			}
-			_previousCaptureStatus = 20;
-			CaptureStatus = 20;
 		}
 
+		/// <summary>
+		/// A unit captures the building (#77). An enemy's building becomes neutral, and
+		/// is marked <see cref="Neutralized"/>. A neutral building becomes the unit's
+		/// player's, and when it is another player's headquarters, that player is
+		/// defeated. A player can take their own neutral headquarters back.
+		/// </summary>
 		internal void Capture(Unit capturing)
 		{
-			_previousCaptureStatus = CaptureStatus;
-			CaptureStatus -= (int)Math.Ceiling((double)capturing.Life / 10);
-
-			if (CaptureStatus > 0)
+			var player = capturing.Player;
+			if (Player == player)
 				return;
-
-			Player = capturing.Player;
-			_previousCaptureStatus = 20;
-			CaptureStatus = 20;
-		}
-		internal void StopCapture()
-		{
-			_previousCaptureStatus = 20;
-			CaptureStatus = 20;
-		}
-
-		internal void NextTurn()
-		{
-			if (CaptureStatus != _previousCaptureStatus)
+			if (Player != null)
+			{
+				Player = null;
+				_neutralizedBy = player;
 				return;
+			}
 
-			_previousCaptureStatus = 20;
-			CaptureStatus = 20;
+			Player = player;
+			_neutralizedBy = null;
+			if (HomePlayer != null && HomePlayer != player)
+				HomePlayer.Defeat(string.Format(Strings.Defeat_HqCaptured, player.Number, HomePlayer.Number));
+		}
+
+		/// <summary>A new turn starts: the neutral mark goes once its capturer plays again.</summary>
+		internal void NextTurn(Player current)
+		{
+			if (_neutralizedBy == current)
+				_neutralizedBy = null;
 		}
 	}
 }

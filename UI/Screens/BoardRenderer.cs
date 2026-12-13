@@ -142,7 +142,7 @@ namespace TBS.UI.Screens
 						gridWidth * x + (int)Math.Floor((double)(gridWidth + texture.Width) / 2) - gridWidth,
 						gridHeight * y - texture.Height + gridHeight);
 					texture.Draw(spriteBatch, y / 100f + 0.103f, pos, building.Player == null ? 0 : building.Player.Version);
-					if (building.CaptureStatus < 20)
+					if (building.Neutralized)
 						capturing.Draw(spriteBatch, 0.91f, pos + new Vector2(0, texture.Height - 8));
 				}
 		}

@@ -291,7 +291,7 @@ namespace TBS.Tests.Core
 			Assert.AreEqual(new Vector2(4, 4), bought.Position, "then a unit was bought there");
 			Assert.IsTrue(bought.Moved);
 			Assert.AreEqual(0, _ai.Money);
-			Assert.AreSame(city, infantry.Capturing, "the infantry went to capture the city");
+			Assert.AreSame(_ai, city.Player, "the infantry went to capture the city");
 			Assert.AreEqual(100, enemy.Life, "the new unit didn't attack the enemy next to it");
 		}
 
