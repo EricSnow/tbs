@@ -82,7 +82,7 @@ namespace TBS.Core.Units
 			};
 			if ((definition.CarryCapacity > 0) != (definition.CanCarry.Count > 0))
 				throw new InvalidDataException($"Units.xml: unit '{name}' needs both a CarryCapacity and CanCarry, or neither.");
-			// Ammo counts main weapon shots; without one it would show and merge for nothing.
+			// Ammo counts main weapon shots, so without a main weapon it means nothing.
 			if (definition.MainWeapon == Weapon.None && definition.Ammo >= 0)
 				throw new InvalidDataException($"Units.xml: unit '{name}' has Ammo but no MainWeapon; use Ammo=\"-1\".");
 			return definition;
