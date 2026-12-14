@@ -140,7 +140,7 @@ namespace TBS.Core.Units
 				player.Money -= definition.Price;
 			}
 
-			return new Unit(definition, player, position);
+			return new Unit(this, definition, player, position);
 		}
 	}
 }

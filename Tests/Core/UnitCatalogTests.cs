@@ -76,6 +76,16 @@ namespace TBS.Tests.Core
 		}
 
 		[TestMethod]
+		public void Create_UnitKeepsItsCatalogue()
+		{
+			var other = UnitCatalog.FromXml(TestData.UnitsXml());
+			var player = new Player(1, 1);
+
+			Assert.AreSame(_catalog, _catalog.Create("Tank", player, Vector2.Zero).Catalog);
+			Assert.AreSame(other, other.Create("Tank", player, Vector2.Zero).Catalog);
+		}
+
+		[TestMethod]
 		public void Unit_SharesItsTypesDefinition()
 		{
 			var player = new Player(1, 1);
