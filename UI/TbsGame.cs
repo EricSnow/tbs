@@ -83,7 +83,7 @@ namespace TBS.UI
 			// Reopen where the window was last time, if that is still on a monitor.
 			var display = GraphicsAdapter.DefaultAdapter.CurrentDisplayMode;
 			var position = WindowPlacement.StartPosition(_settings, new Point(_settings.Width, _settings.Height),
-				new Rectangle(0, 0, display.Width, display.Height), NativeMethods.IsOnAMonitor);
+				new Rectangle(0, 0, display.Width, display.Height), point => NativeMethods.IsOnAMonitor(point, _log));
 			if (position.HasValue)
 				Window.Position = position.Value;
 

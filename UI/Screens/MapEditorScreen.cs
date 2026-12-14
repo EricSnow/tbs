@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Microsoft.Extensions.Logging;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Content;
 using Microsoft.Xna.Framework.Graphics;
@@ -31,6 +32,7 @@ namespace TBS.UI.Screens
 	{
 		private const int CameraSpeed = 5;
 
+		private readonly ILoggerFactory _logging;
 		private readonly string[] _unitTypes;
 
 		/// <summary>The name the map was opened or last saved under: its file name until a renamed map is saved.</summary>
@@ -55,8 +57,9 @@ namespace TBS.UI.Screens
 		private EditorPalette _palette;
 		private Point? _cursorTile;
 
-		public MapEditorScreen(string mapName)
+		public MapEditorScreen(ILoggerFactory logging, string mapName)
 		{
+			_logging = logging;
 			TransitionOnTime = TimeSpan.FromSeconds(1.5);
 			TransitionOffTime = TimeSpan.FromSeconds(0.5);
 
@@ -65,7 +68,7 @@ namespace TBS.UI.Screens
 
 			_mapName = mapName;
 			_terrains = GameData.CreateTerrains();
-			_map = new MapStore().Load(mapName, _terrains, CreatePlayer);
+			_map = new MapStore(logging.CreateLogger<MapStore>()).Load(mapName, _terrains, CreatePlayer);
 			_document = MapDocument.FromMap(_map, _terrains);
 			_document.UseFileNameAsTitle(mapName);
 		}
@@ -351,10 +354,11 @@ namespace TBS.UI.Screens
 			bool oldFileDeleted;
 			try
 			{
-				oldFileDeleted = new MapStore().Save(_document.Name, _document.ToLines(), _terrains, _mapName);
+				oldFileDeleted = new MapStore(_logging.CreateLogger<MapStore>()).Save(_document.Name, _document.ToLines(), _terrains, _mapName);
 			}
 			catch (Exception e) when (e is System.IO.IOException || e is UnauthorizedAccessException || e is System.IO.InvalidDataException)
 			{
+				_logging.CreateLogger<MapEditorScreen>().LogWarning(e, "The map {Map} couldn't be saved", _document.Name);
 				ScreenManager.AddScreen(new MessageBoxScreen(string.Format(Strings.Editor_SaveFailed, e.Message), false), playerIndex);
 				return;
 			}

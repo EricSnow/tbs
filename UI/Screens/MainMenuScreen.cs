@@ -30,7 +30,7 @@ namespace TBS.UI.Screens
 
 		void PlayGameMenuEntrySelected(object sender, PlayerIndexEventArgs e)
 		{
-			ScreenManager.AddScreen(new GameSelectScreen(), e.PlayerIndex);
+			ScreenManager.AddScreen(new GameSelectScreen(Logging), e.PlayerIndex);
 		}
 
 		void MapEditorMenuEntrySelected(object sender, PlayerIndexEventArgs e)
