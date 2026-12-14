@@ -24,9 +24,22 @@ namespace TBS.UI
 			{
 				var log = logging.CreateLogger(typeof(Program).FullName);
 				log.LogInformation("TBS {Version} starting", typeof(Program).Assembly.GetName().Version);
-				using (var game = new TbsGame(logging))
-					game.Run();
-				log.LogInformation("TBS closed");
+
+				// Errors on other threads end the game through UnhandledException; the
+				// log file is written as each line is logged, so nothing is lost.
+				var crash = new CrashReport(log, GamePaths.LogsDirectory, NativeMethods.ShowError);
+				AppDomain.CurrentDomain.UnhandledException += (sender, e) => crash.Report(e.ExceptionObject as Exception);
+				try
+				{
+					using (var game = new TbsGame(logging))
+						game.Run();
+					log.LogInformation("TBS closed");
+				}
+				catch (Exception e)
+				{
+					crash.Report(e);
+					Environment.ExitCode = 1;
+				}
 			}
 		}
 	}
