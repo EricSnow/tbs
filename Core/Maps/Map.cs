@@ -19,7 +19,7 @@ namespace TBS.Core.Maps
 	/// name
 	/// width
 	/// height
-	/// player 1 version   (four lines, one per player slot; 0 = slot unused)
+	/// player 1 version   (four lines, one per player slot: its colour from 1 to 5, or 0 = slot unused)
 	/// ...
 	/// terrain rows       (height lines of width characters, see GameData.CreateTerrains)
 	/// y,x,player,buildingType       (buildings; player 0 = neutral)
@@ -120,7 +120,12 @@ namespace TBS.Core.Maps
 				throw new InvalidDataException(Strings.MapError_NoPlayers);
 			map.Players = new Player[versions.Length];
 			for (var i = 0; i < versions.Length; ++i)
-				map.Players[i] = createPlayer(i, ParseInt(versions[i]));
+			{
+				var colour = ParseInt(versions[i]);
+				if (colour < 1 || colour > MapDocument.ColourCount)
+					throw new InvalidDataException(string.Format(Strings.MapError_UnknownColour, i + 1, colour, MapDocument.ColourCount));
+				map.Players[i] = createPlayer(i, colour);
+			}
 
 			// Terrain
 			map.Terrains = new Terrain[map.Height, map.Width];

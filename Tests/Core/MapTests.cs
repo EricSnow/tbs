@@ -144,6 +144,16 @@ namespace TBS.Tests.Core
 			AssertInvalid(With(l => { l[5] = "0"; l[6] = "0"; }), "no players");
 
 		[TestMethod]
+		[DataRow("6")]
+		[DataRow("-1")]
+		public void Parse_PlayerColourOutOfRange(string colour) =>
+			AssertInvalid(With(l => l[6] = colour), $"Player 2 has colour {colour}, but colours go from 1 to 5.");
+
+		[TestMethod]
+		public void Parse_PlayerColourAtTheLimit_IsKept() =>
+			Assert.AreEqual(5, Parse(With(l => l[6] = "5")).Players[1].Version);
+
+		[TestMethod]
 		public void Parse_RowTooShort() =>
 			AssertInvalid(With(l => l[11] = "02"), "Terrain row 2 is shorter");
 

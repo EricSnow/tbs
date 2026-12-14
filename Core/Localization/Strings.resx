@@ -517,6 +517,10 @@ characters that can't be used in a file name.</value>
     <value>There is already a building on this tile: {0}</value>
     <comment>{0} = line from the map file</comment>
   </data>
+  <data name="MapError_UnknownColour" xml:space="preserve">
+    <value>Player {0} has colour {1}, but colours go from 1 to {2}.</value>
+    <comment>{0} = player number, {1} = colour from the map file, {2} = number of colours</comment>
+  </data>
   <data name="Hud_Day" xml:space="preserve">
     <value>Day {0}</value>
     <comment>{0} = turn number</comment>
