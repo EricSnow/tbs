@@ -26,6 +26,15 @@ namespace TBS.Core
 		/// </summary>
 		internal static string UserMapsDirectory { get; } = Path.Combine(SettingsDirectory, "Maps");
 
+		/// <summary>The game's log files: <c>%LOCALAPPDATA%\TBS\logs</c> (#88).</summary>
+		public static string LogsDirectory { get; } = Path.Combine(SettingsDirectory, "logs");
+
+		/// <summary>The player's logging levels: <c>%LOCALAPPDATA%\TBS\logging.json</c>, copied from the default on first run.</summary>
+		internal static string LoggingConfigFile { get; } = Path.Combine(SettingsDirectory, "logging.json");
+
+		/// <summary>The logging levels the game ships with.</summary>
+		internal static string DefaultLoggingConfigFile { get; } = Path.Combine(ContentDirectory, "logging.json");
+
 		/// <summary>Where older versions kept settings, inside the game's folder; migrated on first run.</summary>
 		internal static string LegacySettingsDirectory { get; } = Path.Combine(ContentDirectory, "Settings");
 		internal static string UnitsFile { get; } = Path.Combine(ContentDirectory, "Units.xml");

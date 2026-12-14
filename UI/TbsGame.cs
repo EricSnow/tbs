@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Diagnostics.CodeAnalysis;
+using Microsoft.Extensions.Logging;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using TBS.Core.Localization;
@@ -16,6 +17,10 @@ namespace TBS.UI
 		public GraphicsDeviceManager GraphicsDeviceManager;
 
 		private readonly GeneralSettings _settings;
+		private readonly ILogger<TbsGame> _log;
+
+		/// <summary>Creates the game's loggers; owned and disposed by <see cref="Program"/>.</summary>
+		public ILoggerFactory Logging { get; }
 
 		// By preloading any assets used by UI rendering, we avoid framerate glitches
 		// when they suddenly need to be loaded in the middle of a menu transition.
@@ -27,8 +32,11 @@ namespace TBS.UI
 		/// <summary>
 		/// The main game constructor.
 		/// </summary>
-		public TbsGame()
+		public TbsGame(ILoggerFactory logging)
 		{
+			Logging = logging;
+			_log = logging.CreateLogger<TbsGame>();
+
 			// Mouse and keyboard input are ignored while the window doesn't have focus.
 			var activity = new Input.GameActivity(this);
 			MouseTracker.Initialize(activity);
@@ -135,9 +143,10 @@ namespace TBS.UI
 					GraphicsDeviceManager.PreferredBackBufferWidth, GraphicsDeviceManager.PreferredBackBufferHeight,
 					Window.Position);
 			}
-			catch (System.Exception)
+			catch (System.Exception e)
 			{
 				// Not being able to save the size must not stop the game from closing.
+				_log.LogWarning(e, "The window size and position couldn't be saved");
 			}
 		}
 

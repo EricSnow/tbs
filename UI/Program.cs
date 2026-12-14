@@ -1,5 +1,9 @@
 ﻿using System;
 using System.Diagnostics.CodeAnalysis;
+using Microsoft.Extensions.Logging;
+using TBS.Core;
+using TBS.Core.Settings;
+using TBS.UI.Logging;
 
 namespace TBS.UI
 {
@@ -15,8 +19,15 @@ namespace TBS.UI
 		[STAThread]
 		static void Main()
 		{
-			using (var game = new TbsGame())
-				game.Run();
+			var configFile = LoggingConfigFile.Prepare(out var configProblem);
+			using (var logging = GameLogging.Create(configFile, GamePaths.LogsDirectory, configProblem))
+			{
+				var log = logging.CreateLogger(typeof(Program).FullName);
+				log.LogInformation("TBS {Version} starting", typeof(Program).Assembly.GetName().Version);
+				using (var game = new TbsGame(logging))
+					game.Run();
+				log.LogInformation("TBS closed");
+			}
 		}
 	}
 }
