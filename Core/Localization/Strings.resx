@@ -509,6 +509,14 @@ characters that can't be used in a file name.</value>
     <value>A unit's life must be from {1} to {2}: {0}</value>
     <comment>{0} = line from the map file, {1} = lowest life, {2} = highest life</comment>
   </data>
+  <data name="MapError_TwoUnits" xml:space="preserve">
+    <value>There is already a unit on this tile: {0}</value>
+    <comment>{0} = line from the map file</comment>
+  </data>
+  <data name="MapError_TwoBuildings" xml:space="preserve">
+    <value>There is already a building on this tile: {0}</value>
+    <comment>{0} = line from the map file</comment>
+  </data>
   <data name="Hud_Day" xml:space="preserve">
     <value>Day {0}</value>
     <comment>{0} = turn number</comment>

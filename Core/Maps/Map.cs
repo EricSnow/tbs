@@ -26,6 +26,7 @@ namespace TBS.Core.Maps
 	/// y,x,player,unitType,life      (units; life from 1 to 10)
 	/// y,x,player,unitType,life,aboard   (a unit aboard the carrier on that tile)
 	/// </code>
+	/// A tile has at most one building and one unit (besides the units aboard it).
 	/// Units aboard follow their carrier and board it in the order listed; they
 	/// must be of a type it carries, fit in its room and belong to its player.
 	/// </remarks>
@@ -170,6 +171,8 @@ namespace TBS.Core.Maps
 					unit.Life = life * 10;
 					if (isAboard)
 						aboard.Add((unit, line));
+					else if (map.Units.Any(u => u.Position == unit.Position))
+						throw new InvalidDataException(string.Format(Strings.MapError_TwoUnits, line));
 					else
 						map.Units.Add(unit);
 				}
@@ -178,6 +181,8 @@ namespace TBS.Core.Maps
 					var type = ParseInt(data[3]);
 					if (type < 0 || type >= GameData.BuildingTypes.Length)
 						throw new InvalidDataException(string.Format(Strings.MapError_UnknownBuilding, line));
+					if (map.Buildings[y, x] != null)
+						throw new InvalidDataException(string.Format(Strings.MapError_TwoBuildings, line));
 					map.Buildings[y, x] = new Building(GameData.BuildingTypes[type], p == 0 ? null : map.Players[p - 1], new Vector2(x, y));
 				}
 			}

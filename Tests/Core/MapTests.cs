@@ -193,6 +193,14 @@ namespace TBS.Tests.Core
 		}
 
 		[TestMethod]
+		public void Parse_TwoUnitsOnATile() =>
+			AssertInvalid(With(l => l.Add("1,0,2,Tank,10")), "already a unit on this tile: 1,0,2,Tank,10");
+
+		[TestMethod]
+		public void Parse_TwoBuildingsOnATile() =>
+			AssertInvalid(With(l => l.Add("2,0,1,2")), "already a building on this tile: 2,0,1,2");
+
+		[TestMethod]
 		public void Parse_BadNumber_IsWrappedWithTheMapName() =>
 			AssertInvalid(With(l => l[3] = "four"), "The map \"test\" is not valid");
 
