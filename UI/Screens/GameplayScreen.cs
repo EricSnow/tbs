@@ -81,8 +81,9 @@ namespace TBS.UI.Screens
 			_terrains = GameData.CreateTerrains();
 
 			// The AI's settings files (#31); a bad file falls back to the built-in
-			// settings, and the player is told when the screen appears.
-			var decisions = AIRulesFiles.Load();
+			// settings, and the player is told when the screen appears. The decisions
+			// log what they decide at Debug level (#88).
+			var decisions = AIRulesFiles.Load(logging);
 			var log = logging.CreateLogger<GameplayScreen>();
 			foreach (var problem in decisions.Problems)
 				log.LogWarning("The AI's settings file couldn't be used: {Problem}", problem);
