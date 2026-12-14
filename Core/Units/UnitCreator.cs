@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Xml;
 using System.Xml.Linq;
 using Microsoft.Xna.Framework;
 using TBS.Core.IO;
@@ -30,8 +31,12 @@ namespace TBS.Core.Units
 		/// </summary>
 		internal static void Initialize(IFileSystem fileSystem, string unitsFile)
 		{
+			// Units.xml never needs a DTD; refusing them rules out entity tricks
+			// (huge expansions, external files) from an edited or replaced file.
+			var settings = new XmlReaderSettings { DtdProcessing = DtdProcessing.Prohibit };
 			using (var stream = fileSystem.OpenRead(unitsFile))
-				Initialize(XDocument.Load(stream));
+			using (var reader = XmlReader.Create(stream, settings))
+				Initialize(XDocument.Load(reader));
 		}
 
 		/// <summary>
