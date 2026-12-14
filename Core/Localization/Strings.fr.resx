@@ -450,6 +450,10 @@ des caractères interdits dans un nom de fichier.</value>
     <value>{1} : cette unité ne peut pas être à bord (type, place ou joueur) : {0}</value>
     <comment>{0} = line from the map file, {1} = name of the carrier on that tile</comment>
   </data>
+  <data name="MapError_LifeOutOfRange" xml:space="preserve">
+    <value>La vie d'une unité doit aller de {1} à {2} : {0}</value>
+    <comment>{0} = line from the map file, {1} = lowest life, {2} = highest life</comment>
+  </data>
   <data name="Hud_Day" xml:space="preserve">
     <value>Jour {0}</value>
   </data>

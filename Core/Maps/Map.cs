@@ -164,7 +164,10 @@ namespace TBS.Core.Maps
 					var unit = UnitCreator.Unit(data[3], map.Players[p - 1], new Vector2(x, y));
 					if (unit == null)
 						throw new InvalidDataException(string.Format(Strings.MapError_UnknownUnit, data[3]));
-					unit.Life = ParseInt(data[4]) * 10;
+					var life = ParseInt(data[4]);
+					if (life < MapDocument.MinLife || life > MapDocument.MaxLife)
+						throw new InvalidDataException(string.Format(Strings.MapError_LifeOutOfRange, line, MapDocument.MinLife, MapDocument.MaxLife));
+					unit.Life = life * 10;
 					if (isAboard)
 						aboard.Add((unit, line));
 					else

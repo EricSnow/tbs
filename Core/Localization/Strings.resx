@@ -505,6 +505,10 @@ characters that can't be used in a file name.</value>
     <value>{1}: this unit can't be aboard (type, room or player): {0}</value>
     <comment>{0} = line from the map file, {1} = name of the carrier on that tile</comment>
   </data>
+  <data name="MapError_LifeOutOfRange" xml:space="preserve">
+    <value>A unit's life must be from {1} to {2}: {0}</value>
+    <comment>{0} = line from the map file, {1} = lowest life, {2} = highest life</comment>
+  </data>
   <data name="Hud_Day" xml:space="preserve">
     <value>Day {0}</value>
     <comment>{0} = turn number</comment>
