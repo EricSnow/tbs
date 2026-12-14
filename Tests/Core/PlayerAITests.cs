@@ -256,6 +256,36 @@ namespace TBS.Tests.Core
 		}
 
 		[TestMethod]
+		public void PlayNextUnit_AfterAnEarlierUnitDies_DoesntSkipTheNextOne()
+		{
+			// For example cargo that played, then went down with its carrier (#87).
+			var first = _board.AddUnit("Tank", _ai, 0, 8);
+			var second = _board.AddUnit("Tank", _ai, 2, 8);
+			var third = _board.AddUnit("Tank", _ai, 4, 8);
+			_ai.StartTurn();
+			Assert.AreSame(first, PlayNextUnit().Unit);
+
+			first.Life = 0;
+			first.Die();
+
+			Assert.AreSame(second, PlayNextUnit().Unit);
+			Assert.AreSame(third, PlayNextUnit().Unit);
+			Assert.IsNull(PlayNextUnit());
+		}
+
+		[TestMethod]
+		public void PlayNextUnit_WithoutStartTurn_PlaysEveryUnit()
+		{
+			// A game that starts with an AI player doesn't call StartTurn before its first turn.
+			var first = _board.AddUnit("Tank", _ai, 0, 8);
+			var second = _board.AddUnit("Tank", _ai, 2, 8);
+
+			Assert.AreSame(first, PlayNextUnit().Unit);
+			Assert.AreSame(second, PlayNextUnit().Unit);
+			Assert.IsNull(PlayNextUnit());
+		}
+
+		[TestMethod]
 		public void StartTurn_StartsAgainFromTheFirstUnit()
 		{
 			var first = _board.AddUnit("Tank", _ai, 0, 0);
