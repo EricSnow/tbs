@@ -44,7 +44,7 @@ namespace TBS.UI
 
 			Content.RootDirectory = "Content";
 
-			_settings = new SettingsManager().Load<GeneralSettings>();
+			_settings = new SettingsManager(logging.CreateLogger<SettingsManager>()).Load<GeneralSettings>();
 			Languages.Apply(_settings.Language);
 
 			GraphicsDeviceManager = new GraphicsDeviceManager(this)
@@ -139,7 +139,7 @@ namespace TBS.UI
 		{
 			try
 			{
-				WindowPlacement.Remember(new SettingsManager(), GraphicsDeviceManager.IsFullScreen,
+				WindowPlacement.Remember(new SettingsManager(Logging.CreateLogger<SettingsManager>()), GraphicsDeviceManager.IsFullScreen,
 					GraphicsDeviceManager.PreferredBackBufferWidth, GraphicsDeviceManager.PreferredBackBufferHeight,
 					Window.Position);
 			}
