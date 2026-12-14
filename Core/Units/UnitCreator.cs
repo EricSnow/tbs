@@ -14,6 +14,9 @@ namespace TBS.Core.Units
 	{
 		private static UnitCatalog _catalog;
 
+		/// <summary>The shared catalogue, loaded by the last successful <c>Initialize</c>; for the screens until they load their own.</summary>
+		public static UnitCatalog Catalog => _catalog;
+
 		/// <summary>
 		/// Loads the unit definitions from Content/Units.xml in the game folder.
 		/// </summary>

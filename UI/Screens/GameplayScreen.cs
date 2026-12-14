@@ -87,7 +87,7 @@ namespace TBS.UI.Screens
 			_aiSettingsProblems = AIRulesFiles.ProblemsMessage(decisions);
 
 			// Load the map. Player 1 is human, the others are AI.
-			var map = new MapStore().Load(mapName, _terrains, (index, version) => index == 0
+			var map = new MapStore().Load(mapName, _terrains, UnitCreator.Catalog, (index, version) => index == 0
 				? new Player(index + 1, version)
 				: new PlayerAI(index + 1, version, 0, decisions));
 			_session = new GameSession(map);

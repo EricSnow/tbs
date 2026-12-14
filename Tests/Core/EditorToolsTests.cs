@@ -17,7 +17,7 @@ namespace TBS.Tests.Core
 		[TestMethod]
 		public void Defaults()
 		{
-			var tools = new EditorTools();
+			var tools = new EditorTools(TestData.Catalog());
 
 			Assert.AreEqual(EditorTool.Terrain, tools.Tool);
 			Assert.AreEqual(0, tools.Terrain);
@@ -190,7 +190,7 @@ namespace TBS.Tests.Core
 		[TestMethod]
 		public void Unit_MustBeKnown()
 		{
-			var tools = new EditorTools();
+			var tools = new EditorTools(TestData.Catalog());
 
 			Assert.ThrowsExactly<ArgumentException>(() => tools.Unit = "Dragon");
 			Assert.ThrowsExactly<ArgumentException>(() => tools.Unit = null);
@@ -223,7 +223,7 @@ namespace TBS.Tests.Core
 		public void Stroke_IgnoresTilesOutsideTheMap()
 		{
 			var document = MapDocumentTests.TwoPlayerDocument();
-			var tools = new EditorTools();
+			var tools = new EditorTools(TestData.Catalog());
 
 			Assert.IsFalse(tools.Stroke(document, new Point(-1, 0)));
 			Assert.IsFalse(tools.Stroke(document, new Point(4, 0)));

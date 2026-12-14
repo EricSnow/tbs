@@ -38,7 +38,7 @@ namespace TBS.Tests.Core
 		};
 
 		private static Map Parse(IEnumerable<string> lines) =>
-			Map.Parse("test", lines, GameData.CreateTerrains(), (index, version) => new Player(index + 1, version));
+			Map.Parse("test", lines, GameData.CreateTerrains(), TestData.Catalog(), (index, version) => new Player(index + 1, version));
 
 		private static void AssertInvalid(IEnumerable<string> lines, string expectedMessagePart)
 		{
@@ -96,7 +96,7 @@ namespace TBS.Tests.Core
 			var lines = With(l => { l[5] = "0"; l[6] = "3"; l[7] = "4"; });
 			var calls = new List<Tuple<int, int>>();
 
-			var map = Map.Parse("test", lines, GameData.CreateTerrains(), (index, version) =>
+			var map = Map.Parse("test", lines, GameData.CreateTerrains(), TestData.Catalog(), (index, version) =>
 			{
 				calls.Add(Tuple.Create(index, version));
 				return new Player(index + 1, version);

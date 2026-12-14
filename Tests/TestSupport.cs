@@ -40,6 +40,9 @@ namespace TBS.Tests
 
 		public static XDocument UnitsXml() => XDocument.Load(UnitsFile);
 
+		/// <summary>A new catalogue of the units in Units.xml.</summary>
+		public static UnitCatalog Catalog() => UnitCatalog.FromXml(UnitsXml());
+
 		/// <summary>Unit types defined in Units.xml.</summary>
 		public static IReadOnlyList<string> UnitTypes() =>
 			UnitsXml().Root.Elements().Select(e => e.Attribute("Name").Value).ToList();

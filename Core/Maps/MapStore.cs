@@ -6,6 +6,7 @@ using System.Text;
 using TBS.Core.IO;
 using TBS.Core.Localization;
 using TBS.Core.Players;
+using TBS.Core.Units;
 
 namespace TBS.Core.Maps
 {
@@ -105,13 +106,13 @@ namespace TBS.Core.Maps
 		}
 
 		/// <summary>
-		/// Loads a map. See <see cref="Map.Parse(string, IEnumerable{string}, Terrain[], Func{int, int, Player})"/>.
+		/// Loads a map. See <see cref="Map.Parse(string, IEnumerable{string}, Terrain[], UnitCatalog, Func{int, int, Player})"/>.
 		/// </summary>
 		/// <exception cref="IOException">The file could not be read.</exception>
 		/// <exception cref="InvalidDataException">The file is not a valid map.</exception>
-		public Map Load(string mapName, Terrain[] terrainTypes, Func<int, int, Player> createPlayer)
+		public Map Load(string mapName, Terrain[] terrainTypes, UnitCatalog catalog, Func<int, int, Player> createPlayer)
 		{
-			return Map.Parse(mapName, _fileSystem.ReadLines(PathFor(mapName)), terrainTypes, createPlayer);
+			return Map.Parse(mapName, _fileSystem.ReadLines(PathFor(mapName)), terrainTypes, catalog, createPlayer);
 		}
 
 		/// <summary>
@@ -127,7 +128,7 @@ namespace TBS.Core.Maps
 		/// <summary>
 		/// Saves a map in the user's folder, replacing the user's file for it if there is
 		/// one; a bundled map is never changed, the user's copy hides it instead. The lines are first checked with
-		/// <see cref="Map.Parse(string, IEnumerable{string}, Terrain[], Func{int, int, Player})"/>, so an invalid map is never written; the file is
+		/// <see cref="Map.Parse(string, IEnumerable{string}, Terrain[], UnitCatalog, Func{int, int, Player})"/>, so an invalid map is never written; the file is
 		/// then written next to the old one and replaces it, so a failed save leaves
 		/// the old file as it was.
 		/// </summary>
@@ -140,6 +141,7 @@ namespace TBS.Core.Maps
 		/// <param name="mapName">The map's name, which is also its file name.</param>
 		/// <param name="lines">The map file's lines, for example from <see cref="MapDocument.ToLines"/>.</param>
 		/// <param name="terrainTypes">The terrain table, to check the terrain.</param>
+		/// <param name="catalog">The unit types, to check the units.</param>
 		/// <param name="previousName">The name the map was opened or last saved under, if it was renamed since; otherwise null.</param>
 		/// <returns>False when the map was saved under its new name but the file under the previous name could not be deleted.</returns>
 		/// <exception cref="InvalidDataException">The lines are not a valid map; nothing was written.</exception>
@@ -147,9 +149,9 @@ namespace TBS.Core.Maps
 		/// The file could not be written, or the map was renamed and another map has the
 		/// new name; the old file is unchanged.
 		/// </exception>
-		public bool Save(string mapName, IReadOnlyList<string> lines, Terrain[] terrainTypes, string previousName = null)
+		public bool Save(string mapName, IReadOnlyList<string> lines, Terrain[] terrainTypes, UnitCatalog catalog, string previousName = null)
 		{
-			Map.Parse(mapName, lines, terrainTypes, (index, version) => new Player(index + 1, version));
+			Map.Parse(mapName, lines, terrainTypes, catalog, (index, version) => new Player(index + 1, version));
 			previousName ??= mapName;
 			if (IsTakenByAnotherMap(mapName, previousName))
 				throw new IOException(string.Format(Strings.CreateMap_AlreadyExists, mapName));

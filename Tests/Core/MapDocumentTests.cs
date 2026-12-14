@@ -16,7 +16,7 @@ namespace TBS.Tests.Core
 		/// <summary>The 4x3 two-player map from <see cref="MapTests.TwoPlayerMap"/>.</summary>
 		internal static MapDocument TwoPlayerDocument()
 		{
-			var map = Map.Parse("test", MapTests.TwoPlayerMap(), TerrainTypes, (index, version) => new Player(index + 1, version));
+			var map = Map.Parse("test", MapTests.TwoPlayerMap(), TerrainTypes, TestData.Catalog(), (index, version) => new Player(index + 1, version));
 			return MapDocument.FromMap(map, TerrainTypes);
 		}
 
@@ -54,7 +54,7 @@ namespace TBS.Tests.Core
 		[TestMethod]
 		public void FromMap_RoundsPartialHealthUp()
 		{
-			var map = Map.Parse("test", MapTests.TwoPlayerMap(), TerrainTypes, (index, version) => new Player(index + 1, version));
+			var map = Map.Parse("test", MapTests.TwoPlayerMap(), TerrainTypes, TestData.Catalog(), (index, version) => new Player(index + 1, version));
 			map.Units[1].Life = 61;
 
 			Assert.AreEqual(7, MapDocument.FromMap(map, TerrainTypes).UnitAt(new Point(3, 1)).Value.Life);
@@ -63,14 +63,14 @@ namespace TBS.Tests.Core
 		[TestMethod]
 		public void FromMap_NeedsTheSameTerrainTable()
 		{
-			var map = Map.Parse("test", MapTests.TwoPlayerMap(), TerrainTypes, (index, version) => new Player(index + 1, version));
+			var map = Map.Parse("test", MapTests.TwoPlayerMap(), TerrainTypes, TestData.Catalog(), (index, version) => new Player(index + 1, version));
 
 			Assert.ThrowsExactly<ArgumentException>(() => MapDocument.FromMap(map, GameData.CreateTerrains()));
 		}
 
 		private static MapDocument Reload(MapDocument document)
 		{
-			var map = Map.Parse("reloaded", document.ToLines(), TerrainTypes, (index, version) => new Player(index + 1, version));
+			var map = Map.Parse("reloaded", document.ToLines(), TerrainTypes, TestData.Catalog(), (index, version) => new Player(index + 1, version));
 			return MapDocument.FromMap(map, TerrainTypes);
 		}
 
@@ -134,7 +134,7 @@ namespace TBS.Tests.Core
 			Assert.IsTrue(files.Length > 0);
 			foreach (var file in files)
 			{
-				var map = Map.Parse(file, File.ReadAllLines(file), TerrainTypes, (index, version) => new Player(index + 1, version));
+				var map = Map.Parse(file, File.ReadAllLines(file), TerrainTypes, TestData.Catalog(), (index, version) => new Player(index + 1, version));
 				var document = MapDocument.FromMap(map, TerrainTypes);
 
 				var copy = Reload(document);
@@ -142,6 +142,21 @@ namespace TBS.Tests.Core
 				CollectionAssert.AreEqual(document.ToLines().ToArray(), copy.ToLines().ToArray(), file);
 				Assert.AreEqual(map.Units.Count, copy.Units.Count, file);
 			}
+		}
+
+		[TestMethod]
+		public void UnitCatalogue_GoesFromTheMapToTheDocumentAndBack()
+		{
+			var catalog = TestData.Catalog();
+			var map = Map.Parse("test", MapTests.TwoPlayerMap(), TerrainTypes, catalog, (index, version) => new Player(index + 1, version));
+
+			var document = MapDocument.FromMap(map, TerrainTypes);
+			var copy = document.ToMap(TerrainTypes, (index, colour) => new Player(index + 1, colour));
+
+			Assert.AreSame(catalog, map.Catalog);
+			Assert.AreSame(catalog, document.Catalog);
+			Assert.AreSame(catalog, copy.Catalog);
+			Assert.IsTrue(copy.Units.All(u => u.Catalog == catalog));
 		}
 
 		[TestMethod]

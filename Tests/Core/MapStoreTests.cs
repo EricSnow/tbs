@@ -46,7 +46,7 @@ namespace TBS.Tests.Core
 			var lines = MapDocumentTests.TwoPlayerDocument().ToLines();
 			var path = Path.Combine(UserFolder, "My map.txt");
 
-			_store.Save("My map", lines, GameData.CreateTerrains());
+			_store.Save("My map", lines, GameData.CreateTerrains(), TestData.Catalog());
 
 			A.CallTo(() => _fileSystem.CreateDirectory(UserFolder)).MustHaveHappenedOnceExactly()
 				.Then(A.CallTo(() => _fileSystem.WriteAllText(path + ".tmp", string.Join("\r\n", lines) + "\r\n")).MustHaveHappenedOnceExactly())
@@ -59,7 +59,7 @@ namespace TBS.Tests.Core
 			GivenFiles(BundledFolder, "Island");
 			var userPath = Path.Combine(UserFolder, "Island.txt");
 
-			_store.Save("Island", MapTests.TwoPlayerMap(), GameData.CreateTerrains());
+			_store.Save("Island", MapTests.TwoPlayerMap(), GameData.CreateTerrains(), TestData.Catalog());
 
 			A.CallTo(() => _fileSystem.MoveFile(userPath + ".tmp", userPath, true)).MustHaveHappenedOnceExactly();
 			NothingWrittenIn(_fileSystem, BundledFolder);
@@ -71,7 +71,7 @@ namespace TBS.Tests.Core
 			var lines = MapTests.TwoPlayerMap();
 			lines[11] = "0z10"; // unknown terrain
 
-			Assert.ThrowsExactly<InvalidDataException>(() => _store.Save("My map", lines, GameData.CreateTerrains()));
+			Assert.ThrowsExactly<InvalidDataException>(() => _store.Save("My map", lines, GameData.CreateTerrains(), TestData.Catalog()));
 
 			A.CallTo(() => _fileSystem.WriteAllText(A<string>._, A<string>._)).MustNotHaveHappened();
 			A.CallTo(() => _fileSystem.MoveFile(A<string>._, A<string>._, A<bool>._)).MustNotHaveHappened();
@@ -83,7 +83,7 @@ namespace TBS.Tests.Core
 			var path = Path.Combine(UserFolder, "My map.txt");
 			A.CallTo(() => _fileSystem.MoveFile(A<string>._, A<string>._, A<bool>._)).Throws(new IOException("Disk full."));
 
-			var e = Assert.ThrowsExactly<IOException>(() => _store.Save("My map", MapTests.TwoPlayerMap(), GameData.CreateTerrains()));
+			var e = Assert.ThrowsExactly<IOException>(() => _store.Save("My map", MapTests.TwoPlayerMap(), GameData.CreateTerrains(), TestData.Catalog()));
 
 			Assert.AreEqual("Disk full.", e.Message);
 			A.CallTo(() => _fileSystem.DeleteFile(path + ".tmp")).MustHaveHappenedOnceExactly();
@@ -96,7 +96,7 @@ namespace TBS.Tests.Core
 			A.CallTo(() => _fileSystem.WriteAllText(A<string>._, A<string>._)).Throws(new UnauthorizedAccessException("Access denied."));
 			A.CallTo(() => _fileSystem.DeleteFile(A<string>._)).Throws(new IOException());
 
-			Assert.ThrowsExactly<UnauthorizedAccessException>(() => _store.Save("My map", MapTests.TwoPlayerMap(), GameData.CreateTerrains()));
+			Assert.ThrowsExactly<UnauthorizedAccessException>(() => _store.Save("My map", MapTests.TwoPlayerMap(), GameData.CreateTerrains(), TestData.Catalog()));
 		}
 
 		[TestMethod]
@@ -185,7 +185,7 @@ namespace TBS.Tests.Core
 		{
 			A.CallTo(() => _fileSystem.ReadLines(_store.PathFor("test"))).Returns(MapTests.TwoPlayerMap());
 
-			var map = _store.Load("test", GameData.CreateTerrains(), (i, v) => new Player(i + 1, v));
+			var map = _store.Load("test", GameData.CreateTerrains(), TestData.Catalog(), (i, v) => new Player(i + 1, v));
 
 			Assert.AreEqual("Test map", map.Name);
 		}
@@ -197,7 +197,7 @@ namespace TBS.Tests.Core
 			GivenFiles(UserFolder, "test");
 			A.CallTo(() => _fileSystem.ReadLines(Path.Combine(UserFolder, "test.txt"))).Returns(MapTests.TwoPlayerMap());
 
-			var map = _store.Load("test", GameData.CreateTerrains(), (i, v) => new Player(i + 1, v));
+			var map = _store.Load("test", GameData.CreateTerrains(), TestData.Catalog(), (i, v) => new Player(i + 1, v));
 
 			Assert.AreEqual("Test map", map.Name);
 			A.CallTo(() => _fileSystem.ReadLines(Path.Combine(BundledFolder, "test.txt"))).MustNotHaveHappened();
@@ -209,7 +209,7 @@ namespace TBS.Tests.Core
 			A.CallTo(() => _fileSystem.ReadLines(A<string>._)).Throws(new FileNotFoundException("gone"));
 
 			Assert.ThrowsExactly<FileNotFoundException>(() =>
-				_store.Load("test", GameData.CreateTerrains(), (i, v) => new Player(i + 1, v)));
+				_store.Load("test", GameData.CreateTerrains(), TestData.Catalog(), (i, v) => new Player(i + 1, v)));
 		}
 
 		[TestMethod]
@@ -234,7 +234,7 @@ namespace TBS.Tests.Core
 			GivenFiles(UserFolder, "Old");
 			var newPath = Path.Combine(UserFolder, "New.txt");
 
-			Assert.IsTrue(_store.Save("New", MapTests.TwoPlayerMap(), GameData.CreateTerrains(), "Old"));
+			Assert.IsTrue(_store.Save("New", MapTests.TwoPlayerMap(), GameData.CreateTerrains(), TestData.Catalog(), "Old"));
 
 			A.CallTo(() => _fileSystem.MoveFile(newPath + ".tmp", newPath, true)).MustHaveHappenedOnceExactly()
 				.Then(A.CallTo(() => _fileSystem.DeleteFile(Path.Combine(UserFolder, "Old.txt"))).MustHaveHappenedOnceExactly());
@@ -245,7 +245,7 @@ namespace TBS.Tests.Core
 		{
 			GivenFiles(BundledFolder, "Island");
 
-			Assert.IsTrue(_store.Save("My island", MapTests.TwoPlayerMap(), GameData.CreateTerrains(), "Island"));
+			Assert.IsTrue(_store.Save("My island", MapTests.TwoPlayerMap(), GameData.CreateTerrains(), TestData.Catalog(), "Island"));
 
 			var newPath = Path.Combine(UserFolder, "My island.txt");
 			A.CallTo(() => _fileSystem.MoveFile(newPath + ".tmp", newPath, true)).MustHaveHappenedOnceExactly();
@@ -259,7 +259,7 @@ namespace TBS.Tests.Core
 			GivenFiles(UserFolder, "Old");
 			GivenFiles(BundledFolder, "Island");
 
-			var e = Assert.ThrowsExactly<IOException>(() => _store.Save("Island", MapTests.TwoPlayerMap(), GameData.CreateTerrains(), "Old"));
+			var e = Assert.ThrowsExactly<IOException>(() => _store.Save("Island", MapTests.TwoPlayerMap(), GameData.CreateTerrains(), TestData.Catalog(), "Old"));
 
 			Assert.AreEqual("A map named \"Island\" already exists.", e.Message);
 			A.CallTo(() => _fileSystem.WriteAllText(A<string>._, A<string>._)).MustNotHaveHappened();
@@ -273,7 +273,7 @@ namespace TBS.Tests.Core
 			GivenFiles(UserFolder, "island");
 			var newPath = Path.Combine(UserFolder, "Island.txt");
 
-			Assert.IsTrue(_store.Save("Island", MapTests.TwoPlayerMap(), GameData.CreateTerrains(), "island"));
+			Assert.IsTrue(_store.Save("Island", MapTests.TwoPlayerMap(), GameData.CreateTerrains(), TestData.Catalog(), "island"));
 
 			A.CallTo(() => _fileSystem.MoveFile(newPath + ".tmp", newPath, true)).MustHaveHappenedOnceExactly();
 			A.CallTo(() => _fileSystem.DeleteFile(A<string>._)).MustNotHaveHappened();
@@ -285,7 +285,7 @@ namespace TBS.Tests.Core
 			GivenFiles(UserFolder, "Old");
 			A.CallTo(() => _fileSystem.MoveFile(A<string>._, A<string>._, A<bool>._)).Throws(new IOException("Disk full."));
 
-			Assert.ThrowsExactly<IOException>(() => _store.Save("New", MapTests.TwoPlayerMap(), GameData.CreateTerrains(), "Old"));
+			Assert.ThrowsExactly<IOException>(() => _store.Save("New", MapTests.TwoPlayerMap(), GameData.CreateTerrains(), TestData.Catalog(), "Old"));
 
 			A.CallTo(() => _fileSystem.DeleteFile(Path.Combine(UserFolder, "Old.txt"))).MustNotHaveHappened();
 		}
@@ -297,7 +297,7 @@ namespace TBS.Tests.Core
 			A.CallTo(() => _fileSystem.DeleteFile(Path.Combine(UserFolder, "Old.txt"))).Throws(new UnauthorizedAccessException("Access denied."));
 			var newPath = Path.Combine(UserFolder, "New.txt");
 
-			Assert.IsFalse(_store.Save("New", MapTests.TwoPlayerMap(), GameData.CreateTerrains(), "Old"));
+			Assert.IsFalse(_store.Save("New", MapTests.TwoPlayerMap(), GameData.CreateTerrains(), TestData.Catalog(), "Old"));
 
 			A.CallTo(() => _fileSystem.MoveFile(newPath + ".tmp", newPath, true)).MustHaveHappenedOnceExactly();
 		}
@@ -352,7 +352,7 @@ namespace TBS.Tests.Core
 		{
 			var text = MapStore.NewMapText("Fresh", 6, 3);
 
-			var map = Map.Parse("Fresh", text.Split('\n'), GameData.CreateTerrains(), (i, v) => new Player(i + 1, v));
+			var map = Map.Parse("Fresh", text.Split('\n'), GameData.CreateTerrains(), TestData.Catalog(), (i, v) => new Player(i + 1, v));
 
 			Assert.AreEqual("Fresh", map.Name);
 			Assert.AreEqual(6, map.Width);

@@ -51,7 +51,7 @@ namespace TBS.Tests.Core
 		[TestMethod]
 		public void Constructor_FromAMap()
 		{
-			var map = Map.Parse("test", MapTests.TwoPlayerMap(), GameData.CreateTerrains(), (i, v) => new Player(i + 1, v));
+			var map = Map.Parse("test", MapTests.TwoPlayerMap(), GameData.CreateTerrains(), TestData.Catalog(), (i, v) => new Player(i + 1, v));
 
 			var session = new GameSession(map);
 
