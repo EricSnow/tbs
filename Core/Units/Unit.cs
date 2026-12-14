@@ -192,16 +192,25 @@ namespace TBS.Core.Units
 				return other.Life;
 			if (CanFire)
 			{
-				var dmg = UnitCreator.Damage(this, other);
-				int basedamage;
-				if (MainWeapon != Weapon.None && Ammo > 0 && dmg.Item1 > 0)
-					basedamage = dmg.Item1;
-				else
-					basedamage = dmg.Item2;
+				var (_, basedamage) = ChooseWeapon(other);
 				if (basedamage > 0)
 					return Hit(basedamage, other, other.DefenseStars(terrain, buildings));
 			}
 			return 0;
+		}
+
+		/// <summary>
+		/// The weapon this unit fires at <paramref name="other"/>: the main one while it has
+		/// ammo and can hurt the target, else the secondary one. Shared by
+		/// <see cref="Damage"/> and <see cref="Attack"/> so the forecast matches the hit.
+		/// </summary>
+		/// <returns>Whether it is the main weapon (which uses ammo), and its base damage from the chart.</returns>
+		private (bool Main, int BaseDamage) ChooseWeapon(Unit other)
+		{
+			var dmg = UnitCreator.Damage(this, other);
+			if (MainWeapon != Weapon.None && Ammo > 0 && dmg.Item1 > 0)
+				return (true, dmg.Item1);
+			return (false, dmg.Item2);
 		}
 
 		internal void Attack(Unit other, Terrain[,] terrain, Building[,] buildings, bool counter = true)
@@ -229,15 +238,9 @@ namespace TBS.Core.Units
 			// We only attack if there is ammo left of if we have a secondary weapon (which has infinite ammo)
 			else if (CanFire)
 			{
-				var dmg = UnitCreator.Damage(this, other);
-				int basedamage;
-				if (MainWeapon != Weapon.None && Ammo > 0 && dmg.Item1 > 0)
-				{
+				var (main, basedamage) = ChooseWeapon(other);
+				if (main)
 					Ammo--;
-					basedamage = dmg.Item1;
-				}
-				else
-					basedamage = dmg.Item2;
 				if (basedamage > 0)
 				{
 					other.Life -= Hit(basedamage, other, other.DefenseStars(terrain, buildings));
