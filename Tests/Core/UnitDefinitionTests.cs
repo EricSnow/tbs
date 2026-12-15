@@ -127,8 +127,35 @@ namespace TBS.Tests.Core
 		{
 			var element = Mech();
 			element.SetAttributeValue("MainWeapon", "");
+			element.SetAttributeValue("Ammo", "-1");
 
 			Assert.AreEqual(Weapon.None, UnitDefinition.FromXml(element).MainWeapon);
+		}
+
+		[TestMethod]
+		[DataRow("0")]
+		[DataRow("3")]
+		public void FromXml_AmmoWithoutAMainWeapon_Throws(string ammo)
+		{
+			var element = Mech();
+			element.SetAttributeValue("MainWeapon", "");
+			element.SetAttributeValue("Ammo", ammo);
+
+			var error = Assert.ThrowsExactly<InvalidDataException>(() => UnitDefinition.FromXml(element));
+			StringAssert.Contains(error.Message, "Mech");
+			StringAssert.Contains(error.Message, "Ammo");
+		}
+
+		[TestMethod]
+		public void BundledUnits_OnlyUnitsWithAMainWeaponHaveAmmo()
+		{
+			// Reads the file itself, so the data stays right even if the load check changes.
+			var offenders = TestData.UnitsXml().Root.Elements()
+				.Where(e => e.Attribute("MainWeapon").Value == "" && int.Parse(e.Attribute("Ammo").Value) >= 0)
+				.Select(e => e.Attribute("Name").Value)
+				.ToList();
+
+			CollectionAssert.AreEqual(new string[0], offenders);
 		}
 
 		[TestMethod]
