@@ -594,6 +594,17 @@ namespace TBS.UI.Screens
 				spriteBatch.DrawString(_font, money, topBar.Money[i], Color.White, 0f, Vector2.Zero, 1.0f, SpriteEffects.None, 0.91f);
 			}
 
+			// What attacking the enemy under the cursor would do (#94)
+			if (_session.ForecastAt(_cursorPos) is AttackForecast forecast)
+			{
+				var text = string.Format(Strings.Forecast_Attack, forecast.Dealt, forecast.Taken);
+				var padding = new Point(4, 2);
+				var size = _fontPopup.MeasureString(text).ToPoint() + padding + padding;
+				var pos = _view.LabelAbove(_cursorPos.ToPoint(), new Point(_gridWidth, _gridHeight), size, graphics.Viewport.Bounds);
+				spriteBatch.Draw(Color2Texture2D(Color.Black), new Rectangle(pos, size), null, new Color(1, 1, 1, 0.8f), 0f, Vector2.Zero, SpriteEffects.None, 0.93f);
+				spriteBatch.DrawString(_fontPopup, text, (pos + padding).ToVector2(), Color.White, 0f, Vector2.Zero, 1.0f, SpriteEffects.None, 0.935f);
+			}
+
 			// Context menu (popup), at screen size next to where it was opened
 	        if (_showContextMenu)
 			{

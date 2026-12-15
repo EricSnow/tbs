@@ -282,6 +282,30 @@ namespace TBS.Core.Session
 		}
 
 		/// <summary>
+		/// What the selected unit would do to the enemy on a tile, and what it would take, if it
+		/// attacked along the previewed path (#94). Null when it can't attack anything there.
+		/// </summary>
+		public AttackForecast? ForecastAt(Vector2 tile)
+		{
+			var unit = SelectedUnit;
+			if (unit == null || unit.Moved || !IsOnMap(tile) || AvailableAttacks[(int)tile.Y, (int)tile.X] != 2)
+				return null;
+			var target = UnitAt(tile);
+			if (target == null)
+				return null;
+
+			var from = unit.CanMoveAndAttack() ? TileBeforeTarget() ?? unit.Position : unit.Position;
+			return unit.Forecast(target, from, Terrains, Buildings);
+		}
+
+		/// <summary>
+		/// The tile the selected unit moves to before attacking the enemy at the end of its
+		/// path, or null when it attacks from where it is.
+		/// </summary>
+		private Vector2? TileBeforeTarget() =>
+			MovePath != null && MovePath.Count > 1 ? MovePath[MovePath.Count - 2].Position.ToVector2() : null;
+
+		/// <summary>
 		/// The menu to show when the current player clicks a tile with no unit of
 		/// theirs to select: the build menu on one of their production buildings, or
 		/// "End turn". If a unit is selected, the click deselects it instead (null).
@@ -339,9 +363,9 @@ namespace TBS.Core.Session
 			else if (action == ActionAttack)
 			{
 				var target = UnitAt(tile);
-				if (MovePath != null && MovePath.Count > 1 && context == ContextDirectAttack)
+				if (context == ContextDirectAttack && TileBeforeTarget() is Vector2 from)
 				{
-					SelectedUnit.Move(new Vector2(MovePath[MovePath.Count - 2].Position.X, MovePath[MovePath.Count - 2].Position.Y));
+					SelectedUnit.Move(from);
 					AvailableMoves = new bool[Height, Width];
 				}
 				SelectedUnit.Moved = true;
