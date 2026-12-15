@@ -1,5 +1,6 @@
 ﻿using System;
 using System.IO;
+using System.Linq;
 using System.Text;
 using FakeItEasy;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
@@ -20,6 +21,7 @@ namespace TBS.Tests.Core
 		private static readonly string LegacyFile = Path.Combine(LegacyFolder, "GeneralSettings.xml");
 
 		private IFileSystem _fileSystem;
+		private ListLogger<SettingsManager> _log;
 		private SettingsManager _manager;
 
 		[TestInitialize]
@@ -27,7 +29,8 @@ namespace TBS.Tests.Core
 		{
 			_fileSystem = A.Fake<IFileSystem>();
 			A.CallTo(() => _fileSystem.OpenRead(A<string>._)).Throws(new FileNotFoundException());
-			_manager = new SettingsManager(_fileSystem, Folder, LegacyFolder);
+			_log = new ListLogger<SettingsManager>();
+			_manager = new SettingsManager(_fileSystem, Folder, LegacyFolder, _log);
 		}
 
 		private static byte[] Xml(GeneralSettings settings)
@@ -136,6 +139,7 @@ namespace TBS.Tests.Core
 			Assert.AreEqual(800, settings.Width);
 			Assert.AreEqual(2, settings.Version);
 			A.CallTo(() => _fileSystem.Create(A<string>._)).MustNotHaveHappened();
+			Assert.AreEqual(0, _log.Entries.Count, "a first run is not a problem");
 		}
 
 		[TestMethod]
@@ -152,13 +156,17 @@ namespace TBS.Tests.Core
 		[TestMethod]
 		public void Load_UnreachableFile_ReturnsDefaultsAndLeavesTheFileAlone()
 		{
-			A.CallTo(() => _fileSystem.OpenRead(SettingsFile)).Throws(new UnauthorizedAccessException());
+			var problem = new UnauthorizedAccessException();
+			A.CallTo(() => _fileSystem.OpenRead(SettingsFile)).Throws(problem);
 
 			var settings = _manager.Load<GeneralSettings>();
 
 			Assert.AreEqual(800, settings.Width);
 			A.CallTo(() => _fileSystem.MoveFile(A<string>._, A<string>._, A<bool>._)).MustNotHaveHappened();
 			A.CallTo(() => _fileSystem.FileExists(LegacyFile)).MustNotHaveHappened();
+			var warning = _log.SingleWarning();
+			Assert.AreSame(problem, warning.Exception);
+			StringAssert.Contains(warning.Message, SettingsFile);
 		}
 
 		[TestMethod]
@@ -170,6 +178,10 @@ namespace TBS.Tests.Core
 
 			Assert.AreEqual(800, settings.Width);
 			A.CallTo(() => _fileSystem.MoveFile(SettingsFile, SettingsFile + ".corrupt", true)).MustHaveHappenedOnceExactly();
+			var warning = _log.SingleWarning();
+			Assert.IsNotNull(warning.Exception);
+			StringAssert.Contains(warning.Message, SettingsFile);
+			StringAssert.Contains(warning.Message, ".corrupt");
 		}
 
 		[TestMethod]
@@ -179,6 +191,8 @@ namespace TBS.Tests.Core
 			A.CallTo(() => _fileSystem.MoveFile(A<string>._, A<string>._, A<bool>._)).Throws(new IOException());
 
 			Assert.AreEqual(800, _manager.Load<GeneralSettings>().Width);
+			Assert.AreEqual(2, _log.Warnings.Count(), "unreadable, then couldn't be kept");
+			Assert.IsInstanceOfType<IOException>(_log.Warnings.Last().Exception);
 		}
 
 		[TestMethod]
@@ -210,6 +224,7 @@ namespace TBS.Tests.Core
 			A.CallTo(() => _fileSystem.Create(A<string>._)).Throws(new UnauthorizedAccessException());
 
 			Assert.AreEqual(1024, _manager.Load<GeneralSettings>().Width);
+			Assert.IsInstanceOfType<UnauthorizedAccessException>(_log.SingleWarning().Exception);
 		}
 
 		[TestMethod]
@@ -221,6 +236,7 @@ namespace TBS.Tests.Core
 
 			Assert.AreEqual(800, settings.Width);
 			A.CallTo(() => _fileSystem.Create(A<string>._)).MustNotHaveHappened();
+			StringAssert.Contains(_log.SingleWarning().Message, LegacyFile);
 		}
 
 		[TestMethod]
@@ -288,6 +304,9 @@ namespace TBS.Tests.Core
 			A.CallTo(() => _fileSystem.DeleteFile(A<string>._)).Throws(new IOException());
 
 			Assert.ThrowsExactly<UnauthorizedAccessException>(() => _manager.Save(new GeneralSettings()));
+			var warning = _log.SingleWarning();
+			Assert.IsInstanceOfType<IOException>(warning.Exception);
+			StringAssert.Contains(warning.Message, TemporaryFile);
 		}
 
 		[TestMethod]
@@ -297,6 +316,9 @@ namespace TBS.Tests.Core
 
 			Assert.IsFalse(_manager.TrySave(new GeneralSettings(), out var error));
 			Assert.AreEqual("Access denied.", error);
+			var warning = _log.SingleWarning();
+			Assert.IsInstanceOfType<UnauthorizedAccessException>(warning.Exception);
+			StringAssert.Contains(warning.Message, "settings");
 		}
 
 		[TestMethod]
@@ -306,6 +328,7 @@ namespace TBS.Tests.Core
 
 			Assert.IsTrue(_manager.TrySave(new GeneralSettings(), out var error));
 			Assert.IsNull(error);
+			Assert.AreEqual(0, _log.Entries.Count);
 		}
 
 		[TestMethod]

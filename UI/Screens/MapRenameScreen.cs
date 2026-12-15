@@ -1,4 +1,5 @@
-﻿using Microsoft.Xna.Framework;
+﻿using Microsoft.Extensions.Logging;
+using Microsoft.Xna.Framework;
 using TBS.Core;
 using TBS.Core.Localization;
 using TBS.Core.Maps;
@@ -54,7 +55,7 @@ namespace TBS.UI.Screens
 				ScreenManager.AddScreen(new MessageBoxScreen(Strings.CreateMap_InvalidName, false), playerIndex);
 				return;
 			}
-			if (new MapStore().IsTakenByAnotherMap(name, _editor.SavedName))
+			if (new MapStore(Logging.CreateLogger<MapStore>()).IsTakenByAnotherMap(name, _editor.SavedName))
 			{
 				ScreenManager.AddScreen(new MessageBoxScreen(string.Format(Strings.CreateMap_AlreadyExists, name), false), playerIndex);
 				return;

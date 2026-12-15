@@ -1,5 +1,6 @@
 using System;
 using System.Linq;
+using Microsoft.Extensions.Logging;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using TBS.Core.Localization;
@@ -42,7 +43,7 @@ namespace TBS.UI.Screens
 			_game = game ?? throw new ArgumentNullException(nameof(game));
 			_pendingSaveError = saveError;
 
-			var settings = new SettingsManager().Load<GeneralSettings>();
+			var settings = new SettingsManager(game.Logging.CreateLogger<SettingsManager>()).Load<GeneralSettings>();
 			_showFps = settings.ShowFps;
 			_showDebugInfo = settings.ShowDebugInfo;
 			_aiSpeed = settings.AISpeed;
@@ -125,7 +126,7 @@ namespace TBS.UI.Screens
 		/// <returns>Null, or why the settings couldn't be saved.</returns>
 		string SaveSettings()
 		{
-			var manager = new SettingsManager();
+			var manager = new SettingsManager(_game.Logging.CreateLogger<SettingsManager>());
 			var settings = manager.Load<GeneralSettings>();
 			settings.Fullscreen = _display.Accepted.FullScreen;
 			settings.Width = _display.Accepted.Resolution.X;
@@ -152,7 +153,7 @@ namespace TBS.UI.Screens
 		void ConfirmResetAccepted(object sender, PlayerIndexEventArgs e)
 		{
 			var defaults = new GeneralSettings();
-			new SettingsManager().TrySave(defaults, out var error);
+			new SettingsManager(_game.Logging.CreateLogger<SettingsManager>()).TrySave(defaults, out var error);
 			Languages.Apply(defaults.Language);
 			_game.ApplyDisplaySettings(defaults.Fullscreen, defaults.Width, defaults.Height);
 

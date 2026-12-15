@@ -3,6 +3,8 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 using TBS.Core.IO;
 using TBS.Core.Localization;
 using TBS.Core.Players;
@@ -18,6 +20,7 @@ namespace TBS.Core.Maps
 	public class MapStore
 	{
 		private readonly IFileSystem _fileSystem;
+		private readonly ILogger<MapStore> _log;
 		private readonly string _bundledDirectory;
 		private readonly string _userDirectory;
 
@@ -26,13 +29,23 @@ namespace TBS.Core.Maps
 		/// <c>%LOCALAPPDATA%\TBS\Maps</c>.
 		/// </summary>
 		public MapStore()
-			: this(PhysicalFileSystem.Instance, GamePaths.MapsDirectory, GamePaths.UserMapsDirectory)
+			: this(NullLogger<MapStore>.Instance)
 		{
 		}
 
-		internal MapStore(IFileSystem fileSystem, string bundledDirectory, string userDirectory)
+		/// <summary>
+		/// The bundled maps and the user's maps (see <see cref="MapStore()"/>), logging
+		/// problems that don't stop a save to <paramref name="log"/>.
+		/// </summary>
+		public MapStore(ILogger<MapStore> log)
+			: this(PhysicalFileSystem.Instance, GamePaths.MapsDirectory, GamePaths.UserMapsDirectory, log)
+		{
+		}
+
+		internal MapStore(IFileSystem fileSystem, string bundledDirectory, string userDirectory, ILogger<MapStore> log = null)
 		{
 			_fileSystem = fileSystem;
+			_log = log ?? NullLogger<MapStore>.Instance;
 			_bundledDirectory = bundledDirectory;
 			_userDirectory = userDirectory;
 		}
@@ -168,9 +181,10 @@ namespace TBS.Core.Maps
 				{
 					_fileSystem.DeleteFile(temporary);
 				}
-				catch (Exception)
+				catch (Exception e)
 				{
 					// Leave it; the next save overwrites it.
+					_log.LogWarning(e, "The temporary map file {Path} couldn't be deleted", temporary);
 				}
 				throw;
 			}
@@ -186,6 +200,7 @@ namespace TBS.Core.Maps
 			catch (Exception e) when (e is IOException || e is UnauthorizedAccessException)
 			{
 				// The map is saved under its new name; the old file just stays as a second map.
+				_log.LogWarning(e, "The map {Map} was renamed to {NewName}, but its old file couldn't be deleted", previousName, mapName);
 				return false;
 			}
 		}

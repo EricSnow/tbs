@@ -1,0 +1,12 @@
+{
+  "Serilog": {
+    "MinimumLevel": {
+      "Default": "Information",
+      "Override": {
+        "TBS.AI": "Information",
+        "TBS.Core": "Information",
+        "TBS.UI": "Information"
+      }
+    }
+  }
+}

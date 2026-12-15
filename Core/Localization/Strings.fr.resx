@@ -738,4 +738,13 @@ ou contient des caractères interdits dans un nom de fichier.</value>
     <value>, </value>
     <comment>Between weapons, and before "defending". Keep the space.</comment>
   </data>
+  <data name="Crash_Title" xml:space="preserve">
+    <value>TBS s'est arrêté</value>
+  </data>
+  <data name="Crash_Message" xml:space="preserve">
+    <value>Désolé, une erreur est survenue et le jeu doit se fermer.
+
+Les détails se trouvent dans les fichiers journaux du dossier :
+{0}</value>
+  </data>
 </root>

@@ -26,6 +26,15 @@
     <PackageReference Include="MonoGame.Content.Builder.Task" Version="3.8.6.1" />
   </ItemGroup>
   <ItemGroup>
+    <!-- Logging (#88): game code writes to Microsoft.Extensions.Logging; Serilog is the
+         provider, writing daily files with levels read from logging.json. -->
+    <PackageReference Include="Microsoft.Extensions.Configuration.Json" Version="10.0.0" />
+    <PackageReference Include="Serilog" Version="4.3.0" />
+    <PackageReference Include="Serilog.Extensions.Logging" Version="9.0.2" />
+    <PackageReference Include="Serilog.Settings.Configuration" Version="9.0.0" />
+    <PackageReference Include="Serilog.Sinks.File" Version="7.0.0" />
+  </ItemGroup>
+  <ItemGroup>
     <ProjectReference Include="..\Core\TBS.Core.csproj" />
     <ProjectReference Include="..\AI\TBS.AI.csproj" />
   </ItemGroup>
@@ -34,5 +43,6 @@
     <None Update="Content\Maps\*.txt" CopyToOutputDirectory="PreserveNewest" />
     <None Update="Content\Units.xml" CopyToOutputDirectory="PreserveNewest" />
     <None Update="Content\AI\*.json" CopyToOutputDirectory="PreserveNewest" />
+    <None Update="Content\logging.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>
