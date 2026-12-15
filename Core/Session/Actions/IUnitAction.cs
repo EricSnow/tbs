@@ -9,6 +9,9 @@
 		/// <summary>The menu entry's ID: one of the GameSession.Action* constants.</summary>
 		string Id { get; }
 
+		/// <summary>The menu entry's text, in the player's language.</summary>
+		string Label { get; }
+
 		/// <summary>Whether the menu for a tile has this action.</summary>
 		bool IsOffered(UnitActionContext context);
 

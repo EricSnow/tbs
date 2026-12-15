@@ -9,6 +9,9 @@ namespace TBS.Core.Session.Actions
 		public string Id => GameSession.ActionDrop;
 
 		/// <inheritdoc/>
+		public string Label => Strings.Action_Drop;
+
+		/// <inheritdoc/>
 		public bool IsOffered(UnitActionContext context) =>
 			context.Unit.Cargo.Count > 0 && (context.UnitUnder == null || context.UnitUnder == context.Unit);
 

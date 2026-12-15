@@ -1,4 +1,5 @@
 ﻿using Microsoft.Xna.Framework;
+using TBS.Core.Localization;
 
 namespace TBS.Core.Session.Actions
 {
@@ -7,6 +8,9 @@ namespace TBS.Core.Session.Actions
 	{
 		/// <inheritdoc/>
 		public string Id => GameSession.ActionAttack;
+
+		/// <inheritdoc/>
+		public string Label => Strings.Action_Attack;
 
 		/// <inheritdoc/>
 		public bool IsOffered(UnitActionContext context) =>

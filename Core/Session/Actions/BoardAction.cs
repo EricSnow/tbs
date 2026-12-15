@@ -10,6 +10,9 @@ namespace TBS.Core.Session.Actions
 		public string Id => GameSession.ActionBoard;
 
 		/// <inheritdoc/>
+		public string Label => Strings.Action_Board;
+
+		/// <inheritdoc/>
 		public bool IsOffered(UnitActionContext context) =>
 			context.Menu == GameSession.ContextBoard;
 

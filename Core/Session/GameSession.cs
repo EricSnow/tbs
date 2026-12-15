@@ -18,7 +18,7 @@ namespace TBS.Core.Session
 	/// </summary>
 	public class GameSession
 	{
-		// Context menu entries (internal IDs; the text shown comes from Strings.Action_*).
+		// Context menu entries (internal IDs; DisplayNames.Action gives the text shown).
 		/// <summary>Menu entry: move the selected unit here.</summary>
 		public const string ActionMove = "Move";
 		/// <summary>Menu entry: attack.</summary>
