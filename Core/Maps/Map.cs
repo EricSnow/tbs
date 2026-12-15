@@ -19,13 +19,14 @@ namespace TBS.Core.Maps
 	/// name
 	/// width
 	/// height
-	/// player 1 version   (four lines, one per player slot; 0 = slot unused)
+	/// player 1 version   (four lines, one per player slot: its colour from 1 to 5, or 0 = slot unused)
 	/// ...
 	/// terrain rows       (height lines of width characters, see GameData.CreateTerrains)
 	/// y,x,player,buildingType       (buildings; player 0 = neutral)
 	/// y,x,player,unitType,life      (units; life from 1 to 10)
 	/// y,x,player,unitType,life,aboard   (a unit aboard the carrier on that tile)
 	/// </code>
+	/// A tile has at most one building and one unit (besides the units aboard it).
 	/// Units aboard follow their carrier and board it in the order listed; they
 	/// must be of a type it carries, fit in its room and belong to its player.
 	/// </remarks>
@@ -119,7 +120,12 @@ namespace TBS.Core.Maps
 				throw new InvalidDataException(Strings.MapError_NoPlayers);
 			map.Players = new Player[versions.Length];
 			for (var i = 0; i < versions.Length; ++i)
-				map.Players[i] = createPlayer(i, ParseInt(versions[i]));
+			{
+				var colour = ParseInt(versions[i]);
+				if (colour < 1 || colour > MapDocument.ColourCount)
+					throw new InvalidDataException(string.Format(Strings.MapError_UnknownColour, i + 1, colour, MapDocument.ColourCount));
+				map.Players[i] = createPlayer(i, colour);
+			}
 
 			// Terrain
 			map.Terrains = new Terrain[map.Height, map.Width];
@@ -164,9 +170,14 @@ namespace TBS.Core.Maps
 					var unit = UnitCreator.Unit(data[3], map.Players[p - 1], new Vector2(x, y));
 					if (unit == null)
 						throw new InvalidDataException(string.Format(Strings.MapError_UnknownUnit, data[3]));
-					unit.Life = ParseInt(data[4]) * 10;
+					var life = ParseInt(data[4]);
+					if (life < MapDocument.MinLife || life > MapDocument.MaxLife)
+						throw new InvalidDataException(string.Format(Strings.MapError_LifeOutOfRange, line, MapDocument.MinLife, MapDocument.MaxLife));
+					unit.Life = life * 10;
 					if (isAboard)
 						aboard.Add((unit, line));
+					else if (map.Units.Any(u => u.Position == unit.Position))
+						throw new InvalidDataException(string.Format(Strings.MapError_TwoUnits, line));
 					else
 						map.Units.Add(unit);
 				}
@@ -175,6 +186,8 @@ namespace TBS.Core.Maps
 					var type = ParseInt(data[3]);
 					if (type < 0 || type >= GameData.BuildingTypes.Length)
 						throw new InvalidDataException(string.Format(Strings.MapError_UnknownBuilding, line));
+					if (map.Buildings[y, x] != null)
+						throw new InvalidDataException(string.Format(Strings.MapError_TwoBuildings, line));
 					map.Buildings[y, x] = new Building(GameData.BuildingTypes[type], p == 0 ? null : map.Players[p - 1], new Vector2(x, y));
 				}
 			}

@@ -144,6 +144,16 @@ namespace TBS.Tests.Core
 			AssertInvalid(With(l => { l[5] = "0"; l[6] = "0"; }), "no players");
 
 		[TestMethod]
+		[DataRow("6")]
+		[DataRow("-1")]
+		public void Parse_PlayerColourOutOfRange(string colour) =>
+			AssertInvalid(With(l => l[6] = colour), $"Player 2 has colour {colour}, but colours go from 1 to 5.");
+
+		[TestMethod]
+		public void Parse_PlayerColourAtTheLimit_IsKept() =>
+			Assert.AreEqual(5, Parse(With(l => l[6] = "5")).Players[1].Version);
+
+		[TestMethod]
 		public void Parse_RowTooShort() =>
 			AssertInvalid(With(l => l[11] = "02"), "Terrain row 2 is shorter");
 
@@ -170,6 +180,35 @@ namespace TBS.Tests.Core
 		[TestMethod]
 		public void Parse_UnknownBuilding() =>
 			AssertInvalid(With(l => l.Add("2,2,1,9")), "Unknown building type");
+
+		[TestMethod]
+		[DataRow("0")]
+		[DataRow("-1")]
+		[DataRow("11")]
+		[DataRow("300000000")] // would overflow once turned into tenths
+		public void Parse_UnitLifeOutOfRange(string life) =>
+			AssertInvalid(With(l => l.Add("2,2,1,Infantry," + life)), "life must be from 1 to 10: 2,2,1,Infantry," + life);
+
+		[TestMethod]
+		public void Parse_UnitAboardWithLifeOutOfRange() =>
+			AssertInvalid(WithRig("1,1,1,Infantry,0,aboard"), "life must be from 1 to 10: 1,1,1,Infantry,0,aboard");
+
+		[TestMethod]
+		public void Parse_UnitLifeAtTheLimits_IsKept()
+		{
+			var map = Parse(With(l => l.Add("2,2,1,Infantry,1")));
+
+			Assert.AreEqual(10, map.Units.Single(u => u.Position == new Vector2(2, 2)).Life);
+			Assert.AreEqual(100, map.Units.Single(u => u.Type == "Infantry" && u.Position == new Vector2(0, 1)).Life);
+		}
+
+		[TestMethod]
+		public void Parse_TwoUnitsOnATile() =>
+			AssertInvalid(With(l => l.Add("1,0,2,Tank,10")), "already a unit on this tile: 1,0,2,Tank,10");
+
+		[TestMethod]
+		public void Parse_TwoBuildingsOnATile() =>
+			AssertInvalid(With(l => l.Add("2,0,1,2")), "already a building on this tile: 2,0,1,2");
 
 		[TestMethod]
 		public void Parse_BadNumber_IsWrappedWithTheMapName() =>
