@@ -172,7 +172,7 @@ namespace TBS.Core.Session
 		/// <summary>
 		/// Tiles a unit can move to this turn ([y, x]), including the tile it is on.
 		/// </summary>
-		internal bool[,] ComputeMoves(Unit unit)
+		public bool[,] ComputeMoves(Unit unit)
 		{
 			var moves = new bool[Height, Width];
 			moves[(int)unit.Position.Y, (int)unit.Position.X] = true;
@@ -194,7 +194,7 @@ namespace TBS.Core.Session
 		/// <param name="unit">The unit.</param>
 		/// <param name="real">
 		/// True for the unit's actual options (tiles occupied by friendly units that
-		/// have already moved can't be moved to); false for the right-click preview.
+		/// have already moved can't be moved to); false for the hover and right-click previews.
 		/// </param>
 		public int[,] ComputeAttacks(Unit unit, bool real = true)
 		{

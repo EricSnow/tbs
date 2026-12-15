@@ -56,6 +56,7 @@ namespace TBS.UI.Screens
 		private UnitSheets _unitSheets;
 		private int[,] _availableAttacksOther;
 	    private Unit _attacksShowing;
+		private readonly HoverRanges _hover;
 
 		private bool _showContextMenu;
 	    private string _contextMenuContext;
@@ -93,6 +94,7 @@ namespace TBS.UI.Screens
 				: new PlayerAI(index + 1, version, 0, decisions));
 			_session = new GameSession(map);
 			_availableAttacksOther = new int[_session.Height, _session.Width];
+			_hover = new HoverRanges(_session);
 			_settingsManager = new SettingsManager(logging.CreateLogger<SettingsManager>());
 			var settings = _settingsManager.Load<GeneralSettings>();
 			_overlay = DebugOverlay.FromSettings(settings);
@@ -321,6 +323,9 @@ namespace TBS.UI.Screens
 						ShowContextMenu(menu);
 				}
 	        }
+
+			// Move and attack ranges of the unit under the cursor (#94)
+			_hover.Update(_cursorPos, !_showContextMenu && !_isAnimating && _attacksShowing == null);
         }
 
 
@@ -409,6 +414,17 @@ namespace TBS.UI.Screens
 								new Vector2(
 									_gridWidth * x,
 									_gridHeight * y));
+
+			// Draw the ranges of the unit under the cursor (#94)
+			for (var y = 0; y < _session.Height; ++y)
+				for (var x = 0; x < _session.Width; ++x)
+				{
+					var at = new Vector2(_gridWidth * x, _gridHeight * y);
+					if (_hover.ShowsMove(x, y))
+						_move.Draw(spriteBatch, 0.80f, at);
+					if (_hover.ShowsAttack(x, y))
+						_attack.Draw(spriteBatch, 0.81f, at);
+				}
 
 			// Draw available attacks
 			for (var y = 0; y < _session.Height; ++y)
