@@ -250,8 +250,9 @@ Entrée = conserver
     <value>Créer</value>
   </data>
   <data name="CreateMap_InvalidName" xml:space="preserve">
-    <value>Le nom de la carte est vide, commence par # ou contient
-des caractères interdits dans un nom de fichier.</value>
+    <value>Le nom de la carte est vide, dépasse 100 caractères,
+commence par #, est un nom réservé par Windows (comme CON ou NUL)
+ou contient des caractères interdits dans un nom de fichier.</value>
   </data>
   <data name="CreateMap_AlreadyExists" xml:space="preserve">
     <value>Une carte nommée « {0} » existe déjà.</value>
