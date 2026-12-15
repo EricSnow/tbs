@@ -7,6 +7,7 @@ The code, how to build and run it, and the license are in the [repository](https
 ## Update notes
 Every moderate or major change gets its own page, newest first:
 
+* 2026-12-14: [Log files and a crash message](Update-2026%E2%80%9012%E2%80%9014-Log-files-and-a-crash-message)
 * 2026-12-13: [AI purchase settings in a file](Update-2026%E2%80%9012%E2%80%9013-AI-purchase-settings-in-a-file)
 * 2026-12-13: [Units that start aboard a carrier](Update-2026%E2%80%9012%E2%80%9013-Units-that-start-aboard-a-carrier)
 * 2026-12-13: [The AI buys several units](Update-2026%E2%80%9012%E2%80%9013-The-AI-buys-several-units)

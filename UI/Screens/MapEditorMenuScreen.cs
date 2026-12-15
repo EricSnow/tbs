@@ -26,7 +26,7 @@ namespace TBS.UI.Screens
 
 		private void LoadMenuEntrySelected(object sender, PlayerIndexEventArgs e)
 		{
-			ScreenManager.AddScreen(new MapEditorLoadScreen(), e.PlayerIndex);
+			ScreenManager.AddScreen(new MapEditorLoadScreen(Logging), e.PlayerIndex);
 		}
 		private void CreateMenuEntrySelected(object sender, PlayerIndexEventArgs e)
 		{

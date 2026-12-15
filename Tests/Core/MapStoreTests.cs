@@ -15,13 +15,15 @@ namespace TBS.Tests.Core
 		private const string BundledFolder = @"C:\Game\Content\Maps";
 		private const string UserFolder = @"C:\Users\Me\AppData\Local\TBS\Maps";
 		private IFileSystem _fileSystem;
+		private ListLogger<MapStore> _log;
 		private MapStore _store;
 
 		[TestInitialize]
 		public void SetUp()
 		{
 			_fileSystem = A.Fake<IFileSystem>();
-			_store = new MapStore(_fileSystem, BundledFolder, UserFolder);
+			_log = new ListLogger<MapStore>();
+			_store = new MapStore(_fileSystem, BundledFolder, UserFolder, _log);
 		}
 
 		private void GivenFiles(string folder, params string[] mapNames)
@@ -97,6 +99,9 @@ namespace TBS.Tests.Core
 			A.CallTo(() => _fileSystem.DeleteFile(A<string>._)).Throws(new IOException());
 
 			Assert.ThrowsExactly<UnauthorizedAccessException>(() => _store.Save("My map", MapTests.TwoPlayerMap(), GameData.CreateTerrains(), TestData.Catalog()));
+			var warning = _log.SingleWarning();
+			Assert.IsInstanceOfType<IOException>(warning.Exception);
+			StringAssert.Contains(warning.Message, Path.Combine(UserFolder, "My map.txt.tmp"));
 		}
 
 		[TestMethod]
@@ -300,6 +305,10 @@ namespace TBS.Tests.Core
 			Assert.IsFalse(_store.Save("New", MapTests.TwoPlayerMap(), GameData.CreateTerrains(), TestData.Catalog(), "Old"));
 
 			A.CallTo(() => _fileSystem.MoveFile(newPath + ".tmp", newPath, true)).MustHaveHappenedOnceExactly();
+			var warning = _log.SingleWarning();
+			Assert.IsInstanceOfType<UnauthorizedAccessException>(warning.Exception);
+			StringAssert.Contains(warning.Message, "Old");
+			StringAssert.Contains(warning.Message, "New");
 		}
 
 		[TestMethod]

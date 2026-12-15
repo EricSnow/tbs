@@ -1,6 +1,8 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Linq;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 
 namespace TBS.AI
 {
@@ -34,6 +36,8 @@ namespace TBS.AI
 	/// <para>Units of the same price are ordered by <see cref="UnitOption.Attack"/>,
 	/// then <see cref="UnitOption.Toughness"/>, then <see cref="UnitOption.Movement"/>
 	/// (all highest first), then by name so the choice is always the same.</para>
+	/// <para>Each decision is logged at <see cref="LogLevel.Debug"/> with what it was
+	/// based on, so a surprising purchase can be explained from the log (#88).</para>
 	/// </remarks>
 	public sealed class PurchaseDecision : IDecision<PurchaseRequest, PurchaseResponse>
 	{
@@ -46,10 +50,15 @@ namespace TBS.AI
 		{
 		}
 
-		internal PurchaseDecision(PurchaseSettings settings)
+		/// <param name="settings">The numbers and orders the rules use.</param>
+		/// <param name="log">Where each decision is logged, or null for nowhere.</param>
+		internal PurchaseDecision(PurchaseSettings settings, ILogger<PurchaseDecision> log = null)
 		{
 			Settings = settings ?? throw new ArgumentNullException(nameof(settings));
+			_log = log ?? NullLogger<PurchaseDecision>.Instance;
 		}
+
+		private readonly ILogger<PurchaseDecision> _log;
 
 		internal PurchaseSettings Settings { get; }
 
@@ -62,6 +71,38 @@ namespace TBS.AI
 			if (request == null)
 				throw new ArgumentNullException(nameof(request));
 
+			var response = Choose(request);
+			Log(request, response);
+			return response;
+		}
+
+		/// <summary>Logs a decision with the parts of the request the rules look at.</summary>
+		private void Log(PurchaseRequest request, PurchaseResponse response)
+		{
+			// The message is only built when someone reads it: the AI decides often.
+			if (!_log.IsEnabled(LogLevel.Debug))
+				return;
+			_log.LogDebug(
+				"Purchase: {Choice} ({Reason}). Money {Money}; free buildings: {FreeBuildings}; own units: {Own}; "
+				+ "strongest enemy: {Enemies}; bought this turn: {BoughtThisTurn}; units that can capture: {CaptureUnits} "
+				+ "for {CapturableBuildings} buildings to capture.",
+				response.Unit == null ? "buy nothing" : "buy " + response.Unit.Type + " at a " + response.Unit.Building,
+				response.Reason,
+				request.Money,
+				request.FreeBuildings.Count == 0 ? "none" : string.Join(", ", request.FreeBuildings),
+				Describe(request.Own),
+				Describe(request.Enemies),
+				Describe(request.BoughtThisTurn),
+				request.CaptureUnits,
+				request.CapturableBuildings);
+		}
+
+		private static string Describe(UnitCounts counts) =>
+			counts.Land + " land, " + counts.Sea + " sea, " + counts.Air + " air";
+
+		/// <summary>The rules in the remarks above, without logging.</summary>
+		private PurchaseResponse Choose(PurchaseRequest request)
+		{
 			var captureReason = Settings.BuyCaptureUnits ? WhyBuyACaptureUnit(request) : null;
 			if (captureReason != null)
 			{

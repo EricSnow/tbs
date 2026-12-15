@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using Microsoft.Extensions.Logging;
 using TBS.Core.Localization;
 using TBS.Core.Maps;
 using TBS.UI.ScreenManagement;
@@ -12,13 +13,18 @@ namespace TBS.UI.Screens
 	{
 		readonly MenuEntry _mapMenuEntry;
 
-		readonly MapStore _store = new MapStore();
+		readonly ILoggerFactory _logging;
+		readonly ILogger<MapEditorLoadScreen> _log;
+		readonly MapStore _store;
 		readonly List<string> _maps;
 		int _currentMap;
 
-		public MapEditorLoadScreen()
+		public MapEditorLoadScreen(ILoggerFactory logging)
 			: base(Strings.LoadMap_Title)
 		{
+			_logging = logging;
+			_log = logging.CreateLogger<MapEditorLoadScreen>();
+			_store = new MapStore(logging.CreateLogger<MapStore>());
 			_maps = _store.GetMapNames().ToList();
 
 			// Create our menu entries.
@@ -57,10 +63,11 @@ namespace TBS.UI.Screens
 			MapEditorScreen editor;
 			try
 			{
-				editor = new MapEditorScreen(_maps[_currentMap]);
+				editor = new MapEditorScreen(_logging, _maps[_currentMap]);
 			}
 			catch (Exception ex) when (ex is IOException || ex is InvalidDataException || ex is UnauthorizedAccessException)
 			{
+				_log.LogWarning(ex, "The map {Map} couldn't be loaded to edit", _maps[_currentMap]);
 				ScreenManager.AddScreen(new MessageBoxScreen(string.Format(Strings.Error_LoadMap, ex.Message)), e.PlayerIndex);
 				return;
 			}
@@ -102,6 +109,7 @@ namespace TBS.UI.Screens
 			}
 			catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
 			{
+				_log.LogWarning(ex, "The map {Map} couldn't be deleted", mapName);
 				ScreenManager.AddScreen(new MessageBoxScreen(string.Format(Strings.Error_DeleteMap, ex.Message)), e.PlayerIndex);
 				return;
 			}

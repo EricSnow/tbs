@@ -28,6 +28,28 @@ The release build puts the game in `UI/bin/Release/net11.0-windows/`; you can al
 
 The game keeps your options in `%LOCALAPPDATA%\TBS\settings.xml`. To uninstall, delete the folder you built the game in and the `%LOCALAPPDATA%\TBS` folder.
 
+## Log files
+The game writes one log file a day to `%LOCALAPPDATA%\TBS\logs` (such as `tbs-20261214.log`) and keeps the last 7. If the game crashes, it says so and points to this folder; attach the day's file to a bug report.
+
+How much is logged is set in `%LOCALAPPDATA%\TBS\logging.json`, which the game copies from its default (`UI/Content/logging.json`) the first time it runs:
+```json
+{
+  "Serilog": {
+    "MinimumLevel": {
+      "Default": "Information",
+      "Override": {
+        "TBS.AI": "Information",
+        "TBS.Core": "Information",
+        "TBS.UI": "Information"
+      }
+    }
+  }
+}
+```
+* Each entry under `Override` is an area of the game: `TBS.Core` (the rules, settings and maps), `TBS.AI` (the AI's decisions) and `TBS.UI` (the screens). A narrower area, such as `TBS.Core.Maps`, can be added too.
+* The levels, from most to least detailed, are `Verbose`, `Debug`, `Information`, `Warning`, `Error` and `Fatal`. For example, `"TBS.AI": "Debug"` logs every purchase the AI makes, with the reason and the numbers it was based on.
+* Changes apply the next time the game starts. If the file can't be read, the game uses `Information` everywhere and logs a warning saying why. Delete the file to get the default back.
+
 ## Running the tests
 ```
 dotnet test --project Tests/TBS.Tests.csproj

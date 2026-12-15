@@ -2,6 +2,7 @@
 using System.IO;
 using System.Linq;
 using System.Text;
+using System.Xml;
 using System.Xml.Linq;
 using FakeItEasy;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
@@ -28,6 +29,18 @@ namespace TBS.Tests.Core
 
 			A.CallTo(() => fileSystem.OpenRead("units.xml")).MustHaveHappenedOnceExactly();
 			Assert.AreEqual(1500, catalog.Price("Infantry"));
+		}
+
+		[TestMethod]
+		public void Load_FromAFileWithADtd_RefusesIt()
+		{
+			var fileSystem = A.Fake<IFileSystem>();
+			var xml = Encoding.UTF8.GetBytes(
+				"<?xml version=\"1.0\"?>\n<!DOCTYPE Units [<!ENTITY price \"1\">]>\n" +
+				"<Units><Unit Name=\"Infantry\" Price=\"&price;\" /></Units>");
+			A.CallTo(() => fileSystem.OpenRead("units.xml")).ReturnsLazily(() => new MemoryStream(xml));
+
+			Assert.ThrowsExactly<XmlException>(() => UnitCatalog.Load(fileSystem, "units.xml"));
 		}
 
 		[TestMethod]

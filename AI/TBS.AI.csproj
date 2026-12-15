@@ -9,4 +9,8 @@
     <!-- A public API (#38): document it, and warn (CS1591) about public members without docs. -->
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
   </PropertyGroup>
+  <ItemGroup>
+    <!-- Logging (#88): only the abstractions; the game picks the provider. -->
+    <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="10.0.0" />
+  </ItemGroup>
 </Project>
