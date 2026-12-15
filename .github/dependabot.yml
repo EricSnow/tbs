@@ -1,0 +1,14 @@
+# Opens pull requests when the GitHub Actions or NuGet packages we use have
+# updates (#89). The workflows pin actions to commit SHAs, so this is how the
+# pins stay current. Each PR still has to pass "Build and test".
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+
+  - package-ecosystem: nuget
+    directory: /
+    schedule:
+      interval: weekly
