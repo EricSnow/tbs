@@ -194,7 +194,7 @@ namespace TBS.Core.Maps
 						throw new InvalidDataException(string.Format(Strings.MapError_UnknownBuilding, line));
 					if (map.Buildings[y, x] != null)
 						throw new InvalidDataException(string.Format(Strings.MapError_TwoBuildings, line));
-					map.Buildings[y, x] = new Building(GameData.BuildingTypes[type], p == 0 ? null : map.Players[p - 1], new Vector2(x, y));
+					map.Buildings[y, x] = new Building((BuildingType)type, p == 0 ? null : map.Players[p - 1], new Vector2(x, y));
 				}
 			}
 

@@ -4,6 +4,7 @@ using FakeItEasy;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Microsoft.Xna.Framework;
 using TBS.AI;
+using TBS.Core.Maps;
 using TBS.Core.Players;
 using TBS.Core.Units;
 
@@ -107,7 +108,7 @@ namespace TBS.Tests.Core
 			// At 7000 Anti-Air and Tank tie on price; Anti-Air's average attack is higher
 			// (it hits infantry and aircraft very hard), so it comes first.
 			Assert.IsTrue(AIPurchasing.AttackValue("Anti-Air", _board.Catalog) > AIPurchasing.AttackValue("Tank", _board.Catalog));
-			_board.AddBuilding("Factory", _ai, 0, 0);
+			_board.AddBuilding(BuildingType.Factory, _ai, 0, 0);
 			_board.AddUnit("Infantry", _human, 8, 8);
 			_board.AddUnit("Infantry", _human, 8, 7);
 			_board.AddUnit("Tank", _ai, 5, 5);
@@ -119,12 +120,12 @@ namespace TBS.Tests.Core
 		[TestMethod]
 		public void FreeProductionBuildings_AreTheAIsFreeFactoriesPortsAndAirports()
 		{
-			var free = _board.AddBuilding("Factory", _ai, 0, 0);
-			var occupied = _board.AddBuilding("Port", _ai, 1, 0);
-			var deadOnIt = _board.AddBuilding("Airport", _ai, 2, 0);
-			_board.AddBuilding("City", _ai, 3, 0);
-			_board.AddBuilding("Factory", _human, 4, 0);
-			_board.AddBuilding("Factory", null, 5, 0);
+			var free = _board.AddBuilding(BuildingType.Factory, _ai, 0, 0);
+			var occupied = _board.AddBuilding(BuildingType.Port, _ai, 1, 0);
+			var deadOnIt = _board.AddBuilding(BuildingType.Airport, _ai, 2, 0);
+			_board.AddBuilding(BuildingType.City, _ai, 3, 0);
+			_board.AddBuilding(BuildingType.Factory, _human, 4, 0);
+			_board.AddBuilding(BuildingType.Factory, null, 5, 0);
 			_board.AddUnit("Lander", _ai, 1, 0);
 			_board.AddUnit("Fighter", _human, 2, 0).Life = 0;
 
@@ -137,8 +138,8 @@ namespace TBS.Tests.Core
 		[TestMethod]
 		public void RequestFor_DescribesTheSituation()
 		{
-			var factory = _board.AddBuilding("Factory", _ai, 0, 0);
-			var port = _board.AddBuilding("Port", _ai, 1, 0);
+			var factory = _board.AddBuilding(BuildingType.Factory, _ai, 0, 0);
+			var port = _board.AddBuilding(BuildingType.Port, _ai, 1, 0);
 			_board.AddUnit("Tank", _ai, 5, 5);
 			_board.AddUnit("Fighter", _ai, 5, 6);
 			_board.AddUnit("Infantry", _human, 8, 8);
@@ -163,7 +164,7 @@ namespace TBS.Tests.Core
 		{
 			var other = new PlayerAI(3, 3);
 			var board = new Board(9, 9, _human, _ai, other);
-			var factory = board.AddBuilding("Factory", _ai, 0, 0);
+			var factory = board.AddBuilding(BuildingType.Factory, _ai, 0, 0);
 			board.AddUnit("Tank", _human, 5, 5);
 			board.AddUnit("Tank", _human, 5, 4);
 			board.AddUnit("Tank", other, 5, 6);
@@ -180,7 +181,7 @@ namespace TBS.Tests.Core
 		[TestMethod]
 		public void BuyUnits_BuysAtAFreeFactory_AndTheUnitWaitsUntilNextTurn()
 		{
-			_board.AddBuilding("Factory", _ai, 4, 4);
+			_board.AddBuilding(BuildingType.Factory, _ai, 4, 4);
 			_board.AddUnit("Infantry", _human, 0, 0);
 			_ai.Money = 6000;
 			CaptureUnitBoughtThisTurn();
@@ -201,9 +202,9 @@ namespace TBS.Tests.Core
 		[TestMethod]
 		public void BuyUnits_OutnumberedByTwoOrMore_SharesTheMoneyBetweenTheFactories()
 		{
-			_board.AddBuilding("Factory", _ai, 0, 0);
-			_board.AddBuilding("Factory", _ai, 1, 0);
-			_board.AddBuilding("Factory", _ai, 2, 0);
+			_board.AddBuilding(BuildingType.Factory, _ai, 0, 0);
+			_board.AddBuilding(BuildingType.Factory, _ai, 1, 0);
+			_board.AddBuilding(BuildingType.Factory, _ai, 2, 0);
 			_board.AddUnit("Infantry", _human, 8, 8);
 			_board.AddUnit("Infantry", _human, 8, 7);
 			_board.AddUnit("Infantry", _human, 8, 6);
@@ -221,8 +222,8 @@ namespace TBS.Tests.Core
 		[TestMethod]
 		public void BuyUnits_OutnumberedAtSea_BuysAtThePortEvenIfAFactoryComesFirst()
 		{
-			_board.AddBuilding("Factory", _ai, 0, 0);
-			_board.AddBuilding("Port", _ai, 1, 0);
+			_board.AddBuilding(BuildingType.Factory, _ai, 0, 0);
+			_board.AddBuilding(BuildingType.Port, _ai, 1, 0);
 			_board.AddUnit("Tank", _ai, 4, 4);
 			_board.AddUnit("Tank", _human, 8, 8);
 			_board.AddUnit("Gunboat", _human, 8, 0);
@@ -239,8 +240,8 @@ namespace TBS.Tests.Core
 		[TestMethod]
 		public void BuyUnits_StopsWhenNotOutnumbered()
 		{
-			_board.AddBuilding("Factory", _ai, 0, 0);
-			_board.AddBuilding("Factory", _ai, 1, 0);
+			_board.AddBuilding(BuildingType.Factory, _ai, 0, 0);
+			_board.AddBuilding(BuildingType.Factory, _ai, 1, 0);
 			_board.AddUnit("Infantry", _human, 8, 8);
 			_ai.Money = 9000;
 			CaptureUnitBoughtThisTurn();
@@ -254,7 +255,7 @@ namespace TBS.Tests.Core
 		[TestMethod]
 		public void BuyUnits_SkipsOccupiedBuildings()
 		{
-			_board.AddBuilding("Factory", _ai, 0, 0);
+			_board.AddBuilding(BuildingType.Factory, _ai, 0, 0);
 			_board.AddUnit("Infantry", _human, 0, 0);
 			_ai.Money = 9000;
 
@@ -265,7 +266,7 @@ namespace TBS.Tests.Core
 		[TestMethod]
 		public void BuyUnits_WithoutMoney_BuysNothing()
 		{
-			_board.AddBuilding("Factory", _ai, 0, 0);
+			_board.AddBuilding(BuildingType.Factory, _ai, 0, 0);
 			_board.AddUnit("Infantry", _human, 8, 8);
 
 			Assert.AreEqual(0, Buy().Count);
@@ -274,7 +275,7 @@ namespace TBS.Tests.Core
 		[TestMethod]
 		public void Handler_ChecksTheBuildingIsStillUsable()
 		{
-			var factory = _board.AddBuilding("Factory", _ai, 0, 0);
+			var factory = _board.AddBuilding(BuildingType.Factory, _ai, 0, 0);
 			var tank = PurchaseResponse.Buy(new UnitOption("Tank", UnitCategory.Land, 7000, "Factory"), PurchasePriority.Land, "");
 			var lander = PurchaseResponse.Buy(new UnitOption("Lander", UnitCategory.Sea, 10000, "Port"), PurchasePriority.Sea, "");
 			_ai.Money = 20000;
@@ -298,7 +299,7 @@ namespace TBS.Tests.Core
 		[TestMethod]
 		public void Handler_ChargesTheCataloguesPrice()
 		{
-			var factory = _board.AddBuilding("Factory", _ai, 0, 0);
+			var factory = _board.AddBuilding(BuildingType.Factory, _ai, 0, 0);
 			var infantry = PurchaseResponse.Buy(new UnitOption("Infantry", UnitCategory.Land, 900, "Factory"), PurchasePriority.Land, "");
 			_ai.Money = 1000;
 
@@ -309,7 +310,7 @@ namespace TBS.Tests.Core
 		[TestMethod]
 		public void BuyUnits_UsesTheDecisionFromTheFactory()
 		{
-			_board.AddBuilding("Factory", _ai, 0, 0);
+			_board.AddBuilding(BuildingType.Factory, _ai, 0, 0);
 			_ai.Money = 50000;
 			var decision = A.Fake<IDecision<PurchaseRequest, PurchaseResponse>>();
 			A.CallTo(() => decision.Decide(A<PurchaseRequest>._))
@@ -329,7 +330,7 @@ namespace TBS.Tests.Core
 		[TestMethod]
 		public void BuyUnits_StopsWhenTheDecisionNamesNoFreeBuilding()
 		{
-			_board.AddBuilding("Factory", _ai, 0, 0);
+			_board.AddBuilding(BuildingType.Factory, _ai, 0, 0);
 			_ai.Money = 50000;
 			var decision = A.Fake<IDecision<PurchaseRequest, PurchaseResponse>>();
 			A.CallTo(() => decision.Decide(A<PurchaseRequest>._))
@@ -344,7 +345,7 @@ namespace TBS.Tests.Core
 		[TestMethod]
 		public void BuyUnits_StopsWhenThePurchaseCantBeMade()
 		{
-			_board.AddBuilding("Factory", _ai, 0, 0);
+			_board.AddBuilding(BuildingType.Factory, _ai, 0, 0);
 			_ai.Money = 1000;
 			var decision = A.Fake<IDecision<PurchaseRequest, PurchaseResponse>>();
 			A.CallTo(() => decision.Decide(A<PurchaseRequest>._))
@@ -361,8 +362,8 @@ namespace TBS.Tests.Core
 		{
 			// The AI's infantry stands on its factory with a city to capture nearby,
 			// and an enemy right next to the factory.
-			_board.AddBuilding("Factory", _ai, 4, 4);
-			var city = _board.AddBuilding("City", null, 4, 6);
+			_board.AddBuilding(BuildingType.Factory, _ai, 4, 4);
+			var city = _board.AddBuilding(BuildingType.City, null, 4, 6);
 			var infantry = _board.AddUnit("Infantry", _ai, 4, 4);
 			var enemy = _board.AddUnit("Infantry", _human, 5, 4);
 			_board.AddUnit("Infantry", _human, 8, 8); // outnumbered on land, so the AI buys
@@ -394,7 +395,7 @@ namespace TBS.Tests.Core
 			var ai = new PlayerAI(2, 2, 5000);
 			var board = new Board(9, 9, _human, ai);
 			board.AddUnit("Infantry", _human, 0, 0);
-			board.AddBuilding("Factory", ai, 8, 8);
+			board.AddBuilding(BuildingType.Factory, ai, 8, 8);
 			var session = board.Session();
 
 			session.EndTurn(); // the human passes; the AI plays and passes back

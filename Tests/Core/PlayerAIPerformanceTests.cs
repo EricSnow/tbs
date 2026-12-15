@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Diagnostics;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using TBS.Core.Maps;
 using TBS.Core.Players;
 
 namespace TBS.Tests.Core
@@ -52,11 +53,11 @@ namespace TBS.Tests.Core
 						board.Set(x, y, "Mountain");
 				}
 
-			board.AddBuilding("Headquarter", human, 2, Size / 2);
-			board.AddBuilding("Headquarter", ai, Size - 3, Size / 2);
+			board.AddBuilding(BuildingType.Headquarter, human, 2, Size / 2);
+			board.AddBuilding(BuildingType.Headquarter, ai, Size - 3, Size / 2);
 			for (var y = 5; y < Size; y += 10)
 				for (var x = 10; x < Size; x += 10)
-					board.AddBuilding("City", null, x, y);
+					board.AddBuilding(BuildingType.City, null, x, y);
 
 			var n = 0;
 			for (var y = 3; y < Size - 2; y += 6)

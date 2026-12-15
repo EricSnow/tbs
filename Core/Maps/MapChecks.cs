@@ -21,9 +21,6 @@ namespace TBS.Core.Maps
 	/// </remarks>
 	public static class MapChecks
 	{
-		private const int Headquarters = 0;
-		private const int Factory = 2;
-
 		/// <summary>Lists the map's problems: errors first, then warnings. Empty when there are none.</summary>
 		public static IReadOnlyList<MapProblem> Check(MapDocument document, Terrain[] terrainTypes)
 		{
@@ -32,13 +29,13 @@ namespace TBS.Core.Maps
 			if (string.IsNullOrWhiteSpace(document.Name) || document.Name.Trim().StartsWith("#"))
 				problems.Add(Error(Strings.MapCheck_InvalidName));
 
-			foreach (var hq in document.Buildings.Where(b => b.Value.Type == Headquarters && b.Value.Owner == 0))
+			foreach (var hq in document.Buildings.Where(b => b.Value.Type == BuildingType.Headquarter && b.Value.Owner == 0))
 				problems.Add(Error(string.Format(Strings.MapCheck_NeutralHeadquarters, hq.Key.X + 1, hq.Key.Y + 1)));
 
 			for (var player = 1; player <= document.PlayerCount; ++player)
 			{
 				var owner = player;
-				var headquarters = document.Buildings.Count(b => b.Value.Type == Headquarters && b.Value.Owner == owner);
+				var headquarters = document.Buildings.Count(b => b.Value.Type == BuildingType.Headquarter && b.Value.Owner == owner);
 				if (headquarters == 0)
 					problems.Add(Error(string.Format(Strings.MapCheck_NoHeadquarters, player)));
 				else if (headquarters > 1)
@@ -59,7 +56,7 @@ namespace TBS.Core.Maps
 			for (var player = 1; player <= document.PlayerCount; ++player)
 			{
 				var owner = player;
-				if (!document.Buildings.Values.Any(b => b.Type == Factory && b.Owner == owner)
+				if (!document.Buildings.Values.Any(b => b.Type == BuildingType.Factory && b.Owner == owner)
 					&& !document.Units.Values.Any(u => u.Owner == owner))
 					problems.Add(Warning(string.Format(Strings.MapCheck_NoFactoryNoUnits, player)));
 			}

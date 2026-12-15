@@ -33,7 +33,7 @@ namespace TBS.Core.Players
 				var request = RequestFor(ai, free, buildings, allUnits, options,
 					UnitCounts.Of(bought.Select(u => CategoryOf(u.MovementType))));
 				var response = decision.Decide(request);
-				var building = response.Unit == null ? null : free.FirstOrDefault(b => b.Type == response.Unit.Building);
+				var building = response.Unit == null ? null : free.FirstOrDefault(b => b.Type.ToString() == response.Unit.Building);
 				if (building == null)
 					return bought;
 				var handler = new PurchaseHandler(ai, building, allUnits, catalog);
@@ -70,7 +70,7 @@ namespace TBS.Core.Players
 				.SelectMany(building => catalog.GetPrices(building).Select(price =>
 				{
 					var unit = catalog.Create(price.Key, probe, Vector2.Zero);
-					return new UnitOption(price.Key, CategoryOf(unit.MovementType), price.Value, building)
+					return new UnitOption(price.Key, CategoryOf(unit.MovementType), price.Value, building.ToString())
 					{
 						Attack = AttackValue(price.Key, catalog),
 						Toughness = Toughness(price.Key, catalog),
@@ -141,7 +141,7 @@ namespace TBS.Core.Players
 			var captureUnits = own.Count(u => u.CanCapture) + own.Sum(u => u.Cargo.Count(c => c.CanCapture));
 			return new PurchaseRequest(
 				ai.Money,
-				freeBuildings.Select(b => b.Type),
+				freeBuildings.Select(b => b.Type.ToString()),
 				options,
 				UnitCounts.Of(own.Select(u => CategoryOf(u.MovementType))),
 				enemyPlayers,

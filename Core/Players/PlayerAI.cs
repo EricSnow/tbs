@@ -290,7 +290,7 @@ namespace TBS.Core.Players
 				for (var x = 0; x < allBuildings.GetLength(1); ++x)
 					if (allBuildings[y, x] != null
 						&& allBuildings[y, x].Player != this
-						&& allBuildings[y, x].Type == "Headquarter")
+						&& allBuildings[y, x].Type == BuildingType.Headquarter)
 					{
 						ennemyBasePos = new Point(x, y);
 						ennemyBase = allBuildings[y, x];

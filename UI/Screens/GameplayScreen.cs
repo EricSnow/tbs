@@ -38,7 +38,7 @@ namespace TBS.UI.Screens
 		private readonly Terrain[] _terrains;
 		private TerrainSprites _terrainSprites;
 		private readonly UnitAnimations _animations = new UnitAnimations();
-		private readonly Dictionary<string, Sprite> _texturesBuildings = new Dictionary<string, Sprite>();
+		private readonly Dictionary<BuildingType, Sprite> _texturesBuildings = new Dictionary<BuildingType, Sprite>();
 		private readonly Dictionary<string, Sprite> _texturesUnitsSmall = new Dictionary<string, Sprite>();
 		private readonly Dictionary<string, Sprite> _texturesUnitsPreview = new Dictionary<string, Sprite>();
 		private readonly Dictionary<string, Sprite> _texturesUnitsBig = new Dictionary<string, Sprite>();
@@ -117,11 +117,8 @@ namespace TBS.UI.Screens
 			_gridWidth = _terrainSprites.TileSize.X;
 			_gridHeight = _terrainSprites.TileSize.Y;
 
-			_texturesBuildings.Add("Headquarter", new Sprite(_content.Load<Texture2D>("Buildings/Headquarter"), 6, 4));
-			_texturesBuildings.Add("City", new Sprite(_content.Load<Texture2D>("Buildings/City"), 6, 4));
-			_texturesBuildings.Add("Factory", new Sprite(_content.Load<Texture2D>("Buildings/Factory"), 6, 4));
-			_texturesBuildings.Add("Port", new Sprite(_content.Load<Texture2D>("Buildings/Port"), 6, 4));
-			_texturesBuildings.Add("Airport", new Sprite(_content.Load<Texture2D>("Buildings/Airport"), 6, 4));
+			foreach (var type in GameData.BuildingTypes)
+				_texturesBuildings.Add(type, new Sprite(_content.Load<Texture2D>("Buildings/" + type), 6, 4));
 
 			_unitSheets = new UnitSheets(ScreenManager.GraphicsDevice);
 			foreach (var u in UnitSpriteFiles.Names)

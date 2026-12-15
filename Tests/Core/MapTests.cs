@@ -74,12 +74,12 @@ namespace TBS.Tests.Core
 			Assert.AreEqual("Reef", map.Terrains[2, 2].Type);
 			Assert.AreEqual("Mist", map.Terrains[2, 3].Type);
 
-			Assert.AreEqual("Headquarter", map.Buildings[0, 0].Type);
+			Assert.AreEqual(BuildingType.Headquarter, map.Buildings[0, 0].Type);
 			Assert.AreSame(map.Players[0], map.Buildings[0, 0].Player);
 			Assert.AreSame(map.Buildings[0, 0], map.Players[0].Headquarter);
-			Assert.AreEqual("City", map.Buildings[2, 0].Type);
+			Assert.AreEqual(BuildingType.City, map.Buildings[2, 0].Type);
 			Assert.IsNull(map.Buildings[2, 0].Player, "player 0 = neutral");
-			Assert.AreEqual("Factory", map.Buildings[0, 3].Type);
+			Assert.AreEqual(BuildingType.Factory, map.Buildings[0, 3].Type);
 
 			Assert.AreEqual(2, map.Units.Count);
 			var infantry = map.Units[0];

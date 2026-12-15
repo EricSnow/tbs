@@ -68,7 +68,7 @@ namespace TBS.Tests.Core
 		[TestMethod]
 		public void BuyUnits_RemembersACaptureUnitBought()
 		{
-			_board.AddBuilding("Factory", _ai, 4, 4);
+			_board.AddBuilding(BuildingType.Factory, _ai, 4, 4);
 			_board.AddUnit("Infantry", _human, 0, 0);
 			_ai.Money = 1500;
 
@@ -85,7 +85,7 @@ namespace TBS.Tests.Core
 			var ai = new PlayerAI(2, 2, 500);
 			var board = new Board(9, 9, _human, ai);
 			board.AddUnit("Infantry", _human, 0, 0);
-			board.AddBuilding("Factory", ai, 8, 8);
+			board.AddBuilding(BuildingType.Factory, ai, 8, 8);
 			var session = board.Session();
 
 			session.EndTurn(); // the AI gets 1000 income, has 1500 and buys infantry
@@ -100,11 +100,11 @@ namespace TBS.Tests.Core
 		[TestMethod]
 		public void RequestFor_CountsCaptureUnitsAndBuildingsToCapture()
 		{
-			var factory = _board.AddBuilding("Factory", _ai, 0, 0);
-			_board.AddBuilding("City", null, 1, 0);
-			_board.AddBuilding("Headquarter", _human, 2, 0);
-			_board.AddBuilding("City", _human, 3, 0);
-			_board.AddBuilding("City", _ai, 4, 0);
+			var factory = _board.AddBuilding(BuildingType.Factory, _ai, 0, 0);
+			_board.AddBuilding(BuildingType.City, null, 1, 0);
+			_board.AddBuilding(BuildingType.Headquarter, _human, 2, 0);
+			_board.AddBuilding(BuildingType.City, _human, 3, 0);
+			_board.AddBuilding(BuildingType.City, _ai, 4, 0);
 			_board.AddUnit("Infantry", _ai, 5, 5);
 			var recon = _board.AddUnit("Recon", _ai, 6, 6);
 			AITransport.Board(_board.AddUnit("Mech", _ai, 6, 5), recon, _board.Units);
@@ -126,10 +126,10 @@ namespace TBS.Tests.Core
 		[TestMethod]
 		public void BuyUnits_BuysOneCaptureUnit_ThenTheOtherRulesShareTheMoney()
 		{
-			_board.AddBuilding("Factory", _ai, 0, 0);
-			_board.AddBuilding("Factory", _ai, 1, 0);
-			_board.AddBuilding("Factory", _ai, 2, 0);
-			_board.AddBuilding("City", null, 4, 4);
+			_board.AddBuilding(BuildingType.Factory, _ai, 0, 0);
+			_board.AddBuilding(BuildingType.Factory, _ai, 1, 0);
+			_board.AddBuilding(BuildingType.Factory, _ai, 2, 0);
+			_board.AddBuilding(BuildingType.City, null, 4, 4);
 			_board.AddUnit("Infantry", _human, 8, 8);
 			_board.AddUnit("Infantry", _human, 8, 7);
 			_board.AddUnit("Infantry", _human, 8, 6);
@@ -147,7 +147,7 @@ namespace TBS.Tests.Core
 		[TestMethod]
 		public void BuyUnits_ACaptureUnitBoughtLastTurn_BuysNoneThisTurn()
 		{
-			_board.AddBuilding("Factory", _ai, 0, 0);
+			_board.AddBuilding(BuildingType.Factory, _ai, 0, 0);
 			_board.AddUnit("Infantry", _human, 8, 8);
 			_ai.Money = 9000;
 			_ai.RecordPurchase(_board.Catalog.Create("Infantry", new Player(0, 1), Vector2.Zero));
@@ -171,8 +171,8 @@ namespace TBS.Tests.Core
 		public void Think_NothingInReach_HeadsForTheNearestBuildingRatherThanTheHeadquarters()
 		{
 			var infantry = _board.AddUnit("Infantry", _ai, 0, 0);
-			_board.AddBuilding("City", null, 8, 0);
-			_board.AddBuilding("Headquarter", _human, 8, 8);
+			_board.AddBuilding(BuildingType.City, null, 8, 0);
+			_board.AddBuilding(BuildingType.Headquarter, _human, 8, 8);
 
 			Think();
 
@@ -184,8 +184,8 @@ namespace TBS.Tests.Core
 		public void Think_OtherUnits_StillHeadForTheHeadquarters()
 		{
 			var tank = _board.AddUnit("Tank", _ai, 0, 0);
-			_board.AddBuilding("City", null, 8, 0);
-			_board.AddBuilding("Headquarter", _human, 0, 8);
+			_board.AddBuilding(BuildingType.City, null, 8, 0);
+			_board.AddBuilding(BuildingType.Headquarter, _human, 0, 8);
 
 			Think();
 
@@ -197,8 +197,8 @@ namespace TBS.Tests.Core
 		{
 			var first = _board.AddUnit("Infantry", _ai, 0, 0);
 			var second = _board.AddUnit("Infantry", _ai, 1, 0);
-			_board.AddBuilding("City", null, 8, 0);
-			_board.AddBuilding("City", null, 0, 8);
+			_board.AddBuilding(BuildingType.City, null, 8, 0);
+			_board.AddBuilding(BuildingType.City, null, 0, 8);
 
 			Think();
 
@@ -211,8 +211,8 @@ namespace TBS.Tests.Core
 		{
 			var first = _board.AddUnit("Infantry", _ai, 0, 0);
 			var second = _board.AddUnit("Infantry", _ai, 0, 1);
-			var near = _board.AddBuilding("City", null, 8, 0);
-			var far = _board.AddBuilding("City", null, 8, 8);
+			var near = _board.AddBuilding(BuildingType.City, null, 8, 0);
+			var far = _board.AddBuilding(BuildingType.City, null, 8, 8);
 			var claimed = new HashSet<Building>();
 
 			Assert.AreSame(near, HeadFor(first, claimed));
@@ -226,9 +226,9 @@ namespace TBS.Tests.Core
 		{
 			// A city on an island, nearer than the one on the mainland.
 			var infantry = _board.AddUnit("Infantry", _ai, 0, 4);
-			var island = _board.AddBuilding("City", null, 4, 4);
+			var island = _board.AddBuilding(BuildingType.City, null, 4, 4);
 			_board.Set(3, 4, "Sea").Set(5, 4, "Sea").Set(4, 3, "Sea").Set(4, 5, "Sea");
-			var mainland = _board.AddBuilding("City", null, 0, 8);
+			var mainland = _board.AddBuilding(BuildingType.City, null, 0, 8);
 
 			Assert.AreSame(mainland, HeadFor(infantry, new HashSet<Building>()));
 			Assert.AreEqual(new Vector2(0, 7), infantry.Position);
@@ -240,10 +240,10 @@ namespace TBS.Tests.Core
 		public void MoveTowardsABuilding_SkipsOwnBuildingsAndOnesItsUnitsAreCapturing()
 		{
 			var infantry = _board.AddUnit("Infantry", _ai, 0, 0);
-			_board.AddBuilding("City", _ai, 2, 0);
-			_board.AddBuilding("City", null, 4, 0);
+			_board.AddBuilding(BuildingType.City, _ai, 2, 0);
+			_board.AddBuilding(BuildingType.City, null, 4, 0);
 			_board.AddUnit("Mech", _ai, 4, 0);
-			var free = _board.AddBuilding("Headquarter", _human, 0, 8);
+			var free = _board.AddBuilding(BuildingType.Headquarter, _human, 0, 8);
 
 			Assert.AreSame(free, HeadFor(infantry, new HashSet<Building>()));
 		}
@@ -254,8 +254,8 @@ namespace TBS.Tests.Core
 			// Both cities are 4 tiles away, but a row of mountains (2 to cross on
 			// foot) lies on the way to the first one.
 			var infantry = _board.AddUnit("Infantry", _ai, 4, 4);
-			var slow = _board.AddBuilding("City", null, 4, 0);
-			var quick = _board.AddBuilding("City", null, 4, 8);
+			var slow = _board.AddBuilding(BuildingType.City, null, 4, 0);
+			var quick = _board.AddBuilding(BuildingType.City, null, 4, 8);
 			for (var x = 0; x < 9; ++x)
 				_board.Set(x, 2, "Mountain");
 
@@ -305,7 +305,7 @@ namespace TBS.Tests.Core
 		public void Think_ThreatenedWhereItWouldGo_AttacksInstead()
 		{
 			var infantry = _board.AddUnit("Infantry", _ai, 0, 0);
-			_board.AddBuilding("City", null, 8, 0);
+			_board.AddBuilding(BuildingType.City, null, 8, 0);
 			var enemy = _board.AddUnit("Infantry", _human, 0, 1);
 
 			Think();
@@ -318,7 +318,7 @@ namespace TBS.Tests.Core
 		public void Think_NotThreatened_WalksPastAnEnemy()
 		{
 			var infantry = _board.AddUnit("Infantry", _ai, 0, 0);
-			_board.AddBuilding("City", null, 8, 0);
+			_board.AddBuilding(BuildingType.City, null, 8, 0);
 			var artillery = _board.AddUnit("Artillery", _human, 0, 2);
 
 			Think();
@@ -331,7 +331,7 @@ namespace TBS.Tests.Core
 		public void Think_AMech_AttacksAVehicle_EvenWhenNotThreatened()
 		{
 			var mech = _board.AddUnit("Mech", _ai, 0, 0);
-			_board.AddBuilding("City", null, 8, 0);
+			_board.AddBuilding(BuildingType.City, null, 8, 0);
 			var artillery = _board.AddUnit("Artillery", _human, 0, 2);
 
 			Think();
@@ -344,7 +344,7 @@ namespace TBS.Tests.Core
 		public void Think_AMech_LeavesOtherUnitsAlone_WhenNotThreatened()
 		{
 			var mech = _board.AddUnit("Mech", _ai, 0, 0);
-			_board.AddBuilding("City", null, 8, 0);
+			_board.AddBuilding(BuildingType.City, null, 8, 0);
 			var copter = _board.AddUnit("Transport Copter", _human, 0, 2);
 
 			Think();
@@ -371,7 +371,7 @@ namespace TBS.Tests.Core
 		public void Think_CapturingStillComesFirst()
 		{
 			var infantry = _board.AddUnit("Infantry", _ai, 0, 0);
-			var city = _board.AddBuilding("City", null, 2, 0);
+			var city = _board.AddBuilding(BuildingType.City, null, 2, 0);
 			var enemy = _board.AddUnit("Infantry", _human, 0, 1);
 
 			Think();

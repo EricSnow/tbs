@@ -38,8 +38,8 @@ namespace TBS.Core.Units
 		internal UnitType UType => Definition.UnitType;
 		internal Weapon MainWeapon => Definition.MainWeapon;
 		internal Weapon SecondaryWeapon => Definition.SecondaryWeapon;
-		/// <summary>Type of building that produces this unit, such as "Factory".</summary>
-		public string Building => Definition.Building;
+		/// <summary>Type of building that produces this unit, or null when none does.</summary>
+		public BuildingType? Building => Definition.Building;
 
 		private readonly List<Unit> _cargo = new List<Unit>();
 

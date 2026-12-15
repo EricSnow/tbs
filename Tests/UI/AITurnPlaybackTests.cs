@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Microsoft.Xna.Framework;
+using TBS.Core.Maps;
 using TBS.Core.Players;
 using TBS.Core.Session;
 using TBS.Core.Settings;
@@ -85,8 +86,8 @@ namespace TBS.Tests.UI
 			// Two infantry that each move to capture a city.
 			var first = _board.AddUnit("Infantry", _ai, 8, 0);
 			var second = _board.AddUnit("Infantry", _ai, 8, 8);
-			_board.AddBuilding("City", null, 6, 0);
-			_board.AddBuilding("City", null, 6, 8);
+			_board.AddBuilding(BuildingType.City, null, 6, 0);
+			_board.AddBuilding(BuildingType.City, null, 6, 8);
 			var session = AITurn();
 			var playback = Playback(session, AISpeed.Normal);
 			Assert.IsTrue(playback.IsPlaying);
@@ -145,7 +146,7 @@ namespace TBS.Tests.UI
 		public void Instant_PlaysEveryAITurnAtOnce()
 		{
 			var aiUnit = _board.AddUnit("Infantry", _ai, 8, 0);
-			_board.AddBuilding("City", null, 6, 0);
+			_board.AddBuilding(BuildingType.City, null, 6, 0);
 			var session = AITurn();
 			var playback = Playback(session, AISpeed.Instant);
 
@@ -162,8 +163,8 @@ namespace TBS.Tests.UI
 		{
 			var first = _board.AddUnit("Infantry", _ai, 8, 0);
 			var second = _board.AddUnit("Infantry", _ai, 8, 8);
-			_board.AddBuilding("City", null, 6, 0);
-			_board.AddBuilding("City", null, 6, 8);
+			_board.AddBuilding(BuildingType.City, null, 6, 0);
+			_board.AddBuilding(BuildingType.City, null, 6, 8);
 			var session = AITurn();
 			var playback = Playback(session, AISpeed.Normal);
 			Wait(playback, 16);

@@ -641,7 +641,7 @@ namespace TBS.Core.Session
 					&& Buildings[(int)u.Position.Y, (int)u.Position.X] != null
 					&& Buildings[(int)u.Position.Y, (int)u.Position.X].Player == u.Player
 					&& (Buildings[(int)u.Position.Y, (int)u.Position.X].Type == u.Building
-					|| u.Building == "Factory")))
+					|| u.Building == BuildingType.Factory)))
 				u.Heal();
 
 			// Next turn

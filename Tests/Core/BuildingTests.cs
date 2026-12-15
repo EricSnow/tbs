@@ -23,9 +23,9 @@ namespace TBS.Tests.Core
 		[TestMethod]
 		public void Constructor_RegistersTheBuildingWithItsOwner()
 		{
-			var city = new Building("City", _red, new Vector2(3, 4));
+			var city = new Building(BuildingType.City, _red, new Vector2(3, 4));
 
-			Assert.AreEqual("City", city.Type);
+			Assert.AreEqual(BuildingType.City, city.Type);
 			Assert.AreEqual(new Vector2(3, 4), city.Position);
 			Assert.AreSame(_red, city.Player);
 			CollectionAssert.Contains(_red.Buildings, city);
@@ -37,7 +37,7 @@ namespace TBS.Tests.Core
 		[TestMethod]
 		public void Constructor_SetsThePlayersHeadquarters()
 		{
-			var hq = new Building("Headquarter", _red, Vector2.Zero);
+			var hq = new Building(BuildingType.Headquarter, _red, Vector2.Zero);
 
 			Assert.AreSame(hq, _red.Headquarter);
 			Assert.AreSame(_red, hq.HomePlayer);
@@ -46,7 +46,7 @@ namespace TBS.Tests.Core
 		[TestMethod]
 		public void Constructor_Neutral()
 		{
-			var city = new Building("City", null, Vector2.Zero);
+			var city = new Building(BuildingType.City, null, Vector2.Zero);
 
 			Assert.IsNull(city.Player);
 		}
@@ -54,7 +54,7 @@ namespace TBS.Tests.Core
 		[TestMethod]
 		public void ChangingOwner_MovesTheBuildingBetweenPlayers()
 		{
-			var city = new Building("City", _red, Vector2.Zero);
+			var city = new Building(BuildingType.City, _red, Vector2.Zero);
 
 			city.Player = _blue;
 
@@ -66,7 +66,7 @@ namespace TBS.Tests.Core
 		[TestMethod]
 		public void ChangingOwner_ToTheSameOwner_DoesNothing()
 		{
-			var city = new Building("City", _red, Vector2.Zero);
+			var city = new Building(BuildingType.City, _red, Vector2.Zero);
 
 			city.Player = _red;
 
@@ -77,7 +77,7 @@ namespace TBS.Tests.Core
 		public void ChangingTheHeadquartersOwner_KeepsItsHomePlayer()
 		{
 			// Only capturing decides defeat (#77); setting the owner (maps, defeat) doesn't.
-			var hq = new Building("Headquarter", _red, Vector2.Zero);
+			var hq = new Building(BuildingType.Headquarter, _red, Vector2.Zero);
 
 			hq.Player = null;
 
@@ -89,7 +89,7 @@ namespace TBS.Tests.Core
 		[TestMethod]
 		public void Capture_AnEnemyBuilding_MakesItNeutralAndMarksIt()
 		{
-			var city = new Building("City", _blue, Vector2.Zero);
+			var city = new Building(BuildingType.City, _blue, Vector2.Zero);
 
 			city.Capture(_catalog.Create("Infantry", _red, Vector2.Zero));
 
@@ -101,7 +101,7 @@ namespace TBS.Tests.Core
 		[TestMethod]
 		public void Capture_ANeutralBuilding_TakesItAtOnce()
 		{
-			var city = new Building("City", null, Vector2.Zero);
+			var city = new Building(BuildingType.City, null, Vector2.Zero);
 
 			city.Capture(_catalog.Create("Infantry", _red, Vector2.Zero));
 
@@ -113,7 +113,7 @@ namespace TBS.Tests.Core
 		[TestMethod]
 		public void Capture_TwiceFromAnEnemy_NeutralThenOurs()
 		{
-			var city = new Building("City", _blue, Vector2.Zero);
+			var city = new Building(BuildingType.City, _blue, Vector2.Zero);
 			var infantry = _catalog.Create("Infantry", _red, Vector2.Zero);
 
 			city.Capture(infantry);
@@ -126,7 +126,7 @@ namespace TBS.Tests.Core
 		[TestMethod]
 		public void Capture_LifeDoesntMatter()
 		{
-			var city = new Building("City", null, Vector2.Zero);
+			var city = new Building(BuildingType.City, null, Vector2.Zero);
 			var infantry = _catalog.Create("Infantry", _red, Vector2.Zero);
 			infantry.Life = 1;
 
@@ -138,7 +138,7 @@ namespace TBS.Tests.Core
 		[TestMethod]
 		public void Capture_OurOwnBuilding_DoesNothing()
 		{
-			var city = new Building("City", _red, Vector2.Zero);
+			var city = new Building(BuildingType.City, _red, Vector2.Zero);
 
 			city.Capture(_catalog.Create("Infantry", _red, Vector2.Zero));
 
@@ -149,7 +149,7 @@ namespace TBS.Tests.Core
 		[TestMethod]
 		public void Capture_AnEnemyHeadquarters_MakesItNeutral_WithoutDefeatingItsOwner()
 		{
-			var hq = new Building("Headquarter", _blue, Vector2.Zero);
+			var hq = new Building(BuildingType.Headquarter, _blue, Vector2.Zero);
 
 			hq.Capture(_catalog.Create("Infantry", _red, Vector2.Zero));
 
@@ -161,7 +161,7 @@ namespace TBS.Tests.Core
 		[TestMethod]
 		public void Capture_ANeutralEnemyHeadquarters_DefeatsItsOwner()
 		{
-			var hq = new Building("Headquarter", _blue, Vector2.Zero);
+			var hq = new Building(BuildingType.Headquarter, _blue, Vector2.Zero);
 			var infantry = _catalog.Create("Infantry", _red, Vector2.Zero);
 
 			hq.Capture(infantry);
@@ -175,7 +175,7 @@ namespace TBS.Tests.Core
 		[TestMethod]
 		public void Capture_OurOwnNeutralHeadquarters_WinsItBack()
 		{
-			var hq = new Building("Headquarter", _blue, Vector2.Zero);
+			var hq = new Building(BuildingType.Headquarter, _blue, Vector2.Zero);
 			hq.Capture(_catalog.Create("Infantry", _red, Vector2.Zero));
 
 			hq.Capture(_catalog.Create("Infantry", _blue, Vector2.One));
@@ -188,7 +188,7 @@ namespace TBS.Tests.Core
 		[TestMethod]
 		public void Capture_AHeadquartersNobodyStartedWith_IsAnOrdinaryBuilding()
 		{
-			var hq = new Building("Headquarter", null, Vector2.Zero);
+			var hq = new Building(BuildingType.Headquarter, null, Vector2.Zero);
 
 			hq.Capture(_catalog.Create("Infantry", _red, Vector2.Zero));
 
@@ -200,7 +200,7 @@ namespace TBS.Tests.Core
 		[TestMethod]
 		public void ClearNeutralMark_OnlyTheCapturerClearsIt()
 		{
-			var city = new Building("City", _blue, Vector2.Zero);
+			var city = new Building(BuildingType.City, _blue, Vector2.Zero);
 			city.Capture(_catalog.Create("Infantry", _red, Vector2.Zero));
 
 			city.ClearNeutralMark(_blue);

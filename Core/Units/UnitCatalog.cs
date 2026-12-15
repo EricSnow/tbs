@@ -6,6 +6,7 @@ using System.Xml;
 using System.Xml.Linq;
 using Microsoft.Xna.Framework;
 using TBS.Core.IO;
+using TBS.Core.Maps;
 using TBS.Core.Players;
 
 namespace TBS.Core.Units
@@ -71,7 +72,7 @@ namespace TBS.Core.Units
 		internal int Price(string type) => IsKnown(type) ? _units[type].Price : -1;
 
 		/// <summary>The unit types a type of building produces, with their prices.</summary>
-		internal Dictionary<string, int> GetPrices(string building) =>
+		internal Dictionary<string, int> GetPrices(BuildingType building) =>
 			_units
 				.Where(u => u.Value.Building == building)
 				.ToDictionary(u => u.Key, u => u.Value.Price);

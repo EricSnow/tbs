@@ -2,6 +2,7 @@
 using System.Linq;
 using System.Xml.Linq;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using TBS.Core.Maps;
 using TBS.Core.Units;
 
 namespace TBS.Tests.Core
@@ -32,7 +33,16 @@ namespace TBS.Tests.Core
 			Assert.AreEqual(1, mech.AttackRangeMin);
 			Assert.AreEqual(1, mech.AttackRangeMax);
 			Assert.IsTrue(mech.CanCapture);
-			Assert.AreEqual("Factory", mech.Building);
+			Assert.AreEqual(BuildingType.Factory, mech.Building);
+		}
+
+		[TestMethod]
+		public void FromXml_MadeByAUnit_HasNoBuilding()
+		{
+			var element = Mech();
+			element.SetAttributeValue("Building", "!Carrier");
+
+			Assert.IsNull(UnitDefinition.FromXml(element).Building);
 		}
 
 		[TestMethod]
@@ -188,6 +198,7 @@ namespace TBS.Tests.Core
 		[DataRow("MovementType", "Teleport")]
 		[DataRow("UnitType", "42")]
 		[DataRow("MainWeapon", "Laser")]
+		[DataRow("Building", "Castle")]
 		public void FromXml_InvalidValue_ThrowsNamingIt(string attribute, string value)
 		{
 			var element = Mech();

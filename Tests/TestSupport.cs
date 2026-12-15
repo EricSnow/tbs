@@ -106,7 +106,7 @@ namespace TBS.Tests
 			return unit;
 		}
 
-		public Building AddBuilding(string type, Player player, int x, int y)
+		public Building AddBuilding(BuildingType type, Player player, int x, int y)
 		{
 			var building = new Building(type, player, new Vector2(x, y));
 			Buildings[y, x] = building;

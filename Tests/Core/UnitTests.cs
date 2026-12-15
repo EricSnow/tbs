@@ -1,6 +1,7 @@
 ﻿using System;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Microsoft.Xna.Framework;
+using TBS.Core.Maps;
 using TBS.Core.Players;
 
 namespace TBS.Tests.Core
@@ -226,7 +227,7 @@ namespace TBS.Tests.Core
 		[TestMethod]
 		public void Capture_AnEnemyBuilding_NeutralizesItAndEndsTheTurn()
 		{
-			var city = _board.AddBuilding("City", _blue, 0, 0);
+			var city = _board.AddBuilding(BuildingType.City, _blue, 0, 0);
 			var unit = _board.AddUnit("Infantry", _red, 0, 0);
 
 			unit.Capture(city);
@@ -238,7 +239,7 @@ namespace TBS.Tests.Core
 		[TestMethod]
 		public void Capture_ANeutralBuilding_TakesItAndEndsTheTurn()
 		{
-			var city = _board.AddBuilding("City", null, 0, 0);
+			var city = _board.AddBuilding(BuildingType.City, null, 0, 0);
 			var unit = _board.AddUnit("Infantry", _red, 0, 0);
 
 			unit.Capture(city);

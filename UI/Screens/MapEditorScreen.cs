@@ -50,7 +50,7 @@ namespace TBS.UI.Screens
 		private Texture2D _backgroundTexture, _white;
 		private Sprite _cursor, _capturing, _fontLife;
 		private SpriteFont _font;
-		private readonly Dictionary<string, Sprite> _texturesBuildings = new Dictionary<string, Sprite>();
+		private readonly Dictionary<BuildingType, Sprite> _texturesBuildings = new Dictionary<BuildingType, Sprite>();
 		private readonly Dictionary<string, Sprite> _texturesUnitsPreview = new Dictionary<string, Sprite>();
 		private UnitSheets _unitSheets;
 		private BoardView _view;
@@ -170,7 +170,7 @@ namespace TBS.UI.Screens
 				switch (_tools.Tool)
 				{
 					case EditorTool.Terrain: return _tools.Terrain;
-					case EditorTool.Building: return _tools.Building;
+					case EditorTool.Building: return (int)_tools.Building;
 					case EditorTool.Unit: return Array.IndexOf(_unitTypes, _tools.Unit);
 					default: return -1;
 				}
@@ -182,7 +182,7 @@ namespace TBS.UI.Screens
 			switch (_tools.Tool)
 			{
 				case EditorTool.Terrain: _tools.Terrain = index; break;
-				case EditorTool.Building: _tools.Building = index; break;
+				case EditorTool.Building: _tools.Building = GameData.BuildingTypes[index]; break;
 				case EditorTool.Unit: _tools.Unit = _unitTypes[index]; break;
 			}
 		}

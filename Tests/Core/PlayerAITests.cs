@@ -1,6 +1,7 @@
 ﻿using System.Linq;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Microsoft.Xna.Framework;
+using TBS.Core.Maps;
 using TBS.Core.Players;
 
 namespace TBS.Tests.Core
@@ -26,7 +27,7 @@ namespace TBS.Tests.Core
 		public void Think_CapturesABuildingInReach()
 		{
 			var infantry = _board.AddUnit("Infantry", _ai, 0, 0);
-			var city = _board.AddBuilding("City", null, 2, 0);
+			var city = _board.AddBuilding(BuildingType.City, null, 2, 0);
 
 			Think();
 
@@ -40,7 +41,7 @@ namespace TBS.Tests.Core
 			var board = new Board(4, 1, _human, _ai);
 			var infantry = board.AddUnit("Infantry", _ai, 0, 0);
 			board.AddUnit("Infantry", _human, 1, 0);
-			var city = board.AddBuilding("City", null, 2, 0);
+			var city = board.AddBuilding(BuildingType.City, null, 2, 0);
 
 			_ai.Think(board.Terrains, board.Buildings, board.Units, board.Catalog);
 
@@ -52,7 +53,7 @@ namespace TBS.Tests.Core
 		public void Think_NeutralizesAnEnemyBuilding_ThenTakesIt()
 		{
 			var infantry = _board.AddUnit("Infantry", _ai, 2, 0);
-			var city = _board.AddBuilding("City", _human, 2, 0);
+			var city = _board.AddBuilding(BuildingType.City, _human, 2, 0);
 
 			Think();
 			Assert.IsNull(city.Player, "first the enemy's building turns neutral");
@@ -135,7 +136,7 @@ namespace TBS.Tests.Core
 		public void Think_DamagedUnitOnItsOwnBuilding_Waits()
 		{
 			var tank = _board.AddUnit("Tank", _ai, 4, 4);
-			_board.AddBuilding("City", _ai, 4, 4);
+			_board.AddBuilding(BuildingType.City, _ai, 4, 4);
 			_board.AddUnit("Infantry", _human, 8, 8);
 			tank.Life = 50;
 
@@ -149,7 +150,7 @@ namespace TBS.Tests.Core
 		public void Think_DamagedUnit_MovesToAnOwnBuildingToHeal()
 		{
 			var tank = _board.AddUnit("Tank", _ai, 0, 0);
-			_board.AddBuilding("City", _ai, 3, 0);
+			_board.AddBuilding(BuildingType.City, _ai, 3, 0);
 			_board.AddUnit("Infantry", _human, 8, 8);
 			tank.Life = 50;
 
@@ -162,7 +163,7 @@ namespace TBS.Tests.Core
 		public void Think_AdvancesTowardsTheEnemyHeadquarters()
 		{
 			var tank = _board.AddUnit("Tank", _ai, 0, 0);
-			_board.AddBuilding("Headquarter", _human, 8, 8);
+			_board.AddBuilding(BuildingType.Headquarter, _human, 8, 8);
 
 			Think();
 
@@ -175,8 +176,8 @@ namespace TBS.Tests.Core
 		public void Think_OnTheEnemyHeadquarters_HeadsBackHome()
 		{
 			var tank = _board.AddUnit("Tank", _ai, 8, 8);
-			_board.AddBuilding("Headquarter", _human, 8, 8);
-			_board.AddBuilding("Headquarter", _ai, 0, 8);
+			_board.AddBuilding(BuildingType.Headquarter, _human, 8, 8);
+			_board.AddBuilding(BuildingType.Headquarter, _ai, 0, 8);
 
 			Think();
 
@@ -219,7 +220,7 @@ namespace TBS.Tests.Core
 		public void PlayNextUnit_ReturnsWhereTheUnitStarted()
 		{
 			var infantry = _board.AddUnit("Infantry", _ai, 0, 0);
-			_board.AddBuilding("City", null, 2, 0);
+			_board.AddBuilding(BuildingType.City, null, 2, 0);
 			_ai.StartTurn();
 
 			var step = PlayNextUnit();
@@ -304,7 +305,7 @@ namespace TBS.Tests.Core
 		{
 			var ai = new PlayerAI(2, 2, 6000);
 			var board = new Board(9, 9, _human, ai);
-			board.AddBuilding("Factory", ai, 8, 8);
+			board.AddBuilding(BuildingType.Factory, ai, 8, 8);
 			ai.StartTurn();
 			Assert.IsNull(ai.PlayNextUnit(board.Terrains, board.Buildings, board.Units));
 

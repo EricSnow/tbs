@@ -1,4 +1,5 @@
 ﻿using Microsoft.VisualStudio.TestTools.UnitTesting;
+using TBS.Core.Maps;
 using TBS.Core.Players;
 using TBS.Core.Units;
 
@@ -49,8 +50,8 @@ namespace TBS.Tests.Core
 			var onHq = _board.AddUnit("Infantry", _blue, 1, 0);
 			var onCity = _board.AddUnit("Infantry", _blue, 0, 1);
 			_board.Set(1, 0, "Road").Set(0, 1, "Road");
-			_board.AddBuilding("Headquarter", _blue, 1, 0);
-			_board.AddBuilding("City", null, 0, 1);
+			_board.AddBuilding(BuildingType.Headquarter, _blue, 1, 0);
+			_board.AddBuilding(BuildingType.City, null, 0, 1);
 
 			Assert.AreEqual(33, attacker.Damage(onHq, _board.Terrains, _board.Buildings), "55 × 0.6");
 			Assert.AreEqual(33, attacker.Damage(onCity, _board.Terrains, _board.Buildings), "neutral buildings too");
@@ -76,7 +77,7 @@ namespace TBS.Tests.Core
 			var overMountain = _board.AddUnit("Battle Copter", _blue, 3, 2);
 			var overAirport = _board.AddUnit("Battle Copter", _blue, 2, 1);
 			_board.Set(1, 2, "Road").Set(3, 2, "Mountain");
-			_board.AddBuilding("Airport", _blue, 2, 1);
+			_board.AddBuilding(BuildingType.Airport, _blue, 2, 1);
 
 			Assert.AreEqual(8, attacker.Damage(overRoad, _board.Terrains, _board.Buildings));
 			Assert.AreEqual(8, attacker.Damage(overMountain, _board.Terrains, _board.Buildings));
@@ -115,7 +116,7 @@ namespace TBS.Tests.Core
 			var copter = _board.AddUnit("Battle Copter", _red, 2, 0);
 			var fighter = _board.AddUnit("Fighter", _red, 3, 0);
 			_board.Set(0, 0, "Wood").Set(2, 0, "Mountain").Set(3, 0, "Wood");
-			_board.AddBuilding("City", _red, 1, 0);
+			_board.AddBuilding(BuildingType.City, _red, 1, 0);
 
 			Assert.AreEqual(3, inWood.DefenseStars(_board.Terrains, _board.Buildings));
 			Assert.AreEqual(4, inCity.DefenseStars(_board.Terrains, _board.Buildings));

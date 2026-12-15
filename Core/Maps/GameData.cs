@@ -1,4 +1,6 @@
-﻿namespace TBS.Core.Maps
+﻿using System;
+
+namespace TBS.Core.Maps
 {
 	/// <summary>
 	/// Static game data shared by the gameplay screen and the map editor.
@@ -32,8 +34,8 @@
 		}
 
 		/// <summary>
-		/// Building types, in the order of the type index used in map files.
+		/// Every building type, in the order of its number in map files.
 		/// </summary>
-		public static readonly string[] BuildingTypes = { "Headquarter", "City", "Factory", "Port", "Airport" };
+		public static readonly BuildingType[] BuildingTypes = Enum.GetValues<BuildingType>();
 	}
 }

@@ -9,8 +9,8 @@ namespace TBS.Core.Maps
 	/// <summary>A building on the map, owned by a player or neutral.</summary>
 	public class Building
 	{
-		/// <summary>Building type, such as "Headquarter", "City" or "Factory".</summary>
-		public string Type { get; set; }
+		/// <summary>The type of building.</summary>
+		public BuildingType Type { get; set; }
 		/// <summary>
 		/// Whether an enemy capture made this building neutral during the last round
 		/// (#77). It stays marked until the start of that enemy's next turn.
@@ -50,7 +50,7 @@ namespace TBS.Core.Maps
 			}
 		}
 
-		internal Building(string type, Player player, Vector2 position)
+		internal Building(BuildingType type, Player player, Vector2 position)
 		{
 			Type = type;
 			_player = player;
@@ -58,7 +58,7 @@ namespace TBS.Core.Maps
 			if (_player != null)
 			{
 				_player.Buildings.Add(this);
-				if (Type == "Headquarter")
+				if (Type == BuildingType.Headquarter)
 				{
 					_player.Headquarter = this;
 					HomePlayer = _player;

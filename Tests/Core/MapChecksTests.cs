@@ -18,8 +18,8 @@ namespace TBS.Tests.Core
 		private static MapDocument ValidDocument()
 		{
 			var document = MapDocumentTests.TwoPlayerDocument();
-			document.PlaceBuilding(new Point(3, 0), 0, 2);
-			document.PlaceBuilding(new Point(2, 0), 2, 2);
+			document.PlaceBuilding(new Point(3, 0), BuildingType.Headquarter, 2);
+			document.PlaceBuilding(new Point(2, 0), BuildingType.Factory, 2);
 			return document;
 		}
 
@@ -39,7 +39,7 @@ namespace TBS.Tests.Core
 			Assert.IsTrue(Messages(document, MapProblemSeverity.Error).Contains("Player 2 has no headquarters."));
 
 			document = ValidDocument();
-			document.PlaceBuilding(new Point(1, 1), 0, 2);
+			document.PlaceBuilding(new Point(1, 1), BuildingType.Headquarter, 2);
 			CollectionAssert.AreEqual(new[] { "Player 2 has 2 headquarters; only one is allowed." }, Messages(document, MapProblemSeverity.Error));
 		}
 
@@ -47,7 +47,7 @@ namespace TBS.Tests.Core
 		public void Headquarters_NeedAnOwner()
 		{
 			var document = ValidDocument();
-			document.PlaceBuilding(new Point(1, 1), 0, 0);
+			document.PlaceBuilding(new Point(1, 1), BuildingType.Headquarter, 0);
 
 			CollectionAssert.AreEqual(new[] { "The headquarters at column 2, row 2 has no owner." }, Messages(document, MapProblemSeverity.Error));
 		}
@@ -109,8 +109,8 @@ namespace TBS.Tests.Core
 			lines[2] = nameLine;
 			var map = Map.Parse("test", lines, TerrainTypes, TestData.Catalog(), (index, version) => new Player(index + 1, version));
 			var document = MapDocument.FromMap(map, TerrainTypes);
-			document.PlaceBuilding(new Point(3, 0), 0, 2);
-			document.PlaceBuilding(new Point(2, 0), 2, 2);
+			document.PlaceBuilding(new Point(3, 0), BuildingType.Headquarter, 2);
+			document.PlaceBuilding(new Point(2, 0), BuildingType.Factory, 2);
 			return document;
 		}
 
@@ -121,7 +121,7 @@ namespace TBS.Tests.Core
 			document.Erase(new Point(3, 1)); // player 2's tank
 			Assert.AreEqual(0, Messages(document, MapProblemSeverity.Warning).Length, "player 2 still has a factory");
 
-			document.PlaceBuilding(new Point(2, 0), 1, 2); // factory becomes a city
+			document.PlaceBuilding(new Point(2, 0), BuildingType.City, 2); // factory becomes a city
 			CollectionAssert.AreEqual(new[] { "Player 2 has no factory and no units, so they would lose at once." }, Messages(document, MapProblemSeverity.Warning));
 			Assert.AreEqual(0, Messages(document, MapProblemSeverity.Error).Length);
 		}

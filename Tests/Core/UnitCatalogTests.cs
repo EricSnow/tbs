@@ -8,6 +8,7 @@ using FakeItEasy;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Microsoft.Xna.Framework;
 using TBS.Core.IO;
+using TBS.Core.Maps;
 using TBS.Core.Players;
 using TBS.Core.Units;
 
@@ -159,7 +160,7 @@ namespace TBS.Tests.Core
 			Assert.AreEqual(UnitType.Infantry, mech.UType);
 			Assert.AreEqual(Weapon.Bazooka, mech.MainWeapon);
 			Assert.AreEqual(Weapon.MachineGun, mech.SecondaryWeapon);
-			Assert.AreEqual("Factory", mech.Building);
+			Assert.AreEqual(BuildingType.Factory, mech.Building);
 			Assert.IsFalse(mech.Moved);
 		}
 
@@ -281,12 +282,12 @@ namespace TBS.Tests.Core
 		}
 
 		[TestMethod]
-		[DataRow("Factory", 15, 1500)]
-		[DataRow("Port", 6, 6000)]
-		[DataRow("Airport", 5, 5000)]
-		[DataRow("City", 0, 0)]
-		[DataRow("Headquarter", 0, 0)]
-		public void GetPrices_ListsTheUnitsABuildingProduces(string building, int count, int cheapest)
+		[DataRow(BuildingType.Factory, 15, 1500)]
+		[DataRow(BuildingType.Port, 6, 6000)]
+		[DataRow(BuildingType.Airport, 5, 5000)]
+		[DataRow(BuildingType.City, 0, 0)]
+		[DataRow(BuildingType.Headquarter, 0, 0)]
+		public void GetPrices_ListsTheUnitsABuildingProduces(BuildingType building, int count, int cheapest)
 		{
 			var prices = _catalog.GetPrices(building);
 

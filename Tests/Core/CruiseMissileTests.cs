@@ -1,6 +1,7 @@
 ﻿using System.Linq;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Microsoft.Xna.Framework;
+using TBS.Core.Maps;
 using TBS.Core.Players;
 using TBS.Core.Session;
 using TBS.Core.Units;
@@ -43,7 +44,7 @@ namespace TBS.Tests.Core
 			Assert.AreEqual(99, missile.Gas);
 			Assert.AreEqual(3, missile.Vision);
 			Assert.IsFalse(missile.CanCapture);
-			Assert.AreEqual("Factory", missile.Building);
+			Assert.AreEqual(BuildingType.Factory, missile.Building);
 			Assert.IsTrue(missile.DestroyedAfterAttacking);
 			Assert.IsTrue(missile.DestroyedWhenAttacked);
 		}
@@ -96,8 +97,8 @@ namespace TBS.Tests.Core
 		[TestMethod]
 		public void IsBuiltAtTheFactory()
 		{
-			Assert.AreEqual(14500, _board.Catalog.GetPrices("Factory")[Missile]);
-			Assert.IsFalse(_board.Catalog.GetPrices("Airport").ContainsKey(Missile));
+			Assert.AreEqual(14500, _board.Catalog.GetPrices(BuildingType.Factory)[Missile]);
+			Assert.IsFalse(_board.Catalog.GetPrices(BuildingType.Airport).ContainsKey(Missile));
 		}
 
 		[TestMethod]

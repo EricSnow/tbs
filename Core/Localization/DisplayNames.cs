@@ -24,10 +24,10 @@ namespace TBS.Core.Localization
 			return Lookup("Terrain_", id);
 		}
 
-		/// <summary>Name of a building type such as "Headquarter" (key Building_Headquarter).</summary>
-		public static string Building(string id)
+		/// <summary>Name of a building type such as the headquarters (key Building_Headquarter).</summary>
+		public static string Building(BuildingType type)
 		{
-			return Lookup("Building_", id);
+			return Lookup("Building_", type.ToString());
 		}
 
 		/// <summary>Name of an AI speed such as "Fast" (key AISpeed_Fast).</summary>

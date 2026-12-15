@@ -38,9 +38,9 @@ namespace TBS.Tests.Core
 			Assert.AreEqual(1, document.TerrainAt(new Point(1, 0)), "road");
 
 			Assert.AreEqual(3, document.Buildings.Count);
-			Assert.AreEqual(new PlacedBuilding(0, 1), document.BuildingAt(new Point(0, 0)));
-			Assert.AreEqual(new PlacedBuilding(1, 0), document.BuildingAt(new Point(0, 2)), "neutral city");
-			Assert.AreEqual(new PlacedBuilding(2, 2), document.BuildingAt(new Point(3, 0)));
+			Assert.AreEqual(new PlacedBuilding(BuildingType.Headquarter, 1), document.BuildingAt(new Point(0, 0)));
+			Assert.AreEqual(new PlacedBuilding(BuildingType.City, 0), document.BuildingAt(new Point(0, 2)), "neutral city");
+			Assert.AreEqual(new PlacedBuilding(BuildingType.Factory, 2), document.BuildingAt(new Point(3, 0)));
 
 			Assert.AreEqual(2, document.Units.Count);
 			Assert.AreEqual(new PlacedUnit("Infantry", 1, 10), document.UnitAt(new Point(0, 1)));
@@ -115,7 +115,7 @@ namespace TBS.Tests.Core
 		{
 			var document = TwoPlayerDocument();
 			document.PaintTerrain(new Point(1, 1), 13);
-			document.PlaceBuilding(new Point(2, 1), 4, 0);
+			document.PlaceBuilding(new Point(2, 1), BuildingType.Airport, 0);
 			document.PlaceUnit(new Point(2, 0), "Mech", 2, 3);
 			document.Erase(new Point(0, 1));
 
@@ -174,7 +174,7 @@ namespace TBS.Tests.Core
 			Assert.AreEqual(2, map.Players.Length);
 			Assert.AreEqual(4, map.Players[1].Version);
 			Assert.AreSame(TerrainTypes[11], map.Terrains[2, 1]);
-			Assert.AreEqual("Headquarter", map.Buildings[0, 0].Type);
+			Assert.AreEqual(BuildingType.Headquarter, map.Buildings[0, 0].Type);
 			Assert.AreSame(map.Players[0], map.Buildings[0, 0].Player);
 			Assert.IsNull(map.Buildings[2, 0].Player, "neutral city");
 			Assert.AreEqual(3, map.Units.Count);
@@ -214,7 +214,7 @@ namespace TBS.Tests.Core
 		public void SetPlayerCount_RemovesTheExtraPlayersUnits_AndFreesTheirBuildings()
 		{
 			var document = TwoPlayerDocument();
-			document.PlaceBuilding(new Point(1, 1), 0, 2); // player 2's headquarters
+			document.PlaceBuilding(new Point(1, 1), BuildingType.Headquarter, 2); // player 2's headquarters
 			Assert.AreEqual((1, 2), document.RemovedWithPlayerCount(1));
 			Assert.AreEqual((0, 0), document.RemovedWithPlayerCount(2));
 			document.MarkSaved();
@@ -224,9 +224,9 @@ namespace TBS.Tests.Core
 			CollectionAssert.AreEqual(new[] { 1 }, document.PlayerColours.ToArray());
 			Assert.IsNull(document.UnitAt(new Point(3, 1)), "player 2's tank is gone");
 			Assert.IsNotNull(document.UnitAt(new Point(0, 1)), "player 1's infantry stays");
-			Assert.AreEqual(new PlacedBuilding(2, 0), document.BuildingAt(new Point(3, 0)), "the factory becomes neutral");
+			Assert.AreEqual(new PlacedBuilding(BuildingType.Factory, 0), document.BuildingAt(new Point(3, 0)), "the factory becomes neutral");
 			Assert.IsNull(document.BuildingAt(new Point(1, 1)), "headquarters can't be neutral, so it goes");
-			Assert.AreEqual(new PlacedBuilding(0, 1), document.BuildingAt(new Point(0, 0)));
+			Assert.AreEqual(new PlacedBuilding(BuildingType.Headquarter, 1), document.BuildingAt(new Point(0, 0)));
 			Assert.IsTrue(document.HasUnsavedChanges);
 		}
 
@@ -349,7 +349,7 @@ namespace TBS.Tests.Core
 			var document = TwoPlayerDocument();
 			document.Resize(6, 6);
 			document.PlaceUnit(new Point(5, 5), "Infantry", 1, 10);
-			document.PlaceBuilding(new Point(5, 4), 1, 0);
+			document.PlaceBuilding(new Point(5, 4), BuildingType.City, 0);
 			document.PaintTerrain(new Point(1, 4), 4);
 			document.MarkSaved();
 			return document;
@@ -441,14 +441,14 @@ namespace TBS.Tests.Core
 		{
 			var document = TwoPlayerDocument();
 
-			Assert.IsTrue(document.PlaceBuilding(new Point(1, 1), 4, 2));
-			Assert.AreEqual(new PlacedBuilding(4, 2), document.BuildingAt(new Point(1, 1)));
+			Assert.IsTrue(document.PlaceBuilding(new Point(1, 1), BuildingType.Airport, 2));
+			Assert.AreEqual(new PlacedBuilding(BuildingType.Airport, 2), document.BuildingAt(new Point(1, 1)));
 
-			Assert.IsTrue(document.PlaceBuilding(new Point(1, 1), 4, 0), "change of owner");
-			Assert.AreEqual(new PlacedBuilding(4, 0), document.BuildingAt(new Point(1, 1)));
+			Assert.IsTrue(document.PlaceBuilding(new Point(1, 1), BuildingType.Airport, 0), "change of owner");
+			Assert.AreEqual(new PlacedBuilding(BuildingType.Airport, 0), document.BuildingAt(new Point(1, 1)));
 
 			document.MarkSaved();
-			Assert.IsFalse(document.PlaceBuilding(new Point(1, 1), 4, 0), "same building");
+			Assert.IsFalse(document.PlaceBuilding(new Point(1, 1), BuildingType.Airport, 0), "same building");
 			Assert.IsFalse(document.HasUnsavedChanges);
 		}
 
@@ -457,11 +457,11 @@ namespace TBS.Tests.Core
 		{
 			var document = TwoPlayerDocument();
 
-			Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => document.PlaceBuilding(new Point(1, 1), 5, 1));
-			Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => document.PlaceBuilding(new Point(1, 1), -1, 1));
-			Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => document.PlaceBuilding(new Point(1, 1), 0, 3), "only two players");
-			Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => document.PlaceBuilding(new Point(1, 1), 0, -1));
-			Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => document.PlaceBuilding(new Point(4, 1), 0, 1));
+			Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => document.PlaceBuilding(new Point(1, 1), (BuildingType)5, 1));
+			Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => document.PlaceBuilding(new Point(1, 1), (BuildingType)(-1), 1));
+			Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => document.PlaceBuilding(new Point(1, 1), BuildingType.Headquarter, 3), "only two players");
+			Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => document.PlaceBuilding(new Point(1, 1), BuildingType.Headquarter, -1));
+			Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => document.PlaceBuilding(new Point(4, 1), BuildingType.Headquarter, 1));
 		}
 
 		[TestMethod]

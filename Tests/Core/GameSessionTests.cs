@@ -32,8 +32,8 @@ namespace TBS.Tests.Core
 		[TestMethod]
 		public void Constructor_StartsOnDayOneWithPlayerOneAndPaysTheirIncome()
 		{
-			_board.AddBuilding("City", _red, 0, 0);
-			_board.AddBuilding("City", _blue, 8, 8);
+			_board.AddBuilding(BuildingType.City, _red, 0, 0);
+			_board.AddBuilding(BuildingType.City, _blue, 8, 8);
 
 			var session = _board.Session();
 
@@ -67,7 +67,7 @@ namespace TBS.Tests.Core
 		public void UnitAt_BuildingAt_IsOnMap()
 		{
 			var unit = _board.AddUnit("Infantry", _red, 2, 3);
-			var city = _board.AddBuilding("City", null, 4, 5);
+			var city = _board.AddBuilding(BuildingType.City, null, 4, 5);
 			var session = _board.Session();
 
 			Assert.AreSame(unit, session.UnitAt(new Vector2(2, 3)));
@@ -246,7 +246,7 @@ namespace TBS.Tests.Core
 		public void MenuForSelectedUnit_EnemyBuilding_Capture()
 		{
 			_board.AddUnit("Infantry", _blue, 8, 8);
-			_board.AddBuilding("City", _blue, 2, 0);
+			_board.AddBuilding(BuildingType.City, _blue, 2, 0);
 			var session = SelectAt("Infantry", 0, 0, out _);
 
 			var menu = session.MenuForSelectedUnit(new Vector2(2, 0));
@@ -259,7 +259,7 @@ namespace TBS.Tests.Core
 		public void MenuForSelectedUnit_BuildingButCantCapture_Move()
 		{
 			_board.AddUnit("Infantry", _blue, 8, 8);
-			_board.AddBuilding("City", _blue, 2, 0);
+			_board.AddBuilding(BuildingType.City, _blue, 2, 0);
 			var session = SelectAt("Tank", 0, 0, out _);
 
 			Assert.AreEqual(GameSession.ContextMove, session.MenuForSelectedUnit(new Vector2(2, 0)).Context);
@@ -305,7 +305,7 @@ namespace TBS.Tests.Core
 		public void MenuForSelectedUnit_ItsOwnTileOnAnEnemyBuilding_Capture()
 		{
 			_board.AddUnit("Infantry", _blue, 8, 8);
-			_board.AddBuilding("City", null, 0, 0);
+			_board.AddBuilding(BuildingType.City, null, 0, 0);
 			var session = SelectAt("Infantry", 0, 0, out _);
 
 			var menu = session.MenuForSelectedUnit(Vector2.Zero);
@@ -352,7 +352,7 @@ namespace TBS.Tests.Core
 		public void MenuForTile_OwnFactory_BuildMenuWithPrices()
 		{
 			_board.AddUnit("Infantry", _blue, 8, 8);
-			_board.AddBuilding("Factory", _red, 2, 2);
+			_board.AddBuilding(BuildingType.Factory, _red, 2, 2);
 			var session = _board.Session();
 
 			var menu = session.MenuForTile(new Vector2(2, 2));
@@ -367,7 +367,7 @@ namespace TBS.Tests.Core
 		public void MenuForTile_OwnCity_EndTurn()
 		{
 			_board.AddUnit("Infantry", _blue, 8, 8);
-			_board.AddBuilding("City", _red, 2, 2);
+			_board.AddBuilding(BuildingType.City, _red, 2, 2);
 			var session = _board.Session();
 
 			var menu = session.MenuForTile(new Vector2(2, 2));
@@ -380,7 +380,7 @@ namespace TBS.Tests.Core
 		public void MenuForTile_ElsewhereOrEnemyFactory_EndTurn()
 		{
 			_board.AddUnit("Infantry", _blue, 8, 8);
-			_board.AddBuilding("Factory", _blue, 2, 2);
+			_board.AddBuilding(BuildingType.Factory, _blue, 2, 2);
 			var session = _board.Session();
 
 			Assert.AreEqual(GameSession.ContextEndTurn, session.MenuForTile(new Vector2(5, 5)).Context);
@@ -403,7 +403,7 @@ namespace TBS.Tests.Core
 		public void Execute_Build_PaysAndPlacesAMovedUnit()
 		{
 			_board.AddUnit("Infantry", _blue, 8, 8);
-			_board.AddBuilding("Factory", _red, 2, 2);
+			_board.AddBuilding(BuildingType.Factory, _red, 2, 2);
 			var session = _board.Session();
 			_red.Money = 2000;
 
@@ -421,7 +421,7 @@ namespace TBS.Tests.Core
 		{
 			var board = new Board(9, 9, _red, _blue) { Catalog = TestData.CatalogWithPrice("Infantry", 900) };
 			board.AddUnit("Infantry", _blue, 8, 8);
-			board.AddBuilding("Factory", _red, 2, 2);
+			board.AddBuilding(BuildingType.Factory, _red, 2, 2);
 			var session = board.Session();
 			_red.Money = 2000;
 
@@ -436,7 +436,7 @@ namespace TBS.Tests.Core
 		public void Execute_Build_CancelOrTooExpensive_BuildsNothing()
 		{
 			_board.AddUnit("Infantry", _blue, 8, 8);
-			_board.AddBuilding("Factory", _red, 2, 2);
+			_board.AddBuilding(BuildingType.Factory, _red, 2, 2);
 			var session = _board.Session();
 			_red.Money = 2000;
 
@@ -521,7 +521,7 @@ namespace TBS.Tests.Core
 		public void Execute_Capture()
 		{
 			_board.AddUnit("Infantry", _blue, 8, 8);
-			var city = _board.AddBuilding("City", _blue, 2, 0);
+			var city = _board.AddBuilding(BuildingType.City, _blue, 2, 0);
 			var session = SelectAt("Infantry", 0, 0, out var unit);
 
 			session.Execute(GameSession.ContextCapture, GameSession.ActionCapture, new Vector2(2, 0));
@@ -732,7 +732,7 @@ namespace TBS.Tests.Core
 			var healing = _board.AddUnit("Infantry", _blue, 8, 8);
 			var outside = _board.AddUnit("Infantry", _blue, 7, 7);
 			_board.AddUnit("Infantry", _red, 0, 0);
-			_board.AddBuilding("City", _blue, 8, 8);
+			_board.AddBuilding(BuildingType.City, _blue, 8, 8);
 			var session = _board.Session();
 			healing.Life = 50;
 			healing.Moved = true;
@@ -754,8 +754,8 @@ namespace TBS.Tests.Core
 			board.AddUnit("Infantry", _red, 0, 0);
 			var inCity = board.AddUnit("Cruiser", _blue, 1, 0);
 			var inPort = board.AddUnit("Cruiser", _blue, 2, 0);
-			board.AddBuilding("City", _blue, 1, 0);
-			board.AddBuilding("Port", _blue, 2, 0);
+			board.AddBuilding(BuildingType.City, _blue, 1, 0);
+			board.AddBuilding(BuildingType.Port, _blue, 2, 0);
 			var session = board.Session();
 			inCity.Life = 50;
 			inPort.Life = 50;
@@ -784,7 +784,7 @@ namespace TBS.Tests.Core
 		public void EndTurn_TheNeutralMarkStaysUntilTheCapturerPlaysAgain()
 		{
 			_board.AddUnit("Infantry", _blue, 8, 8);
-			var city = _board.AddBuilding("City", _blue, 4, 4);
+			var city = _board.AddBuilding(BuildingType.City, _blue, 4, 4);
 			var capturer = _board.AddUnit("Infantry", _red, 4, 4);
 			var session = _board.Session();
 			capturer.Capture(city);
@@ -888,7 +888,7 @@ namespace TBS.Tests.Core
 			board.AddUnit("Infantry", _red, 0, 2);
 			var first = board.AddUnit("Tank", ai, 8, 0);
 			var second = board.AddUnit("Tank", ai, 8, 4);
-			board.AddBuilding("Factory", ai, 8, 8);
+			board.AddBuilding(BuildingType.Factory, ai, 8, 8);
 			var session = board.Session();
 			session.Execute(GameSession.ContextEndTurn, GameSession.ActionEndTurn, Vector2.Zero);
 
@@ -1002,7 +1002,7 @@ namespace TBS.Tests.Core
 		public void CheckForGameOver_PlayerWithoutUnitsOrFactory_Loses()
 		{
 			_board.AddUnit("Infantry", _red, 0, 0);
-			_board.AddBuilding("City", _blue, 8, 8);
+			_board.AddBuilding(BuildingType.City, _blue, 8, 8);
 			var session = _board.Session();
 
 			Assert.IsTrue(session.CheckForGameOver());
@@ -1015,7 +1015,7 @@ namespace TBS.Tests.Core
 		public void CheckForGameOver_PlayerWithAFactory_StaysIn()
 		{
 			_board.AddUnit("Infantry", _red, 0, 0);
-			_board.AddBuilding("Factory", _blue, 8, 8);
+			_board.AddBuilding(BuildingType.Factory, _blue, 8, 8);
 
 			Assert.IsFalse(_board.Session().CheckForGameOver());
 		}
@@ -1025,7 +1025,7 @@ namespace TBS.Tests.Core
 		{
 			_board.AddUnit("Infantry", _red, 0, 0);
 			_board.AddUnit("Infantry", _blue, 8, 8);
-			var hq = _board.AddBuilding("Headquarter", _blue, 4, 4);
+			var hq = _board.AddBuilding(BuildingType.Headquarter, _blue, 4, 4);
 			var capturer = _board.AddUnit("Infantry", _red, 4, 4);
 			var session = _board.Session();
 
@@ -1070,8 +1070,8 @@ namespace TBS.Tests.Core
 			board.AddUnit("Infantry", _red, 0, 0);
 			board.AddUnit("Infantry", _blue, 1, 1);
 			var loser = board.AddUnit("Infantry", green, 2, 2);
-			var city = board.AddBuilding("City", green, 2, 2);
-			var hq = board.AddBuilding("Headquarter", green, 4, 4);
+			var city = board.AddBuilding(BuildingType.City, green, 2, 2);
+			var hq = board.AddBuilding(BuildingType.Headquarter, green, 4, 4);
 			var capturer = board.AddUnit("Infantry", _red, 4, 4);
 			var session = board.Session();
 
@@ -1091,7 +1091,7 @@ namespace TBS.Tests.Core
 			var board = new Board(5, 5, _red, _blue, green);
 			board.AddUnit("Infantry", _red, 0, 0);
 			board.AddUnit("Infantry", _blue, 1, 1);
-			var city = board.AddBuilding("City", _blue, 2, 2);
+			var city = board.AddBuilding(BuildingType.City, _blue, 2, 2);
 			var capturer = board.AddUnit("Infantry", green, 2, 2);
 			var session = board.Session();
 			capturer.Capture(city);
