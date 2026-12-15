@@ -98,6 +98,16 @@ A scheduled task works issues labelled `agent-ready` in the background, every 4 
 - **Status:** end every run with a comment on [#67 Agent status](https://github.com/EricSnow/tbs/issues/67) (what was picked, what was finished, what needs the requester), and a session note on the issue.
 - **Never merge,** and never change labels on issues that aren't marked `agent-*`.
 
+### Daily audit
+
+A second scheduled task runs every night at about 2am Pacific. It works no issues and opens no PRs, with one exception:
+
+1. **Master build:** if master's **Build and test** is red, it fixes it on an `audit/fix-build-YYYY-MM-DD` PR, following the PR rules below. It never merges.
+2. **Audit:** it files up to 3 new issues, each with a problem, design, plan, open questions and size. Each day has a focus: Mon security and upgrades, Tue bugs, Wed tests, Thu refactoring, Fri performance, Sat features, Sun CI and docs.
+   - Issues get the `audit` label and a type (Bug or Feature), but no `agent-*` label: the requester decides what to queue.
+   - It checks open and closed issues first, so it doesn't file duplicates or reopen rejected ideas.
+3. **Status:** it posts a "Daily audit" comment on #67.
+
 ## Pull requests and CI
 
 - **Drafts may be red.** A *draft* PR may fail to build, miss the coverage gate or have failing tests while its issue is in progress. Keep it as close to green as possible.
