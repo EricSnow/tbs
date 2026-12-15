@@ -107,7 +107,7 @@ namespace TBS.Tests.Core
 		{
 			var lines = MapTests.TwoPlayerMap();
 			lines[2] = nameLine;
-			var map = Map.Parse("test", lines, TerrainTypes, (index, version) => new Player(index + 1, version));
+			var map = Map.Parse("test", lines, TerrainTypes, TestData.Catalog(), (index, version) => new Player(index + 1, version));
 			var document = MapDocument.FromMap(map, TerrainTypes);
 			document.PlaceBuilding(new Point(3, 0), 0, 2);
 			document.PlaceBuilding(new Point(2, 0), 2, 2);

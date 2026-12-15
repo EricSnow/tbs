@@ -55,19 +55,21 @@ namespace TBS.Core.Session
 
 		/// <summary>Starts a game on a loaded map, with player 1 to play.</summary>
 		public GameSession(Map map)
-			: this(map.Players, map.Terrains, map.Buildings, map.Units)
+			: this(map.Players, map.Terrains, map.Buildings, map.Units, map.Catalog)
 		{
 		}
 
 		/// <summary>
-		/// Starts a game on day 1 with player 1 to play (who receives their income).
+		/// Starts a game on day 1 with player 1 to play (who receives their income),
+		/// with the unit types of <paramref name="catalog"/>: what buildings make, and what it costs.
 		/// </summary>
-		public GameSession(Player[] players, Terrain[,] terrains, Building[,] buildings, List<Unit> units)
+		public GameSession(Player[] players, Terrain[,] terrains, Building[,] buildings, List<Unit> units, UnitCatalog catalog)
 		{
 			Players = players;
 			Terrains = terrains;
 			Buildings = buildings;
 			Units = units;
+			Catalog = catalog;
 			Height = terrains.GetLength(0);
 			Width = terrains.GetLength(1);
 
@@ -90,6 +92,8 @@ namespace TBS.Core.Session
 		public Building[,] Buildings { get; }
 		/// <summary>Every unit still in the game.</summary>
 		public List<Unit> Units { get; }
+		/// <summary>The unit types the game is played with.</summary>
+		internal UnitCatalog Catalog { get; }
 
 		/// <summary>The day, starting at 1; it goes up when player 1's turn comes round again.</summary>
 		public int Turn { get; private set; }
@@ -289,7 +293,7 @@ namespace TBS.Core.Session
 			if (SelectedUnit == null && buildingUnder != null && unitUnder == null
 				&& buildingUnder.Player != null && buildingUnder.Player.Number == CurrentPlayerNumber)
 			{
-				var prices = UnitCreator.GetPrices(buildingUnder.Type);
+				var prices = Catalog.GetPrices(buildingUnder.Type);
 				if (prices.Count > 0)
 					return new ContextMenuRequest(ContextBuild, prices.Keys.Concat(new[] { ActionCancel }).ToList(), prices);
 				return Menu(ContextEndTurn, ActionEndTurn);
@@ -318,7 +322,7 @@ namespace TBS.Core.Session
 			{
 				if (action != ActionCancel)
 				{
-					var unit = UnitCreator.Unit(action, CurrentPlayer, tile, true);
+					var unit = Catalog.Create(action, CurrentPlayer, tile, true);
 					if (unit != null)
 					{
 						unit.Moved = true;
@@ -529,7 +533,7 @@ namespace TBS.Core.Session
 			// Otherwise a player is out once they have no units and no way to build more.
 			foreach (var player in Players.Where(p => !p.Defeated))
 			{
-				var reason = player.GetEliminationReason();
+				var reason = player.GetEliminationReason(Catalog);
 				if (reason != null)
 					player.Defeat(reason);
 			}
@@ -589,7 +593,7 @@ namespace TBS.Core.Session
 				return step;
 			}
 
-			ai.FinishTurn(Terrains, Buildings, Units);
+			ai.FinishTurn(Terrains, Buildings, Units, Catalog);
 			if (!CheckForGameOver())
 				PassTurn();
 			return null;

@@ -26,7 +26,7 @@ namespace TBS.Tests.Core
 		/// <summary>A unit of a player, off the map's unit list, already aboard a carrier.</summary>
 		private Unit Aboard(string type, Unit carrier)
 		{
-			var unit = UnitCreator.Unit(type, carrier.Player, carrier.Position);
+			var unit = _board.Catalog.Create(type, carrier.Player, carrier.Position);
 			unit.Board(carrier);
 			return unit;
 		}

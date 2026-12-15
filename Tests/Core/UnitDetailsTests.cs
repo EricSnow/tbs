@@ -79,7 +79,7 @@ namespace TBS.Tests.Core
 		public void Lines_EveryUnit_HasNamedWeapons()
 		{
 			// Every weapon in Units.xml has a translated name, not its code name.
-			foreach (var type in UnitCreator.Types)
+			foreach (var type in _board.Catalog.Types)
 			{
 				var line = UnitDetails.Lines(_board.AddUnit(type, _red, 0, 0))[2];
 				foreach (var codeName in new[] { "MachineGun", "TankGun", "AntiAir", "AirToGround", "HeavyTankGun", "MegaGun", "VulcanCannon", "CruiseMissile", "AntiShip" })

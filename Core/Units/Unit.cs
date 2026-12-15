@@ -8,9 +8,11 @@ using TBS.Core.Players;
 
 namespace TBS.Core.Units
 {
-	/// <summary>A unit on the map, belonging to a player. Create them with <see cref="UnitCreator"/>.</summary>
+	/// <summary>A unit on the map, belonging to a player. Create them with <see cref="UnitCatalog.Create"/>.</summary>
 	public class Unit
 	{
+		/// <summary>The unit types this unit was created from; its damage chart decides how hard it hits.</summary>
+		internal UnitCatalog Catalog { get; }
 		/// <summary>What all units of this type have in common.</summary>
 		internal UnitDefinition Definition { get; }
 		/// <summary>Unit type, such as "Infantry" or "Tank".</summary>
@@ -51,8 +53,9 @@ namespace TBS.Core.Units
 		internal int FreeRoom => Definition.CarryCapacity - _cargo.Sum(u => u.Definition.CarrySize);
 
 		/// <summary>Creates a full-health unit of a type for a player, who gets it in <see cref="Player.Units"/>.</summary>
-		internal Unit(UnitDefinition definition, Player player, Vector2 position)
+		internal Unit(UnitCatalog catalog, UnitDefinition definition, Player player, Vector2 position)
 		{
+			Catalog = catalog;
 			Definition = definition;
 			Position = position;
 			Player = player;
@@ -207,7 +210,7 @@ namespace TBS.Core.Units
 		/// <returns>Whether it is the main weapon (which uses ammo), and its base damage from the chart.</returns>
 		private (bool Main, int BaseDamage) ChooseWeapon(Unit other)
 		{
-			var dmg = UnitCreator.Damage(this, other);
+			var dmg = Catalog.Damage(this, other);
 			if (MainWeapon != Weapon.None && Ammo > 0 && dmg.Item1 > 0)
 				return (true, dmg.Item1);
 			return (false, dmg.Item2);

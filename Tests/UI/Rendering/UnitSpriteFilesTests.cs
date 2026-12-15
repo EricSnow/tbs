@@ -1,6 +1,5 @@
 ﻿using System.Linq;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
-using TBS.Core.Units;
 using TBS.UI.Rendering;
 
 namespace TBS.Tests.UI.Rendering
@@ -15,12 +14,13 @@ namespace TBS.Tests.UI.Rendering
 		}
 
 		[TestMethod]
-		public void UnitCreator_KnowsTheUnitTypes()
+		public void Catalog_KnowsTheUnitTypes()
 		{
-			Assert.IsTrue(UnitCreator.IsKnown("Infantry"));
-			Assert.IsFalse(UnitCreator.IsKnown("Dragon"));
-			Assert.IsFalse(UnitCreator.IsKnown(null));
-			CollectionAssert.AreEquivalent(TestData.UnitTypes().ToList(), UnitCreator.Types.ToList());
+			var catalog = TestData.Catalog();
+			Assert.IsTrue(catalog.IsKnown("Infantry"));
+			Assert.IsFalse(catalog.IsKnown("Dragon"));
+			Assert.IsFalse(catalog.IsKnown(null));
+			CollectionAssert.AreEquivalent(TestData.UnitTypes().ToList(), catalog.Types.ToList());
 		}
 	}
 }

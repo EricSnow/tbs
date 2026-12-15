@@ -24,13 +24,13 @@ namespace TBS.Tests.Core
 			_board = new Board(9, 9, _human, _ai);
 		}
 
-		private List<Unit> Buy() => AIPurchasing.BuyUnits(_ai, _board.Buildings, _board.Units, DecisionFactory.CreateDefault());
+		private List<Unit> Buy() => AIPurchasing.BuyUnits(_ai, _board.Buildings, _board.Units, DecisionFactory.CreateDefault(), _board.Catalog);
 
 		/// <summary>
 		/// The AI bought a unit that can capture this turn, so the rule that buys one
 		/// first (#50) leaves the purchase to the other rules.
 		/// </summary>
-		private void CaptureUnitBoughtThisTurn() => _ai.RecordPurchase(UnitCreator.Unit("Infantry", new Player(0, 1), Vector2.Zero));
+		private void CaptureUnitBoughtThisTurn() => _ai.RecordPurchase(_board.Catalog.Create("Infantry", new Player(0, 1), Vector2.Zero));
 
 		// ---- Step 6: requests from the game state ----
 
@@ -47,14 +47,14 @@ namespace TBS.Tests.Core
 		[TestMethod]
 		public void Options_AreTheUnitsBuildingsMake()
 		{
-			var options = AIPurchasing.Options();
+			var options = AIPurchasing.Options(_board.Catalog);
 			UnitOption Find(string type) => options.Single(o => o.Type == type);
 
 			Assert.AreEqual(new UnitOption("Infantry", UnitCategory.Land, 1500, "Factory"), Find("Infantry") with { Attack = 0, Toughness = 0, Movement = 0, CanCapture = false });
 			Assert.AreEqual(new UnitOption("Lander", UnitCategory.Sea, 10000, "Port"), Find("Lander") with { Attack = 0, Toughness = 0, Movement = 0 });
 			Assert.AreEqual(new UnitOption("Fighter", UnitCategory.Air, 20000, "Airport"), Find("Fighter") with { Attack = 0, Toughness = 0, Movement = 0 });
-			Assert.AreEqual(AIPurchasing.AttackValue("Tank"), Find("Tank").Attack);
-			Assert.AreEqual(AIPurchasing.Toughness("Tank"), Find("Tank").Toughness);
+			Assert.AreEqual(AIPurchasing.AttackValue("Tank", _board.Catalog), Find("Tank").Attack);
+			Assert.AreEqual(AIPurchasing.Toughness("Tank", _board.Catalog), Find("Tank").Toughness);
 			Assert.AreEqual(6, Find("Tank").Movement);
 			Assert.AreEqual(9, Find("Fighter").Movement);
 			Assert.IsTrue(Find("Infantry").CanCapture);
@@ -65,32 +65,40 @@ namespace TBS.Tests.Core
 		}
 
 		[TestMethod]
+		public void Options_ComeFromTheGivenCatalogue()
+		{
+			var options = AIPurchasing.Options(TestData.CatalogWithPrice("Infantry", 900));
+
+			Assert.AreEqual(900, options.Single(o => o.Type == "Infantry").Price);
+		}
+
+		[TestMethod]
 		public void BaseDamage_IsTheBestWeaponsDamage()
 		{
-			Assert.AreEqual(75, UnitCreator.BaseDamage("Tank", "Infantry"), "machine gun");
-			Assert.AreEqual(85, UnitCreator.BaseDamage("Tank", "Recon"), "cannon beats machine gun");
-			Assert.AreEqual(0, UnitCreator.BaseDamage("Tank", "Fighter"), "can't hit aircraft");
-			Assert.AreEqual(0, UnitCreator.BaseDamage("Tank", "Dragon"), "unknown type");
-			Assert.AreEqual(27, UnitCreator.Types.Count());
+			Assert.AreEqual(75, _board.Catalog.BaseDamage("Tank", "Infantry"), "machine gun");
+			Assert.AreEqual(85, _board.Catalog.BaseDamage("Tank", "Recon"), "cannon beats machine gun");
+			Assert.AreEqual(0, _board.Catalog.BaseDamage("Tank", "Fighter"), "can't hit aircraft");
+			Assert.AreEqual(0, _board.Catalog.BaseDamage("Tank", "Dragon"), "unknown type");
+			Assert.AreEqual(27, _board.Catalog.Types.Count());
 		}
 
 		[TestMethod]
 		public void AttackValue_IsTheAverageDamageAgainstEveryType()
 		{
-			Assert.AreEqual(UnitCreator.Types.Average(t => UnitCreator.BaseDamage("Tank", t)), AIPurchasing.AttackValue("Tank"));
-			Assert.AreEqual(0, AIPurchasing.AttackValue("Transport Copter"), "no weapons");
-			Assert.AreEqual(AIPurchasing.AttackValue("Infantry"), AIPurchasing.AttackValue("Rig"), "the same machine gun (#41)");
-			Assert.IsTrue(AIPurchasing.AttackValue("Mech") > AIPurchasing.AttackValue("Bike"));
-			Assert.IsTrue(AIPurchasing.AttackValue("Medium Tank") > AIPurchasing.AttackValue("Missile Truck"));
+			Assert.AreEqual(_board.Catalog.Types.Average(t => _board.Catalog.BaseDamage("Tank", t)), AIPurchasing.AttackValue("Tank", _board.Catalog));
+			Assert.AreEqual(0, AIPurchasing.AttackValue("Transport Copter", _board.Catalog), "no weapons");
+			Assert.AreEqual(AIPurchasing.AttackValue("Infantry", _board.Catalog), AIPurchasing.AttackValue("Rig", _board.Catalog), "the same machine gun (#41)");
+			Assert.IsTrue(AIPurchasing.AttackValue("Mech", _board.Catalog) > AIPurchasing.AttackValue("Bike", _board.Catalog));
+			Assert.IsTrue(AIPurchasing.AttackValue("Medium Tank", _board.Catalog) > AIPurchasing.AttackValue("Missile Truck", _board.Catalog));
 		}
 
 		[TestMethod]
 		public void Toughness_IsHowManyAverageHitsItTakes()
 		{
-			Assert.IsTrue(AIPurchasing.Toughness("War Tank") > AIPurchasing.Toughness("Tank"));
-			Assert.IsTrue(AIPurchasing.Toughness("Tank") > AIPurchasing.Toughness("Infantry"));
-			Assert.IsTrue(AIPurchasing.Toughness("Infantry") > 1, "it takes more than one average hit");
-			Assert.AreEqual(double.MaxValue, AIPurchasing.Toughness("Dragon"), "nothing can hurt an unknown type");
+			Assert.IsTrue(AIPurchasing.Toughness("War Tank", _board.Catalog) > AIPurchasing.Toughness("Tank", _board.Catalog));
+			Assert.IsTrue(AIPurchasing.Toughness("Tank", _board.Catalog) > AIPurchasing.Toughness("Infantry", _board.Catalog));
+			Assert.IsTrue(AIPurchasing.Toughness("Infantry", _board.Catalog) > 1, "it takes more than one average hit");
+			Assert.AreEqual(double.MaxValue, AIPurchasing.Toughness("Dragon", _board.Catalog), "nothing can hurt an unknown type");
 		}
 
 		[TestMethod]
@@ -98,7 +106,7 @@ namespace TBS.Tests.Core
 		{
 			// At 7000 Anti-Air and Tank tie on price; Anti-Air's average attack is higher
 			// (it hits infantry and aircraft very hard), so it comes first.
-			Assert.IsTrue(AIPurchasing.AttackValue("Anti-Air") > AIPurchasing.AttackValue("Tank"));
+			Assert.IsTrue(AIPurchasing.AttackValue("Anti-Air", _board.Catalog) > AIPurchasing.AttackValue("Tank", _board.Catalog));
 			_board.AddBuilding("Factory", _ai, 0, 0);
 			_board.AddUnit("Infantry", _human, 8, 8);
 			_board.AddUnit("Infantry", _human, 8, 7);
@@ -120,7 +128,7 @@ namespace TBS.Tests.Core
 			_board.AddUnit("Lander", _ai, 1, 0);
 			_board.AddUnit("Fighter", _human, 2, 0).Life = 0;
 
-			var result = AIPurchasing.FreeProductionBuildings(_ai, _board.Buildings, _board.Units).ToList();
+			var result = AIPurchasing.FreeProductionBuildings(_ai, _board.Buildings, _board.Units, _board.Catalog).ToList();
 
 			CollectionAssert.AreEqual(new[] { free, deadOnIt }, result);
 			Assert.IsFalse(result.Contains(occupied));
@@ -138,7 +146,7 @@ namespace TBS.Tests.Core
 			_board.AddUnit("Tank", _human, 8, 6).Life = 0;
 			_ai.Money = 12000;
 
-			var request = AIPurchasing.RequestFor(_ai, new[] { factory, port }, _board.Buildings, _board.Units, AIPurchasing.Options(),
+			var request = AIPurchasing.RequestFor(_ai, new[] { factory, port }, _board.Buildings, _board.Units, AIPurchasing.Options(_board.Catalog),
 				new UnitCounts(1, 0, 0));
 
 			Assert.AreEqual(12000, request.Money);
@@ -147,7 +155,7 @@ namespace TBS.Tests.Core
 			Assert.AreEqual(new UnitCounts(1, 1, 0), request.Enemies, "dead units don't count");
 			Assert.IsTrue(request.EnemyCanCapture);
 			Assert.AreEqual(new UnitCounts(1, 0, 0), request.BoughtThisTurn);
-			Assert.AreEqual(UnitCounts.None, AIPurchasing.RequestFor(_ai, new[] { factory }, _board.Buildings, _board.Units, AIPurchasing.Options()).BoughtThisTurn);
+			Assert.AreEqual(UnitCounts.None, AIPurchasing.RequestFor(_ai, new[] { factory }, _board.Buildings, _board.Units, AIPurchasing.Options(_board.Catalog)).BoughtThisTurn);
 		}
 
 		[TestMethod]
@@ -161,7 +169,7 @@ namespace TBS.Tests.Core
 			board.AddUnit("Tank", other, 5, 6);
 			board.AddUnit("Lander", other, 5, 7);
 
-			var request = AIPurchasing.RequestFor(_ai, new[] { factory }, board.Buildings, board.Units, AIPurchasing.Options());
+			var request = AIPurchasing.RequestFor(_ai, new[] { factory }, board.Buildings, board.Units, AIPurchasing.Options(board.Catalog));
 
 			Assert.AreEqual(new UnitCounts(2, 1, 0), request.Enemies, "land from the human, sea from the other AI; not 3 land units");
 			Assert.IsFalse(request.EnemyCanCapture);
@@ -271,20 +279,31 @@ namespace TBS.Tests.Core
 			var lander = PurchaseResponse.Buy(new UnitOption("Lander", UnitCategory.Sea, 10000, "Port"), PurchasePriority.Sea, "");
 			_ai.Money = 20000;
 
-			Assert.IsFalse(new PurchaseHandler(_ai, factory, _board.Units).Handle(lander), "a factory doesn't make landers");
+			Assert.IsFalse(new PurchaseHandler(_ai, factory, _board.Units, _board.Catalog).Handle(lander), "a factory doesn't make landers");
 
 			_ai.Money = 6000;
-			Assert.IsFalse(new PurchaseHandler(_ai, factory, _board.Units).Handle(tank), "too expensive");
+			Assert.IsFalse(new PurchaseHandler(_ai, factory, _board.Units, _board.Catalog).Handle(tank), "too expensive");
 
 			_ai.Money = 20000;
 			factory.Player = _human;
-			Assert.IsFalse(new PurchaseHandler(_ai, factory, _board.Units).Handle(tank), "captured");
+			Assert.IsFalse(new PurchaseHandler(_ai, factory, _board.Units, _board.Catalog).Handle(tank), "captured");
 
 			factory.Player = _ai;
-			var handler = new PurchaseHandler(_ai, factory, _board.Units);
+			var handler = new PurchaseHandler(_ai, factory, _board.Units, _board.Catalog);
 			Assert.IsTrue(handler.Handle(tank));
 			Assert.AreEqual("Tank", handler.Bought.Type);
-			Assert.IsFalse(new PurchaseHandler(_ai, factory, _board.Units).Handle(tank), "now occupied");
+			Assert.IsFalse(new PurchaseHandler(_ai, factory, _board.Units, _board.Catalog).Handle(tank), "now occupied");
+		}
+
+		[TestMethod]
+		public void Handler_ChargesTheCataloguesPrice()
+		{
+			var factory = _board.AddBuilding("Factory", _ai, 0, 0);
+			var infantry = PurchaseResponse.Buy(new UnitOption("Infantry", UnitCategory.Land, 900, "Factory"), PurchasePriority.Land, "");
+			_ai.Money = 1000;
+
+			Assert.IsTrue(new PurchaseHandler(_ai, factory, _board.Units, TestData.CatalogWithPrice("Infantry", 900)).Handle(infantry));
+			Assert.AreEqual(100, _ai.Money);
 		}
 
 		[TestMethod]
@@ -298,7 +317,7 @@ namespace TBS.Tests.Core
 			var factory = new DecisionFactory();
 			factory.Register(PurchaseDecision.DecisionName, () => decision);
 
-			var bought = AIPurchasing.BuyUnits(_ai, _board.Buildings, _board.Units, factory);
+			var bought = AIPurchasing.BuyUnits(_ai, _board.Buildings, _board.Units, factory, _board.Catalog);
 
 			Assert.AreEqual("Infantry", bought.Single().Type);
 			A.CallTo(() => decision.Decide(A<PurchaseRequest>.That.Matches(r => r.Money == 50000 && r.FreeBuildings.Single() == "Factory")))
@@ -318,7 +337,7 @@ namespace TBS.Tests.Core
 			var factory = new DecisionFactory();
 			factory.Register(PurchaseDecision.DecisionName, () => decision);
 
-			Assert.AreEqual(0, AIPurchasing.BuyUnits(_ai, _board.Buildings, _board.Units, factory).Count);
+			Assert.AreEqual(0, AIPurchasing.BuyUnits(_ai, _board.Buildings, _board.Units, factory, _board.Catalog).Count);
 			Assert.AreEqual(50000, _ai.Money);
 		}
 
@@ -333,7 +352,7 @@ namespace TBS.Tests.Core
 			var factory = new DecisionFactory();
 			factory.Register(PurchaseDecision.DecisionName, () => decision);
 
-			Assert.AreEqual(0, AIPurchasing.BuyUnits(_ai, _board.Buildings, _board.Units, factory).Count, "too expensive");
+			Assert.AreEqual(0, AIPurchasing.BuyUnits(_ai, _board.Buildings, _board.Units, factory, _board.Catalog).Count, "too expensive");
 			A.CallTo(() => decision.Decide(A<PurchaseRequest>._)).MustHaveHappenedOnceExactly();
 		}
 
@@ -349,7 +368,7 @@ namespace TBS.Tests.Core
 			_board.AddUnit("Infantry", _human, 8, 8); // outnumbered on land, so the AI buys
 			_ai.Money = 1500;
 
-			_ai.Think(_board.Terrains, _board.Buildings, _board.Units);
+			_ai.Think(_board.Terrains, _board.Buildings, _board.Units, _board.Catalog);
 
 			Assert.AreNotEqual(new Vector2(4, 4), infantry.Position, "the infantry left the factory");
 			var bought = _board.Units.Single(u => u.Player == _ai && u != infantry);

@@ -40,7 +40,8 @@ namespace TBS.UI.Screens
 		private readonly Terrain[] _terrains;
 		private TerrainSprites _terrainSprites;
 		private readonly MapDocument _document;
-		private readonly EditorTools _tools = new EditorTools();
+		private readonly UnitCatalog _units;
+		private readonly EditorTools _tools;
 		private Map _map;
 
 		private ContentManager _content;
@@ -63,12 +64,13 @@ namespace TBS.UI.Screens
 			TransitionOnTime = TimeSpan.FromSeconds(1.5);
 			TransitionOffTime = TimeSpan.FromSeconds(0.5);
 
-			UnitCreator.Initialize();
-			_unitTypes = UnitCreator.Types.OrderBy(k => k, StringComparer.Ordinal).ToArray();
+			_units = UnitCatalog.Load();
+			_tools = new EditorTools(_units);
+			_unitTypes = _units.Types.OrderBy(k => k, StringComparer.Ordinal).ToArray();
 
 			_mapName = mapName;
 			_terrains = GameData.CreateTerrains();
-			_map = new MapStore(logging.CreateLogger<MapStore>()).Load(mapName, _terrains, CreatePlayer);
+			_map = new MapStore(logging.CreateLogger<MapStore>()).Load(mapName, _terrains, _units, CreatePlayer);
 			_document = MapDocument.FromMap(_map, _terrains);
 			_document.UseFileNameAsTitle(mapName);
 		}
@@ -354,7 +356,7 @@ namespace TBS.UI.Screens
 			bool oldFileDeleted;
 			try
 			{
-				oldFileDeleted = new MapStore(_logging.CreateLogger<MapStore>()).Save(_document.Name, _document.ToLines(), _terrains, _mapName);
+				oldFileDeleted = new MapStore(_logging.CreateLogger<MapStore>()).Save(_document.Name, _document.ToLines(), _terrains, _units, _mapName);
 			}
 			catch (Exception e) when (e is System.IO.IOException || e is UnauthorizedAccessException || e is System.IO.InvalidDataException)
 			{
