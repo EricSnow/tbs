@@ -1,6 +1,8 @@
 ﻿using System;
 using System.IO;
+using System.Linq;
 using FakeItEasy;
+using Microsoft.Extensions.Logging;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using TBS.AI;
 using TBS.Core.IO;
@@ -70,6 +72,19 @@ namespace TBS.Tests.Core
 
 			Assert.AreEqual(BuiltIn, Reason(factory));
 			Assert.AreEqual(0, factory.Problems.Count);
+		}
+
+		[TestMethod]
+		public void Load_GivesTheDecisionsTheGamesLogging()
+		{
+			var log = new ListLogger<PurchaseDecision>();
+			var logging = A.Fake<ILoggerFactory>();
+			A.CallTo(() => logging.CreateLogger(typeof(PurchaseDecision).FullName)).Returns(log);
+
+			Reason(AIRulesFiles.Load(_fileSystem, Folder, logging));
+
+			Assert.AreEqual(LogLevel.Debug, log.Entries.Single().Level);
+			StringAssert.Contains(log.Entries[0].Message, BuiltIn);
 		}
 
 		[TestMethod]

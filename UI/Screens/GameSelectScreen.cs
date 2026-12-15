@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using Microsoft.Extensions.Logging;
 using TBS.Core.Localization;
 using TBS.Core.Maps;
 using TBS.UI.ScreenManagement;
@@ -10,13 +11,15 @@ namespace TBS.UI.Screens
 	{
 		readonly MenuEntry _mapMenuEntry;
 
+		readonly ILoggerFactory _logging;
 		readonly string[] _maps;
 		int _currentMap;
 
-		public GameSelectScreen()
+		public GameSelectScreen(ILoggerFactory logging)
 			: base(Strings.Play_Title)
 		{
-			_maps = new MapStore().GetMapNames();
+			_logging = logging;
+			_maps = new MapStore(logging.CreateLogger<MapStore>()).GetMapNames();
 
 			// Create our menu entries.
 			_mapMenuEntry = new MenuEntry(string.Empty);
@@ -51,10 +54,11 @@ namespace TBS.UI.Screens
 			GameplayScreen gameplay;
 			try
 			{
-				gameplay = new GameplayScreen(_maps[_currentMap]);
+				gameplay = new GameplayScreen(_logging, _maps[_currentMap]);
 			}
 			catch (Exception ex) when (ex is IOException || ex is InvalidDataException || ex is UnauthorizedAccessException)
 			{
+				_logging.CreateLogger<GameSelectScreen>().LogWarning(ex, "The map {Map} couldn't be loaded to play", _maps[_currentMap]);
 				ScreenManager.AddScreen(new MessageBoxScreen(string.Format(Strings.Error_LoadMap, ex.Message)), e.PlayerIndex);
 				return;
 			}

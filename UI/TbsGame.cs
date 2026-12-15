@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Diagnostics.CodeAnalysis;
+using Microsoft.Extensions.Logging;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using TBS.Core.Localization;
@@ -16,6 +17,10 @@ namespace TBS.UI
 		public GraphicsDeviceManager GraphicsDeviceManager;
 
 		private readonly GeneralSettings _settings;
+		private readonly ILogger<TbsGame> _log;
+
+		/// <summary>Creates the game's loggers; owned and disposed by <see cref="Program"/>.</summary>
+		public ILoggerFactory Logging { get; }
 
 		// By preloading any assets used by UI rendering, we avoid framerate glitches
 		// when they suddenly need to be loaded in the middle of a menu transition.
@@ -27,8 +32,11 @@ namespace TBS.UI
 		/// <summary>
 		/// The main game constructor.
 		/// </summary>
-		public TbsGame()
+		public TbsGame(ILoggerFactory logging)
 		{
+			Logging = logging;
+			_log = logging.CreateLogger<TbsGame>();
+
 			// Mouse and keyboard input are ignored while the window doesn't have focus.
 			var activity = new Input.GameActivity(this);
 			MouseTracker.Initialize(activity);
@@ -36,7 +44,7 @@ namespace TBS.UI
 
 			Content.RootDirectory = "Content";
 
-			_settings = new SettingsManager().Load<GeneralSettings>();
+			_settings = new SettingsManager(logging.CreateLogger<SettingsManager>()).Load<GeneralSettings>();
 			Languages.Apply(_settings.Language);
 
 			GraphicsDeviceManager = new GraphicsDeviceManager(this)
@@ -75,7 +83,7 @@ namespace TBS.UI
 			// Reopen where the window was last time, if that is still on a monitor.
 			var display = GraphicsAdapter.DefaultAdapter.CurrentDisplayMode;
 			var position = WindowPlacement.StartPosition(_settings, new Point(_settings.Width, _settings.Height),
-				new Rectangle(0, 0, display.Width, display.Height), NativeMethods.IsOnAMonitor);
+				new Rectangle(0, 0, display.Width, display.Height), point => NativeMethods.IsOnAMonitor(point, _log));
 			if (position.HasValue)
 				Window.Position = position.Value;
 
@@ -131,13 +139,14 @@ namespace TBS.UI
 		{
 			try
 			{
-				WindowPlacement.Remember(new SettingsManager(), GraphicsDeviceManager.IsFullScreen,
+				WindowPlacement.Remember(new SettingsManager(Logging.CreateLogger<SettingsManager>()), GraphicsDeviceManager.IsFullScreen,
 					GraphicsDeviceManager.PreferredBackBufferWidth, GraphicsDeviceManager.PreferredBackBufferHeight,
 					Window.Position);
 			}
-			catch (System.Exception)
+			catch (System.Exception e)
 			{
 				// Not being able to save the size must not stop the game from closing.
+				_log.LogWarning(e, "The window size and position couldn't be saved");
 			}
 		}
 

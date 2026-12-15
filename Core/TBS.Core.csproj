@@ -15,6 +15,10 @@
     <PackageReference Include="MonoGame.Framework.Native" Version="3.8.6.1" />
   </ItemGroup>
   <ItemGroup>
+    <!-- Logging (#88): only the abstractions; the game picks the provider. -->
+    <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="10.0.0" />
+  </ItemGroup>
+  <ItemGroup>
     <!-- AI decision rules (#23), kept apart from the game so they can grow on their own. -->
     <ProjectReference Include="..\AI\TBS.AI.csproj" />
   </ItemGroup>

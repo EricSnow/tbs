@@ -1,6 +1,8 @@
 ﻿using System;
 using System.IO;
 using System.Reflection;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 using TBS.Core.IO;
 
 namespace TBS.Core.Settings
@@ -18,6 +20,7 @@ namespace TBS.Core.Settings
 	/// <item>Saving writes a temporary file and then replaces the old one, so a
 	/// failed save never leaves a half-written file.</item>
 	/// <item>A file that can't be read is kept as <c>*.corrupt</c> and defaults are used.</item>
+	/// <item>Problems that don't stop the game, such as using defaults, are logged as warnings (#88).</item>
 	/// <item>Settings deriving from <see cref="SettingsBase"/> are upgraded to the current version when loaded.</item>
 	/// </list>
 	/// </remarks>
@@ -28,6 +31,7 @@ namespace TBS.Core.Settings
 		const string CorruptExtension = ".corrupt";
 
 		private readonly IFileSystem _fileSystem;
+		private readonly ILogger<SettingsManager> _log;
 
 		internal string Directory { get; private set; }
 
@@ -39,13 +43,23 @@ namespace TBS.Core.Settings
 		/// game's install folder.
 		/// </summary>
 		public SettingsManager()
-			: this(PhysicalFileSystem.Instance, GamePaths.SettingsDirectory, GamePaths.LegacySettingsDirectory)
+			: this(NullLogger<SettingsManager>.Instance)
 		{
 		}
 
-		internal SettingsManager(IFileSystem fileSystem, string directory, string legacyDirectory = null)
+		/// <summary>
+		/// Settings in the user's settings folder on disk, migrating any from the
+		/// game's install folder, and logging problems to <paramref name="log"/>.
+		/// </summary>
+		public SettingsManager(ILogger<SettingsManager> log)
+			: this(PhysicalFileSystem.Instance, GamePaths.SettingsDirectory, GamePaths.LegacySettingsDirectory, log)
+		{
+		}
+
+		internal SettingsManager(IFileSystem fileSystem, string directory, string legacyDirectory = null, ILogger<SettingsManager> log = null)
 		{
 			_fileSystem = fileSystem;
+			_log = log ?? NullLogger<SettingsManager>.Instance;
 			Directory = directory;
 			LegacyDirectory = legacyDirectory;
 		}
@@ -77,9 +91,10 @@ namespace TBS.Core.Settings
 			{
 				return TryMigrateLegacy(name, out T migrated) ? migrated : Defaults<T>();
 			}
-			catch (Exception)
+			catch (Exception e)
 			{
 				// Unreachable (permissions, locked...): use defaults, but leave the file alone.
+				_log.LogWarning(e, "The settings file {Path} couldn't be opened, so the default settings are used", path);
 				return Defaults<T>();
 			}
 
@@ -89,8 +104,9 @@ namespace TBS.Core.Settings
 				using (stream)
 					settings = Serializer.Read<T>(stream);
 			}
-			catch (Exception)
+			catch (Exception e)
 			{
+				_log.LogWarning(e, "The settings file {Path} couldn't be read, so it is kept as {Extension} and the default settings are used", path, CorruptExtension);
 				KeepCorruptFile(path);
 				return Defaults<T>();
 			}
@@ -115,8 +131,9 @@ namespace TBS.Core.Settings
 				using (var stream = _fileSystem.OpenRead(legacyPath))
 					settings = UpToDate(Serializer.Read<T>(stream));
 			}
-			catch (Exception)
+			catch (Exception e)
 			{
+				_log.LogWarning(e, "The old settings file {Path} couldn't be read, so it isn't copied", legacyPath);
 				settings = default;
 				return false;
 			}
@@ -146,9 +163,10 @@ namespace TBS.Core.Settings
 			{
 				_fileSystem.MoveFile(path, path + CorruptExtension, true);
 			}
-			catch (Exception)
+			catch (Exception e)
 			{
 				// Keeping a copy is a courtesy; defaults are used either way.
+				_log.LogWarning(e, "The unreadable settings file {Path} couldn't be kept", path);
 			}
 		}
 
@@ -182,9 +200,10 @@ namespace TBS.Core.Settings
 				{
 					_fileSystem.DeleteFile(temporary);
 				}
-				catch (Exception)
+				catch (Exception e)
 				{
 					// Leave it; the next save overwrites it.
+					_log.LogWarning(e, "The temporary settings file {Path} couldn't be deleted", temporary);
 				}
 				throw;
 			}
@@ -210,6 +229,7 @@ namespace TBS.Core.Settings
 			}
 			catch (Exception e)
 			{
+				_log.LogWarning(e, "The settings file {Name} couldn't be saved", name);
 				error = e.Message;
 				return false;
 			}

@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using Microsoft.Extensions.Logging;
 using TBS.Core;
 using TBS.Core.Localization;
 using TBS.Core.Maps;
@@ -88,7 +89,7 @@ namespace TBS.UI.Screens
 				ScreenManager.AddScreen(new MessageBoxScreen(Strings.CreateMap_InvalidName), e.PlayerIndex);
 				return;
 			}
-			var maps = new MapStore();
+			var maps = new MapStore(Logging.CreateLogger<MapStore>());
 			if (maps.Exists(_mapName))
 			{
 				ScreenManager.AddScreen(new MessageBoxScreen(string.Format(Strings.CreateMap_AlreadyExists, _mapName)), e.PlayerIndex);
@@ -99,10 +100,11 @@ namespace TBS.UI.Screens
 			try
 			{
 				maps.Create(_mapName, _mapWidth, _mapHeight);
-				editor = new MapEditorScreen(_mapName);
+				editor = new MapEditorScreen(Logging, _mapName);
 			}
 			catch (Exception ex) when (ex is IOException || ex is InvalidDataException || ex is UnauthorizedAccessException)
 			{
+				Logging.CreateLogger<MapEditorCreateScreen>().LogWarning(ex, "The map {Map} couldn't be created", _mapName);
 				ScreenManager.AddScreen(new MessageBoxScreen(string.Format(Strings.Error_CreateMap, ex.Message)), e.PlayerIndex);
 				return;
 			}

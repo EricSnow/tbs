@@ -1,6 +1,8 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.IO;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 
 namespace TBS.AI
 {
@@ -13,12 +15,24 @@ namespace TBS.AI
 	{
 		private readonly Dictionary<string, Func<object>> _creators = new Dictionary<string, Func<object>>(StringComparer.Ordinal);
 		private readonly List<string> _problems = new List<string>();
+		private readonly ILoggerFactory _logging;
+
+		/// <summary>An empty factory; the game uses <see cref="CreateDefault"/> or <see cref="CreateFromFiles"/>.</summary>
+		/// <param name="logging">Where the decisions log what they decide, or null for no logging.</param>
+		internal DecisionFactory(ILoggerFactory logging = null)
+		{
+			_logging = logging ?? NullLoggerFactory.Instance;
+		}
 
 		/// <summary>A factory with the decisions built into the game.</summary>
-		public static DecisionFactory CreateDefault()
+		/// <param name="logging">
+		/// Where the decisions log what they decide (at <see cref="LogLevel.Debug"/>, #88),
+		/// or null for no logging.
+		/// </param>
+		public static DecisionFactory CreateDefault(ILoggerFactory logging = null)
 		{
-			var factory = new DecisionFactory();
-			factory.Register<PurchaseRequest, PurchaseResponse>(PurchaseDecision.DecisionName, () => new PurchaseDecision());
+			var factory = new DecisionFactory(logging);
+			factory.RegisterPurchase(PurchaseSettings.BuiltIn);
 			return factory;
 		}
 
@@ -33,12 +47,16 @@ namespace TBS.AI
 		/// as <see cref="PurchaseDecision.DecisionName"/>), or null when it has none. It
 		/// may throw <see cref="IOException"/> or <see cref="UnauthorizedAccessException"/>.
 		/// </param>
-		public static DecisionFactory CreateFromFiles(Func<string, string> readSettings)
+		/// <param name="logging">
+		/// Where the decisions log what they decide (at <see cref="LogLevel.Debug"/>, #88),
+		/// or null for no logging.
+		/// </param>
+		public static DecisionFactory CreateFromFiles(Func<string, string> readSettings, ILoggerFactory logging = null)
 		{
 			if (readSettings == null)
 				throw new ArgumentNullException(nameof(readSettings));
 
-			var factory = CreateDefault();
+			var factory = CreateDefault(logging);
 			var name = PurchaseDecision.DecisionName;
 			try
 			{
@@ -46,7 +64,7 @@ namespace TBS.AI
 				if (text != null)
 				{
 					var settings = PurchaseSettingsReader.Parse(text);
-					factory.Register<PurchaseRequest, PurchaseResponse>(name, () => new PurchaseDecision(settings));
+					factory.RegisterPurchase(settings);
 				}
 			}
 			catch (Exception ex) when (ex is InvalidDataException || ex is IOException || ex is UnauthorizedAccessException)
@@ -61,6 +79,13 @@ namespace TBS.AI
 		/// with the decision's name. Empty when every file was fine (or there were none).
 		/// </summary>
 		public IReadOnlyList<string> Problems => _problems;
+
+		/// <summary>Registers (or replaces) the purchase decision, with these settings and the factory's logging.</summary>
+		private void RegisterPurchase(PurchaseSettings settings)
+		{
+			var log = _logging.CreateLogger<PurchaseDecision>();
+			Register<PurchaseRequest, PurchaseResponse>(PurchaseDecision.DecisionName, () => new PurchaseDecision(settings, log));
+		}
 
 		/// <summary>Registers (or replaces) how a decision is created.</summary>
 		internal void Register<TRequest, TResponse>(string name, Func<IDecision<TRequest, TResponse>> create)
