@@ -25,9 +25,33 @@ namespace TBS.Tests.Core
 		[DataRow("# comment", false)]
 		[DataRow("Island #2", true)]
 		[DataRow(null, false)]
+		[DataRow("CON", false)]
+		[DataRow("prn", false)]
+		[DataRow("Aux", false)]
+		[DataRow("NUL", false)]
+		[DataRow("nul.txt", false)]
+		[DataRow("NUL .txt", false)]
+		[DataRow("COM1", false)]
+		[DataRow("com9.map", false)]
+		[DataRow("LPT1", false)]
+		[DataRow("Lpt9", false)]
+		[DataRow("lpt5.tar.gz", false)]
+		[DataRow("COM10", true)]
+		[DataRow("LPT0", true)]
+		[DataRow("Console", true)]
+		[DataRow("Null island", true)]
+		[DataRow("My CON", true)]
+		[DataRow("v1.CON", true)]
 		public void IsValidMapName(string name, bool valid)
 		{
 			Assert.AreEqual(valid, GamePaths.IsValidMapName(name));
+		}
+
+		[TestMethod]
+		public void IsValidMapName_AllowsUpToTheMaximumLength()
+		{
+			Assert.IsTrue(GamePaths.IsValidMapName(new string('a', GamePaths.MaxMapNameLength)));
+			Assert.IsFalse(GamePaths.IsValidMapName(new string('a', GamePaths.MaxMapNameLength + 1)));
 		}
 
 		[TestMethod]

@@ -1,5 +1,7 @@
 ﻿using System;
+using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 
 namespace TBS.Core
 {
@@ -34,6 +36,22 @@ namespace TBS.Core
 		internal static string AIDirectory { get; } = Path.Combine(ContentDirectory, "AI");
 
 		/// <summary>
+		/// The longest map name allowed. Keeps the full path of a user map well within
+		/// Windows' 260-character limit, and the title fits on the screen.
+		/// </summary>
+		internal const int MaxMapNameLength = 100;
+
+		/// <summary>
+		/// Device names Windows reserves: a file called, say, <c>NUL.txt</c> can't be
+		/// created or opened as a file, in any case and with any extension.
+		/// </summary>
+		private static readonly HashSet<string> ReservedFileNames = new HashSet<string>(
+			new[] { "CON", "PRN", "AUX", "NUL" }
+				.Concat(Enumerable.Range(1, 9).Select(i => "COM" + i))
+				.Concat(Enumerable.Range(1, 9).Select(i => "LPT" + i)),
+			StringComparer.OrdinalIgnoreCase);
+
+		/// <summary>
 		/// Whether a user-typed map name can safely be used as a file name and as the
 		/// map's title, the file's first line (which map files would skip as a comment
 		/// if it started with '#').
@@ -41,10 +59,23 @@ namespace TBS.Core
 		public static bool IsValidMapName(string mapName)
 		{
 			return !string.IsNullOrWhiteSpace(mapName)
+				&& mapName.Length <= MaxMapNameLength
 				&& mapName.Trim() == mapName
 				&& !mapName.StartsWith("#")
 				&& !mapName.EndsWith(".")
-				&& mapName.IndexOfAny(Path.GetInvalidFileNameChars()) < 0;
+				&& mapName.IndexOfAny(Path.GetInvalidFileNameChars()) < 0
+				&& !IsReservedFileName(mapName);
+		}
+
+		/// <summary>
+		/// Whether Windows treats the name as a device: what comes before the first dot
+		/// (trailing spaces ignored, as Windows does) is a reserved name.
+		/// </summary>
+		private static bool IsReservedFileName(string name)
+		{
+			var dot = name.IndexOf('.');
+			var stem = (dot < 0 ? name : name.Substring(0, dot)).TrimEnd(' ');
+			return ReservedFileNames.Contains(stem);
 		}
 	}
 }
