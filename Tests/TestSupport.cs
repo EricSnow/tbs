@@ -33,6 +33,7 @@ namespace TBS.Tests
 	{
 		public static string Directory => Path.Combine(AppContext.BaseDirectory, "TestData");
 		public static string UnitsFile => Path.Combine(Directory, "Units.xml");
+		public static string DamageChartFile => Path.Combine(Directory, "DamageChart.xml");
 		public static string MapsDirectory => Path.Combine(Directory, "Maps");
 		public static string LocalizationDirectory => Path.Combine(Directory, "Localization");
 		public static string AIDirectory => Path.Combine(Directory, "AI");
@@ -40,15 +41,17 @@ namespace TBS.Tests
 
 		public static XDocument UnitsXml() => XDocument.Load(UnitsFile);
 
-		/// <summary>A new catalogue of the units in Units.xml.</summary>
-		public static UnitCatalog Catalog() => UnitCatalog.FromXml(UnitsXml());
+		public static XDocument DamageChartXml() => XDocument.Load(DamageChartFile);
+
+		/// <summary>A new catalogue of the units in Units.xml and DamageChart.xml.</summary>
+		public static UnitCatalog Catalog() => UnitCatalog.FromXml(UnitsXml(), DamageChartXml());
 
 		/// <summary>A new catalogue of the units in Units.xml, with one unit type at another price.</summary>
 		public static UnitCatalog CatalogWithPrice(string type, int price)
 		{
 			var units = UnitsXml();
 			units.Root.Elements().Single(e => e.Attribute("Name").Value == type).SetAttributeValue("Price", price);
-			return UnitCatalog.FromXml(units);
+			return UnitCatalog.FromXml(units, DamageChartXml());
 		}
 
 		/// <summary>Unit types defined in Units.xml.</summary>

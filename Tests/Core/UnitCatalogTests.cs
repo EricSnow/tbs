@@ -16,19 +16,23 @@ namespace TBS.Tests.Core
 	[TestClass]
 	public class UnitCatalogTests
 	{
-		private readonly UnitCatalog _catalog = UnitCatalog.FromXml(TestData.UnitsXml());
+		private readonly UnitCatalog _catalog = UnitCatalog.FromXml(TestData.UnitsXml(), TestData.DamageChartXml());
 
 		[TestMethod]
-		public void Load_FromFileSystem_ReadsTheUnitsFile()
+		public void Load_FromFileSystem_ReadsTheUnitsAndDamageChartFiles()
 		{
 			var fileSystem = A.Fake<IFileSystem>();
 			var xml = File.ReadAllBytes(TestData.UnitsFile);
+			var chart = File.ReadAllBytes(TestData.DamageChartFile);
 			A.CallTo(() => fileSystem.OpenRead("units.xml")).ReturnsLazily(() => new MemoryStream(xml));
+			A.CallTo(() => fileSystem.OpenRead("chart.xml")).ReturnsLazily(() => new MemoryStream(chart));
 
-			var catalog = UnitCatalog.Load(fileSystem, "units.xml");
+			var catalog = UnitCatalog.Load(fileSystem, "units.xml", "chart.xml");
 
 			A.CallTo(() => fileSystem.OpenRead("units.xml")).MustHaveHappenedOnceExactly();
+			A.CallTo(() => fileSystem.OpenRead("chart.xml")).MustHaveHappenedOnceExactly();
 			Assert.AreEqual(1500, catalog.Price("Infantry"));
+			Assert.AreEqual(75, catalog.BaseDamage("Tank", "Infantry"));
 		}
 
 		[TestMethod]
@@ -40,13 +44,27 @@ namespace TBS.Tests.Core
 				"<Units><Unit Name=\"Infantry\" Price=\"&price;\" /></Units>");
 			A.CallTo(() => fileSystem.OpenRead("units.xml")).ReturnsLazily(() => new MemoryStream(xml));
 
-			Assert.ThrowsExactly<XmlException>(() => UnitCatalog.Load(fileSystem, "units.xml"));
+			Assert.ThrowsExactly<XmlException>(() => UnitCatalog.Load(fileSystem, "units.xml", "chart.xml"));
+		}
+
+		[TestMethod]
+		public void Load_ADamageChartWithADtd_RefusesIt()
+		{
+			var fileSystem = A.Fake<IFileSystem>();
+			var units = File.ReadAllBytes(TestData.UnitsFile);
+			var chart = Encoding.UTF8.GetBytes(
+				"<?xml version=\"1.0\"?>\n<!DOCTYPE DamageChart [<!ENTITY d \"55/0\">]>\n" +
+				"<DamageChart><Attacker Type=\"Tank\" DefaultLand=\"&d;\" /></DamageChart>");
+			A.CallTo(() => fileSystem.OpenRead("units.xml")).ReturnsLazily(() => new MemoryStream(units));
+			A.CallTo(() => fileSystem.OpenRead("chart.xml")).ReturnsLazily(() => new MemoryStream(chart));
+
+			Assert.ThrowsExactly<XmlException>(() => UnitCatalog.Load(fileSystem, "units.xml", "chart.xml"));
 		}
 
 		[TestMethod]
 		public void FromXml_WithoutUnitsRoot_Throws()
 		{
-			Assert.ThrowsExactly<InvalidDataException>(() => UnitCatalog.FromXml(XDocument.Parse("<Things />")));
+			Assert.ThrowsExactly<InvalidDataException>(() => UnitCatalog.FromXml(XDocument.Parse("<Things />"), TestData.DamageChartXml()));
 		}
 
 		[TestMethod]
@@ -55,7 +73,7 @@ namespace TBS.Tests.Core
 			var units = TestData.UnitsXml();
 			units.Root.Element("Unit").SetAttributeValue("Price", "free");
 
-			Assert.ThrowsExactly<InvalidDataException>(() => UnitCatalog.FromXml(units));
+			Assert.ThrowsExactly<InvalidDataException>(() => UnitCatalog.FromXml(units, TestData.DamageChartXml()));
 		}
 
 		[TestMethod]
@@ -64,7 +82,7 @@ namespace TBS.Tests.Core
 			var units = TestData.UnitsXml();
 			units.Root.Element("Unit").SetAttributeValue("Price", "999");
 
-			var custom = UnitCatalog.FromXml(units);
+			var custom = UnitCatalog.FromXml(units, TestData.DamageChartXml());
 
 			Assert.AreEqual(999, custom.Price("Infantry"));
 			Assert.AreEqual(1500, _catalog.Price("Infantry"));
@@ -91,7 +109,7 @@ namespace TBS.Tests.Core
 		[TestMethod]
 		public void Create_UnitKeepsItsCatalogue()
 		{
-			var other = UnitCatalog.FromXml(TestData.UnitsXml());
+			var other = UnitCatalog.FromXml(TestData.UnitsXml(), TestData.DamageChartXml());
 			var player = new Player(1, 1);
 
 			Assert.AreSame(_catalog, _catalog.Create("Tank", player, Vector2.Zero).Catalog);
@@ -197,7 +215,7 @@ namespace TBS.Tests.Core
 			var units = TestData.UnitsXml();
 			units.Root.Elements().Single(e => e.Attribute("Name").Value == "Rig").SetAttributeValue("CanCarry", "Infantry,Dragon");
 
-			var error = Assert.ThrowsExactly<InvalidDataException>(() => UnitCatalog.FromXml(units));
+			var error = Assert.ThrowsExactly<InvalidDataException>(() => UnitCatalog.FromXml(units, TestData.DamageChartXml()));
 			StringAssert.Contains(error.Message, "Dragon");
 		}
 

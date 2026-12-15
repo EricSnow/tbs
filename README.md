@@ -28,7 +28,7 @@ Settings and the maps you create or edit in the map editor are saved per user, i
 ```
 dotnet test --project Tests/TBS.Tests.csproj
 ```
-Visual Studio's Test Explorer runs them too. Test data comes from the game itself: `Units.xml`, the maps in `UI/Content/Maps` and the `.resx` files are copied next to the tests.
+Visual Studio's Test Explorer runs them too. Test data comes from the game itself: `Units.xml`, `DamageChart.xml`, the maps in `UI/Content/Maps` and the `.resx` files are copied next to the tests.
 
 ### Code coverage
 * CI measures line coverage of the **game logic**: the `TBS.Core`, `TBS.UI` and `TBS.AI` assemblies, without the UI's screens and screen management (`TBS.UI.Screens`, `TBS.UI.ScreenManagement`) and without code marked `[ExcludeFromCodeCoverage]`.
@@ -57,4 +57,4 @@ How the AI buys units can be tuned without recompiling, in `Content/AI/Purchase.
 The [TBS wiki](https://github.com/EricSnow/tbs/wiki) has a page for every moderate or major update: what changed for players and in the code, newest first.
 
 ---
-Last update: 2026-12-14, [Log files and a crash message](https://github.com/EricSnow/tbs/wiki/Update-2026%E2%80%9012%E2%80%9014-Log-files-and-a-crash-message)
+Last update: 2026-12-14, [Damage chart in a file](https://github.com/EricSnow/tbs/wiki/Update-2026%E2%80%9012%E2%80%9014-Damage-chart-in-a-file)

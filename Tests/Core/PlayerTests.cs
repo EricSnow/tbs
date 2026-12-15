@@ -120,7 +120,7 @@ namespace TBS.Tests.Core
 			var units = TestData.UnitsXml();
 			foreach (var unit in units.Root.Elements().Where(u => (string)u.Attribute("Building") == "Factory"))
 				unit.SetAttributeValue("Building", "Port");
-			var nothingFromFactories = UnitCatalog.FromXml(units);
+			var nothingFromFactories = UnitCatalog.FromXml(units, TestData.DamageChartXml());
 			var player = new Player(1, 1, 50000);
 			new Building("Factory", player, Vector2.Zero);
 
