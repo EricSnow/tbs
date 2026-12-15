@@ -11,7 +11,7 @@ using TBS.Core.Players;
 using TBS.Core.Session;
 using TBS.Core.Units;
 
-// UnitCreator and the UI culture are process-wide, so run tests one at a time.
+// The UI culture is process-wide, so run tests one at a time.
 [assembly: DoNotParallelize]
 
 namespace TBS.Tests
@@ -23,7 +23,6 @@ namespace TBS.Tests
 		public static void Initialize(TestContext context)
 		{
 			TestData.UseEnglish();
-			UnitCreator.Initialize(TestData.UnitsXml());
 		}
 	}
 

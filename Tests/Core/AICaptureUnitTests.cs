@@ -36,7 +36,7 @@ namespace TBS.Tests.Core
 		[TestMethod]
 		public void ACaptureUnitBought_CountsThisTurnAndTheNext_ButNotAfter()
 		{
-			_ai.RecordPurchase(UnitCreator.Unit("Infantry", _ai, Vector2.Zero));
+			_ai.RecordPurchase(_board.Catalog.Create("Infantry", _ai, Vector2.Zero));
 			Assert.IsTrue(_ai.BoughtCaptureUnitRecently, "this turn");
 
 			_ai.StartTurn();
@@ -49,7 +49,7 @@ namespace TBS.Tests.Core
 		[TestMethod]
 		public void OtherUnitsBought_DontCount()
 		{
-			_ai.RecordPurchase(UnitCreator.Unit("Tank", _ai, Vector2.Zero));
+			_ai.RecordPurchase(_board.Catalog.Create("Tank", _ai, Vector2.Zero));
 
 			Assert.IsFalse(_ai.BoughtCaptureUnitRecently);
 		}
@@ -57,9 +57,9 @@ namespace TBS.Tests.Core
 		[TestMethod]
 		public void BuyingAgain_KeepsItRecent()
 		{
-			_ai.RecordPurchase(UnitCreator.Unit("Mech", _ai, Vector2.Zero));
+			_ai.RecordPurchase(_board.Catalog.Create("Mech", _ai, Vector2.Zero));
 			_ai.StartTurn();
-			_ai.RecordPurchase(UnitCreator.Unit("Bike", _ai, Vector2.Zero));
+			_ai.RecordPurchase(_board.Catalog.Create("Bike", _ai, Vector2.Zero));
 			_ai.StartTurn();
 
 			Assert.IsTrue(_ai.BoughtCaptureUnitRecently, "the bike was bought on its previous turn");
@@ -118,7 +118,7 @@ namespace TBS.Tests.Core
 			Assert.AreEqual(3, request.CapturableBuildings, "the neutral city and the enemy's HQ and city");
 			Assert.IsFalse(request.BoughtCaptureUnitRecently);
 
-			_ai.RecordPurchase(UnitCreator.Unit("Bike", _ai, Vector2.Zero));
+			_ai.RecordPurchase(_board.Catalog.Create("Bike", _ai, Vector2.Zero));
 			Assert.IsTrue(AIPurchasing.RequestFor(_ai, new[] { factory }, _board.Buildings, _board.Units, AIPurchasing.Options(_board.Catalog))
 				.BoughtCaptureUnitRecently);
 		}
@@ -150,7 +150,7 @@ namespace TBS.Tests.Core
 			_board.AddBuilding("Factory", _ai, 0, 0);
 			_board.AddUnit("Infantry", _human, 8, 8);
 			_ai.Money = 9000;
-			_ai.RecordPurchase(UnitCreator.Unit("Infantry", new Player(0, 1), Vector2.Zero));
+			_ai.RecordPurchase(_board.Catalog.Create("Infantry", new Player(0, 1), Vector2.Zero));
 			_ai.StartTurn();
 
 			var bought = AIPurchasing.BuyUnits(_ai, _board.Buildings, _board.Units, DecisionFactory.CreateDefault(), _board.Catalog);
@@ -218,7 +218,7 @@ namespace TBS.Tests.Core
 			Assert.AreSame(near, HeadFor(first, claimed));
 			Assert.AreSame(far, HeadFor(second, claimed));
 			CollectionAssert.AreEquivalent(new[] { near, far }, claimed.ToArray());
-			Assert.IsNull(HeadFor(UnitCreator.Unit("Infantry", _ai, new Vector2(4, 4)), claimed), "nothing left");
+			Assert.IsNull(HeadFor(_board.Catalog.Create("Infantry", _ai, new Vector2(4, 4)), claimed), "nothing left");
 		}
 
 		[TestMethod]

@@ -11,6 +11,7 @@ namespace TBS.Tests.Core
 	{
 		private Player _red;
 		private Player _blue;
+		private readonly UnitCatalog _catalog = TestData.Catalog();
 
 		[TestInitialize]
 		public void SetUp()
@@ -90,7 +91,7 @@ namespace TBS.Tests.Core
 		{
 			var city = new Building("City", _blue, Vector2.Zero);
 
-			city.Capture(UnitCreator.Unit("Infantry", _red, Vector2.Zero));
+			city.Capture(_catalog.Create("Infantry", _red, Vector2.Zero));
 
 			Assert.IsNull(city.Player);
 			CollectionAssert.DoesNotContain(_blue.Buildings, city);
@@ -102,7 +103,7 @@ namespace TBS.Tests.Core
 		{
 			var city = new Building("City", null, Vector2.Zero);
 
-			city.Capture(UnitCreator.Unit("Infantry", _red, Vector2.Zero));
+			city.Capture(_catalog.Create("Infantry", _red, Vector2.Zero));
 
 			Assert.AreSame(_red, city.Player);
 			CollectionAssert.Contains(_red.Buildings, city);
@@ -113,7 +114,7 @@ namespace TBS.Tests.Core
 		public void Capture_TwiceFromAnEnemy_NeutralThenOurs()
 		{
 			var city = new Building("City", _blue, Vector2.Zero);
-			var infantry = UnitCreator.Unit("Infantry", _red, Vector2.Zero);
+			var infantry = _catalog.Create("Infantry", _red, Vector2.Zero);
 
 			city.Capture(infantry);
 			city.Capture(infantry);
@@ -126,7 +127,7 @@ namespace TBS.Tests.Core
 		public void Capture_LifeDoesntMatter()
 		{
 			var city = new Building("City", null, Vector2.Zero);
-			var infantry = UnitCreator.Unit("Infantry", _red, Vector2.Zero);
+			var infantry = _catalog.Create("Infantry", _red, Vector2.Zero);
 			infantry.Life = 1;
 
 			city.Capture(infantry);
@@ -139,7 +140,7 @@ namespace TBS.Tests.Core
 		{
 			var city = new Building("City", _red, Vector2.Zero);
 
-			city.Capture(UnitCreator.Unit("Infantry", _red, Vector2.Zero));
+			city.Capture(_catalog.Create("Infantry", _red, Vector2.Zero));
 
 			Assert.AreSame(_red, city.Player);
 			Assert.IsFalse(city.Neutralized);
@@ -150,7 +151,7 @@ namespace TBS.Tests.Core
 		{
 			var hq = new Building("Headquarter", _blue, Vector2.Zero);
 
-			hq.Capture(UnitCreator.Unit("Infantry", _red, Vector2.Zero));
+			hq.Capture(_catalog.Create("Infantry", _red, Vector2.Zero));
 
 			Assert.IsNull(hq.Player);
 			Assert.IsFalse(_blue.Defeated);
@@ -161,7 +162,7 @@ namespace TBS.Tests.Core
 		public void Capture_ANeutralEnemyHeadquarters_DefeatsItsOwner()
 		{
 			var hq = new Building("Headquarter", _blue, Vector2.Zero);
-			var infantry = UnitCreator.Unit("Infantry", _red, Vector2.Zero);
+			var infantry = _catalog.Create("Infantry", _red, Vector2.Zero);
 
 			hq.Capture(infantry);
 			hq.Capture(infantry);
@@ -175,9 +176,9 @@ namespace TBS.Tests.Core
 		public void Capture_OurOwnNeutralHeadquarters_WinsItBack()
 		{
 			var hq = new Building("Headquarter", _blue, Vector2.Zero);
-			hq.Capture(UnitCreator.Unit("Infantry", _red, Vector2.Zero));
+			hq.Capture(_catalog.Create("Infantry", _red, Vector2.Zero));
 
-			hq.Capture(UnitCreator.Unit("Infantry", _blue, Vector2.One));
+			hq.Capture(_catalog.Create("Infantry", _blue, Vector2.One));
 
 			Assert.AreSame(_blue, hq.Player);
 			Assert.IsFalse(_blue.Defeated);
@@ -189,7 +190,7 @@ namespace TBS.Tests.Core
 		{
 			var hq = new Building("Headquarter", null, Vector2.Zero);
 
-			hq.Capture(UnitCreator.Unit("Infantry", _red, Vector2.Zero));
+			hq.Capture(_catalog.Create("Infantry", _red, Vector2.Zero));
 
 			Assert.AreSame(_red, hq.Player);
 			Assert.IsFalse(_red.Defeated);
@@ -200,7 +201,7 @@ namespace TBS.Tests.Core
 		public void NextTurn_TheMarkStaysUntilTheCapturerPlaysAgain()
 		{
 			var city = new Building("City", _blue, Vector2.Zero);
-			city.Capture(UnitCreator.Unit("Infantry", _red, Vector2.Zero));
+			city.Capture(_catalog.Create("Infantry", _red, Vector2.Zero));
 
 			city.NextTurn(_blue);
 			Assert.IsTrue(city.Neutralized, "still marked during the other players' turns");

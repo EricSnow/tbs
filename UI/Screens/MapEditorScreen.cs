@@ -64,8 +64,7 @@ namespace TBS.UI.Screens
 			TransitionOnTime = TimeSpan.FromSeconds(1.5);
 			TransitionOffTime = TimeSpan.FromSeconds(0.5);
 
-			UnitCreator.Initialize();
-			_units = UnitCreator.Catalog;
+			_units = UnitCatalog.Load();
 			_tools = new EditorTools(_units);
 			_unitTypes = _units.Types.OrderBy(k => k, StringComparer.Ordinal).ToArray();
 

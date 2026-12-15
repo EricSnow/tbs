@@ -30,7 +30,7 @@ namespace TBS.Tests.Core
 		/// The AI bought a unit that can capture this turn, so the rule that buys one
 		/// first (#50) leaves the purchase to the other rules.
 		/// </summary>
-		private void CaptureUnitBoughtThisTurn() => _ai.RecordPurchase(UnitCreator.Unit("Infantry", new Player(0, 1), Vector2.Zero));
+		private void CaptureUnitBoughtThisTurn() => _ai.RecordPurchase(_board.Catalog.Create("Infantry", new Player(0, 1), Vector2.Zero));
 
 		// ---- Step 6: requests from the game state ----
 
@@ -75,11 +75,11 @@ namespace TBS.Tests.Core
 		[TestMethod]
 		public void BaseDamage_IsTheBestWeaponsDamage()
 		{
-			Assert.AreEqual(75, UnitCreator.BaseDamage("Tank", "Infantry"), "machine gun");
-			Assert.AreEqual(85, UnitCreator.BaseDamage("Tank", "Recon"), "cannon beats machine gun");
-			Assert.AreEqual(0, UnitCreator.BaseDamage("Tank", "Fighter"), "can't hit aircraft");
-			Assert.AreEqual(0, UnitCreator.BaseDamage("Tank", "Dragon"), "unknown type");
-			Assert.AreEqual(27, UnitCreator.Types.Count());
+			Assert.AreEqual(75, _board.Catalog.BaseDamage("Tank", "Infantry"), "machine gun");
+			Assert.AreEqual(85, _board.Catalog.BaseDamage("Tank", "Recon"), "cannon beats machine gun");
+			Assert.AreEqual(0, _board.Catalog.BaseDamage("Tank", "Fighter"), "can't hit aircraft");
+			Assert.AreEqual(0, _board.Catalog.BaseDamage("Tank", "Dragon"), "unknown type");
+			Assert.AreEqual(27, _board.Catalog.Types.Count());
 		}
 
 		[TestMethod]

@@ -110,7 +110,7 @@ namespace TBS.Tests.Core
 
 			Assert.AreEqual(ammo * 2, other.Ammo);
 			Assert.AreEqual(gas * 2, other.Gas);
-			Assert.IsTrue(other.Ammo > UnitCreator.Definition("Tank").Ammo);
+			Assert.IsTrue(other.Ammo > _board.Catalog.Definition("Tank").Ammo);
 		}
 
 		[TestMethod]

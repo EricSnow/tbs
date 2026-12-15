@@ -1,6 +1,5 @@
 ﻿using Microsoft.VisualStudio.TestTools.UnitTesting;
 using TBS.Core.Players;
-using TBS.Core.Units;
 
 namespace TBS.Tests
 {
@@ -10,7 +9,7 @@ namespace TBS.Tests
 		[TestMethod]
 		public void UnitDefinitionsLoad()
 		{
-			Assert.IsNotNull(UnitCreator.Unit("Infantry", new Player(1, 1), Microsoft.Xna.Framework.Vector2.Zero));
+			Assert.IsNotNull(TestData.Catalog().Create("Infantry", new Player(1, 1), Microsoft.Xna.Framework.Vector2.Zero));
 		}
 	}
 }

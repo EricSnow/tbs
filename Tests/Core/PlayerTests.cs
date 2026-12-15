@@ -51,7 +51,7 @@ namespace TBS.Tests.Core
 		{
 			var player = new Player(1, 1, 100);
 			new Building("City", player, Vector2.Zero);
-			var unit = UnitCreator.Unit("Infantry", player, Vector2.Zero);
+			var unit = TestData.Catalog().Create("Infantry", player, Vector2.Zero);
 			unit.Moved = true;
 
 			player.NextTurn();
@@ -76,7 +76,7 @@ namespace TBS.Tests.Core
 		public void GetEliminationReason_WithUnits_IsNull()
 		{
 			var player = new Player(1, 1);
-			UnitCreator.Unit("Infantry", player, Vector2.Zero);
+			TestData.Catalog().Create("Infantry", player, Vector2.Zero);
 
 			Assert.IsNull(player.GetEliminationReason(TestData.Catalog()));
 		}
