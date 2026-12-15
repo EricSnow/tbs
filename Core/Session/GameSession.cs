@@ -635,14 +635,12 @@ namespace TBS.Core.Session
 			// Neutral marks go once their capturer plays again (#77).
 			ClearNeutralMarks(CurrentPlayer);
 
-			// Heal units on friendly buildings
-			foreach (var u in Units.Where(u =>
-					u.Player.Number == CurrentPlayerNumber
-					&& Buildings[(int)u.Position.Y, (int)u.Position.X] != null
-					&& Buildings[(int)u.Position.Y, (int)u.Position.X].Player == u.Player
-					&& (Buildings[(int)u.Position.Y, (int)u.Position.X].Type == u.Building
-					|| u.Building == "Factory")))
+			// Heal and resupply units on friendly buildings
+			foreach (var u in Units.Where(u => u.Player == CurrentPlayer && u.IsServicedBy(BuildingAt(u.Position))))
+			{
 				u.Heal();
+				u.Resupply();
+			}
 
 			// Next turn
 			CurrentPlayer.NextTurn();
