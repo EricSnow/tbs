@@ -135,7 +135,7 @@ namespace TBS.Tests.Core
 			Think();
 
 			Assert.IsNull(infantry.Carrier);
-			Assert.AreEqual(new Vector2(3, 0), infantry.Position);
+			Assert.AreEqual(new Point(3, 0), infantry.Position);
 		}
 
 		// ----- Carrying and dropping
@@ -151,7 +151,7 @@ namespace TBS.Tests.Core
 
 			Think();
 
-			Assert.AreEqual(6, AITransport.Distance(rig.Position, Vector2.Zero), "a full move towards the city");
+			Assert.AreEqual(6, AITransport.Distance(rig.Position, Point.Zero), "a full move towards the city");
 			Assert.IsTrue(rig.Position.X > 0);
 			Assert.AreSame(rig, infantry.Carrier);
 			Assert.AreEqual(rig.Position, infantry.Position);
@@ -172,7 +172,7 @@ namespace TBS.Tests.Core
 
 			Think();
 
-			Assert.IsTrue(AITransport.Distance(rig.Position, new Vector2(9, 0)) <= Unit.DropDistance + 1);
+			Assert.IsTrue(AITransport.Distance(rig.Position, new Point(9, 0)) <= Unit.DropDistance + 1);
 			Assert.AreEqual(0, rig.Cargo.Count);
 			CollectionAssert.IsSubsetOf(new[] { infantry, mech }, _board.Units);
 			Assert.IsTrue(infantry.Moved && mech.Moved, "dropped units are done for the turn");
@@ -206,7 +206,7 @@ namespace TBS.Tests.Core
 
 			Think();
 
-			var bought = _ai.Units.Single(u => u.Position == new Vector2(2, 4));
+			var bought = _ai.Units.Single(u => u.Position == new Point(2, 4));
 			Assert.AreEqual("Recon", bought.Type, "4,000: the cheapest Factory unit that carries Infantry");
 			Assert.AreEqual(0, _ai.Money);
 			CollectionAssert.Contains(_board.Units, bought);

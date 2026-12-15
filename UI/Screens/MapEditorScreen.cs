@@ -412,17 +412,17 @@ namespace TBS.UI.Screens
 				_texturesUnitsPreview[u.Type].Draw(
 					spriteBatch,
 					u.Position.Y / 100f + 0.106f,
-					_gridWidth * u.Position,
+					_gridWidth * u.Position.ToVector2(),
 					u.Player.Version - 1,
 					Color.White,
 					u.Player.Number == 1 ? SpriteEffects.FlipHorizontally : SpriteEffects.None);
 				if (u.Life <= 90)
-					_fontLife.Draw(spriteBatch, 0.91f, _gridWidth * u.Position + new Vector2(_gridWidth - 8, _gridHeight - 8), (int)Math.Ceiling((double)u.Life / 10));
+					_fontLife.Draw(spriteBatch, 0.91f, _gridWidth * u.Position.ToVector2() + new Vector2(_gridWidth - 8, _gridHeight - 8), (int)Math.Ceiling((double)u.Life / 10));
 
 				// How many units are aboard, opposite the life, as in the game (#48)
-				var aboard = _document.CargoAt(u.Position.ToPoint()).Count;
+				var aboard = _document.CargoAt(u.Position).Count;
 				if (aboard > 0)
-					_fontLife.Draw(spriteBatch, 0.91f, _gridWidth * u.Position + new Vector2(0, _gridHeight - 8), Math.Min(aboard, 9), Color.Gold);
+					_fontLife.Draw(spriteBatch, 0.91f, _gridWidth * u.Position.ToVector2() + new Vector2(0, _gridHeight - 8), Math.Min(aboard, 9), Color.Gold);
 			}
 			if (_cursorTile.HasValue)
 				_cursor.Draw(spriteBatch, 0.899f, new Vector2(_cursorTile.Value.X * _gridWidth, _cursorTile.Value.Y * _gridHeight));

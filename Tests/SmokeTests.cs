@@ -9,7 +9,7 @@ namespace TBS.Tests
 		[TestMethod]
 		public void UnitDefinitionsLoad()
 		{
-			Assert.IsNotNull(TestData.Catalog().Create("Infantry", new Player(1, 1), Microsoft.Xna.Framework.Vector2.Zero));
+			Assert.IsNotNull(TestData.Catalog().Create("Infantry", new Player(1, 1), Microsoft.Xna.Framework.Point.Zero));
 		}
 	}
 }

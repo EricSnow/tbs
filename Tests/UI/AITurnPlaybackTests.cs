@@ -33,7 +33,7 @@ namespace TBS.Tests.UI
 		private GameSession AITurn()
 		{
 			var session = _board.Session();
-			session.Execute(GameSession.ContextEndTurn, GameSession.ActionEndTurn, Vector2.Zero);
+			session.Execute(GameSession.ContextEndTurn, GameSession.ActionEndTurn, Point.Zero);
 			Assert.IsTrue(session.IsAITurn);
 			return session;
 		}
@@ -95,7 +95,7 @@ namespace TBS.Tests.UI
 			Wait(playback, 16);
 			Assert.AreEqual(1, _slides.Count);
 			Assert.AreSame(first, _slides[0].Step.Unit);
-			Assert.AreEqual(new Vector2(8, 0), _slides[0].Step.From);
+			Assert.AreEqual(new Point(8, 0), _slides[0].Step.From);
 			Assert.AreEqual(600, _slides[0].Milliseconds);
 			Assert.IsFalse(second.Moved);
 
@@ -153,7 +153,7 @@ namespace TBS.Tests.UI
 			Wait(playback, 16);
 
 			Assert.IsFalse(playback.IsPlaying);
-			Assert.AreEqual(new Vector2(6, 0), aiUnit.Position);
+			Assert.AreEqual(new Point(6, 0), aiUnit.Position);
 			Assert.AreEqual(1, session.CurrentPlayerNumber);
 			Assert.AreEqual(0, _slides.Count, "nothing is animated");
 		}
@@ -172,13 +172,13 @@ namespace TBS.Tests.UI
 			playback.Skip();
 
 			Assert.IsTrue(second.Moved);
-			Assert.AreEqual(new Vector2(6, 8), second.Position);
+			Assert.AreEqual(new Point(6, 8), second.Position);
 			Assert.IsFalse(playback.IsPlaying);
 			Assert.AreEqual(1, session.CurrentPlayerNumber);
 			Assert.AreEqual(1, _slides.Count, "only the unit played before skipping slid");
 
 			// The next AI turn starts straight away, not after the old pause.
-			session.Execute(GameSession.ContextEndTurn, GameSession.ActionEndTurn, Vector2.Zero);
+			session.Execute(GameSession.ContextEndTurn, GameSession.ActionEndTurn, Point.Zero);
 			first.Moved = false;
 			Wait(playback, 1);
 			Assert.IsTrue(first.Moved);

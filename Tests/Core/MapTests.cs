@@ -84,7 +84,7 @@ namespace TBS.Tests.Core
 			Assert.AreEqual(2, map.Units.Count);
 			var infantry = map.Units[0];
 			Assert.AreEqual("Infantry", infantry.Type);
-			Assert.AreEqual(new Vector2(0, 1), infantry.Position, "lines are y,x");
+			Assert.AreEqual(new Point(0, 1), infantry.Position, "lines are y,x");
 			Assert.AreEqual(100, infantry.Life);
 			Assert.AreEqual(70, map.Units[1].Life, "life is given in hit points");
 			Assert.AreSame(map.Players[1], map.Units[1].Player);
@@ -198,8 +198,8 @@ namespace TBS.Tests.Core
 		{
 			var map = Parse(With(l => l.Add("2,2,1,Infantry,1")));
 
-			Assert.AreEqual(10, map.Units.Single(u => u.Position == new Vector2(2, 2)).Life);
-			Assert.AreEqual(100, map.Units.Single(u => u.Type == "Infantry" && u.Position == new Vector2(0, 1)).Life);
+			Assert.AreEqual(10, map.Units.Single(u => u.Position == new Point(2, 2)).Life);
+			Assert.AreEqual(100, map.Units.Single(u => u.Type == "Infantry" && u.Position == new Point(0, 1)).Life);
 		}
 
 		[TestMethod]

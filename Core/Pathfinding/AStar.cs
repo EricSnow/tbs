@@ -41,7 +41,7 @@ namespace TBS.Core.Pathfinding
 						Position = new Point(x, y),
 						Weight = unit.WeightFromType(map[y, x]),
 						Occupied = under != null && under.Player != unit.Player,
-						Friendly = under != null && under.Player == unit.Player && (x != (int)unit.Position.X || y != (int)unit.Position.Y),
+						Friendly = under != null && under.Player == unit.Player && (x != unit.Position.X || y != unit.Position.Y),
 						Unit = under != null ? (under.Moved ? 2 : 1) : 0
 					};
 					if (node.Weight < 0)

@@ -70,15 +70,15 @@ namespace TBS.Tests.Core
 			var city = _board.AddBuilding(BuildingType.City, null, 4, 5);
 			var session = _board.Session();
 
-			Assert.AreSame(unit, session.UnitAt(new Vector2(2, 3)));
-			Assert.IsNull(session.UnitAt(new Vector2(3, 2)));
-			Assert.AreSame(city, session.BuildingAt(new Vector2(4, 5)));
-			Assert.IsNull(session.BuildingAt(new Vector2(0, 0)));
-			Assert.IsTrue(session.IsOnMap(new Vector2(8, 8)));
-			Assert.IsFalse(session.IsOnMap(new Vector2(9, 0)));
-			Assert.IsFalse(session.IsOnMap(new Vector2(0, 9)));
-			Assert.IsFalse(session.IsOnMap(new Vector2(-1, 0)));
-			Assert.IsFalse(session.IsOnMap(new Vector2(0, -1)));
+			Assert.AreSame(unit, session.UnitAt(new Point(2, 3)));
+			Assert.IsNull(session.UnitAt(new Point(3, 2)));
+			Assert.AreSame(city, session.BuildingAt(new Point(4, 5)));
+			Assert.IsNull(session.BuildingAt(new Point(0, 0)));
+			Assert.IsTrue(session.IsOnMap(new Point(8, 8)));
+			Assert.IsFalse(session.IsOnMap(new Point(9, 0)));
+			Assert.IsFalse(session.IsOnMap(new Point(0, 9)));
+			Assert.IsFalse(session.IsOnMap(new Point(-1, 0)));
+			Assert.IsFalse(session.IsOnMap(new Point(0, -1)));
 		}
 
 		// ----- Selection
@@ -136,7 +136,7 @@ namespace TBS.Tests.Core
 			_board.AddUnit("Infantry", _blue, 8, 8);
 			var session = _board.Session();
 			session.Select(infantry);
-			session.UpdateMovePath(new Vector2(2, 0));
+			session.UpdateMovePath(new Point(2, 0));
 
 			session.ClearSelection();
 
@@ -235,7 +235,7 @@ namespace TBS.Tests.Core
 			_board.AddUnit("Infantry", _blue, 8, 8);
 			var session = SelectAt("Infantry", 0, 0, out _);
 
-			var menu = session.MenuForSelectedUnit(new Vector2(2, 0));
+			var menu = session.MenuForSelectedUnit(new Point(2, 0));
 
 			Assert.AreEqual(GameSession.ContextMove, menu.Context);
 			CollectionAssert.AreEqual(new[] { GameSession.ActionMove, GameSession.ActionMoveDefend, GameSession.ActionCancel }, menu.Actions.ToArray());
@@ -249,7 +249,7 @@ namespace TBS.Tests.Core
 			_board.AddBuilding(BuildingType.City, _blue, 2, 0);
 			var session = SelectAt("Infantry", 0, 0, out _);
 
-			var menu = session.MenuForSelectedUnit(new Vector2(2, 0));
+			var menu = session.MenuForSelectedUnit(new Point(2, 0));
 
 			Assert.AreEqual(GameSession.ContextCapture, menu.Context);
 			CollectionAssert.AreEqual(new[] { GameSession.ActionCapture, GameSession.ActionMove, GameSession.ActionMoveDefend, GameSession.ActionCancel }, menu.Actions.ToArray());
@@ -262,7 +262,7 @@ namespace TBS.Tests.Core
 			_board.AddBuilding(BuildingType.City, _blue, 2, 0);
 			var session = SelectAt("Tank", 0, 0, out _);
 
-			Assert.AreEqual(GameSession.ContextMove, session.MenuForSelectedUnit(new Vector2(2, 0)).Context);
+			Assert.AreEqual(GameSession.ContextMove, session.MenuForSelectedUnit(new Point(2, 0)).Context);
 		}
 
 		[TestMethod]
@@ -271,7 +271,7 @@ namespace TBS.Tests.Core
 			_board.AddUnit("Infantry", _blue, 3, 0);
 			var session = SelectAt("Infantry", 0, 0, out _);
 
-			var menu = session.MenuForSelectedUnit(new Vector2(3, 0));
+			var menu = session.MenuForSelectedUnit(new Point(3, 0));
 
 			Assert.AreEqual(GameSession.ContextDirectAttack, menu.Context);
 			CollectionAssert.AreEqual(new[] { GameSession.ActionAttack, GameSession.ActionCancel }, menu.Actions.ToArray());
@@ -283,7 +283,7 @@ namespace TBS.Tests.Core
 			_board.AddUnit("Infantry", _blue, 2, 0);
 			var session = SelectAt("Artillery", 0, 0, out _);
 
-			Assert.AreEqual(GameSession.ContextDistanceAttack, session.MenuForSelectedUnit(new Vector2(2, 0)).Context);
+			Assert.AreEqual(GameSession.ContextDistanceAttack, session.MenuForSelectedUnit(new Point(2, 0)).Context);
 		}
 
 		[TestMethod]
@@ -291,13 +291,13 @@ namespace TBS.Tests.Core
 		{
 			_board.AddUnit("Infantry", _blue, 8, 8);
 			var session = SelectAt("Infantry", 0, 0, out _);
-			var menu = session.MenuForSelectedUnit(Vector2.Zero);
+			var menu = session.MenuForSelectedUnit(Point.Zero);
 			Assert.AreEqual(GameSession.ContextWait, menu.Context);
 			CollectionAssert.AreEqual(new[] { GameSession.ActionDefend, GameSession.ActionCancel }, menu.Actions.ToArray());
 
 			_board.AddUnit("Infantry", _blue, 2, 2);
 			session = SelectAt("Infantry", 1, 1, out _);
-			menu = session.MenuForSelectedUnit(Vector2.One);
+			menu = session.MenuForSelectedUnit(new Point(1, 1));
 			CollectionAssert.AreEqual(new[] { GameSession.ActionAttack, GameSession.ActionDefend, GameSession.ActionCancel }, menu.Actions.ToArray());
 		}
 
@@ -308,7 +308,7 @@ namespace TBS.Tests.Core
 			_board.AddBuilding(BuildingType.City, null, 0, 0);
 			var session = SelectAt("Infantry", 0, 0, out _);
 
-			var menu = session.MenuForSelectedUnit(Vector2.Zero);
+			var menu = session.MenuForSelectedUnit(Point.Zero);
 
 			Assert.AreEqual(GameSession.ContextCapture, menu.Context);
 			CollectionAssert.AreEqual(new[] { GameSession.ActionCapture, GameSession.ActionDefend, GameSession.ActionCancel }, menu.Actions.ToArray());
@@ -322,8 +322,8 @@ namespace TBS.Tests.Core
 			_board.AddUnit("Tank", _red, 0, 1).Life = 50;
 			var session = SelectAt("Infantry", 0, 0, out _);
 
-			Assert.AreEqual(GameSession.ContextMerge, session.MenuForSelectedUnit(new Vector2(1, 0)).Context);
-			Assert.IsNull(session.MenuForSelectedUnit(new Vector2(0, 1)), "a different type of friend");
+			Assert.AreEqual(GameSession.ContextMerge, session.MenuForSelectedUnit(new Point(1, 0)).Context);
+			Assert.IsNull(session.MenuForSelectedUnit(new Point(0, 1)), "a different type of friend");
 		}
 
 		[TestMethod]
@@ -332,9 +332,9 @@ namespace TBS.Tests.Core
 			_board.AddUnit("Infantry", _blue, 8, 8);
 			var session = SelectAt("Infantry", 0, 0, out var unit);
 
-			Assert.IsNull(session.MenuForSelectedUnit(new Vector2(6, 6)));
+			Assert.IsNull(session.MenuForSelectedUnit(new Point(6, 6)));
 			unit.Moved = true;
-			Assert.IsNull(session.MenuForSelectedUnit(new Vector2(1, 0)), "already moved");
+			Assert.IsNull(session.MenuForSelectedUnit(new Point(1, 0)), "already moved");
 		}
 
 		[TestMethod]
@@ -343,7 +343,7 @@ namespace TBS.Tests.Core
 			_board.AddUnit("Infantry", _red, 0, 0);
 			_board.AddUnit("Infantry", _blue, 8, 8);
 
-			Assert.IsNull(_board.Session().MenuForSelectedUnit(Vector2.Zero));
+			Assert.IsNull(_board.Session().MenuForSelectedUnit(Point.Zero));
 		}
 
 		// ----- Context menus without a selection
@@ -355,7 +355,7 @@ namespace TBS.Tests.Core
 			_board.AddBuilding(BuildingType.Factory, _red, 2, 2);
 			var session = _board.Session();
 
-			var menu = session.MenuForTile(new Vector2(2, 2));
+			var menu = session.MenuForTile(new Point(2, 2));
 
 			Assert.AreEqual(GameSession.ContextBuild, menu.Context);
 			Assert.AreEqual(16, menu.Actions.Count, "15 units and Cancel");
@@ -370,7 +370,7 @@ namespace TBS.Tests.Core
 			_board.AddBuilding(BuildingType.City, _red, 2, 2);
 			var session = _board.Session();
 
-			var menu = session.MenuForTile(new Vector2(2, 2));
+			var menu = session.MenuForTile(new Point(2, 2));
 
 			Assert.AreEqual(GameSession.ContextEndTurn, menu.Context);
 			CollectionAssert.AreEqual(new[] { GameSession.ActionEndTurn }, menu.Actions.ToArray());
@@ -383,8 +383,8 @@ namespace TBS.Tests.Core
 			_board.AddBuilding(BuildingType.Factory, _blue, 2, 2);
 			var session = _board.Session();
 
-			Assert.AreEqual(GameSession.ContextEndTurn, session.MenuForTile(new Vector2(5, 5)).Context);
-			Assert.AreEqual(GameSession.ContextEndTurn, session.MenuForTile(new Vector2(2, 2)).Context);
+			Assert.AreEqual(GameSession.ContextEndTurn, session.MenuForTile(new Point(5, 5)).Context);
+			Assert.AreEqual(GameSession.ContextEndTurn, session.MenuForTile(new Point(2, 2)).Context);
 		}
 
 		[TestMethod]
@@ -393,7 +393,7 @@ namespace TBS.Tests.Core
 			_board.AddUnit("Infantry", _blue, 8, 8);
 			var session = SelectAt("Infantry", 0, 0, out _);
 
-			Assert.IsNull(session.MenuForTile(new Vector2(7, 7)));
+			Assert.IsNull(session.MenuForTile(new Point(7, 7)));
 			Assert.IsNull(session.SelectedUnit);
 		}
 
@@ -407,9 +407,9 @@ namespace TBS.Tests.Core
 			var session = _board.Session();
 			_red.Money = 2000;
 
-			session.Execute(GameSession.ContextBuild, "Infantry", new Vector2(2, 2));
+			session.Execute(GameSession.ContextBuild, "Infantry", new Point(2, 2));
 
-			var built = session.UnitAt(new Vector2(2, 2));
+			var built = session.UnitAt(new Point(2, 2));
 			Assert.IsNotNull(built);
 			Assert.AreEqual("Infantry", built.Type);
 			Assert.IsTrue(built.Moved);
@@ -425,10 +425,10 @@ namespace TBS.Tests.Core
 			var session = board.Session();
 			_red.Money = 2000;
 
-			Assert.AreEqual(900, session.MenuForTile(new Vector2(2, 2)).Prices["Infantry"]);
-			session.Execute(GameSession.ContextBuild, "Infantry", new Vector2(2, 2));
+			Assert.AreEqual(900, session.MenuForTile(new Point(2, 2)).Prices["Infantry"]);
+			session.Execute(GameSession.ContextBuild, "Infantry", new Point(2, 2));
 
-			Assert.AreEqual("Infantry", session.UnitAt(new Vector2(2, 2)).Type);
+			Assert.AreEqual("Infantry", session.UnitAt(new Point(2, 2)).Type);
 			Assert.AreEqual(1100, _red.Money);
 		}
 
@@ -440,10 +440,10 @@ namespace TBS.Tests.Core
 			var session = _board.Session();
 			_red.Money = 2000;
 
-			session.Execute(GameSession.ContextBuild, GameSession.ActionCancel, new Vector2(2, 2));
-			session.Execute(GameSession.ContextBuild, "War Tank", new Vector2(2, 2));
+			session.Execute(GameSession.ContextBuild, GameSession.ActionCancel, new Point(2, 2));
+			session.Execute(GameSession.ContextBuild, "War Tank", new Point(2, 2));
 
-			Assert.IsNull(session.UnitAt(new Vector2(2, 2)));
+			Assert.IsNull(session.UnitAt(new Point(2, 2)));
 			Assert.AreEqual(2000, _red.Money);
 		}
 
@@ -453,9 +453,9 @@ namespace TBS.Tests.Core
 			_board.AddUnit("Infantry", _blue, 8, 8);
 			var session = SelectAt("Infantry", 0, 0, out var unit);
 
-			session.Execute(GameSession.ContextMove, GameSession.ActionMove, new Vector2(2, 1));
+			session.Execute(GameSession.ContextMove, GameSession.ActionMove, new Point(2, 1));
 
-			Assert.AreEqual(new Vector2(2, 1), unit.Position);
+			Assert.AreEqual(new Point(2, 1), unit.Position);
 			Assert.IsTrue(unit.Moved);
 			Assert.IsNull(session.SelectedUnit);
 			Assert.AreEqual(0, Count(session.AvailableMoves));
@@ -466,11 +466,11 @@ namespace TBS.Tests.Core
 		{
 			var enemy = _board.AddUnit("Infantry", _blue, 3, 0);
 			var session = SelectAt("Infantry", 0, 0, out var unit);
-			session.UpdateMovePath(new Vector2(3, 0));
+			session.UpdateMovePath(new Point(3, 0));
 
-			session.Execute(GameSession.ContextDirectAttack, GameSession.ActionAttack, new Vector2(3, 0));
+			session.Execute(GameSession.ContextDirectAttack, GameSession.ActionAttack, new Point(3, 0));
 
-			Assert.AreEqual(new Vector2(2, 0), unit.Position);
+			Assert.AreEqual(new Point(2, 0), unit.Position);
 			Assert.AreEqual(51, enemy.Life, "55 cut by the plains' defence star (#85): 49.5");
 			Assert.AreEqual(71, unit.Life, "counterattack at 6 hit points, on plains: 55 × 0.6 × 0.9 = 29.7");
 			Assert.IsTrue(unit.Moved);
@@ -485,9 +485,9 @@ namespace TBS.Tests.Core
 			enemy.Life = 50;
 			var session = SelectAt("Artillery", 0, 0, out var artillery);
 
-			session.Execute(GameSession.ContextDistanceAttack, GameSession.ActionAttack, new Vector2(2, 0));
+			session.Execute(GameSession.ContextDistanceAttack, GameSession.ActionAttack, new Point(2, 0));
 
-			Assert.AreEqual(Vector2.Zero, artillery.Position);
+			Assert.AreEqual(Point.Zero, artillery.Position);
 			Assert.IsFalse(session.Units.Contains(enemy));
 			Assert.IsTrue(artillery.Moved);
 		}
@@ -499,7 +499,7 @@ namespace TBS.Tests.Core
 			var session = SelectAt("Infantry", 0, 0, out var infantry);
 			infantry.Life = 5;
 
-			session.Execute(GameSession.ContextWait, GameSession.ActionAttack, new Vector2(1, 0));
+			session.Execute(GameSession.ContextWait, GameSession.ActionAttack, new Point(1, 0));
 
 			Assert.IsFalse(session.Units.Contains(infantry));
 			Assert.IsTrue(session.Units.Contains(enemy));
@@ -511,7 +511,7 @@ namespace TBS.Tests.Core
 			_board.AddUnit("Infantry", _blue, 8, 8);
 			var session = SelectAt("Infantry", 0, 0, out var unit);
 
-			session.Execute(GameSession.ContextWait, GameSession.ActionAttack, new Vector2(1, 0));
+			session.Execute(GameSession.ContextWait, GameSession.ActionAttack, new Point(1, 0));
 
 			Assert.IsTrue(unit.Moved);
 			Assert.AreEqual(100, unit.Life);
@@ -524,9 +524,9 @@ namespace TBS.Tests.Core
 			var city = _board.AddBuilding(BuildingType.City, _blue, 2, 0);
 			var session = SelectAt("Infantry", 0, 0, out var unit);
 
-			session.Execute(GameSession.ContextCapture, GameSession.ActionCapture, new Vector2(2, 0));
+			session.Execute(GameSession.ContextCapture, GameSession.ActionCapture, new Point(2, 0));
 
-			Assert.AreEqual(new Vector2(2, 0), unit.Position);
+			Assert.AreEqual(new Point(2, 0), unit.Position);
 			Assert.IsNull(city.Player, "an enemy building turns neutral (#77)");
 			Assert.IsTrue(city.Neutralized);
 			Assert.IsTrue(unit.Moved);
@@ -539,11 +539,11 @@ namespace TBS.Tests.Core
 			_board.AddUnit("Infantry", _blue, 8, 8);
 			var session = SelectAt("Infantry", 0, 0, out var unit);
 
-			session.Execute(GameSession.ContextWait, GameSession.ActionDefend, Vector2.Zero);
+			session.Execute(GameSession.ContextWait, GameSession.ActionDefend, Point.Zero);
 
 			Assert.IsTrue(unit.Moved);
 			Assert.IsTrue(unit.Defending);
-			Assert.AreEqual(Vector2.Zero, unit.Position);
+			Assert.AreEqual(Point.Zero, unit.Position);
 			Assert.IsNull(session.SelectedUnit);
 		}
 
@@ -553,9 +553,9 @@ namespace TBS.Tests.Core
 			_board.AddUnit("Infantry", _blue, 8, 8);
 			var session = SelectAt("Infantry", 0, 0, out var unit);
 
-			session.Execute(GameSession.ContextMove, GameSession.ActionMoveDefend, new Vector2(2, 1));
+			session.Execute(GameSession.ContextMove, GameSession.ActionMoveDefend, new Point(2, 1));
 
-			Assert.AreEqual(new Vector2(2, 1), unit.Position);
+			Assert.AreEqual(new Point(2, 1), unit.Position);
 			Assert.IsTrue(unit.Moved);
 			Assert.IsTrue(unit.Defending);
 			Assert.IsNull(session.SelectedUnit);
@@ -567,7 +567,7 @@ namespace TBS.Tests.Core
 			_board.AddUnit("Infantry", _blue, 8, 8);
 			var session = SelectAt("Infantry", 0, 0, out var unit);
 
-			session.Execute(GameSession.ContextMove, GameSession.ActionMove, new Vector2(2, 1));
+			session.Execute(GameSession.ContextMove, GameSession.ActionMove, new Point(2, 1));
 
 			Assert.IsFalse(unit.Defending);
 		}
@@ -579,7 +579,7 @@ namespace TBS.Tests.Core
 			_board.AddUnit("Infantry", _blue, 8, 8);
 			var session = _board.Session();
 
-			session.Execute(GameSession.ContextEndTurn, GameSession.ActionEndTurn, Vector2.Zero);
+			session.Execute(GameSession.ContextEndTurn, GameSession.ActionEndTurn, Point.Zero);
 
 			Assert.AreEqual(2, session.CurrentPlayerNumber);
 		}
@@ -590,7 +590,7 @@ namespace TBS.Tests.Core
 			_board.AddUnit("Infantry", _blue, 8, 8);
 			var session = SelectAt("Infantry", 0, 0, out var unit);
 
-			session.Execute(GameSession.ContextMove, GameSession.ActionCancel, new Vector2(1, 0));
+			session.Execute(GameSession.ContextMove, GameSession.ActionCancel, new Point(1, 0));
 
 			Assert.AreSame(unit, session.SelectedUnit);
 			Assert.IsFalse(unit.Moved);
@@ -604,7 +604,7 @@ namespace TBS.Tests.Core
 			_board.AddUnit("Infantry", _blue, 8, 8);
 			var session = SelectAt("Infantry", 0, 0, out _);
 
-			session.UpdateMovePath(new Vector2(2, 0));
+			session.UpdateMovePath(new Point(2, 0));
 
 			Assert.AreEqual(new Point(2, 0), session.MovePath.Last().Position);
 			Assert.AreEqual(2, session.MovePath.Count);
@@ -616,9 +616,9 @@ namespace TBS.Tests.Core
 			_board.AddUnit("Infantry", _blue, 8, 8);
 			var session = SelectAt("Infantry", 0, 0, out _);
 
-			session.UpdateMovePath(new Vector2(1, 0));
-			session.UpdateMovePath(new Vector2(1, 1));
-			session.UpdateMovePath(new Vector2(1, 2));
+			session.UpdateMovePath(new Point(1, 0));
+			session.UpdateMovePath(new Point(1, 1));
+			session.UpdateMovePath(new Point(1, 2));
 
 			CollectionAssert.AreEqual(
 				new[] { new Point(1, 0), new Point(1, 1), new Point(1, 2) },
@@ -631,13 +631,13 @@ namespace TBS.Tests.Core
 			_board.AddUnit("Infantry", _blue, 8, 8);
 			var session = SelectAt("Infantry", 0, 0, out _);
 
-			session.UpdateMovePath(new Vector2(1, 0));
-			session.UpdateMovePath(new Vector2(2, 0));
-			session.UpdateMovePath(new Vector2(1, 0));
+			session.UpdateMovePath(new Point(1, 0));
+			session.UpdateMovePath(new Point(2, 0));
+			session.UpdateMovePath(new Point(1, 0));
 
 			CollectionAssert.AreEqual(new[] { new Point(1, 0) }, session.MovePath.Select(n => n.Position).ToArray());
 
-			session.UpdateMovePath(Vector2.Zero);
+			session.UpdateMovePath(Point.Zero);
 			Assert.IsTrue(session.MovePath == null || session.MovePath.Count == 0, "back to the start");
 		}
 
@@ -648,9 +648,9 @@ namespace TBS.Tests.Core
 			var session = SelectAt("Infantry", 0, 0, out _);
 
 			// Wander away, then point somewhere the wandering path can't reach in time.
-			session.UpdateMovePath(new Vector2(0, 1));
-			session.UpdateMovePath(new Vector2(1, 1));
-			session.UpdateMovePath(new Vector2(3, 0));
+			session.UpdateMovePath(new Point(0, 1));
+			session.UpdateMovePath(new Point(1, 1));
+			session.UpdateMovePath(new Point(3, 0));
 
 			Assert.AreEqual(new Point(3, 0), session.MovePath.Last().Position);
 			Assert.IsTrue(session.MovePath.Last().DistanceTraveled <= 3);
@@ -662,7 +662,7 @@ namespace TBS.Tests.Core
 			_board.AddUnit("Infantry", _blue, 8, 8);
 			var session = SelectAt("Infantry", 0, 0, out _);
 
-			session.UpdateMovePath(new Vector2(6, 6));
+			session.UpdateMovePath(new Point(6, 6));
 
 			Assert.IsNull(session.MovePath);
 		}
@@ -674,7 +674,7 @@ namespace TBS.Tests.Core
 			_board.AddUnit("Infantry", _blue, 8, 8);
 			var session = _board.Session();
 
-			session.UpdateMovePath(new Vector2(1, 0));
+			session.UpdateMovePath(new Point(1, 0));
 
 			Assert.IsNull(session.MovePath);
 		}
@@ -685,7 +685,7 @@ namespace TBS.Tests.Core
 			_board.AddUnit("Infantry", _blue, 4, 0);
 			var session = SelectAt("Infantry", 0, 0, out _);
 
-			session.UpdateMovePath(new Vector2(4, 0));
+			session.UpdateMovePath(new Point(4, 0));
 
 			Assert.AreEqual(new Point(4, 0), session.MovePath.Last().Position);
 			Assert.IsTrue(session.MovePath.Last().Occupied);
@@ -701,8 +701,8 @@ namespace TBS.Tests.Core
 			var session = board.Session();
 			session.Select(unit);
 
-			session.UpdateMovePath(new Vector2(1, 0));
-			session.UpdateMovePath(new Vector2(2, 0));
+			session.UpdateMovePath(new Point(1, 0));
+			session.UpdateMovePath(new Point(2, 0));
 
 			Assert.IsNotNull(session.MovePath);
 			Assert.AreEqual(new Point(2, 0), session.MovePath.Last().Position);
@@ -870,7 +870,7 @@ namespace TBS.Tests.Core
 			var session = board.Session();
 			Assert.IsFalse(session.IsAITurn, "player 1 is human");
 
-			session.Execute(GameSession.ContextEndTurn, GameSession.ActionEndTurn, Vector2.Zero);
+			session.Execute(GameSession.ContextEndTurn, GameSession.ActionEndTurn, Point.Zero);
 
 			Assert.AreEqual(2, session.CurrentPlayerNumber);
 			Assert.IsTrue(session.IsAITurn);
@@ -890,11 +890,11 @@ namespace TBS.Tests.Core
 			var second = board.AddUnit("Tank", ai, 8, 4);
 			board.AddBuilding(BuildingType.Factory, ai, 8, 8);
 			var session = board.Session();
-			session.Execute(GameSession.ContextEndTurn, GameSession.ActionEndTurn, Vector2.Zero);
+			session.Execute(GameSession.ContextEndTurn, GameSession.ActionEndTurn, Point.Zero);
 
 			var step = session.PlayAIStep();
 			Assert.AreSame(first, step.Unit);
-			Assert.AreEqual(new Vector2(8, 0), step.From);
+			Assert.AreEqual(new Point(8, 0), step.From);
 			Assert.IsFalse(second.Moved);
 			Assert.AreEqual(2, session.CurrentPlayerNumber);
 
@@ -935,7 +935,7 @@ namespace TBS.Tests.Core
 			var waiting = board.AddUnit("Tank", ai, 8, 8);
 			var session = board.Session();
 			victim.Life = 10;
-			session.Execute(GameSession.ContextEndTurn, GameSession.ActionEndTurn, Vector2.Zero);
+			session.Execute(GameSession.ContextEndTurn, GameSession.ActionEndTurn, Point.Zero);
 
 			session.PlayAIStep();
 
@@ -955,7 +955,7 @@ namespace TBS.Tests.Core
 			board.AddUnit("Tank", second, 8, 0);
 			var thirdUnit = board.AddUnit("Tank", third, 8, 8);
 			var session = board.Session();
-			session.Execute(GameSession.ContextEndTurn, GameSession.ActionEndTurn, Vector2.Zero);
+			session.Execute(GameSession.ContextEndTurn, GameSession.ActionEndTurn, Point.Zero);
 
 			session.PlayAIStep();
 			Assert.IsNull(session.PlayAIStep());
@@ -975,7 +975,7 @@ namespace TBS.Tests.Core
 			var secondUnit = board.AddUnit("Tank", second, 8, 0);
 			var thirdUnit = board.AddUnit("Tank", third, 8, 8);
 			var session = board.Session();
-			session.Execute(GameSession.ContextEndTurn, GameSession.ActionEndTurn, Vector2.Zero);
+			session.Execute(GameSession.ContextEndTurn, GameSession.ActionEndTurn, Point.Zero);
 			session.PlayAIStep();
 
 			session.FinishAITurns();

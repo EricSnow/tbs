@@ -145,9 +145,9 @@ namespace TBS.Tests.Core
 			var rig = _board.AddUnit("Rig", _red, 1, 1);
 			var infantry = Aboard("Infantry", rig);
 
-			rig.Move(new Vector2(4, 3));
+			rig.Move(new Point(4, 3));
 
-			Assert.AreEqual(new Vector2(4, 3), infantry.Position);
+			Assert.AreEqual(new Point(4, 3), infantry.Position);
 		}
 
 		[TestMethod]
@@ -189,9 +189,9 @@ namespace TBS.Tests.Core
 
 			Assert.AreEqual(2, plan.Count);
 			Assert.AreSame(first, plan[0].Unit);
-			Assert.AreEqual(new Vector2(2, 2), plan[0].Tile);
+			Assert.AreEqual(new Point(2, 2), plan[0].Tile);
 			Assert.AreSame(second, plan[1].Unit);
-			Assert.AreEqual(new Vector2(3, 2), plan[1].Tile);
+			Assert.AreEqual(new Point(3, 2), plan[1].Tile);
 		}
 
 		[TestMethod]
@@ -206,7 +206,7 @@ namespace TBS.Tests.Core
 
 			var plan = rig.PlanDrop(rig.Position, _board.Terrains, _board.Units);
 
-			Assert.AreEqual(new Vector2(1, 1), plan.Single().Tile);
+			Assert.AreEqual(new Point(1, 1), plan.Single().Tile);
 		}
 
 		[TestMethod]
@@ -236,7 +236,7 @@ namespace TBS.Tests.Core
 			var plan = lander.PlanDrop(lander.Position, _board.Terrains, _board.Units);
 
 			Assert.AreSame(tank, plan.Single().Unit);
-			Assert.AreEqual(new Vector2(5, 4), plan.Single().Tile);
+			Assert.AreEqual(new Point(5, 4), plan.Single().Tile);
 		}
 
 		[TestMethod]
@@ -266,9 +266,9 @@ namespace TBS.Tests.Core
 						_board.Set(x, y, "Sea");
 			_board.Set(1, 1, "Plains");
 
-			var plan = rig.PlanDrop(new Vector2(1, 1), _board.Terrains, _board.Units);
+			var plan = rig.PlanDrop(new Point(1, 1), _board.Terrains, _board.Units);
 
-			Assert.AreEqual(Vector2.Zero, plan.Single().Tile);
+			Assert.AreEqual(Point.Zero, plan.Single().Tile);
 		}
 
 		[TestMethod]
@@ -277,7 +277,7 @@ namespace TBS.Tests.Core
 			var rig = _board.AddUnit("Rig", _red, 0, 0);
 			Aboard("Infantry", rig);
 
-			Assert.AreEqual(new Vector2(1, 0), rig.PlanDrop(rig.Position, _board.Terrains, _board.Units).Single().Tile);
+			Assert.AreEqual(new Point(1, 0), rig.PlanDrop(rig.Position, _board.Terrains, _board.Units).Single().Tile);
 		}
 
 		[TestMethod]
@@ -299,9 +299,9 @@ namespace TBS.Tests.Core
 			var infantry = Aboard("Infantry", rig);
 			infantry.Moved = false;
 
-			infantry.DropAt(new Vector2(2, 2));
+			infantry.DropAt(new Point(2, 2));
 
-			Assert.AreEqual(new Vector2(2, 2), infantry.Position);
+			Assert.AreEqual(new Point(2, 2), infantry.Position);
 			Assert.IsNull(infantry.Carrier);
 			Assert.IsTrue(infantry.Moved);
 			Assert.AreEqual(0, rig.Cargo.Count);
@@ -312,7 +312,7 @@ namespace TBS.Tests.Core
 		{
 			var infantry = _board.AddUnit("Infantry", _red, 3, 3);
 
-			Assert.ThrowsExactly<InvalidOperationException>(() => infantry.DropAt(Vector2.Zero));
+			Assert.ThrowsExactly<InvalidOperationException>(() => infantry.DropAt(Point.Zero));
 		}
 	}
 }

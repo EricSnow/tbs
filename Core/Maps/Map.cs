@@ -173,7 +173,7 @@ namespace TBS.Core.Maps
 				{
 					if (p == 0)
 						throw new InvalidDataException(string.Format(Strings.MapError_UnitNoOwner, line));
-					var unit = catalog.Create(data[3], map.Players[p - 1], new Vector2(x, y));
+					var unit = catalog.Create(data[3], map.Players[p - 1], new Point(x, y));
 					if (unit == null)
 						throw new InvalidDataException(string.Format(Strings.MapError_UnknownUnit, data[3]));
 					var life = ParseInt(data[4]);
@@ -194,7 +194,7 @@ namespace TBS.Core.Maps
 						throw new InvalidDataException(string.Format(Strings.MapError_UnknownBuilding, line));
 					if (map.Buildings[y, x] != null)
 						throw new InvalidDataException(string.Format(Strings.MapError_TwoBuildings, line));
-					map.Buildings[y, x] = new Building((BuildingType)type, p == 0 ? null : map.Players[p - 1], new Vector2(x, y));
+					map.Buildings[y, x] = new Building((BuildingType)type, p == 0 ? null : map.Players[p - 1], new Point(x, y));
 				}
 			}
 

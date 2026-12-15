@@ -35,22 +35,22 @@ namespace TBS.Core.Players
 		/// or null when it can't move closer.
 		/// </summary>
 		/// <returns>The building and where to stop; the building is null when there is none it can walk to.</returns>
-		internal static (Building Target, Vector2? Stop) PlanTowardsABuilding(Unit unit, Terrain[,] terrain, Building[,] buildings,
+		internal static (Building Target, Point? Stop) PlanTowardsABuilding(Unit unit, Terrain[,] terrain, Building[,] buildings,
 			List<Unit> allUnits, ISet<Building> claimed)
 		{
 			var (target, path) = NearestTarget(unit, terrain, buildings, allUnits, claimed);
 			if (target == null)
 				return (null, null);
 			var stop = path.LastOrDefault(n => n.DistanceTraveled <= unit.MovingDistance
-				&& unit.CanMove(new Vector2(n.Position.X, n.Position.Y), terrain, allUnits));
-			return (target, stop == null ? (Vector2?)null : new Vector2(stop.Position.X, stop.Position.Y));
+				&& unit.CanMove(n.Position, terrain, allUnits));
+			return (target, stop?.Position);
 		}
 
 		/// <summary>
 		/// Carries out a plan from <see cref="PlanTowardsABuilding"/>: claims the
 		/// building, so each one is wanted by one unit at most, and moves.
 		/// </summary>
-		internal static void Follow(Unit unit, (Building Target, Vector2? Stop) plan, ISet<Building> claimed)
+		internal static void Follow(Unit unit, (Building Target, Point? Stop) plan, ISet<Building> claimed)
 		{
 			if (plan.Target == null)
 				return;
@@ -65,7 +65,7 @@ namespace TBS.Core.Players
 		/// move plus its range (units that move and attack), or within its range where it
 		/// stands (units that fire from afar). Terrain costs are left out: a rough guess.
 		/// </summary>
-		internal static bool Threatened(Unit unit, Vector2 tile, Terrain[,] terrain, Building[,] buildings, IEnumerable<Unit> allUnits) =>
+		internal static bool Threatened(Unit unit, Point tile, Terrain[,] terrain, Building[,] buildings, IEnumerable<Unit> allUnits) =>
 			allUnits.Any(enemy =>
 			{
 				if (enemy.Player == unit.Player || enemy.Life <= 0 || enemy.Damage(unit, terrain, buildings) <= 0)
@@ -82,7 +82,7 @@ namespace TBS.Core.Players
 		/// where it would stop, it fights back; otherwise a Mech still attacks vehicles,
 		/// and the others leave every enemy alone.
 		/// </summary>
-		internal static Func<Unit, bool> Targets(Unit unit, (Building Target, Vector2? Stop) plan, Terrain[,] terrain,
+		internal static Func<Unit, bool> Targets(Unit unit, (Building Target, Point? Stop) plan, Terrain[,] terrain,
 			Building[,] buildings, IEnumerable<Unit> allUnits)
 		{
 			if (plan.Target == null || Threatened(unit, plan.Stop ?? unit.Position, terrain, buildings, allUnits))
@@ -100,8 +100,8 @@ namespace TBS.Core.Players
 		private static (Building Target, List<Node> Path) NearestTarget(Unit unit, Terrain[,] terrain, Building[,] buildings,
 			List<Unit> allUnits, ISet<Building> claimed)
 		{
-			var start = new Point((int)unit.Position.X, (int)unit.Position.Y);
-			var own = new HashSet<Vector2>(allUnits.Where(u => u.Player == unit.Player && u != unit).Select(u => u.Position));
+			var start = unit.Position;
+			var own = new HashSet<Point>(allUnits.Where(u => u.Player == unit.Player && u != unit).Select(u => u.Position));
 			var candidates = buildings.Cast<Building>()
 				.Where(b => b != null && b.Player != unit.Player && !claimed.Contains(b) && !own.Contains(b.Position)
 					&& b.Position != unit.Position)
@@ -116,7 +116,7 @@ namespace TBS.Core.Players
 			{
 				if (best.Path != null && tiles >= best.Path.Last().DistanceTraveled)
 					break;
-				var path = pf.FindPath(start, new Point((int)building.Position.X, (int)building.Position.Y));
+				var path = pf.FindPath(start, building.Position);
 				if (path != null && path.Any() && (best.Path == null || path.Last().DistanceTraveled < best.Path.Last().DistanceTraveled))
 					best = (building, path);
 			}

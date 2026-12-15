@@ -104,7 +104,7 @@ namespace TBS.Core.Maps
 				}
 			foreach (var unit in map.Units)
 			{
-				var tile = unit.Position.ToPoint();
+				var tile = unit.Position;
 				document._units[tile] = Placed(unit);
 				if (unit.Cargo.Count > 0)
 					document._cargo[tile] = unit.Cargo.Select(Placed).ToList();
@@ -216,14 +216,14 @@ namespace TBS.Core.Maps
 
 			// Throwaway game units, only to apply the rule
 			var player = new Player(placed.Owner, 1);
-			var carrier = _catalog.Create(placed.Type, player, Vector2.Zero);
+			var carrier = _catalog.Create(placed.Type, player, Point.Zero);
 			foreach (var aboard in CargoAt(tile))
 			{
-				var unit = _catalog.Create(aboard.Type, player, Vector2.Zero);
+				var unit = _catalog.Create(aboard.Type, player, Point.Zero);
 				if (unit.CanBoard(carrier) == BoardCheck.Allowed)
 					unit.Board(carrier);
 			}
-			return _catalog.Create(type, player, Vector2.Zero).CanBoard(carrier);
+			return _catalog.Create(type, player, Point.Zero).CanBoard(carrier);
 		}
 
 		/// <summary>
@@ -408,7 +408,7 @@ namespace TBS.Core.Maps
 				buildings[b.Key.Y, b.Key.X] = new Building(
 					b.Value.Type,
 					b.Value.Owner == 0 ? null : players[b.Value.Owner - 1],
-					b.Key.ToVector2());
+					b.Key);
 
 			var units = new List<Unit>();
 			foreach (var u in InRowOrder(_units))
@@ -429,7 +429,7 @@ namespace TBS.Core.Maps
 
 		private Unit CreateUnit(PlacedUnit placed, Player[] players, Point tile)
 		{
-			var unit = _catalog.Create(placed.Type, players[placed.Owner - 1], tile.ToVector2());
+			var unit = _catalog.Create(placed.Type, players[placed.Owner - 1], tile);
 			unit.Life = placed.Life * 10;
 			return unit;
 		}

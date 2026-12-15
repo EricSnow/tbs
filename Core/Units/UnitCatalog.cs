@@ -95,7 +95,7 @@ namespace TBS.Core.Units
 		}
 
 		/// <summary>Creates a unit for a player; with <paramref name="pay"/>, charges its price. Returns null for an unknown type or when the player can't pay.</summary>
-		public Unit Create(string type, Player player, Vector2 position, bool pay = false)
+		public Unit Create(string type, Player player, Point position, bool pay = false)
 		{
 			var definition = Definition(type);
 			if (definition == null)

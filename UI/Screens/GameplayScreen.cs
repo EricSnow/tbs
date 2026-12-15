@@ -30,7 +30,7 @@ namespace TBS.UI.Screens
 		float _pauseAlpha;
 
 		private const int CameraSpeed = 5;
-		private readonly Vector2 _nullCursor;
+		private readonly Point _nullCursor;
 	    private bool _isAnimating;
 
 	    private Sprite _cursor, _move, _attack;
@@ -45,7 +45,7 @@ namespace TBS.UI.Screens
 		private Texture2D _backgroundTexture;
 		private SpriteFont _font, _fontDebug, _fontPopup;
 	    private Sprite _fontLife, _capturing, _star, _shield, _flag;
-		private Vector2 _cursorPos;
+		private Point _cursorPos;
 		private readonly GameSession _session;
 		private bool _gameOverShown;
 
@@ -75,7 +75,7 @@ namespace TBS.UI.Screens
 		    TransitionOnTime = TimeSpan.FromSeconds(1.5);
 			TransitionOffTime = TimeSpan.FromSeconds(0.5);
 
-			_nullCursor = new Vector2(-1, -1);
+			_nullCursor = new Point(-1, -1);
 			_terrains = GameData.CreateTerrains();
 
 			// The AI's settings files (#31); a bad file falls back to the built-in
@@ -254,7 +254,7 @@ namespace TBS.UI.Screens
 						// Slide the unit from where it is now to the new tile. It is no
 						// longer selected once it has moved, so it slides on the map.
 						var unit = _session.SelectedUnit;
-						_animations.Start(unit, _gridWidth * unit.Position, 1000);
+						_animations.Start(unit, _gridWidth * unit.Position.ToVector2(), 1000);
 						_isAnimating = true;
 					}
 					var message = _session.Execute(_contextMenuContext, selected, _cursorPos);
@@ -304,7 +304,7 @@ namespace TBS.UI.Screens
 		        if (_session.CanSelect(unitUnder))
 			        _session.Select(unitUnder);
 				else if (!oldShow && selectedUnit != null && !selectedUnit.Moved
-					&& (_session.AvailableMoves[(int)_cursorPos.Y, (int)_cursorPos.X] || _session.AvailableAttacks[(int)_cursorPos.Y, (int)_cursorPos.X] == 2))
+					&& (_session.AvailableMoves[_cursorPos.Y, _cursorPos.X] || _session.AvailableAttacks[_cursorPos.Y, _cursorPos.X] == 2))
 				{
 					var menu = _session.MenuForSelectedUnit(_cursorPos);
 					if (menu != null)
@@ -325,13 +325,13 @@ namespace TBS.UI.Screens
 		private void UpdateCursor()
 		{
 			var tile = _view.TileAt(MouseTracker.Get().Position, new Point(_gridWidth, _gridHeight), new Point(_session.Width, _session.Height));
-			_cursorPos = tile.HasValue ? tile.Value.ToVector2() : _nullCursor;
+			_cursorPos = tile ?? _nullCursor;
 		}
 
 		/// <summary>Slides an AI unit from the tile it started on to where it is now (#22).</summary>
 		private void SlideAIUnit(AIStep step, int milliseconds)
 		{
-			_animations.Start(step.Unit, _gridWidth * step.From, milliseconds);
+			_animations.Start(step.Unit, _gridWidth * step.From.ToVector2(), milliseconds);
 		}
 
         /// <summary>
@@ -443,11 +443,11 @@ namespace TBS.UI.Screens
 	        foreach (var u in _session.Units)
 	        {
 				// Where the unit is drawn: part way to its tile while it slides there.
-				var at = _animations.DrawPosition(u, _gridWidth * u.Position);
+				var at = _animations.DrawPosition(u, _gridWidth * u.Position.ToVector2());
 		        if (u == _session.SelectedUnit)
 		        {
 			        var texture = _texturesUnitsBig[u.Type];
-					var pos = _gridWidth * u.Position - new Vector2(
+					var pos = _gridWidth * u.Position.ToVector2() - new Vector2(
 						(int)Math.Floor((double)(_gridWidth + texture.Width) / 2) - _gridWidth,
 						texture.Height - _gridHeight);
 			        texture.Draw(
@@ -491,7 +491,7 @@ namespace TBS.UI.Screens
 
 			// Cursor
 			if (_cursorPos != _nullCursor)
-				_cursor.Draw(spriteBatch, 0.899f, _cursorPos * _gridWidth);
+				_cursor.Draw(spriteBatch, 0.899f, _gridWidth * _cursorPos.ToVector2());
 
 			_renderer.End(spriteBatch);
 
@@ -511,8 +511,8 @@ namespace TBS.UI.Screens
 	        if (_cursorPos != _nullCursor)
 	        {
 		        var unitUnder = _session.UnitAt(_cursorPos);
-		        var terrainUnder = _session.Terrains[(int)_cursorPos.Y, (int)_cursorPos.X];
-				var buildingUnder = _session.Buildings[(int)_cursorPos.Y, (int)_cursorPos.X];
+		        var terrainUnder = _session.Terrains[_cursorPos.Y, _cursorPos.X];
+				var buildingUnder = _session.Buildings[_cursorPos.Y, _cursorPos.X];
 		        var topy = graphics.Viewport.Height - 58;
 		        spriteBatch.Draw(
 			        Color2Texture2D(Color.Black),

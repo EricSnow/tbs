@@ -70,12 +70,12 @@ namespace TBS.Core.Maps
 			if (cargo.Count == 0)
 				yield break;
 			var player = new Player(placed.Owner, 1);
-			var carrier = catalog.Create(placed.Type, player, Vector2.Zero);
+			var carrier = catalog.Create(placed.Type, player, Point.Zero);
 			var notCarried = new HashSet<string>();
 			var noRoom = false;
 			foreach (var aboard in cargo)
 			{
-				var unit = catalog.Create(aboard.Type, player, Vector2.Zero);
+				var unit = catalog.Create(aboard.Type, player, Point.Zero);
 				switch (unit.CanBoard(carrier))
 				{
 					case BoardCheck.Allowed:
@@ -97,7 +97,7 @@ namespace TBS.Core.Maps
 
 		private static bool CanStandOn(UnitCatalog catalog, string unitType, Terrain terrain)
 		{
-			var unit = catalog.Create(unitType, new Player(1, 1), Vector2.Zero);
+			var unit = catalog.Create(unitType, new Player(1, 1), Point.Zero);
 			return unit == null
 				|| !terrain.MoveCosts.TryGetValue(unit.MovementType, out var cost)
 				|| cost >= 0;

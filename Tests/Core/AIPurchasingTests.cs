@@ -31,7 +31,7 @@ namespace TBS.Tests.Core
 		/// The AI bought a unit that can capture this turn, so the rule that buys one
 		/// first (#50) leaves the purchase to the other rules.
 		/// </summary>
-		private void CaptureUnitBoughtThisTurn() => _ai.RecordPurchase(_board.Catalog.Create("Infantry", new Player(0, 1), Vector2.Zero));
+		private void CaptureUnitBoughtThisTurn() => _ai.RecordPurchase(_board.Catalog.Create("Infantry", new Player(0, 1), Point.Zero));
 
 		// ---- Step 6: requests from the game state ----
 
@@ -191,7 +191,7 @@ namespace TBS.Tests.Core
 			Assert.AreEqual(1, bought.Count);
 			var unit = bought[0];
 			Assert.AreEqual("Artillery", unit.Type, "no units and an enemy can capture: the best land unit for 6000");
-			Assert.AreEqual(new Vector2(4, 4), unit.Position);
+			Assert.AreEqual(new Point(4, 4), unit.Position);
 			Assert.AreSame(_ai, unit.Player);
 			Assert.IsTrue(unit.Moved);
 			Assert.AreEqual(0, _ai.Money);
@@ -233,7 +233,7 @@ namespace TBS.Tests.Core
 			var bought = Buy();
 
 			Assert.AreEqual("Gunboat", bought.Single().Type, "not a land unit at the factory, which comes first");
-			Assert.AreEqual(new Vector2(1, 0), bought[0].Position);
+			Assert.AreEqual(new Point(1, 0), bought[0].Position);
 			Assert.AreEqual(1000, _ai.Money);
 		}
 
@@ -371,9 +371,9 @@ namespace TBS.Tests.Core
 
 			_ai.Think(_board.Terrains, _board.Buildings, _board.Units, _board.Catalog);
 
-			Assert.AreNotEqual(new Vector2(4, 4), infantry.Position, "the infantry left the factory");
+			Assert.AreNotEqual(new Point(4, 4), infantry.Position, "the infantry left the factory");
 			var bought = _board.Units.Single(u => u.Player == _ai && u != infantry);
-			Assert.AreEqual(new Vector2(4, 4), bought.Position, "then a unit was bought there");
+			Assert.AreEqual(new Point(4, 4), bought.Position, "then a unit was bought there");
 			Assert.IsTrue(bought.Moved);
 			Assert.AreEqual(0, _ai.Money);
 			Assert.AreSame(_ai, city.Player, "the infantry went to capture the city");
@@ -404,7 +404,7 @@ namespace TBS.Tests.Core
 			var bought = board.Units.SingleOrDefault(u => u.Player == ai);
 			Assert.IsNotNull(bought, "the AI bought a unit");
 			Assert.AreEqual("Recon", bought.Type, "it has no unit that can capture (#50): the best one for 5000 + 1000 income");
-			Assert.AreEqual(new Vector2(8, 8), bought.Position);
+			Assert.AreEqual(new Point(8, 8), bought.Position);
 			Assert.AreEqual(2000, ai.Money);
 		}
 	}

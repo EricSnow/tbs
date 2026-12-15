@@ -179,7 +179,7 @@ namespace TBS.Tests.Core
 			Assert.IsNull(map.Buildings[2, 0].Player, "neutral city");
 			Assert.AreEqual(3, map.Units.Count);
 			var mech = map.Units.Single(u => u.Type == "Mech");
-			Assert.AreEqual(new Vector2(1, 1), mech.Position);
+			Assert.AreEqual(new Point(1, 1), mech.Position);
 			Assert.AreSame(map.Players[1], mech.Player);
 			Assert.AreEqual(30, mech.Life);
 

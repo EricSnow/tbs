@@ -51,7 +51,7 @@ namespace TBS.Core.Session
 		public const string ContextBuild = "Build";
 		internal const string ContextEndTurn = "End turn";
 
-		private Vector2? _movePathTarget;
+		private Point? _movePathTarget;
 
 		/// <summary>Starts a game on a loaded map, with player 1 to play.</summary>
 		public GameSession(Map map)
@@ -124,22 +124,20 @@ namespace TBS.Core.Session
 		public List<Node> MovePath { get; private set; }
 
 		/// <summary>Whether a tile position is on the map.</summary>
-		internal bool IsOnMap(Vector2 tile)
+		internal bool IsOnMap(Point tile)
 		{
 			return tile.X >= 0 && tile.Y >= 0 && tile.X < Width && tile.Y < Height;
 		}
 
 		/// <summary>The unit on a tile, or null.</summary>
-		public Unit UnitAt(Vector2 tile)
+		public Unit UnitAt(Point tile)
 		{
-			return Units.FirstOrDefault(t =>
-				Math.Abs(t.Position.X - tile.X) < 0.1
-				&& Math.Abs(t.Position.Y - tile.Y) < 0.1);
+			return Units.FirstOrDefault(t => t.Position == tile);
 		}
 
-		internal Building BuildingAt(Vector2 tile)
+		internal Building BuildingAt(Point tile)
 		{
-			return Buildings[(int)tile.Y, (int)tile.X];
+			return Buildings[tile.Y, tile.X];
 		}
 
 		/// <summary>
@@ -175,12 +173,12 @@ namespace TBS.Core.Session
 		internal bool[,] ComputeMoves(Unit unit)
 		{
 			var moves = new bool[Height, Width];
-			moves[(int)unit.Position.Y, (int)unit.Position.X] = true;
+			moves[unit.Position.Y, unit.Position.X] = true;
 			var pf = new AStar(Terrains, Units, unit);
-			for (var y = (int)Math.Max(unit.Position.Y - unit.MovingDistance, 0); y <= (int)Math.Min(unit.Position.Y + unit.MovingDistance, Height - 1); ++y)
-				for (var x = (int)Math.Max(unit.Position.X - unit.MovingDistance, 0); x <= (int)Math.Min(unit.Position.X + unit.MovingDistance, Width - 1); ++x)
+			for (var y = Math.Max(unit.Position.Y - unit.MovingDistance, 0); y <= Math.Min(unit.Position.Y + unit.MovingDistance, Height - 1); ++y)
+				for (var x = Math.Max(unit.Position.X - unit.MovingDistance, 0); x <= Math.Min(unit.Position.X + unit.MovingDistance, Width - 1); ++x)
 				{
-					var nodes = pf.FindPath(new Point((int)unit.Position.X, (int)unit.Position.Y), new Point(x, y));
+					var nodes = pf.FindPath(unit.Position, new Point(x, y));
 					if (nodes != null && nodes.Any() && nodes.Last().DistanceTraveled <= unit.MovingDistance && !nodes.Last().Occupied)
 						moves[y, x] = true;
 				}
@@ -200,13 +198,13 @@ namespace TBS.Core.Session
 		{
 			var attacks = new int[Height, Width];
 			var pf = new AStar(Terrains, Units, unit);
-			for (var y = (int)Math.Max(unit.Position.Y - unit.MovingDistance, 0); y <= (int)Math.Min(unit.Position.Y + unit.MovingDistance, Height - 1); ++y)
-				for (var x = (int)Math.Max(unit.Position.X - unit.MovingDistance, 0); x <= (int)Math.Min(unit.Position.X + unit.MovingDistance, Width - 1); ++x)
+			for (var y = Math.Max(unit.Position.Y - unit.MovingDistance, 0); y <= Math.Min(unit.Position.Y + unit.MovingDistance, Height - 1); ++y)
+				for (var x = Math.Max(unit.Position.X - unit.MovingDistance, 0); x <= Math.Min(unit.Position.X + unit.MovingDistance, Width - 1); ++x)
 				{
-					var nodes = pf.FindPath(new Point((int)unit.Position.X, (int)unit.Position.Y), new Point(x, y));
+					var nodes = pf.FindPath(unit.Position, new Point(x, y));
 					if ((nodes == null || !nodes.Any()
 						 || !(nodes.Last().DistanceTraveled <= unit.MovingDistance)
-						 || !unit.CanMoveAndAttack()) && (y != (int)unit.Position.Y || x != (int)unit.Position.X))
+						 || !unit.CanMoveAndAttack()) && (y != unit.Position.Y || x != unit.Position.X))
 						continue;
 					if (nodes != null && nodes.Any() && (nodes.Last().Occupied || nodes.Last().Friendly && nodes.Last().Unit == 2 && real))
 						continue;
@@ -219,10 +217,7 @@ namespace TBS.Core.Session
 						{
 							var diff = Math.Abs(y - iy) + Math.Abs(x - ix);
 							if (diff >= unit.RangeMin && diff <= unit.RangeMax)
-								attacks[iy, ix] = Units.Any(t =>
-									t.Player != unit.Player
-									&& Math.Abs(t.Position.X - ix) < 0.1
-									&& Math.Abs(t.Position.Y - iy) < 0.1)
+								attacks[iy, ix] = Units.Any(t => t.Player != unit.Player && t.Position == new Point(ix, iy))
 									? 2
 									: 1;
 						}
@@ -244,14 +239,12 @@ namespace TBS.Core.Session
 		/// The menu to show when the current player clicks a tile while a unit is
 		/// selected and hasn't moved, or null if that tile offers nothing.
 		/// </summary>
-		public ContextMenuRequest MenuForSelectedUnit(Vector2 tile)
+		public ContextMenuRequest MenuForSelectedUnit(Point tile)
 		{
 			var unit = SelectedUnit;
 			if (unit == null || unit.Moved)
 				return null;
-			var x = (int)tile.X;
-			var y = (int)tile.Y;
-			if (!AvailableMoves[y, x] && AvailableAttacks[y, x] != 2)
+			if (!AvailableMoves[tile.Y, tile.X] && AvailableAttacks[tile.Y, tile.X] != 2)
 				return null;
 
 			var unitUnder = UnitAt(tile);
@@ -264,7 +257,7 @@ namespace TBS.Core.Session
 			}
 			if (unitUnder.Player != unit.Player && unit.CanMoveAndAttack())
 				return Menu(ContextDirectAttack, ActionAttack, ActionCancel);
-			if (unitUnder.Player != unit.Player && AvailableAttacks[y, x] == 2)
+			if (unitUnder.Player != unit.Player && AvailableAttacks[tile.Y, tile.X] == 2)
 				return Menu(ContextDistanceAttack, ActionAttack, ActionCancel);
 			if (unitUnder == unit)
 			{
@@ -286,7 +279,7 @@ namespace TBS.Core.Session
 		/// theirs to select: the build menu on one of their production buildings, or
 		/// "End turn". If a unit is selected, the click deselects it instead (null).
 		/// </summary>
-		public ContextMenuRequest MenuForTile(Vector2 tile)
+		public ContextMenuRequest MenuForTile(Point tile)
 		{
 			var unitUnder = UnitAt(tile);
 			var buildingUnder = BuildingAt(tile);
@@ -316,7 +309,7 @@ namespace TBS.Core.Session
 		/// A message to show the player, or null. When boarding or dropping can't be
 		/// done, the message says why and nothing changes.
 		/// </returns>
-		public string Execute(string context, string action, Vector2 tile)
+		public string Execute(string context, string action, Point tile)
 		{
 			if (context == ContextBuild)
 			{
@@ -341,7 +334,7 @@ namespace TBS.Core.Session
 				var target = UnitAt(tile);
 				if (MovePath != null && MovePath.Count > 1 && context == ContextDirectAttack)
 				{
-					SelectedUnit.Move(new Vector2(MovePath[MovePath.Count - 2].Position.X, MovePath[MovePath.Count - 2].Position.Y));
+					SelectedUnit.Move(MovePath[MovePath.Count - 2].Position);
 					AvailableMoves = new bool[Height, Width];
 				}
 				SelectedUnit.Moved = true;
@@ -382,7 +375,7 @@ namespace TBS.Core.Session
 		}
 
 		/// <summary>The selected unit joins the damaged unit of the same type on a tile (#49).</summary>
-		private void Merge(Vector2 tile)
+		private void Merge(Point tile)
 		{
 			var unit = SelectedUnit;
 			var other = UnitAt(tile);
@@ -395,7 +388,7 @@ namespace TBS.Core.Session
 		}
 
 		/// <summary>The selected unit boards the carrier on a tile, leaving the map.</summary>
-		private string Board(Vector2 tile)
+		private string Board(Point tile)
 		{
 			var unit = SelectedUnit;
 			var carrier = UnitAt(tile);
@@ -417,7 +410,7 @@ namespace TBS.Core.Session
 		}
 
 		/// <summary>The selected carrier moves to a tile and drops the units aboard around it.</summary>
-		private string Drop(Vector2 tile)
+		private string Drop(Point tile)
 		{
 			var carrier = SelectedUnit;
 			var plan = carrier.PlanDrop(tile, Terrains, Units);
@@ -450,19 +443,18 @@ namespace TBS.Core.Session
 		/// cursor, extending the current path where possible so the player can steer
 		/// it. Does nothing if no unit is selected or the target hasn't changed.
 		/// </summary>
-		public void UpdateMovePath(Vector2 target)
+		public void UpdateMovePath(Point target)
 		{
 			if (SelectedUnit == null || SelectedUnit.Moved || target == _movePathTarget)
 				return;
 			_movePathTarget = target;
 
 			var unit = SelectedUnit;
-			var init = new Point((int)unit.Position.X, (int)unit.Position.Y);
-			var goal = new Point((int)target.X, (int)target.Y);
+			var init = unit.Position;
 			if (MovePath != null && MovePath.Any())
 			{
 				var pf = new AStar(Terrains, Units, unit);
-				var nodes = pf.FindPath(MovePath.Last().Position, goal, (int)MovePath.Last().DistanceTraveled);
+				var nodes = pf.FindPath(MovePath.Last().Position, target, (int)MovePath.Last().DistanceTraveled);
 				while (nodes != null && nodes.Any() && MovePath.Any()
 					&& (nodes.Last().DistanceTraveled > unit.MovingDistance
 					|| nodes.Count > 1 && nodes.Last().Occupied && nodes[nodes.Count - 2].Friendly
@@ -471,13 +463,13 @@ namespace TBS.Core.Session
 					MovePath.RemoveAt(MovePath.Count - 1);
 					nodes = pf.FindPath(
 						MovePath.Any() ? MovePath.Last().Position : init,
-						goal,
+						target,
 						MovePath.Any() ? (int)MovePath.Last().DistanceTraveled : 0);
 					if (nodes != null && nodes.Count > 1 && nodes.Last().Occupied && nodes[nodes.Count - 2].Friendly)
 					{
 						var n = pf.FindPath(
 							MovePath.Any() ? MovePath.Last().Position : init,
-							goal,
+							target,
 							MovePath.Any() ? (int)MovePath.Last().DistanceTraveled : 0,
 							false);
 						if (n != null)
@@ -510,7 +502,7 @@ namespace TBS.Core.Session
 			if (MovePath == null || !MovePath.Any())
 			{
 				var pf = new AStar(Terrains, Units, unit);
-				var nodes = pf.FindPath(init, goal);
+				var nodes = pf.FindPath(init, target);
 				if (nodes != null && nodes.Any() &&
 					(nodes.Last().DistanceTraveled <= unit.MovingDistance
 					|| nodes.Count > 1 && nodes[nodes.Count - 2].DistanceTraveled <= unit.MovingDistance
@@ -638,9 +630,9 @@ namespace TBS.Core.Session
 			// Heal units on friendly buildings
 			foreach (var u in Units.Where(u =>
 					u.Player.Number == CurrentPlayerNumber
-					&& Buildings[(int)u.Position.Y, (int)u.Position.X] != null
-					&& Buildings[(int)u.Position.Y, (int)u.Position.X].Player == u.Player
-					&& (Buildings[(int)u.Position.Y, (int)u.Position.X].Type == u.Building
+					&& Buildings[u.Position.Y, u.Position.X] != null
+					&& Buildings[u.Position.Y, u.Position.X].Player == u.Player
+					&& (Buildings[u.Position.Y, u.Position.X].Type == u.Building
 					|| u.Building == BuildingType.Factory)))
 				u.Heal();
 

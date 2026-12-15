@@ -31,7 +31,7 @@ namespace TBS.Tests.Core
 
 			Think();
 
-			Assert.AreEqual(new Vector2(2, 0), infantry.Position);
+			Assert.AreEqual(new Point(2, 0), infantry.Position);
 			Assert.AreSame(_ai, city.Player, "a neutral building is taken at once (#77)");
 		}
 
@@ -45,7 +45,7 @@ namespace TBS.Tests.Core
 
 			_ai.Think(board.Terrains, board.Buildings, board.Units, board.Catalog);
 
-			Assert.AreEqual(Vector2.Zero, infantry.Position, "it can't get past the enemy, so it attacks from where it is");
+			Assert.AreEqual(Point.Zero, infantry.Position, "it can't get past the enemy, so it attacks from where it is");
 			Assert.IsNull(city.Player);
 		}
 
@@ -61,7 +61,7 @@ namespace TBS.Tests.Core
 			_ai.NextTurn();
 			Think();
 			Assert.AreSame(_ai, city.Player);
-			Assert.AreEqual(new Vector2(2, 0), infantry.Position);
+			Assert.AreEqual(new Point(2, 0), infantry.Position);
 		}
 
 		[TestMethod]
@@ -75,7 +75,7 @@ namespace TBS.Tests.Core
 
 			Assert.AreEqual(33, infantry.Life, "machine gun: 75 damage, less the plains' defence star (#85)");
 			Assert.AreEqual(100, enemyTank.Life);
-			Assert.AreEqual(new Vector2(4, 4), tank.Position, "already in range");
+			Assert.AreEqual(new Point(4, 4), tank.Position, "already in range");
 		}
 
 		[TestMethod]
@@ -91,7 +91,7 @@ namespace TBS.Tests.Core
 
 			Assert.AreEqual(100, inWood.Life);
 			Assert.AreEqual(25, onRoad.Life, "75 damage with no defence star");
-			Assert.AreEqual(new Vector2(4, 4), tank.Position);
+			Assert.AreEqual(new Point(4, 4), tank.Position);
 		}
 
 		[TestMethod]
@@ -142,7 +142,7 @@ namespace TBS.Tests.Core
 
 			Think();
 
-			Assert.AreEqual(new Vector2(4, 4), tank.Position);
+			Assert.AreEqual(new Point(4, 4), tank.Position);
 			Assert.IsTrue(tank.Moved);
 		}
 
@@ -156,7 +156,7 @@ namespace TBS.Tests.Core
 
 			Think();
 
-			Assert.AreEqual(new Vector2(3, 0), tank.Position);
+			Assert.AreEqual(new Point(3, 0), tank.Position);
 		}
 
 		[TestMethod]
@@ -191,7 +191,7 @@ namespace TBS.Tests.Core
 
 			Think();
 
-			Assert.AreEqual(Vector2.Zero, tank.Position);
+			Assert.AreEqual(Point.Zero, tank.Position);
 			Assert.IsTrue(tank.Moved);
 		}
 
@@ -225,8 +225,8 @@ namespace TBS.Tests.Core
 
 			var step = PlayNextUnit();
 
-			Assert.AreEqual(Vector2.Zero, step.From);
-			Assert.AreEqual(new Vector2(2, 0), infantry.Position);
+			Assert.AreEqual(Point.Zero, step.From);
+			Assert.AreEqual(new Point(2, 0), infantry.Position);
 		}
 
 		[TestMethod]
@@ -312,7 +312,7 @@ namespace TBS.Tests.Core
 			ai.FinishTurn(board.Terrains, board.Buildings, board.Units, board.Catalog);
 
 			var bought = board.Units.Single(u => u.Player == ai);
-			Assert.AreEqual(new Vector2(8, 8), bought.Position);
+			Assert.AreEqual(new Point(8, 8), bought.Position);
 			Assert.IsTrue(bought.Moved, "new units wait until the next turn");
 		}
 	}

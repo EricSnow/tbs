@@ -81,7 +81,7 @@ namespace TBS.Tests.Core
 			var missile = _board.AddUnit(Missile, _red, 4, 4);
 			missile.Board(submarine);
 
-			Assert.AreEqual(new Vector2(3, 3), submarine.PlanDrop(submarine.Position, _board.Terrains, _board.Units).Single().Tile);
+			Assert.AreEqual(new Point(3, 3), submarine.PlanDrop(submarine.Position, _board.Terrains, _board.Units).Single().Tile);
 		}
 
 		[TestMethod]
@@ -165,7 +165,7 @@ namespace TBS.Tests.Core
 		{
 			var missile = _board.AddUnit(Missile, _red, 0, 0);
 
-			missile.Move(new Vector2(8, 2));
+			missile.Move(new Point(8, 2));
 			missile.Defend();
 
 			Assert.AreEqual(100, missile.Life);
@@ -180,7 +180,7 @@ namespace TBS.Tests.Core
 			var session = _board.Session();
 			session.Select(missile);
 
-			session.Execute(GameSession.ContextDirectAttack, GameSession.ActionAttack, new Vector2(1, 0));
+			session.Execute(GameSession.ContextDirectAttack, GameSession.ActionAttack, new Point(1, 0));
 
 			CollectionAssert.DoesNotContain(session.Units, missile);
 			CollectionAssert.Contains(session.Units, tank);

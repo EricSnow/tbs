@@ -101,14 +101,14 @@ namespace TBS.Tests
 
 		public Unit AddUnit(string type, Player player, int x, int y)
 		{
-			var unit = Catalog.Create(type, player, new Vector2(x, y));
+			var unit = Catalog.Create(type, player, new Point(x, y));
 			Units.Add(unit);
 			return unit;
 		}
 
 		public Building AddBuilding(BuildingType type, Player player, int x, int y)
 		{
-			var building = new Building(type, player, new Vector2(x, y));
+			var building = new Building(type, player, new Point(x, y));
 			Buildings[y, x] = building;
 			return building;
 		}

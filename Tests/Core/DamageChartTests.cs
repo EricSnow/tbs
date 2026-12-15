@@ -70,11 +70,11 @@ namespace TBS.Tests.Core
 				Assert.AreEqual(Types[row], parts[0].Trim(), "row order");
 				var cells = parts[1].Split(' ', StringSplitOptions.RemoveEmptyEntries);
 				Assert.AreEqual(Types.Length, cells.Length, Types[row]);
-				var attacker = catalog.Create(Types[row], red, Vector2.Zero);
+				var attacker = catalog.Create(Types[row], red, Point.Zero);
 				for (var column = 0; column < Types.Length; ++column)
 				{
 					var expected = cells[column].Split('/').Select(int.Parse).ToArray();
-					var damage = catalog.Damage(attacker, catalog.Create(Types[column], blue, Vector2.One));
+					var damage = catalog.Damage(attacker, catalog.Create(Types[column], blue, new Point(1, 1)));
 					var pair = $"{Types[row]} against {Types[column]}";
 					Assert.AreEqual(expected[0], damage.Item1, pair + ", main weapon");
 					Assert.AreEqual(expected[1], damage.Item2, pair + ", secondary weapon");

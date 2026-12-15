@@ -69,7 +69,7 @@ namespace TBS.Core.Players
 			return GameData.BuildingTypes
 				.SelectMany(building => catalog.GetPrices(building).Select(price =>
 				{
-					var unit = catalog.Create(price.Key, probe, Vector2.Zero);
+					var unit = catalog.Create(price.Key, probe, Point.Zero);
 					return new UnitOption(price.Key, CategoryOf(unit.MovementType), price.Value, building.ToString())
 					{
 						Attack = AttackValue(price.Key, catalog),
@@ -112,7 +112,7 @@ namespace TBS.Core.Players
 		/// </summary>
 		public static IEnumerable<Building> FreeProductionBuildings(Player ai, Building[,] buildings, IEnumerable<Unit> allUnits, UnitCatalog catalog)
 		{
-			var occupied = new HashSet<Vector2>(allUnits.Where(u => u.Life > 0).Select(u => u.Position));
+			var occupied = new HashSet<Point>(allUnits.Where(u => u.Life > 0).Select(u => u.Position));
 			for (var y = 0; y < buildings.GetLength(0); ++y)
 				for (var x = 0; x < buildings.GetLength(1); ++x)
 				{
