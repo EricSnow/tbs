@@ -57,4 +57,4 @@ How the AI buys units can be tuned without recompiling, in `Content/AI/Purchase.
 The [TBS wiki](https://github.com/EricSnow/tbs/wiki) has a page for every moderate or major update: what changed for players and in the code, newest first.
 
 ---
-Last update: 2026-12-14, [Log files and a crash message](https://github.com/EricSnow/tbs/wiki/Update-2026%E2%80%9012%E2%80%9014-Log-files-and-a-crash-message)
+Last update: 2026-12-14, [Unit menu actions as classes](https://github.com/EricSnow/tbs/wiki/Update-2026%E2%80%9012%E2%80%9014-Unit-menu-actions-as-classes)
