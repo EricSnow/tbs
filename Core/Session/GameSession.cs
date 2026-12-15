@@ -6,6 +6,7 @@ using TBS.Core.Localization;
 using TBS.Core.Maps;
 using TBS.Core.Pathfinding;
 using TBS.Core.Players;
+using TBS.Core.Session.Actions;
 using TBS.Core.Units;
 
 namespace TBS.Core.Session
@@ -250,31 +251,10 @@ namespace TBS.Core.Session
 			if (!AvailableMoves[y, x] && AvailableAttacks[y, x] != 2)
 				return null;
 
-			var unitUnder = UnitAt(tile);
-			var buildingUnder = BuildingAt(tile);
-			if (unitUnder == null)
-			{
-				if (buildingUnder != null && buildingUnder.Player != unit.Player && unit.CanCapture)
-					return Menu(ContextCapture, WithDrop(unit, ActionCapture, ActionMove, ActionMoveDefend, ActionCancel));
-				return Menu(ContextMove, WithDrop(unit, ActionMove, ActionMoveDefend, ActionCancel));
-			}
-			if (unitUnder.Player != unit.Player && unit.CanMoveAndAttack())
-				return Menu(ContextDirectAttack, ActionAttack, ActionCancel);
-			if (unitUnder.Player != unit.Player && AvailableAttacks[y, x] == 2)
-				return Menu(ContextDistanceAttack, ActionAttack, ActionCancel);
-			if (unitUnder == unit)
-			{
-				if (buildingUnder != null && buildingUnder.Player != unit.Player && unit.CanCapture)
-					return Menu(ContextCapture, WithDrop(unit, ActionCapture, ActionDefend, ActionCancel));
-				return HasTargetInRange()
-					? Menu(ContextWait, WithDrop(unit, ActionAttack, ActionDefend, ActionCancel))
-					: Menu(ContextWait, WithDrop(unit, ActionDefend, ActionCancel));
-			}
-			if (unitUnder.Player == unit.Player && unitUnder.Definition.CanCarryType(unit.Type))
-				return Menu(ContextBoard, ActionBoard, ActionCancel);
-			if (unit.CanMergeInto(unitUnder))
-				return Menu(ContextMerge, ActionMerge, ActionCancel);
-			return null;
+			var context = new UnitActionContext(this, tile);
+			return context.Menu == null
+				? null
+				: Menu(context.Menu, UnitActions.OfferedIn(context).Append(ActionCancel).ToArray());
 		}
 
 		/// <summary>
@@ -429,16 +409,6 @@ namespace TBS.Core.Session
 			AvailableMoves = new bool[Height, Width];
 			ClearSelection();
 			return carrier.Cargo.Count == 0 ? null : string.Format(Strings.Drop_SomeStayAboard, carrier.Cargo.Count);
-		}
-
-		/// <summary>A menu's entries, with "Drop" before "Cancel" when the unit carries units.</summary>
-		private static string[] WithDrop(Unit unit, params string[] actions)
-		{
-			if (unit.Cargo.Count == 0)
-				return actions;
-			var withDrop = actions.ToList();
-			withDrop.Insert(withDrop.IndexOf(ActionCancel), ActionDrop);
-			return withDrop.ToArray();
 		}
 
 		/// <summary>

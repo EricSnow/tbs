@@ -1,0 +1,13 @@
+﻿namespace TBS.Core.Session.Actions
+{
+	/// <summary>Ends the unit's turn where it is, defending (#51).</summary>
+	internal sealed class DefendAction : IUnitAction
+	{
+		/// <inheritdoc/>
+		public string Id => GameSession.ActionDefend;
+
+		/// <inheritdoc/>
+		public bool IsOffered(UnitActionContext context) =>
+			context.UnitUnder == context.Unit;
+	}
+}
