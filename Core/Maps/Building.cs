@@ -90,10 +90,13 @@ namespace TBS.Core.Maps
 				HomePlayer.Defeat(string.Format(Strings.Defeat_HqCaptured, player.Number, HomePlayer.Number));
 		}
 
-		/// <summary>A new turn starts: the neutral mark goes once its capturer plays again.</summary>
-		internal void NextTurn(Player current)
+		/// <summary>
+		/// Takes the neutral mark away if <paramref name="capturer"/> set it: once the
+		/// capturer plays again, or when they are out of the game and never will.
+		/// </summary>
+		internal void ClearNeutralMark(Player capturer)
 		{
-			if (_neutralizedBy == current)
+			if (_neutralizedBy == capturer)
 				_neutralizedBy = null;
 		}
 	}

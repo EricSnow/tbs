@@ -14,7 +14,14 @@ namespace TBS.Core.Players
 	{
 		private readonly DecisionFactory _decisions;
 
-		/// <summary>Index in <see cref="Player.Units"/> of the next unit to play this turn.</summary>
+		/// <summary>
+		/// The AI's units as they were when it started playing them this turn, so a unit
+		/// leaving <see cref="Player.Units"/> mid-turn can't make it skip another; null
+		/// until the first unit of the turn plays.
+		/// </summary>
+		private List<Unit> _turnUnits;
+
+		/// <summary>Index in <see cref="_turnUnits"/> of the next unit to play this turn.</summary>
 		private int _nextUnit;
 
 		/// <summary>Whether the AI bought a unit that can capture this turn (#50).</summary>
@@ -63,6 +70,7 @@ namespace TBS.Core.Players
 		/// </summary>
 		internal void StartTurn()
 		{
+			_turnUnits = null;
 			_nextUnit = 0;
 			_boughtCaptureUnitLastTurn = _boughtCaptureUnitThisTurn;
 			_boughtCaptureUnitThisTurn = false;
@@ -89,25 +97,19 @@ namespace TBS.Core.Players
 		/// <returns>The unit and where it started, or null once every unit has played.</returns>
 		internal AIStep PlayNextUnit(Terrain[,] terrain, Building[,] allBuildings, List<Unit> allUnits)
 		{
-			while (_nextUnit < Units.Count)
+			// Taken here rather than in StartTurn, which a game that starts with the AI doesn't call.
+			_turnUnits ??= Units.ToList();
+			while (_nextUnit < _turnUnits.Count)
 			{
-				var u = Units[_nextUnit];
+				var u = _turnUnits[_nextUnit++];
 
-				// Units aboard a carrier go where it goes; units that boarded or were
-				// dropped this turn are done.
-				if (u.Carrier != null || u.Moved)
-				{
-					++_nextUnit;
+				// Units destroyed or merged away earlier this turn are gone; units aboard a
+				// carrier go where it goes; units that boarded or were dropped this turn are done.
+				if (!Units.Contains(u) || u.Carrier != null || u.Moved)
 					continue;
-				}
 
 				var from = u.Position;
 				PlayUnit(u, terrain, allBuildings, allUnits);
-
-				// A unit destroyed by a counter-attack leaves the list, and the next unit
-				// takes its place.
-				if (_nextUnit < Units.Count && Units[_nextUnit] == u)
-					++_nextUnit;
 				return new AIStep(u, from);
 			}
 			return null;

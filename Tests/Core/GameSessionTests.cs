@@ -1068,6 +1068,28 @@ namespace TBS.Tests.Core
 		}
 
 		[TestMethod]
+		public void CheckForGameOver_ACapturerWhoIsOut_LeavesNoNeutralMark()
+		{
+			var green = new Player(3, 3);
+			var board = new Board(5, 5, _red, _blue, green);
+			board.AddUnit("Infantry", _red, 0, 0);
+			board.AddUnit("Infantry", _blue, 1, 1);
+			var city = board.AddBuilding("City", _blue, 2, 2);
+			var capturer = board.AddUnit("Infantry", green, 2, 2);
+			var session = board.Session();
+			capturer.Capture(city);
+			Assert.IsTrue(city.Neutralized);
+
+			capturer.Life = 0;
+			capturer.Die();
+
+			Assert.IsFalse(session.CheckForGameOver());
+			Assert.IsTrue(green.Defeated);
+			Assert.IsFalse(city.Neutralized, "green never plays again to clear it");
+			Assert.IsNull(city.Player, "still neutral");
+		}
+
+		[TestMethod]
 		public void CheckForGameOver_OnceOver_StaysOver()
 		{
 			var session = _board.Session();

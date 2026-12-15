@@ -116,6 +116,27 @@ namespace TBS.Tests.Core
 		}
 
 		[TestMethod]
+		public void Damage_OutOfAmmo_ForecastsTheSecondaryWeaponHitThatAttackDoes()
+		{
+			var tank = _board.AddUnit("Tank", _red, 0, 0);
+			var enemy = _board.AddUnit("Tank", _blue, 1, 0);
+			_board.Set(1, 0, "Road"); // no defence stars (#85)
+			for (var shot = 0; shot < 6; ++shot)
+			{
+				enemy.Life = 100;
+				tank.Attack(enemy, _board.Terrains, _board.Buildings, false);
+			}
+			Assert.AreEqual(0, tank.Ammo, "six shells used up");
+			enemy.Life = 100;
+
+			var forecast = tank.Damage(enemy, _board.Terrains, _board.Buildings);
+			tank.Attack(enemy, _board.Terrains, _board.Buildings, false);
+
+			Assert.AreEqual(8, forecast, "machine gun against tanks");
+			Assert.AreEqual(100 - forecast, enemy.Life);
+		}
+
+		[TestMethod]
 		public void Damage_IsZeroWhenTheUnitCantHurtTheTarget()
 		{
 			var infantry = _board.AddUnit("Infantry", _red, 0, 0);
