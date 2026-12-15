@@ -7,8 +7,8 @@ namespace TBS.Tests.Core
 {
 	/// <summary>
 	/// Keeps the AI's turn fast on a large map (#12): its movement planning used to run
-	/// one pathfinding search per tile in reach, for every enemy. So did
-	/// selecting a unit (#93).
+	/// one pathfinding search per tile in reach, for every enemy. So did selecting
+	/// a unit (#93).
 	/// </summary>
 	[TestClass]
 	public class PlayerAIPerformanceTests
