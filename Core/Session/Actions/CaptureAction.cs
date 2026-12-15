@@ -9,5 +9,14 @@
 		/// <inheritdoc/>
 		public bool IsOffered(UnitActionContext context) =>
 			context.Menu == GameSession.ContextCapture;
+
+		/// <inheritdoc/>
+		public string Execute(UnitActionContext context)
+		{
+			context.Unit.Move(context.Tile);
+			context.Unit.Capture(context.BuildingUnder);
+			context.Session.FinishSelectedUnit();
+			return null;
+		}
 	}
 }

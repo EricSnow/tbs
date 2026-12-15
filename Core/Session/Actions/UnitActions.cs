@@ -21,5 +21,8 @@ namespace TBS.Core.Session.Actions
 		/// <summary>The IDs of the actions a menu has.</summary>
 		internal static IEnumerable<string> OfferedIn(UnitActionContext context) =>
 			All.Where(a => a.IsOffered(context)).Select(a => a.Id);
+
+		/// <summary>The action with an ID, or null.</summary>
+		internal static IUnitAction Find(string id) => All.FirstOrDefault(a => a.Id == id);
 	}
 }

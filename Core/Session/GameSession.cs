@@ -295,120 +295,31 @@ namespace TBS.Core.Session
 		public string Execute(string context, string action, Vector2 tile)
 		{
 			if (context == ContextBuild)
-			{
-				if (action != ActionCancel)
-				{
-					var unit = UnitCreator.Unit(action, CurrentPlayer, tile, true);
-					if (unit != null)
-					{
-						unit.Moved = true;
-						Units.Add(unit);
-					}
-				}
-			}
-			else if (action == ActionMove)
-			{
-				SelectedUnit.Move(tile);
-				AvailableMoves = new bool[Height, Width];
-				ClearSelection();
-			}
-			else if (action == ActionAttack)
-			{
-				var target = UnitAt(tile);
-				if (MovePath != null && MovePath.Count > 1 && context == ContextDirectAttack)
-				{
-					SelectedUnit.Move(new Vector2(MovePath[MovePath.Count - 2].Position.X, MovePath[MovePath.Count - 2].Position.Y));
-					AvailableMoves = new bool[Height, Width];
-				}
-				SelectedUnit.Moved = true;
-				if (target != null)
-				{
-					SelectedUnit.Attack(target, Terrains, Buildings);
-					if (SelectedUnit.Life <= 0)
-						Units.Remove(SelectedUnit);
-					if (target.Life <= 0)
-						Units.Remove(target);
-				}
-				ClearSelection();
-			}
-			else if (action == ActionCapture)
-			{
-				SelectedUnit.Move(tile);
-				AvailableMoves = new bool[Height, Width];
-				SelectedUnit.Capture(BuildingAt(tile));
-				ClearSelection();
-			}
-			else if (action == ActionMoveDefend || action == ActionDefend)
-			{
-				if (action == ActionMoveDefend)
-					SelectedUnit.Move(tile);
-				SelectedUnit.Defend();
-				AvailableMoves = new bool[Height, Width];
-				ClearSelection();
-			}
-			else if (action == ActionMerge)
-				Merge(tile);
-			else if (action == ActionBoard)
-				return Board(tile);
-			else if (action == ActionDrop)
-				return Drop(tile);
+				Build(action, tile);
 			else if (action == ActionEndTurn)
 				PassTurn(); // The screen then plays the AI's turn, if it is one (#22).
+			else
+				return UnitActions.Find(action)?.Execute(new UnitActionContext(this, tile, context));
 			return null;
 		}
 
-		/// <summary>The selected unit joins the damaged unit of the same type on a tile (#49).</summary>
-		private void Merge(Vector2 tile)
+		/// <summary>Buys a unit on one of the current player's buildings, if they can afford it.</summary>
+		private void Build(string type, Vector2 tile)
 		{
-			var unit = SelectedUnit;
-			var other = UnitAt(tile);
-			if (other == null || !unit.CanMergeInto(other))
+			if (type == ActionCancel)
 				return;
-			Units.Remove(unit);
-			unit.MergeInto(other);
-			AvailableMoves = new bool[Height, Width];
-			ClearSelection();
+			var unit = UnitCreator.Unit(type, CurrentPlayer, tile, true);
+			if (unit == null)
+				return;
+			unit.Moved = true;
+			Units.Add(unit);
 		}
 
-		/// <summary>The selected unit boards the carrier on a tile, leaving the map.</summary>
-		private string Board(Vector2 tile)
+		/// <summary>Deselects the selected unit, which has carried out its orders for this turn.</summary>
+		internal void FinishSelectedUnit()
 		{
-			var unit = SelectedUnit;
-			var carrier = UnitAt(tile);
-			switch (carrier == null ? BoardCheck.NotCarried : unit.CanBoard(carrier))
-			{
-				case BoardCheck.NotEmpty:
-					return Strings.Board_NotEmpty;
-				case BoardCheck.NoRoom:
-					return string.Format(Strings.Board_NoRoom, DisplayNames.Unit(carrier.Type), DisplayNames.Unit(unit.Type));
-				case BoardCheck.Allowed:
-					Units.Remove(unit);
-					unit.Board(carrier);
-					AvailableMoves = new bool[Height, Width];
-					ClearSelection();
-					return null;
-				default:
-					return null;
-			}
-		}
-
-		/// <summary>The selected carrier moves to a tile and drops the units aboard around it.</summary>
-		private string Drop(Vector2 tile)
-		{
-			var carrier = SelectedUnit;
-			var plan = carrier.PlanDrop(tile, Terrains, Units);
-			if (plan.Count == 0)
-				return Strings.Drop_NoRoom;
-
-			carrier.Move(tile);
-			foreach (var (unit, at) in plan)
-			{
-				unit.DropAt(at);
-				Units.Add(unit);
-			}
 			AvailableMoves = new bool[Height, Width];
 			ClearSelection();
-			return carrier.Cargo.Count == 0 ? null : string.Format(Strings.Drop_SomeStayAboard, carrier.Cargo.Count);
 		}
 
 		/// <summary>

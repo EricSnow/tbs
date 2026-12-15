@@ -32,5 +32,13 @@ namespace TBS.Tests.Core.Actions
 				new[] { GameSession.ActionCapture, GameSession.ActionMove, GameSession.ActionMoveDefend, GameSession.ActionDrop },
 				UnitActions.OfferedIn(new UnitActionContext(Select(recon), new Vector2(1, 0))).ToArray());
 		}
+
+		[TestMethod]
+		public void Find_ByItsId_OrNull()
+		{
+			foreach (var action in UnitActions.All)
+				Assert.AreSame(action, UnitActions.Find(action.Id));
+			Assert.IsNull(UnitActions.Find(GameSession.ActionCancel));
+		}
 	}
 }

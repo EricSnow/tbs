@@ -9,5 +9,17 @@
 		/// <inheritdoc/>
 		public bool IsOffered(UnitActionContext context) =>
 			context.Menu == GameSession.ContextMerge;
+
+		/// <inheritdoc/>
+		public string Execute(UnitActionContext context)
+		{
+			var other = context.UnitUnder;
+			if (other == null || !context.Unit.CanMergeInto(other))
+				return null;
+			context.Session.Units.Remove(context.Unit);
+			context.Unit.MergeInto(other);
+			context.Session.FinishSelectedUnit();
+			return null;
+		}
 	}
 }

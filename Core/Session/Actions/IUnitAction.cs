@@ -11,5 +11,9 @@
 
 		/// <summary>Whether the menu for a tile has this action.</summary>
 		bool IsOffered(UnitActionContext context);
+
+		/// <summary>Carries the action out.</summary>
+		/// <returns>A message to show the player, or null. When it can't be done, nothing changes.</returns>
+		string Execute(UnitActionContext context);
 	}
 }

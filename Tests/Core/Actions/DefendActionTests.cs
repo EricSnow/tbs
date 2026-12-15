@@ -1,4 +1,5 @@
 ﻿using Microsoft.VisualStudio.TestTools.UnitTesting;
+using Microsoft.Xna.Framework;
 using TBS.Core.Session.Actions;
 
 namespace TBS.Tests.Core.Actions
@@ -27,6 +28,20 @@ namespace TBS.Tests.Core.Actions
 			Board.AddBuilding("City", Blue, 0, 0);
 
 			Assert.IsTrue(IsOffered(_action, Board.AddUnit("Infantry", Red, 0, 0), 0, 0));
+		}
+
+		[TestMethod]
+		public void Execute_DefendsWhereItIs()
+		{
+			var infantry = Board.AddUnit("Infantry", Red, 0, 0);
+			var session = Select(infantry);
+
+			Assert.IsNull(Execute(_action, session, 0, 0));
+
+			Assert.AreEqual(Vector2.Zero, infantry.Position);
+			Assert.IsTrue(infantry.Moved);
+			Assert.IsTrue(infantry.Defending);
+			AssertFinished(session);
 		}
 	}
 }

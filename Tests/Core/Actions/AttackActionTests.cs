@@ -1,4 +1,5 @@
 ﻿using Microsoft.VisualStudio.TestTools.UnitTesting;
+using Microsoft.Xna.Framework;
 using TBS.Core.Session.Actions;
 
 namespace TBS.Tests.Core.Actions
@@ -55,6 +56,48 @@ namespace TBS.Tests.Core.Actions
 
 			Assert.IsFalse(IsOffered(_action, infantry, 1, 0));
 			Assert.IsFalse(IsOffered(_action, infantry, 0, 1));
+		}
+
+		[TestMethod]
+		public void Execute_FromADirectAttackMenu_FollowsThePathNextToTheEnemy()
+		{
+			var enemy = Board.AddUnit("Infantry", Blue, 3, 0);
+			var infantry = Board.AddUnit("Infantry", Red, 0, 0);
+			var session = Select(infantry);
+			session.UpdateMovePath(new Vector2(3, 0));
+
+			Assert.IsNull(Execute(_action, session, 3, 0));
+
+			Assert.AreEqual(new Vector2(2, 0), infantry.Position);
+			Assert.IsTrue(infantry.Moved);
+			Assert.IsTrue(enemy.Life < 100);
+			AssertFinished(session);
+		}
+
+		[TestMethod]
+		public void Execute_AgainstAnAdjacentEnemy_StaysWhereItIs()
+		{
+			var enemy = Board.AddUnit("Infantry", Blue, 1, 0);
+			var infantry = Board.AddUnit("Infantry", Red, 0, 0);
+			var session = Select(infantry);
+
+			Execute(_action, session, 1, 0);
+
+			Assert.AreEqual(Vector2.Zero, infantry.Position);
+			Assert.IsTrue(infantry.Moved);
+			Assert.IsTrue(enemy.Life < 100);
+		}
+
+		[TestMethod]
+		public void Execute_TakesDestroyedUnitsOffTheMap()
+		{
+			var enemy = Board.AddUnit("Infantry", Blue, 2, 0);
+			enemy.Life = 1;
+			var session = Select(Board.AddUnit("Artillery", Red, 0, 0));
+
+			Execute(_action, session, 2, 0);
+
+			CollectionAssert.DoesNotContain(session.Units, enemy);
 		}
 	}
 }

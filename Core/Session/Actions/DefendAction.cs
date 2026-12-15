@@ -9,5 +9,13 @@
 		/// <inheritdoc/>
 		public bool IsOffered(UnitActionContext context) =>
 			context.UnitUnder == context.Unit;
+
+		/// <inheritdoc/>
+		public string Execute(UnitActionContext context)
+		{
+			context.Unit.Defend();
+			context.Session.FinishSelectedUnit();
+			return null;
+		}
 	}
 }

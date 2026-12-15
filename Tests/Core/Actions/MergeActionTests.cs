@@ -22,5 +22,21 @@ namespace TBS.Tests.Core.Actions
 			Assert.IsFalse(IsOffered(_action, infantry, 0, 0), "itself");
 			Assert.IsFalse(IsOffered(_action, infantry, 2, 0), "a free tile");
 		}
+
+		[TestMethod]
+		public void Execute_JoinsTheOtherUnit()
+		{
+			var other = Board.AddUnit("Infantry", Red, 1, 0);
+			other.Life = 50;
+			var infantry = Board.AddUnit("Infantry", Red, 0, 0);
+			infantry.Life = 30;
+			var session = Select(infantry);
+
+			Assert.IsNull(Execute(_action, session, 1, 0));
+
+			Assert.AreEqual(80, other.Life);
+			CollectionAssert.DoesNotContain(session.Units, infantry);
+			AssertFinished(session);
+		}
 	}
 }

@@ -1,4 +1,5 @@
 ﻿using Microsoft.VisualStudio.TestTools.UnitTesting;
+using Microsoft.Xna.Framework;
 using TBS.Core.Session.Actions;
 
 namespace TBS.Tests.Core.Actions
@@ -21,6 +22,20 @@ namespace TBS.Tests.Core.Actions
 			Assert.IsFalse(IsOffered(_action, infantry, 0, 0), "its own tile");
 			Assert.IsFalse(IsOffered(_action, infantry, 0, 1), "a friend");
 			Assert.IsFalse(IsOffered(_action, infantry, 1, 1), "an enemy");
+		}
+
+		[TestMethod]
+		public void Execute_MovesThereAndDefends()
+		{
+			var infantry = Board.AddUnit("Infantry", Red, 0, 0);
+			var session = Select(infantry);
+
+			Assert.IsNull(Execute(_action, session, 2, 0));
+
+			Assert.AreEqual(new Vector2(2, 0), infantry.Position);
+			Assert.IsTrue(infantry.Moved);
+			Assert.IsTrue(infantry.Defending);
+			AssertFinished(session);
 		}
 	}
 }
