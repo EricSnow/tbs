@@ -1,4 +1,5 @@
-﻿using Microsoft.VisualStudio.TestTools.UnitTesting;
+﻿using System.Linq;
+using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Microsoft.Xna.Framework;
 using TBS.Core.Maps;
 using TBS.Core.Players;
@@ -77,7 +78,7 @@ namespace TBS.Tests.Core
 			var player = new Player(1, 1);
 			UnitCreator.Unit("Infantry", player, Vector2.Zero);
 
-			Assert.IsNull(player.GetEliminationReason());
+			Assert.IsNull(player.GetEliminationReason(TestData.Catalog()));
 		}
 
 		[TestMethod]
@@ -85,7 +86,7 @@ namespace TBS.Tests.Core
 		{
 			var player = new Player(1, 1);
 
-			Assert.AreEqual("Player 1 has no units and no factory to build more.", player.GetEliminationReason());
+			Assert.AreEqual("Player 1 has no units and no factory to build more.", player.GetEliminationReason(TestData.Catalog()));
 		}
 
 		[TestMethod]
@@ -95,7 +96,7 @@ namespace TBS.Tests.Core
 			new Building("City", player, Vector2.Zero);
 			new Building("Headquarter", player, Vector2.One);
 
-			Assert.AreEqual("Player 2 has no units and no factory to build more.", player.GetEliminationReason());
+			Assert.AreEqual("Player 2 has no units and no factory to build more.", player.GetEliminationReason(TestData.Catalog()));
 		}
 
 		[TestMethod]
@@ -109,8 +110,22 @@ namespace TBS.Tests.Core
 			var rich = new Player(2, 1, 50000);
 			new Building(building, rich, Vector2.Zero);
 
-			Assert.IsNull(broke.GetEliminationReason(), "no money, but the building earns income");
-			Assert.IsNull(rich.GetEliminationReason(), "can afford a unit");
+			Assert.IsNull(broke.GetEliminationReason(TestData.Catalog()), "no money, but the building earns income");
+			Assert.IsNull(rich.GetEliminationReason(TestData.Catalog()), "can afford a unit");
+		}
+
+		[TestMethod]
+		public void GetEliminationReason_UsesTheGivenCatalogue()
+		{
+			var units = TestData.UnitsXml();
+			foreach (var unit in units.Root.Elements().Where(u => (string)u.Attribute("Building") == "Factory"))
+				unit.SetAttributeValue("Building", "Port");
+			var nothingFromFactories = UnitCatalog.FromXml(units);
+			var player = new Player(1, 1, 50000);
+			new Building("Factory", player, Vector2.Zero);
+
+			Assert.IsNull(player.GetEliminationReason(TestData.Catalog()));
+			Assert.AreEqual("Player 1 has no units and no factory to build more.", player.GetEliminationReason(nothingFromFactories));
 		}
 	}
 }

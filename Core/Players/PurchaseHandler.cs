@@ -15,12 +15,14 @@ namespace TBS.Core.Players
 		private readonly Player _ai;
 		private readonly Building _building;
 		private readonly List<Unit> _allUnits;
+		private readonly UnitCatalog _catalog;
 
-		public PurchaseHandler(Player ai, Building building, List<Unit> allUnits)
+		public PurchaseHandler(Player ai, Building building, List<Unit> allUnits, UnitCatalog catalog)
 		{
 			_ai = ai;
 			_building = building;
 			_allUnits = allUnits;
+			_catalog = catalog;
 		}
 
 		/// <summary>The unit bought, once applied.</summary>
@@ -35,7 +37,7 @@ namespace TBS.Core.Players
 
 		protected override void Apply(PurchaseResponse response)
 		{
-			Bought = UnitCreator.Unit(response.Unit.Type, _ai, _building.Position, true);
+			Bought = _catalog.Create(response.Unit.Type, _ai, _building.Position, true);
 			Bought.Moved = true;
 			_allUnits.Add(Bought);
 		}

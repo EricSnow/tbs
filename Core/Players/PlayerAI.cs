@@ -48,13 +48,13 @@ namespace TBS.Core.Players
 		/// Plays the AI's turn all at once: moves, attacks and captures with its units,
 		/// then buys new units with its free production buildings.
 		/// </summary>
-		internal void Think(Terrain[,] terrain, Building[,] allBuildings, List<Unit> allUnits)
+		internal void Think(Terrain[,] terrain, Building[,] allBuildings, List<Unit> allUnits, UnitCatalog catalog)
 		{
 			StartTurn();
 			while (PlayNextUnit(terrain, allBuildings, allUnits) != null)
 			{
 			}
-			FinishTurn(terrain, allBuildings, allUnits);
+			FinishTurn(terrain, allBuildings, allUnits, catalog);
 		}
 
 		/// <summary>
@@ -117,15 +117,15 @@ namespace TBS.Core.Players
 		/// Ends the AI's turn once its units have played: buys new units with its free
 		/// production buildings.
 		/// </summary>
-		internal void FinishTurn(Terrain[,] terrain, Building[,] allBuildings, List<Unit> allUnits)
+		internal void FinishTurn(Terrain[,] terrain, Building[,] allBuildings, List<Unit> allUnits, UnitCatalog catalog)
 		{
 			// Buy after moving, so new units wait until next turn and units that
 			// stood on a factory no longer block it. A carrier for units that want a
 			// lift comes first (#47).
-			var carrier = AITransport.BuyCarrier(this, terrain, allBuildings, allUnits);
+			var carrier = AITransport.BuyCarrier(this, terrain, allBuildings, allUnits, catalog);
 			if (carrier != null)
 				RecordPurchase(carrier);
-			AIPurchasing.BuyUnits(this, allBuildings, allUnits, _decisions);
+			AIPurchasing.BuyUnits(this, allBuildings, allUnits, _decisions, catalog);
 		}
 
 		/// <summary>Plays one unit's turn: it captures, attacks, heals, advances or defends.</summary>

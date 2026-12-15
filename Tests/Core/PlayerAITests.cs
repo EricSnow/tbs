@@ -20,7 +20,7 @@ namespace TBS.Tests.Core
 			_board = new Board(9, 9, _human, _ai);
 		}
 
-		private void Think() => _ai.Think(_board.Terrains, _board.Buildings, _board.Units);
+		private void Think() => _ai.Think(_board.Terrains, _board.Buildings, _board.Units, _board.Catalog);
 
 		[TestMethod]
 		public void Think_CapturesABuildingInReach()
@@ -42,7 +42,7 @@ namespace TBS.Tests.Core
 			board.AddUnit("Infantry", _human, 1, 0);
 			var city = board.AddBuilding("City", null, 2, 0);
 
-			_ai.Think(board.Terrains, board.Buildings, board.Units);
+			_ai.Think(board.Terrains, board.Buildings, board.Units, board.Catalog);
 
 			Assert.AreEqual(Vector2.Zero, infantry.Position, "it can't get past the enemy, so it attacks from where it is");
 			Assert.IsNull(city.Player);
@@ -278,7 +278,7 @@ namespace TBS.Tests.Core
 			ai.StartTurn();
 			Assert.IsNull(ai.PlayNextUnit(board.Terrains, board.Buildings, board.Units));
 
-			ai.FinishTurn(board.Terrains, board.Buildings, board.Units);
+			ai.FinishTurn(board.Terrains, board.Buildings, board.Units, board.Catalog);
 
 			var bought = board.Units.Single(u => u.Player == ai);
 			Assert.AreEqual(new Vector2(8, 8), bought.Position);

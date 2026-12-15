@@ -57,6 +57,7 @@ namespace TBS.Tests.Core
 
 			Assert.AreSame(map.Players, session.Players);
 			Assert.AreSame(map.Units, session.Units);
+			Assert.AreSame(map.Catalog, session.Catalog);
 			Assert.AreEqual(map.Width, session.Width);
 		}
 
@@ -413,6 +414,22 @@ namespace TBS.Tests.Core
 			Assert.AreEqual("Infantry", built.Type);
 			Assert.IsTrue(built.Moved);
 			Assert.AreEqual(500, _red.Money);
+		}
+
+		[TestMethod]
+		public void MenuForTileAndBuild_UseTheGamesCatalogue()
+		{
+			var board = new Board(9, 9, _red, _blue) { Catalog = TestData.CatalogWithPrice("Infantry", 900) };
+			board.AddUnit("Infantry", _blue, 8, 8);
+			board.AddBuilding("Factory", _red, 2, 2);
+			var session = board.Session();
+			_red.Money = 2000;
+
+			Assert.AreEqual(900, session.MenuForTile(new Vector2(2, 2)).Prices["Infantry"]);
+			session.Execute(GameSession.ContextBuild, "Infantry", new Vector2(2, 2));
+
+			Assert.AreEqual("Infantry", session.UnitAt(new Vector2(2, 2)).Type);
+			Assert.AreEqual(1100, _red.Money);
 		}
 
 		[TestMethod]

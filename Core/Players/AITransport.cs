@@ -128,7 +128,7 @@ namespace TBS.Core.Players
 		/// can take them: the cheapest one a free production building makes that can
 		/// carry one of them and that the player can afford. Returns it, or null.
 		/// </summary>
-		internal static Unit BuyCarrier(Player ai, Terrain[,] terrain, Building[,] buildings, List<Unit> allUnits)
+		internal static Unit BuyCarrier(Player ai, Terrain[,] terrain, Building[,] buildings, List<Unit> allUnits, UnitCatalog catalog)
 		{
 			var waiting = allUnits
 				.Where(u => u.Player == ai && NeedsLift(u, terrain, buildings, allUnits))
@@ -139,12 +139,12 @@ namespace TBS.Core.Players
 			if (waiting.Any(u => carriers.Any(c => u.CanBoard(c) == BoardCheck.Allowed)))
 				return null;
 
-			var choice = AIPurchasing.FreeProductionBuildings(ai, buildings, allUnits)
-				.SelectMany(b => UnitCreator.GetPrices(b.Type).Select(p => (Building: b, Type: p.Key, Price: p.Value)))
+			var choice = AIPurchasing.FreeProductionBuildings(ai, buildings, allUnits, catalog)
+				.SelectMany(b => catalog.GetPrices(b.Type).Select(p => (Building: b, Type: p.Key, Price: p.Value)))
 				.Where(o => o.Price <= ai.Money)
 				.Where(o =>
 				{
-					var definition = UnitCreator.Definition(o.Type);
+					var definition = catalog.Definition(o.Type);
 					return waiting.Any(u => definition.CanCarryType(u.Type) && u.Definition.CarrySize <= definition.CarryCapacity);
 				})
 				.OrderBy(o => o.Price)
@@ -153,7 +153,7 @@ namespace TBS.Core.Players
 			if (choice.Type == null)
 				return null;
 
-			var bought = UnitCreator.Unit(choice.Type, ai, choice.Building.Position, true);
+			var bought = catalog.Create(choice.Type, ai, choice.Building.Position, true);
 			bought.Moved = true;
 			allUnits.Add(bought);
 			return bought;

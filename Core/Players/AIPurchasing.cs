@@ -22,21 +22,21 @@ namespace TBS.Core.Players
 		/// turn and units no longer block the buildings they stood on.
 		/// </summary>
 		/// <returns>The units bought.</returns>
-		public static List<Unit> BuyUnits(PlayerAI ai, Building[,] buildings, List<Unit> allUnits, DecisionFactory decisions)
+		public static List<Unit> BuyUnits(PlayerAI ai, Building[,] buildings, List<Unit> allUnits, DecisionFactory decisions, UnitCatalog catalog)
 		{
 			var decision = decisions.Create<PurchaseRequest, PurchaseResponse>(PurchaseDecision.DecisionName);
-			var options = Options();
+			var options = Options(catalog);
 			var bought = new List<Unit>();
 			while (true)
 			{
-				var free = FreeProductionBuildings(ai, buildings, allUnits).ToList();
+				var free = FreeProductionBuildings(ai, buildings, allUnits, catalog).ToList();
 				var request = RequestFor(ai, free, buildings, allUnits, options,
 					UnitCounts.Of(bought.Select(u => CategoryOf(u.MovementType))));
 				var response = decision.Decide(request);
 				var building = response.Unit == null ? null : free.FirstOrDefault(b => b.Type == response.Unit.Building);
 				if (building == null)
 					return bought;
-				var handler = new PurchaseHandler(ai, building, allUnits);
+				var handler = new PurchaseHandler(ai, building, allUnits, catalog);
 				if (!handler.Handle(response))
 					return bought;
 				bought.Add(handler.Bought);
@@ -63,17 +63,17 @@ namespace TBS.Core.Players
 		/// Every unit a building can make, from the unit data, with the stats used to
 		/// choose between units of the same price.
 		/// </summary>
-		public static IReadOnlyList<UnitOption> Options()
+		public static IReadOnlyList<UnitOption> Options(UnitCatalog catalog)
 		{
 			var probe = new Player(0, 1);
 			return GameData.BuildingTypes
-				.SelectMany(building => UnitCreator.GetPrices(building).Select(price =>
+				.SelectMany(building => catalog.GetPrices(building).Select(price =>
 				{
-					var unit = UnitCreator.Unit(price.Key, probe, Vector2.Zero);
+					var unit = catalog.Create(price.Key, probe, Vector2.Zero);
 					return new UnitOption(price.Key, CategoryOf(unit.MovementType), price.Value, building)
 					{
-						Attack = AttackValue(price.Key),
-						Toughness = Toughness(price.Key),
+						Attack = AttackValue(price.Key, catalog),
+						Toughness = Toughness(price.Key, catalog),
 						Movement = unit.MovingDistance,
 						CanCapture = unit.CanCapture,
 					};
@@ -86,10 +86,10 @@ namespace TBS.Core.Players
 		/// against every unit type, counting 0 for those it can't hurt. Units have no
 		/// single attack value, so it comes from the damage chart.
 		/// </summary>
-		public static double AttackValue(string type)
+		public static double AttackValue(string type, UnitCatalog catalog)
 		{
-			var all = UnitCreator.Types.ToList();
-			return all.Count == 0 ? 0 : all.Average(defender => UnitCreator.BaseDamage(type, defender));
+			var all = catalog.Types.ToList();
+			return all.Count == 0 ? 0 : all.Average(defender => catalog.BaseDamage(type, defender));
 		}
 
 		/// <summary>
@@ -98,11 +98,11 @@ namespace TBS.Core.Players
 		/// Units nothing can hurt get <see cref="double.MaxValue"/>; units any attack
 		/// destroys (the Cruise Missile) take one.
 		/// </summary>
-		public static double Toughness(string type)
+		public static double Toughness(string type, UnitCatalog catalog)
 		{
-			if (UnitCreator.Definition(type)?.DestroyedWhenAttacked == true)
+			if (catalog.Definition(type)?.DestroyedWhenAttacked == true)
 				return 1;
-			var damages = UnitCreator.Types.Select(attacker => UnitCreator.BaseDamage(attacker, type)).Where(d => d > 0).ToList();
+			var damages = catalog.Types.Select(attacker => catalog.BaseDamage(attacker, type)).Where(d => d > 0).ToList();
 			return damages.Count == 0 ? double.MaxValue : 100.0 / damages.Average();
 		}
 
@@ -110,7 +110,7 @@ namespace TBS.Core.Players
 		/// The AI's buildings that can make units and have no unit on them, in
 		/// reading order (row by row).
 		/// </summary>
-		public static IEnumerable<Building> FreeProductionBuildings(Player ai, Building[,] buildings, IEnumerable<Unit> allUnits)
+		public static IEnumerable<Building> FreeProductionBuildings(Player ai, Building[,] buildings, IEnumerable<Unit> allUnits, UnitCatalog catalog)
 		{
 			var occupied = new HashSet<Vector2>(allUnits.Where(u => u.Life > 0).Select(u => u.Position));
 			for (var y = 0; y < buildings.GetLength(0); ++y)
@@ -119,7 +119,7 @@ namespace TBS.Core.Players
 					var building = buildings[y, x];
 					if (building != null && building.Player == ai
 						&& !occupied.Contains(building.Position)
-						&& UnitCreator.GetPrices(building.Type).Count > 0)
+						&& catalog.GetPrices(building.Type).Count > 0)
 						yield return building;
 				}
 		}

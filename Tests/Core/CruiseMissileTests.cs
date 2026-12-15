@@ -247,7 +247,7 @@ namespace TBS.Tests.Core
 		[TestMethod]
 		public void Toughness_ItTakesOneHit()
 		{
-			Assert.AreEqual(1, AIPurchasing.Toughness(Missile));
+			Assert.AreEqual(1, AIPurchasing.Toughness(Missile, _board.Catalog));
 		}
 
 		[TestMethod]
@@ -287,7 +287,7 @@ namespace TBS.Tests.Core
 			var infantry = board.AddUnit("Infantry", _red, 5, 4);
 			var warTank = board.AddUnit("War Tank", _red, 3, 4);
 
-			ai.Think(board.Terrains, board.Buildings, board.Units);
+			ai.Think(board.Terrains, board.Buildings, board.Units, board.Catalog);
 
 			Assert.IsTrue(warTank.Life < 100);
 			Assert.AreEqual(100, infantry.Life);
@@ -303,7 +303,7 @@ namespace TBS.Tests.Core
 			var missile = board.AddUnit(Missile, ai, 4, 4);
 			var infantry = board.AddUnit("Infantry", _red, 5, 4);
 
-			ai.Think(board.Terrains, board.Buildings, board.Units);
+			ai.Think(board.Terrains, board.Buildings, board.Units, board.Catalog);
 
 			Assert.AreEqual(100, infantry.Life);
 			CollectionAssert.Contains(ai.Units, missile);
