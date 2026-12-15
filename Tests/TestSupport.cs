@@ -37,6 +37,7 @@ namespace TBS.Tests
 		public static string MapsDirectory => Path.Combine(Directory, "Maps");
 		public static string LocalizationDirectory => Path.Combine(Directory, "Localization");
 		public static string AIDirectory => Path.Combine(Directory, "AI");
+		public static string LoggingConfigFile => Path.Combine(Directory, "logging.json");
 
 		public static XDocument UnitsXml() => XDocument.Load(UnitsFile);
 

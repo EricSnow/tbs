@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
-using System.Diagnostics;
 using System.Linq;
+using Microsoft.Extensions.Logging;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Content;
 using Microsoft.Xna.Framework.Graphics;
@@ -65,11 +65,12 @@ namespace TBS.UI.Screens
 	    private int _contextMaxWidth;
 
 		private readonly DebugOverlay _overlay;
+		private readonly SettingsManager _settingsManager;
 		private readonly AITurnPlayback _aiTurn;
 		private string _aiSettingsProblems;
 		private readonly Dictionary<Color, Texture2D> _colors = new Dictionary<Color, Texture2D>();
 
-	    public GameplayScreen(string mapName)
+	    public GameplayScreen(ILoggerFactory logging, string mapName)
         {
 		    TransitionOnTime = TimeSpan.FromSeconds(1.5);
 			TransitionOffTime = TimeSpan.FromSeconds(0.5);
@@ -80,19 +81,22 @@ namespace TBS.UI.Screens
 			_terrains = GameData.CreateTerrains();
 
 			// The AI's settings files (#31); a bad file falls back to the built-in
-			// settings, and the player is told when the screen appears.
-			var decisions = AIRulesFiles.Load();
+			// settings, and the player is told when the screen appears. The decisions
+			// log what they decide at Debug level (#88).
+			var decisions = AIRulesFiles.Load(logging);
+			var log = logging.CreateLogger<GameplayScreen>();
 			foreach (var problem in decisions.Problems)
-				Trace.TraceWarning(problem);
+				log.LogWarning("The AI's settings file couldn't be used: {Problem}", problem);
 			_aiSettingsProblems = AIRulesFiles.ProblemsMessage(decisions);
 
 			// Load the map. Player 1 is human, the others are AI.
-			var map = new MapStore().Load(mapName, _terrains, (index, version) => index == 0
+			var map = new MapStore(logging.CreateLogger<MapStore>()).Load(mapName, _terrains, (index, version) => index == 0
 				? new Player(index + 1, version)
 				: new PlayerAI(index + 1, version, 0, decisions));
 			_session = new GameSession(map);
 			_availableAttacksOther = new int[_session.Height, _session.Width];
-			var settings = new SettingsManager().Load<GeneralSettings>();
+			_settingsManager = new SettingsManager(logging.CreateLogger<SettingsManager>());
+			var settings = _settingsManager.Load<GeneralSettings>();
 			_overlay = DebugOverlay.FromSettings(settings);
 			_aiTurn = new AITurnPlayback(_session, settings.AISpeed, SlideAIUnit);
         }
@@ -360,7 +364,7 @@ namespace TBS.UI.Screens
             else
             {
 				// F3 / F4: show or hide the frame rate and debug information
-				if (_overlay.HandleInput(KeyboardTracker.Get(), new SettingsManager()) && _overlay.LastSaveError != null)
+				if (_overlay.HandleInput(KeyboardTracker.Get(), _settingsManager) && _overlay.LastSaveError != null)
 					ScreenManager.AddScreen(new MessageBoxScreen(string.Format(Strings.Settings_SaveFailed, _overlay.LastSaveError), false), ControllingPlayer);
 
 				// Camera movement

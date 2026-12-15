@@ -803,4 +803,15 @@ or contains characters that can't be used in a file name.</value>
     <value>, </value>
     <comment>Between weapons, and before "defending". Keep the space.</comment>
   </data>
+  <data name="Crash_Title" xml:space="preserve">
+    <value>TBS has stopped</value>
+    <comment>Title of the message box shown when the game crashes.</comment>
+  </data>
+  <data name="Crash_Message" xml:space="preserve">
+    <value>Sorry, something went wrong and the game has to close.
+
+The details are in the log files in:
+{0}</value>
+    <comment>{0} = the folder with the log files</comment>
+  </data>
 </root>

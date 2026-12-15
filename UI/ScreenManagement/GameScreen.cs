@@ -1,4 +1,5 @@
 using System;
+using Microsoft.Extensions.Logging;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Input.Touch;
 
@@ -87,6 +88,12 @@ namespace TBS.UI.ScreenManagement
 	    /// Gets the manager that this screen belongs to.
 	    /// </summary>
 	    public ScreenManager ScreenManager { get; internal set; }
+
+	    /// <summary>
+	    /// Creates loggers (#88). Only once the screen has been added to the
+	    /// <see cref="ScreenManager"/>; constructors take an <see cref="ILoggerFactory"/> instead.
+	    /// </summary>
+	    protected ILoggerFactory Logging => ((TbsGame)ScreenManager.Game).Logging;
 
 	    /// <summary>
 	    /// Gets the index of the player who is currently controlling this screen,
