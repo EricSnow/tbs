@@ -198,15 +198,15 @@ namespace TBS.Tests.Core
 		}
 
 		[TestMethod]
-		public void NextTurn_TheMarkStaysUntilTheCapturerPlaysAgain()
+		public void ClearNeutralMark_OnlyTheCapturerClearsIt()
 		{
 			var city = new Building("City", _blue, Vector2.Zero);
 			city.Capture(_catalog.Create("Infantry", _red, Vector2.Zero));
 
-			city.NextTurn(_blue);
+			city.ClearNeutralMark(_blue);
 			Assert.IsTrue(city.Neutralized, "still marked during the other players' turns");
 
-			city.NextTurn(_red);
+			city.ClearNeutralMark(_red);
 			Assert.IsFalse(city.Neutralized);
 			Assert.IsNull(city.Player, "still neutral");
 		}

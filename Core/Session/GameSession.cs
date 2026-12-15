@@ -529,8 +529,8 @@ namespace TBS.Core.Session
 			if (IsGameOver)
 				return true;
 
-			// Losing the HQ defeats a player immediately (see Building.Player). Otherwise a
-			// player is out once they have no units and no way to build more.
+			// Players whose headquarters was taken are already defeated (see Building.Capture).
+			// Otherwise a player is out once they have no units and no way to build more.
 			foreach (var player in Players.Where(p => !p.Defeated))
 			{
 				var reason = player.GetEliminationReason(Catalog);
@@ -633,10 +633,7 @@ namespace TBS.Core.Session
 			} while (CurrentPlayer.Defeated);
 
 			// Neutral marks go once their capturer plays again (#77).
-			for (var y = 0; y < Height; ++y)
-				for (var x = 0; x < Width; ++x)
-					if (Buildings[y, x] != null)
-						Buildings[y, x].NextTurn(CurrentPlayer);
+			ClearNeutralMarks(CurrentPlayer);
 
 			// Heal units on friendly buildings
 			foreach (var u in Units.Where(u =>
@@ -655,6 +652,7 @@ namespace TBS.Core.Session
 
 		/// <summary>
 		/// Removes a defeated player's units from the map and makes their buildings neutral.
+		/// The buildings they made neutral lose their mark, since their turn never comes again.
 		/// </summary>
 		private void RemoveFromPlay(Player player)
 		{
@@ -662,6 +660,14 @@ namespace TBS.Core.Session
 			player.Units.Clear();
 			foreach (var b in player.Buildings.ToList())
 				b.Player = null;
+			ClearNeutralMarks(player);
+		}
+
+		/// <summary>Takes away the neutral marks <paramref name="capturer"/> set (#77).</summary>
+		private void ClearNeutralMarks(Player capturer)
+		{
+			foreach (var building in Buildings)
+				building?.ClearNeutralMark(capturer);
 		}
 
 		private static ContextMenuRequest Menu(string context, params string[] actions)
