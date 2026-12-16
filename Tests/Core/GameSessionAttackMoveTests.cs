@@ -39,7 +39,7 @@ namespace TBS.Tests.Core
 			Assert.IsNull(session.MenuForSelectedUnit(new Point(2, 0)));
 			Assert.IsNull(session.ForecastAt(new Point(2, 0)));
 
-			friend.Position = new Point(4, 0);
+			friend.Move(new Point(4, 0));
 			session.Select(unit);
 			Assert.AreEqual(2, session.AvailableAttacks[0, 2], "a target once the friend has left");
 		}
@@ -103,24 +103,19 @@ namespace TBS.Tests.Core
 		}
 
 		[TestMethod]
-		public void Attacking_KeepsTheTileThePlayerSteeredTo()
+		[DataRow(2, 2)]
+		[DataRow(1, 3)]
+		public void Attacking_KeepsTheTileThePlayerSteeredTo(int x, int y)
 		{
 			var board = new Board(7, 5, _red, _blue);
 			var unit = board.AddUnit("Infantry", _red, 1, 2);
 			board.AddUnit("Infantry", _blue, 2, 3);
 			var session = Select(board, unit);
 
-			// (1, 3) comes first by rows and costs as much as (2, 2).
-			Hover(session, (2, 2), (2, 3));
+			Hover(session, (x, y), (2, 3));
 			Attack(session, 2, 3);
-			Assert.AreEqual(new Point(2, 2), unit.Position);
 
-			unit.Position = new Point(1, 2);
-			unit.Moved = false;
-			session.Select(unit);
-			Hover(session, (1, 3), (2, 3));
-			Attack(session, 2, 3);
-			Assert.AreEqual(new Point(1, 3), unit.Position);
+			Assert.AreEqual(new Point(x, y), unit.Position, "both tiles cost one move");
 		}
 
 		[TestMethod]
