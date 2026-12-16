@@ -24,8 +24,11 @@ namespace TBS.Core.Players
 		/// <summary>Index in <see cref="_turnUnits"/> of the next unit to play this turn.</summary>
 		private int _nextUnit;
 
-		/// <summary>Whether the AI bought a unit that can capture this turn (#50).</summary>
-		private bool _boughtCaptureUnitThisTurn;
+		/// <summary>
+		/// Whether the AI bought a unit that can capture this turn (#50), or on its last
+		/// turn while others play. Only a loaded game (#95) sets it from outside.
+		/// </summary>
+		internal bool BoughtCaptureUnitThisTurn { get; set; }
 
 		/// <summary>Whether the AI bought a unit that can capture on its previous turn (#50).</summary>
 		private bool _boughtCaptureUnitLastTurn;
@@ -72,8 +75,8 @@ namespace TBS.Core.Players
 		{
 			_turnUnits = null;
 			_nextUnit = 0;
-			_boughtCaptureUnitLastTurn = _boughtCaptureUnitThisTurn;
-			_boughtCaptureUnitThisTurn = false;
+			_boughtCaptureUnitLastTurn = BoughtCaptureUnitThisTurn;
+			BoughtCaptureUnitThisTurn = false;
 			_claimedBuildings.Clear();
 		}
 
@@ -81,13 +84,13 @@ namespace TBS.Core.Players
 		/// Whether the AI bought a unit that can capture this turn or on its own
 		/// previous turn, so it buys at most one every other turn (#50).
 		/// </summary>
-		internal bool BoughtCaptureUnitRecently => _boughtCaptureUnitThisTurn || _boughtCaptureUnitLastTurn;
+		internal bool BoughtCaptureUnitRecently => BoughtCaptureUnitThisTurn || _boughtCaptureUnitLastTurn;
 
 		/// <summary>Remembers a unit the AI bought this turn, for <see cref="BoughtCaptureUnitRecently"/>.</summary>
 		internal void RecordPurchase(Unit unit)
 		{
 			if (unit.CanCapture)
-				_boughtCaptureUnitThisTurn = true;
+				BoughtCaptureUnitThisTurn = true;
 		}
 
 		/// <summary>

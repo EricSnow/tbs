@@ -64,6 +64,17 @@ namespace TBS.Core.Session
 		/// with the unit types of <paramref name="catalog"/>: what buildings make, and what it costs.
 		/// </summary>
 		public GameSession(Player[] players, Terrain[,] terrains, Building[,] buildings, List<Unit> units, UnitCatalog catalog)
+			: this(players, terrains, buildings, units, catalog, 1, 1)
+		{
+			CurrentPlayer.NextTurn();
+		}
+
+		/// <summary>
+		/// Resumes a game (#95) in the middle of a player's turn: unlike when a turn starts,
+		/// the player gets no income and their units stay as they are.
+		/// </summary>
+		internal GameSession(Player[] players, Terrain[,] terrains, Building[,] buildings, List<Unit> units, UnitCatalog catalog,
+			int turn, int currentPlayerNumber)
 		{
 			Players = players;
 			Terrains = terrains;
@@ -75,9 +86,8 @@ namespace TBS.Core.Session
 
 			AvailableMoves = new bool[Height, Width];
 			AvailableAttacks = new int[Height, Width];
-			Turn = 1;
-			CurrentPlayerNumber = 1;
-			CurrentPlayer.NextTurn();
+			Turn = turn;
+			CurrentPlayerNumber = currentPlayerNumber;
 		}
 
 		/// <summary>Map width in tiles.</summary>
@@ -104,6 +114,12 @@ namespace TBS.Core.Session
 		internal Player CurrentPlayer => Players[CurrentPlayerNumber - 1];
 
 		internal bool IsGameOver { get; private set; }
+
+		/// <summary>
+		/// Whether the game can be saved now (#95): during a human player's turn. An AI's
+		/// half-played turn has no place in a save, and a finished game has nothing left to play.
+		/// </summary>
+		internal bool CanSave => !IsGameOver && !IsAITurn;
 
 		/// <summary>Who won, on which day and why; set once <see cref="IsGameOver"/> is true.</summary>
 		public string GameOverMessage { get; private set; }

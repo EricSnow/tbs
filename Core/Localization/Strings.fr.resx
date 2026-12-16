@@ -264,6 +264,12 @@ ou contient des caractères interdits dans un nom de fichier.</value>
   <data name="MapError_Invalid" xml:space="preserve">
     <value>La carte « {0} » n'est pas valide : {1}</value>
   </data>
+  <data name="SaveError_Invalid" xml:space="preserve">
+    <value>Cette partie sauvegardée n'est pas valide : {0}</value>
+  </data>
+  <data name="SaveError_NewerVersion" xml:space="preserve">
+    <value>Cette partie a été sauvegardée par une version plus récente de TBS.</value>
+  </data>
   <data name="MapError_HeaderIncomplete" xml:space="preserve">
     <value>L'en-tête de la carte est incomplet.</value>
   </data>
