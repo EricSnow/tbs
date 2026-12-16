@@ -444,6 +444,25 @@ namespace TBS.Core.Units
 		}
 
 		/// <summary>
+		/// Whether a building heals and resupplies this unit at the start of its player's
+		/// turn: one its player owns, of the type that produces the unit. Units from a
+		/// factory can use any building.
+		/// </summary>
+		internal bool IsServicedBy(Building building) =>
+			building != null && building.Player == Player
+			&& (building.Type == Building || Building == "Factory");
+
+		/// <summary>
+		/// Fills ammo and gas up to the unit type's starting amounts (#84). A merged unit
+		/// may have more than that (see <see cref="MergeInto"/>), and keeps it.
+		/// </summary>
+		internal void Resupply()
+		{
+			Ammo = Math.Max(Ammo, Definition.Ammo);
+			Gas = Math.Max(Gas, Definition.Gas);
+		}
+
+		/// <summary>
 		/// Checks if an unit is in immediate range, meaning that no move is required to attack.
 		/// </summary>
 		/// <param name="other">Unit to check whether in direct range or not.</param>

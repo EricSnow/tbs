@@ -48,6 +48,7 @@ namespace TBS.UI.Screens
 		private Vector2 _cursorPos;
 		private readonly GameSession _session;
 		private bool _gameOverShown;
+		private readonly UnitDetailsCache _unitDetails = new UnitDetailsCache();
 
 		private Sprite _popupLeft, _popupMid, _popupRight, _popupLeftOn, _popupMidOn, _popupRightOn;
 
@@ -564,7 +565,7 @@ namespace TBS.UI.Screens
 					}
 
 					// Life, movement, weapons and range, to the right of the box (#33).
-					var lines = UnitDetails.Lines(unitUnder);
+					var lines = _unitDetails.Lines(unitUnder);
 					var lineHeight = HudLayout.BottomBarHeight / 4;
 					for (var i = 0; i < lines.Count; ++i)
 					{
