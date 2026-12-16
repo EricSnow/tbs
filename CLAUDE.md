@@ -26,7 +26,7 @@ Guidance for Claude sessions working on **TBS**, a turn-based strategy game. Sha
   - `TBS.Core.IO.IFileSystem` for files.
   - `TBS.UI.Input.IInputDevices` and `IGameActivity` for input.
   - `SettingsManager` for settings, which live in `%LOCALAPPDATA%\TBS\settings.xml`.
-- **Data files:** `UI/Content/Units.xml`, `UI/Content/DamageChart.xml` (damage per attacker: defaults per grouping plus exceptions; its format is in its header comment), `UI/Content/AI/*.json` (AI settings, documented in `AI_SETTINGS.md`: update it when a setting changes), `UI/Content/Maps/*.txt` (bundled maps, never written; the editor saves to `%LOCALAPPDATA%\TBS\Maps`, see `MapStore`); art via MGCB (`UI/Content/Content.mgcb`).
+- **Data files:** `UI/Content/Units.json` (price, movement, weapons and so on of each unit) and `UI/Content/DamageChart.json` (damage per attacker: defaults per grouping plus exceptions), each with its format in its header comment, `UI/Content/AI/*.json` (AI settings, documented in `AI_SETTINGS.md`: update it when a setting changes), `UI/Content/Maps/*.txt` (bundled maps, never written; the editor saves to `%LOCALAPPDATA%\TBS\Maps`, see `MapStore`); art via MGCB (`UI/Content/Content.mgcb`).
 
 ## Build and test
 
