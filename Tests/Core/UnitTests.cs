@@ -261,6 +261,70 @@ namespace TBS.Tests.Core
 		}
 
 		[TestMethod]
+		[DataRow("Infantry", "Factory", true)]
+		[DataRow("Infantry", "City", true)]
+		[DataRow("Tank", "Port", true)]
+		[DataRow("Cruiser", "Port", true)]
+		[DataRow("Cruiser", "City", false)]
+		[DataRow("Fighter", "Airport", true)]
+		[DataRow("Fighter", "Factory", false)]
+		public void IsServicedBy_AnOwnBuildingOfItsType_OrAnyForFactoryUnits(string type, string building, bool expected)
+		{
+			var unit = _board.AddUnit(type, _red, 0, 0);
+
+			Assert.AreEqual(expected, unit.IsServicedBy(_board.AddBuilding(building, _red, 0, 0)));
+		}
+
+		[TestMethod]
+		public void IsServicedBy_NotByEnemyOrNeutralBuildings_NorWithoutOne()
+		{
+			var unit = _board.AddUnit("Infantry", _red, 0, 0);
+
+			Assert.IsFalse(unit.IsServicedBy(_board.AddBuilding("Factory", _blue, 0, 0)));
+			Assert.IsFalse(unit.IsServicedBy(_board.AddBuilding("Factory", null, 0, 0)));
+			Assert.IsFalse(unit.IsServicedBy(null));
+		}
+
+		[TestMethod]
+		public void Resupply_FillsAmmoUpToTheStartingAmount()
+		{
+			var tank = _board.AddUnit("Tank", _red, 0, 0);
+			var enemy = _board.AddUnit("Tank", _blue, 1, 0);
+			tank.Attack(enemy, _board.Terrains, _board.Buildings, false);
+			Assert.AreEqual(5, tank.Ammo);
+
+			tank.Resupply();
+
+			Assert.AreEqual(6, tank.Ammo);
+			Assert.AreEqual(tank.Definition.Gas, tank.Gas);
+		}
+
+		[TestMethod]
+		public void Resupply_AWeaponWithoutAmmo_StaysWithout()
+		{
+			// Infantry's machine gun never runs out: its ammo is -1.
+			var infantry = _board.AddUnit("Infantry", _red, 0, 0);
+
+			infantry.Resupply();
+
+			Assert.AreEqual(-1, infantry.Ammo);
+		}
+
+		[TestMethod]
+		public void Resupply_AMergedUnit_KeepsWhatItHasOverTheStartingAmounts()
+		{
+			var moving = _board.AddUnit("Tank", _red, 0, 0);
+			var merged = _board.AddUnit("Tank", _red, 1, 0);
+			merged.Life = 50;
+			moving.MergeInto(merged);
+
+			merged.Resupply();
+
+			Assert.AreEqual(12, merged.Ammo);
+			Assert.AreEqual(merged.Definition.Gas * 2, merged.Gas);
+		}
+
+		[TestMethod]
 		public void InRange_UsesTheManhattanDistance()
 		{
 			var artillery = _board.AddUnit("Artillery", _red, 0, 0);
