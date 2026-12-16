@@ -22,7 +22,7 @@ dotnet tool restore
 dotnet build TBS.sln --configuration Release
 dotnet run --project UI/TBS.UI.csproj
 ```
-Settings and the maps you create or edit in the map editor are saved per user, in `%LOCALAPPDATA%\TBS` (maps in its `Maps` folder). The maps that come with the game (`UI/Content/Maps`) are never changed: editing one saves your own copy, which the game then uses instead.
+Settings, saved games and the maps you create or edit in the map editor are kept per user, in `%LOCALAPPDATA%\TBS` (saved games in its `Saves` folder, described in [`SAVE_FORMAT.md`](SAVE_FORMAT.md), and maps in its `Maps` folder). The maps that come with the game (`UI/Content/Maps`) are never changed: editing one saves your own copy, which the game then uses instead.
 
 ### Running the tests
 ```
@@ -60,4 +60,4 @@ Unit prices, movement, weapons and so on are in `Content/Units.json` in the game
 The [TBS wiki](https://github.com/EricSnow/tbs/wiki) has a page for every moderate or major update: what changed for players and in the code, newest first.
 
 ---
-Last update: 2026-12-15, [Units and damage chart as JSON](https://github.com/EricSnow/tbs/wiki/Update-2026%E2%80%9012%E2%80%9015-Units-and-damage-chart-as-JSON)
+Last update: 2026-12-16, [Save and load a game](https://github.com/EricSnow/tbs/wiki/Update-2026%E2%80%9012%E2%80%9016-Save-and-load-a-game)
