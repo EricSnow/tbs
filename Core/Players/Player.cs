@@ -59,12 +59,13 @@ namespace TBS.Core.Players
 		/// produces units (Factory, Port or Airport) and either can afford one of its
 		/// units now or has an income to save up for one.
 		/// </summary>
-		internal string GetEliminationReason()
+		/// <param name="catalog">The unit types of the game, for what the buildings make and what it costs.</param>
+		internal string GetEliminationReason(UnitCatalog catalog)
 		{
 			if (Units.Count > 0)
 				return null;
 
-			var prices = Buildings.SelectMany(b => UnitCreator.GetPrices(b.Type).Values).ToList();
+			var prices = Buildings.SelectMany(b => catalog.GetPrices(b.Type).Values).ToList();
 			if (prices.Count == 0)
 				return string.Format(Strings.Defeat_NoFactory, Number);
 			if (Money < prices.Min() && Income <= 0)

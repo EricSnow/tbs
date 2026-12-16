@@ -30,32 +30,29 @@ namespace TBS.Core.Players
 			var targets = Targets(unit.Player, buildings).ToList();
 			if (targets.Count == 0 || targets.Any(t => t.Position == unit.Position))
 				return false;
-			var pf = new AStar(terrain, allUnits, unit);
-			var start = Tile(unit.Position);
-			return !targets.Any(t =>
-			{
-				var path = pf.FindPath(start, Tile(t.Position));
-				return path != null && path.Any() && path.Last().DistanceTraveled <= TurnsBeforeALift * unit.MovingDistance;
-			});
+			var walk = new MovementRange(terrain, allUnits, unit, TurnsBeforeALift * unit.MovingDistance);
+			return !targets.Any(t => walk.CanReach(Tile(t.Position)));
 		}
 
 		/// <summary>
 		/// A carrier of the unit's player that the unit can board and reach this turn,
 		/// the nearest first; or null.
 		/// </summary>
-		internal static Unit CarrierInReach(Unit unit, Terrain[,] terrain, List<Unit> allUnits)
+		/// <param name="unit">The unit to board.</param>
+		/// <param name="reach">Where the unit can get to this turn.</param>
+		/// <param name="allUnits">The units on the map.</param>
+		internal static Unit CarrierInReach(Unit unit, MovementRange reach, List<Unit> allUnits)
 		{
-			var pf = new AStar(terrain, allUnits, unit);
-			var start = Tile(unit.Position);
-			return allUnits
-				.Where(c => c.Player == unit.Player && unit.CanBoard(c) == BoardCheck.Allowed)
-				.Select(c => (Carrier: c, Path: pf.FindPath(start, Tile(c.Position))))
-				.Where(p => p.Path != null && p.Path.Any()
-					&& p.Path.Last().Position == Tile(p.Carrier.Position)
-					&& p.Path.Last().DistanceTraveled <= unit.MovingDistance)
-				.OrderBy(p => p.Path.Last().DistanceTraveled)
-				.Select(p => p.Carrier)
-				.FirstOrDefault();
+			Unit nearest = null;
+			var nearestCost = int.MaxValue;
+			foreach (var carrier in allUnits)
+				if (carrier.Player == unit.Player && unit.CanBoard(carrier) == BoardCheck.Allowed
+					&& reach.TryGetCost(Tile(carrier.Position), out var cost) && cost < nearestCost)
+				{
+					nearest = carrier;
+					nearestCost = cost;
+				}
+			return nearest;
 		}
 
 		/// <summary>The unit boards a carrier, leaving the map.</summary>
@@ -128,7 +125,7 @@ namespace TBS.Core.Players
 		/// can take them: the cheapest one a free production building makes that can
 		/// carry one of them and that the player can afford. Returns it, or null.
 		/// </summary>
-		internal static Unit BuyCarrier(Player ai, Terrain[,] terrain, Building[,] buildings, List<Unit> allUnits)
+		internal static Unit BuyCarrier(Player ai, Terrain[,] terrain, Building[,] buildings, List<Unit> allUnits, UnitCatalog catalog)
 		{
 			var waiting = allUnits
 				.Where(u => u.Player == ai && NeedsLift(u, terrain, buildings, allUnits))
@@ -139,12 +136,12 @@ namespace TBS.Core.Players
 			if (waiting.Any(u => carriers.Any(c => u.CanBoard(c) == BoardCheck.Allowed)))
 				return null;
 
-			var choice = AIPurchasing.FreeProductionBuildings(ai, buildings, allUnits)
-				.SelectMany(b => UnitCreator.GetPrices(b.Type).Select(p => (Building: b, Type: p.Key, Price: p.Value)))
+			var choice = AIPurchasing.FreeProductionBuildings(ai, buildings, allUnits, catalog)
+				.SelectMany(b => catalog.GetPrices(b.Type).Select(p => (Building: b, Type: p.Key, Price: p.Value)))
 				.Where(o => o.Price <= ai.Money)
 				.Where(o =>
 				{
-					var definition = UnitCreator.Definition(o.Type);
+					var definition = catalog.Definition(o.Type);
 					return waiting.Any(u => definition.CanCarryType(u.Type) && u.Definition.CarrySize <= definition.CarryCapacity);
 				})
 				.OrderBy(o => o.Price)
@@ -153,7 +150,7 @@ namespace TBS.Core.Players
 			if (choice.Type == null)
 				return null;
 
-			var bought = UnitCreator.Unit(choice.Type, ai, choice.Building.Position, true);
+			var bought = catalog.Create(choice.Type, ai, choice.Building.Position, true);
 			bought.Moved = true;
 			allUnits.Add(bought);
 			return bought;
@@ -172,17 +169,16 @@ namespace TBS.Core.Players
 		private static List<(Vector2 Tile, float Cost)> ReachableTiles(Unit unit, Terrain[,] terrain, List<Unit> allUnits)
 		{
 			var tiles = new List<(Vector2, float)> { (unit.Position, 0) };
-			var pf = new AStar(terrain, allUnits, unit);
-			var start = Tile(unit.Position);
+			var reach = new MovementRange(terrain, allUnits, unit, unit.MovingDistance);
+			var start = reach.Start;
+
+			// Row by row, so ties between tiles go to the one the AI has always picked.
 			for (var y = Math.Max(start.Y - unit.MovingDistance, 0); y <= Math.Min(start.Y + unit.MovingDistance, terrain.GetLength(0) - 1); ++y)
 				for (var x = Math.Max(start.X - unit.MovingDistance, 0); x <= Math.Min(start.X + unit.MovingDistance, terrain.GetLength(1) - 1); ++x)
 				{
-					var tile = new Vector2(x, y);
-					if (tile == unit.Position || !unit.CanMove(tile, terrain, allUnits))
-						continue;
-					var path = pf.FindPath(start, new Point(x, y));
-					if (path != null && path.Any() && path.Last().DistanceTraveled <= unit.MovingDistance)
-						tiles.Add((tile, path.Last().DistanceTraveled));
+					var tile = new Point(x, y);
+					if (tile != start && reach.UnitAt(tile) == null && reach.TryGetCost(tile, out var cost))
+						tiles.Add((new Vector2(x, y), cost));
 				}
 			return tiles;
 		}

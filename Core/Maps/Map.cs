@@ -56,11 +56,14 @@ namespace TBS.Core.Maps
 		/// <summary>Every unit on the map.</summary>
 		public List<Unit> Units { get; private set; }
 
+		/// <summary>The unit types the map's units were created from.</summary>
+		public UnitCatalog Catalog { get; private set; }
+
 		/// <summary>
 		/// Builds a map from data already checked by the caller (the map editor's
 		/// <see cref="MapDocument.ToMap"/>).
 		/// </summary>
-		internal static Map FromParts(string name, Player[] players, Terrain[,] terrains, Building[,] buildings, List<Unit> units) =>
+		internal static Map FromParts(string name, Player[] players, Terrain[,] terrains, Building[,] buildings, List<Unit> units, UnitCatalog catalog) =>
 			new Map
 			{
 				Name = name,
@@ -70,6 +73,7 @@ namespace TBS.Core.Maps
 				Terrains = terrains,
 				Buildings = buildings,
 				Units = units,
+				Catalog = catalog,
 			};
 
 		/// <summary>
@@ -79,9 +83,10 @@ namespace TBS.Core.Maps
 		/// <param name="mapName">The map name, used in error messages.</param>
 		/// <param name="fileLines">Every line of the map file.</param>
 		/// <param name="terrainTypes">The terrain table from <see cref="GameData.CreateTerrains"/>.</param>
+		/// <param name="catalog">The unit types the map's units are created from.</param>
 		/// <param name="createPlayer">Creates a player from its zero-based slot index and its version (colour).</param>
 		/// <exception cref="InvalidDataException">The lines are not a valid map.</exception>
-		internal static Map Parse(string mapName, IEnumerable<string> fileLines, Terrain[] terrainTypes, Func<int, int, Player> createPlayer)
+		internal static Map Parse(string mapName, IEnumerable<string> fileLines, Terrain[] terrainTypes, UnitCatalog catalog, Func<int, int, Player> createPlayer)
 		{
 			var lines = fileLines
 				.Where(l => l.Length != 0 && !l.StartsWith("#"))
@@ -89,7 +94,7 @@ namespace TBS.Core.Maps
 
 			try
 			{
-				return Parse(lines, terrainTypes, createPlayer);
+				return Parse(lines, terrainTypes, catalog, createPlayer);
 			}
 			catch (Exception e) when (e is FormatException || e is OverflowException
 				|| e is IndexOutOfRangeException || e is ArgumentOutOfRangeException)
@@ -98,7 +103,7 @@ namespace TBS.Core.Maps
 			}
 		}
 
-		private static Map Parse(List<string> lines, Terrain[] terrainTypes, Func<int, int, Player> createPlayer)
+		private static Map Parse(List<string> lines, Terrain[] terrainTypes, UnitCatalog catalog, Func<int, int, Player> createPlayer)
 		{
 			if (lines.Count < HeaderLines)
 				throw new InvalidDataException(Strings.MapError_HeaderIncomplete);
@@ -107,7 +112,8 @@ namespace TBS.Core.Maps
 			{
 				Name = lines[0].Trim(),
 				Width = ParseInt(lines[1]),
-				Height = ParseInt(lines[2])
+				Height = ParseInt(lines[2]),
+				Catalog = catalog,
 			};
 			if (map.Width <= 0 || map.Height <= 0)
 				throw new InvalidDataException(Strings.MapError_SizeNotPositive);
@@ -167,7 +173,7 @@ namespace TBS.Core.Maps
 				{
 					if (p == 0)
 						throw new InvalidDataException(string.Format(Strings.MapError_UnitNoOwner, line));
-					var unit = UnitCreator.Unit(data[3], map.Players[p - 1], new Vector2(x, y));
+					var unit = catalog.Create(data[3], map.Players[p - 1], new Vector2(x, y));
 					if (unit == null)
 						throw new InvalidDataException(string.Format(Strings.MapError_UnknownUnit, data[3]));
 					var life = ParseInt(data[4]);

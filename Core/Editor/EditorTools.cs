@@ -19,8 +19,15 @@ namespace TBS.Core.Editor
 	public sealed class EditorTools
 	{
 		private readonly HashSet<Point> _stroke = new HashSet<Point>();
+		private readonly UnitCatalog _catalog;
 		private string _unit = "Infantry";
 		private int _life = MapDocument.MaxLife;
+
+		/// <summary>Creates the tools for maps whose units come from <paramref name="catalog"/>.</summary>
+		public EditorTools(UnitCatalog catalog)
+		{
+			_catalog = catalog;
+		}
 
 		/// <summary>The tool a click on the map uses.</summary>
 		public EditorTool Tool { get; set; } = EditorTool.Terrain;
@@ -38,7 +45,7 @@ namespace TBS.Core.Editor
 		public string Unit
 		{
 			get => _unit;
-			set => _unit = UnitCreator.IsKnown(value)
+			set => _unit = _catalog.IsKnown(value)
 				? value
 				: throw new ArgumentException("Unknown unit type: " + value, nameof(value));
 		}

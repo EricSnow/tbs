@@ -12,7 +12,7 @@ namespace TBS.Tests.UI.Rendering
 	{
 		private static readonly TimeSpan Frame = TimeSpan.FromMilliseconds(400);
 
-		private static Unit Infantry() => UnitCreator.Unit("Infantry", new Player(1, 1), Vector2.Zero);
+		private static Unit Infantry() => TestData.Catalog().Create("Infantry", new Player(1, 1), Vector2.Zero);
 
 		[TestMethod]
 		public void ASlide_FinishesAfterItsDuration()

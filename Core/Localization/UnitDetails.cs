@@ -8,7 +8,7 @@ namespace TBS.Core.Localization
 	/// What the information box says about a unit (#33): its life, movement,
 	/// weapons and range, in the current language.
 	/// </summary>
-	public static class UnitDetails
+	internal static class UnitDetails
 	{
 		/// <summary>
 		/// The lines to show, in order: life (and whether it defends), movement,

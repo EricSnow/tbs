@@ -17,7 +17,7 @@ namespace TBS.Tests.Core
 		[TestMethod]
 		public void Defaults()
 		{
-			var tools = new EditorTools();
+			var tools = new EditorTools(TestData.Catalog());
 
 			Assert.AreEqual(EditorTool.Terrain, tools.Tool);
 			Assert.AreEqual(0, tools.Terrain);
@@ -32,7 +32,7 @@ namespace TBS.Tests.Core
 		public void Terrain_PaintsTheSelectedTerrain()
 		{
 			var document = MapDocumentTests.TwoPlayerDocument();
-			var tools = new EditorTools { Terrain = 3 };
+			var tools = new EditorTools(TestData.Catalog()) { Terrain = 3 };
 
 			Assert.IsTrue(tools.Apply(document, new Point(1, 1)));
 			Assert.AreEqual(3, document.TerrainAt(new Point(1, 1)));
@@ -42,7 +42,7 @@ namespace TBS.Tests.Core
 		public void Building_PlacesTheSelectedBuildingForTheOwner()
 		{
 			var document = MapDocumentTests.TwoPlayerDocument();
-			var tools = new EditorTools { Tool = EditorTool.Building, Building = 4, Owner = 0 };
+			var tools = new EditorTools(TestData.Catalog()) { Tool = EditorTool.Building, Building = 4, Owner = 0 };
 
 			Assert.IsTrue(tools.Apply(document, new Point(1, 1)));
 			Assert.AreEqual(new PlacedBuilding(4, 0), document.BuildingAt(new Point(1, 1)));
@@ -52,7 +52,7 @@ namespace TBS.Tests.Core
 		public void Unit_PlacesTheSelectedUnit_AndIsNeverNeutral()
 		{
 			var document = MapDocumentTests.TwoPlayerDocument();
-			var tools = new EditorTools { Tool = EditorTool.Unit, Unit = "Mech", Owner = 0, Life = 4 };
+			var tools = new EditorTools(TestData.Catalog()) { Tool = EditorTool.Unit, Unit = "Mech", Owner = 0, Life = 4 };
 
 			Assert.IsTrue(tools.Apply(document, new Point(1, 1)));
 			Assert.AreEqual(new PlacedUnit("Mech", 1, 4), document.UnitAt(new Point(1, 1)));
@@ -62,7 +62,7 @@ namespace TBS.Tests.Core
 		public void AnOwnerBeyondThePlayers_GoesToTheLastPlayer()
 		{
 			var document = MapDocumentTests.TwoPlayerDocument();
-			var tools = new EditorTools { Tool = EditorTool.Unit, Owner = 4 };
+			var tools = new EditorTools(TestData.Catalog()) { Tool = EditorTool.Unit, Owner = 4 };
 
 			tools.Apply(document, new Point(1, 1));
 
@@ -73,7 +73,7 @@ namespace TBS.Tests.Core
 		public void Erase_RemovesWhatIsOnTop()
 		{
 			var document = MapDocumentTests.TwoPlayerDocument();
-			var tools = new EditorTools { Tool = EditorTool.Erase };
+			var tools = new EditorTools(TestData.Catalog()) { Tool = EditorTool.Erase };
 
 			Assert.IsTrue(tools.Apply(document, new Point(0, 1)));
 			Assert.IsNull(document.UnitAt(new Point(0, 1)));
@@ -84,7 +84,7 @@ namespace TBS.Tests.Core
 		{
 			var document = MapDocumentTests.TwoPlayerDocument();
 			document.PlaceUnit(Carrier, "Rig", 1, 10);
-			var tools = new EditorTools { Tool = EditorTool.Unit, Unit = "Mech", Owner = 1, Life = 6 };
+			var tools = new EditorTools(TestData.Catalog()) { Tool = EditorTool.Unit, Unit = "Mech", Owner = 1, Life = 6 };
 
 			Assert.IsTrue(tools.Apply(document, Carrier));
 			Assert.IsTrue(tools.Apply(document, Carrier));
@@ -100,7 +100,7 @@ namespace TBS.Tests.Core
 		{
 			var document = MapDocumentTests.TwoPlayerDocument();
 			document.PlaceUnit(Carrier, "Rig", 1, 10);
-			var tools = new EditorTools { Tool = EditorTool.Unit, Unit = "Infantry", Owner = 1 };
+			var tools = new EditorTools(TestData.Catalog()) { Tool = EditorTool.Unit, Unit = "Infantry", Owner = 1 };
 			for (var i = 0; i < 4; ++i)
 				Assert.IsTrue(tools.Apply(document, Carrier), "a Rig has room for 4 Infantry");
 			document.MarkSaved();
@@ -117,7 +117,7 @@ namespace TBS.Tests.Core
 			var document = MapDocumentTests.TwoPlayerDocument();
 			document.PlaceUnit(Carrier, "Rig", 1, 10);
 			document.LoadUnit(Carrier, "Infantry", 10);
-			var tools = new EditorTools { Tool = EditorTool.Unit, Unit = "Tank", Owner = 1 };
+			var tools = new EditorTools(TestData.Catalog()) { Tool = EditorTool.Unit, Unit = "Tank", Owner = 1 };
 
 			Assert.IsTrue(tools.Apply(document, Carrier));
 
@@ -131,7 +131,7 @@ namespace TBS.Tests.Core
 			var document = MapDocumentTests.TwoPlayerDocument();
 			document.PlaceUnit(Carrier, "Rig", 1, 10);
 			document.LoadUnit(Carrier, "Infantry", 10);
-			var tools = new EditorTools { Tool = EditorTool.Unit, Unit = "Rig", Owner = 1, Life = 5 };
+			var tools = new EditorTools(TestData.Catalog()) { Tool = EditorTool.Unit, Unit = "Rig", Owner = 1, Life = 5 };
 
 			Assert.IsTrue(tools.Apply(document, Carrier));
 
@@ -145,7 +145,7 @@ namespace TBS.Tests.Core
 			var document = MapDocumentTests.TwoPlayerDocument();
 			document.PlaceUnit(Carrier, "Rig", 2, 10);
 			document.LoadUnit(Carrier, "Infantry", 10);
-			var tools = new EditorTools { Tool = EditorTool.Unit, Unit = "Infantry", Owner = 1 };
+			var tools = new EditorTools(TestData.Catalog()) { Tool = EditorTool.Unit, Unit = "Infantry", Owner = 1 };
 
 			Assert.IsTrue(tools.Apply(document, Carrier));
 
@@ -160,7 +160,7 @@ namespace TBS.Tests.Core
 			document.PlaceUnit(Carrier, "Rig", 1, 10);
 			document.LoadUnit(Carrier, "Infantry", 10);
 			document.LoadUnit(Carrier, "Mech", 10);
-			var tools = new EditorTools { Tool = EditorTool.Erase };
+			var tools = new EditorTools(TestData.Catalog()) { Tool = EditorTool.Erase };
 
 			Assert.IsTrue(tools.Stroke(document, Carrier));
 			Assert.IsFalse(tools.Stroke(document, Carrier), "holding still");
@@ -179,7 +179,7 @@ namespace TBS.Tests.Core
 		[TestMethod]
 		public void Life_IsKeptBetween1And10()
 		{
-			var tools = new EditorTools { Life = 0 };
+			var tools = new EditorTools(TestData.Catalog()) { Life = 0 };
 			Assert.AreEqual(1, tools.Life);
 			tools.Life = 11;
 			Assert.AreEqual(10, tools.Life);
@@ -190,7 +190,7 @@ namespace TBS.Tests.Core
 		[TestMethod]
 		public void Unit_MustBeKnown()
 		{
-			var tools = new EditorTools();
+			var tools = new EditorTools(TestData.Catalog());
 
 			Assert.ThrowsExactly<ArgumentException>(() => tools.Unit = "Dragon");
 			Assert.ThrowsExactly<ArgumentException>(() => tools.Unit = null);
@@ -203,7 +203,7 @@ namespace TBS.Tests.Core
 		{
 			var document = MapDocumentTests.TwoPlayerDocument();
 			document.PlaceUnit(new Point(0, 0), "Infantry", 1, 10); // on player 1's headquarters
-			var tools = new EditorTools { Tool = EditorTool.Erase };
+			var tools = new EditorTools(TestData.Catalog()) { Tool = EditorTool.Erase };
 
 			Assert.IsTrue(tools.Stroke(document, new Point(0, 0)));
 			Assert.IsTrue(tools.IsStroking);
@@ -223,7 +223,7 @@ namespace TBS.Tests.Core
 		public void Stroke_IgnoresTilesOutsideTheMap()
 		{
 			var document = MapDocumentTests.TwoPlayerDocument();
-			var tools = new EditorTools();
+			var tools = new EditorTools(TestData.Catalog());
 
 			Assert.IsFalse(tools.Stroke(document, new Point(-1, 0)));
 			Assert.IsFalse(tools.Stroke(document, new Point(4, 0)));
@@ -233,7 +233,7 @@ namespace TBS.Tests.Core
 		[TestMethod]
 		public void NextOwner_CyclesThroughNeutralAndPlayers_ForBuildings()
 		{
-			var tools = new EditorTools { Tool = EditorTool.Building, Owner = 0 };
+			var tools = new EditorTools(TestData.Catalog()) { Tool = EditorTool.Building, Owner = 0 };
 
 			tools.NextOwner(2);
 			Assert.AreEqual(1, tools.Owner);
@@ -246,7 +246,7 @@ namespace TBS.Tests.Core
 		[TestMethod]
 		public void NextOwner_SkipsNeutral_ForUnits()
 		{
-			var tools = new EditorTools { Tool = EditorTool.Unit, Owner = 0 };
+			var tools = new EditorTools(TestData.Catalog()) { Tool = EditorTool.Unit, Owner = 0 };
 
 			tools.NextOwner(3);
 			Assert.AreEqual(1, tools.Owner);

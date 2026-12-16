@@ -29,7 +29,7 @@ namespace TBS.Tests.Core
 		[TestMethod]
 		public void UnitsXml_HasTheCruiseMissile()
 		{
-			var missile = UnitCreator.Definition(Missile);
+			var missile = _board.Catalog.Definition(Missile);
 
 			Assert.AreEqual(14500, missile.Price);
 			Assert.AreEqual(10, missile.MovementDistance);
@@ -53,9 +53,9 @@ namespace TBS.Tests.Core
 		{
 			CollectionAssert.AreEqual(
 				new[] { "Submarine" },
-				UnitCreator.Types.Where(t => UnitCreator.Definition(t).CanCarryType(Missile)).ToArray());
-			Assert.AreEqual(1, UnitCreator.Definition(Missile).CarrySize);
-			Assert.AreEqual(4, UnitCreator.Definition("Submarine").CarryCapacity);
+				_board.Catalog.Types.Where(t => _board.Catalog.Definition(t).CanCarryType(Missile)).ToArray());
+			Assert.AreEqual(1, _board.Catalog.Definition(Missile).CarrySize);
+			Assert.AreEqual(4, _board.Catalog.Definition("Submarine").CarryCapacity);
 		}
 
 		[TestMethod]
@@ -86,37 +86,37 @@ namespace TBS.Tests.Core
 		[TestMethod]
 		public void UnitsXml_OtherUnitsKeepTheirUsualRules()
 		{
-			foreach (var type in UnitCreator.Types.Where(t => t != Missile))
+			foreach (var type in _board.Catalog.Types.Where(t => t != Missile))
 			{
-				Assert.IsFalse(UnitCreator.Definition(type).DestroyedAfterAttacking, type);
-				Assert.IsFalse(UnitCreator.Definition(type).DestroyedWhenAttacked, type);
+				Assert.IsFalse(_board.Catalog.Definition(type).DestroyedAfterAttacking, type);
+				Assert.IsFalse(_board.Catalog.Definition(type).DestroyedWhenAttacked, type);
 			}
 		}
 
 		[TestMethod]
 		public void IsBuiltAtTheFactory()
 		{
-			Assert.AreEqual(14500, UnitCreator.GetPrices("Factory")[Missile]);
-			Assert.IsFalse(UnitCreator.GetPrices("Airport").ContainsKey(Missile));
+			Assert.AreEqual(14500, _board.Catalog.GetPrices("Factory")[Missile]);
+			Assert.IsFalse(_board.Catalog.GetPrices("Airport").ContainsKey(Missile));
 		}
 
 		[TestMethod]
 		public void DamageChart_ItHitsGroundAndSeaLikeTheBomber_AndAircraftLikeTheFighter()
 		{
 			var aircraft = new[] { "Fighter", "Bomber", "Seaplane", "Duster", "Battle Copter", "Transport Copter" };
-			foreach (var defender in UnitCreator.Types.Where(t => t != Missile))
+			foreach (var defender in _board.Catalog.Types.Where(t => t != Missile))
 			{
 				var like = aircraft.Contains(defender) ? "Fighter" : "Bomber";
-				Assert.AreEqual(UnitCreator.BaseDamage(like, defender), UnitCreator.BaseDamage(Missile, defender), defender);
-				Assert.IsTrue(UnitCreator.BaseDamage(Missile, defender) > 0, defender);
+				Assert.AreEqual(_board.Catalog.BaseDamage(like, defender), _board.Catalog.BaseDamage(Missile, defender), defender);
+				Assert.IsTrue(_board.Catalog.BaseDamage(Missile, defender) > 0, defender);
 			}
 		}
 
 		[TestMethod]
 		public void Definition_UnknownType_IsNull()
 		{
-			Assert.IsNull(UnitCreator.Definition("Dragon"));
-			Assert.IsNull(UnitCreator.Definition(null));
+			Assert.IsNull(_board.Catalog.Definition("Dragon"));
+			Assert.IsNull(_board.Catalog.Definition(null));
 		}
 
 		// ----- Destroyed after its first attack (#54)
@@ -247,7 +247,7 @@ namespace TBS.Tests.Core
 		[TestMethod]
 		public void Toughness_ItTakesOneHit()
 		{
-			Assert.AreEqual(1, AIPurchasing.Toughness(Missile));
+			Assert.AreEqual(1, AIPurchasing.Toughness(Missile, _board.Catalog));
 		}
 
 		[TestMethod]
@@ -287,7 +287,7 @@ namespace TBS.Tests.Core
 			var infantry = board.AddUnit("Infantry", _red, 5, 4);
 			var warTank = board.AddUnit("War Tank", _red, 3, 4);
 
-			ai.Think(board.Terrains, board.Buildings, board.Units);
+			ai.Think(board.Terrains, board.Buildings, board.Units, board.Catalog);
 
 			Assert.IsTrue(warTank.Life < 100);
 			Assert.AreEqual(100, infantry.Life);
@@ -303,7 +303,7 @@ namespace TBS.Tests.Core
 			var missile = board.AddUnit(Missile, ai, 4, 4);
 			var infantry = board.AddUnit("Infantry", _red, 5, 4);
 
-			ai.Think(board.Terrains, board.Buildings, board.Units);
+			ai.Think(board.Terrains, board.Buildings, board.Units, board.Catalog);
 
 			Assert.AreEqual(100, infantry.Life);
 			CollectionAssert.Contains(ai.Units, missile);

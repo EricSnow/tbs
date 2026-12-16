@@ -40,6 +40,7 @@ namespace TBS.Core
 		/// <summary>Where older versions kept settings, inside the game's folder; migrated on first run.</summary>
 		internal static string LegacySettingsDirectory { get; } = Path.Combine(ContentDirectory, "Settings");
 		internal static string UnitsFile { get; } = Path.Combine(ContentDirectory, "Units.xml");
+		internal static string DamageChartFile { get; } = Path.Combine(ContentDirectory, "DamageChart.xml");
 
 		/// <summary>The AI's decision rules, one <c>&lt;decision name&gt;.json</c> file per decision (#31).</summary>
 		internal static string AIDirectory { get; } = Path.Combine(ContentDirectory, "AI");

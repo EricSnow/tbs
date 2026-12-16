@@ -37,13 +37,15 @@ namespace TBS.Core.Maps
 
 		private int[,] _terrain;
 		private readonly int _terrainTypeCount;
+		private readonly UnitCatalog _catalog;
 		private readonly List<int> _colours;
 		private readonly Dictionary<Point, PlacedBuilding> _buildings = new Dictionary<Point, PlacedBuilding>();
 		private readonly Dictionary<Point, PlacedUnit> _units = new Dictionary<Point, PlacedUnit>();
 		private readonly Dictionary<Point, List<PlacedUnit>> _cargo = new Dictionary<Point, List<PlacedUnit>>();
 
-		private MapDocument(string name, int[,] terrain, int terrainTypeCount, IEnumerable<int> colours)
+		private MapDocument(string name, int[,] terrain, int terrainTypeCount, UnitCatalog catalog, IEnumerable<int> colours)
 		{
+			_catalog = catalog;
 			Name = name;
 			_terrainTypeCount = terrainTypeCount;
 			_terrain = terrain;
@@ -55,6 +57,8 @@ namespace TBS.Core.Maps
 		/// this name, so it is also the file name (see <see cref="Rename"/>).
 		/// </summary>
 		public string Name { get; private set; }
+		/// <summary>The unit types that can be placed: those the map was loaded with.</summary>
+		internal UnitCatalog Catalog => _catalog;
 		/// <summary>Width in tiles.</summary>
 		public int Width => _terrain.GetLength(1);
 		/// <summary>Height in tiles.</summary>
@@ -75,7 +79,7 @@ namespace TBS.Core.Maps
 		public IReadOnlyDictionary<Point, PlacedUnit> Units => _units;
 
 		/// <summary>
-		/// Copies a loaded map.
+		/// Copies a loaded map; its units can be of the types in the map's <see cref="Map.Catalog"/>.
 		/// </summary>
 		/// <param name="map">The map to copy.</param>
 		/// <param name="terrainTypes">The terrain table the map was loaded with, to turn its terrain back into indexes.</param>
@@ -91,7 +95,7 @@ namespace TBS.Core.Maps
 					terrain[y, x] = index;
 				}
 
-			var document = new MapDocument(map.Name, terrain, terrainTypes.Length, map.Players.Select(p => p.Version));
+			var document = new MapDocument(map.Name, terrain, terrainTypes.Length, map.Catalog, map.Players.Select(p => p.Version));
 			for (var y = 0; y < map.Height; ++y)
 				for (var x = 0; x < map.Width; ++x)
 				{
@@ -208,21 +212,21 @@ namespace TBS.Core.Maps
 		internal BoardCheck CanLoad(Point tile, string type)
 		{
 			CheckTile(tile);
-			if (!UnitCreator.IsKnown(type))
+			if (!_catalog.IsKnown(type))
 				throw new ArgumentException("Unknown unit type: " + type, nameof(type));
 			if (!_units.TryGetValue(tile, out var placed))
 				return BoardCheck.NotCarried;
 
 			// Throwaway game units, only to apply the rule
 			var player = new Player(placed.Owner, 1);
-			var carrier = UnitCreator.Unit(placed.Type, player, Vector2.Zero);
+			var carrier = _catalog.Create(placed.Type, player, Vector2.Zero);
 			foreach (var aboard in CargoAt(tile))
 			{
-				var unit = UnitCreator.Unit(aboard.Type, player, Vector2.Zero);
+				var unit = _catalog.Create(aboard.Type, player, Vector2.Zero);
 				if (unit.CanBoard(carrier) == BoardCheck.Allowed)
 					unit.Board(carrier);
 			}
-			return UnitCreator.Unit(type, player, Vector2.Zero).CanBoard(carrier);
+			return _catalog.Create(type, player, Vector2.Zero).CanBoard(carrier);
 		}
 
 		/// <summary>
@@ -423,12 +427,12 @@ namespace TBS.Core.Maps
 						cargo.Player.Units.Remove(cargo);
 				}
 			}
-			return Map.FromParts(Name, players, terrains, buildings, units);
+			return Map.FromParts(Name, players, terrains, buildings, units, _catalog);
 		}
 
-		private static Unit CreateUnit(PlacedUnit placed, Player[] players, Point tile)
+		private Unit CreateUnit(PlacedUnit placed, Player[] players, Point tile)
 		{
-			var unit = UnitCreator.Unit(placed.Type, players[placed.Owner - 1], tile.ToVector2());
+			var unit = _catalog.Create(placed.Type, players[placed.Owner - 1], tile.ToVector2());
 			unit.Life = placed.Life * 10;
 			return unit;
 		}
@@ -503,9 +507,9 @@ namespace TBS.Core.Maps
 				throw new ArgumentOutOfRangeException(nameof(tile), tile, "The tile is outside the map.");
 		}
 
-		private static void CheckUnit(string type, int life)
+		private void CheckUnit(string type, int life)
 		{
-			if (!UnitCreator.IsKnown(type))
+			if (!_catalog.IsKnown(type))
 				throw new ArgumentException("Unknown unit type: " + type, nameof(type));
 			if (life < MinLife || life > MaxLife)
 				throw new ArgumentOutOfRangeException(nameof(life));

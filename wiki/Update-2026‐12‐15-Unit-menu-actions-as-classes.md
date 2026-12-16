@@ -1,4 +1,4 @@
-_Update 2026-12-14: Unit menu actions as classes_
+_Update 2026-12-15: Unit menu actions as classes_
 
 Nothing changes for players: the same menus, in the same order, doing the same things (#91).
 * **Each action in a unit's menu is its own class** in `TBS.Core.Session.Actions`: `AttackAction`, `CaptureAction`, `MoveAction`, `DefendAction`, `MoveDefendAction`, `BoardAction`, `MergeAction` and `DropAction`. An `IUnitAction` has an ID, its text, whether a menu offers it, and what it does.

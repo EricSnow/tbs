@@ -48,13 +48,13 @@ namespace TBS.Core.Maps
 			foreach (var unit in document.Units.OrderBy(u => u.Key.Y).ThenBy(u => u.Key.X))
 			{
 				var terrain = terrainTypes[document.TerrainAt(unit.Key)];
-				if (!CanStandOn(unit.Value.Type, terrain))
+				if (!CanStandOn(document.Catalog, unit.Value.Type, terrain))
 					problems.Add(Error(string.Format(Strings.MapCheck_UnitOnBadTerrain,
 						DisplayNames.Unit(unit.Value.Type), unit.Key.X + 1, unit.Key.Y + 1, DisplayNames.Terrain(terrain.Type))));
 			}
 
 			foreach (var carrier in document.Units.OrderBy(u => u.Key.Y).ThenBy(u => u.Key.X))
-				problems.AddRange(CheckCargo(carrier.Key, carrier.Value, document.CargoAt(carrier.Key)));
+				problems.AddRange(CheckCargo(document.Catalog, carrier.Key, carrier.Value, document.CargoAt(carrier.Key)));
 
 			for (var player = 1; player <= document.PlayerCount; ++player)
 			{
@@ -68,17 +68,17 @@ namespace TBS.Core.Maps
 		}
 
 		/// <summary>Boards the units aboard a carrier one by one, with the game's own rule, and reports what doesn't fit.</summary>
-		private static IEnumerable<MapProblem> CheckCargo(Point tile, PlacedUnit placed, IReadOnlyList<PlacedUnit> cargo)
+		private static IEnumerable<MapProblem> CheckCargo(UnitCatalog catalog, Point tile, PlacedUnit placed, IReadOnlyList<PlacedUnit> cargo)
 		{
 			if (cargo.Count == 0)
 				yield break;
 			var player = new Player(placed.Owner, 1);
-			var carrier = UnitCreator.Unit(placed.Type, player, Vector2.Zero);
+			var carrier = catalog.Create(placed.Type, player, Vector2.Zero);
 			var notCarried = new HashSet<string>();
 			var noRoom = false;
 			foreach (var aboard in cargo)
 			{
-				var unit = UnitCreator.Unit(aboard.Type, player, Vector2.Zero);
+				var unit = catalog.Create(aboard.Type, player, Vector2.Zero);
 				switch (unit.CanBoard(carrier))
 				{
 					case BoardCheck.Allowed:
@@ -98,9 +98,9 @@ namespace TBS.Core.Maps
 				yield return Error(string.Format(Strings.MapCheck_CargoNoRoom, DisplayNames.Unit(placed.Type), tile.X + 1, tile.Y + 1));
 		}
 
-		private static bool CanStandOn(string unitType, Terrain terrain)
+		private static bool CanStandOn(UnitCatalog catalog, string unitType, Terrain terrain)
 		{
-			var unit = UnitCreator.Unit(unitType, new Player(1, 1), Vector2.Zero);
+			var unit = catalog.Create(unitType, new Player(1, 1), Vector2.Zero);
 			return unit == null
 				|| !terrain.MoveCosts.TryGetValue(unit.MovementType, out var cost)
 				|| cost >= 0;

@@ -54,6 +54,30 @@ namespace TBS.Tests.Core
 		}
 
 		[TestMethod]
+		public void Tiles_AreTheOnesWithinTheBudget()
+		{
+			var unit = _board.AddUnit("Infantry", _red, 0, 0);
+
+			var range = new MovementRange(_board.Terrains, _board.Units, unit, 1);
+
+			CollectionAssert.AreEquivalent(new[] { new Point(0, 0), new Point(1, 0), new Point(0, 1) }, range.Tiles.ToList());
+		}
+
+		[TestMethod]
+		public void IsEnemy_OnlyForAnotherPlayersUnitEvenOutOfReach()
+		{
+			var unit = _board.AddUnit("Infantry", _red, 0, 0);
+			_board.AddUnit("Infantry", _red, 1, 0);
+			_board.AddUnit("Infantry", _blue, 5, 5);
+
+			var range = new MovementRange(_board.Terrains, _board.Units, unit, 1);
+
+			Assert.IsTrue(range.IsEnemy(new Point(5, 5)));
+			Assert.IsFalse(range.IsEnemy(new Point(1, 0)), "a friend");
+			Assert.IsFalse(range.IsEnemy(new Point(2, 2)), "nobody");
+		}
+
+		[TestMethod]
 		public void CountsTerrainCosts()
 		{
 			var unit = _board.AddUnit("Infantry", _red, 0, 0);

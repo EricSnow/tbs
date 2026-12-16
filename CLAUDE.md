@@ -12,7 +12,7 @@ Guidance for Claude sessions working on **TBS**, a turn-based strategy game. Sha
   - `Tests/` → **`TBS.Tests`**: MSTest + FakeItEasy unit tests for all three, in `Tests/Core`, `Tests/UI` and `Tests/AI`.
 - **Namespaces follow folders**, rooted at the project name (for example `Core/Maps/MapStore.cs` is `TBS.Core.Maps.MapStore`). The build warns otherwise (IDE0130).
 - **Where code goes:**
-  - **Game rules** (`TBS.Core`): `Units/` (`Unit`, `UnitDefinition`, `UnitCreator`), `Maps/` (`Map`, `MapStore`, `MapDocument`, `MapChecks`, `Terrain`, `Building`, `GameData`), `Players/` (`Player`, `PlayerAI`, `AIPurchasing`, `AITransport`), `Session/` (`GameSession`, and one `IUnitAction` class per unit menu action in `Session/Actions/`), `Editor/` (`EditorTools`), `Pathfinding/` (`AStar`), plus `IO/`, `Settings/` and `Localization/`. Must be testable without a window.
+  - **Game rules** (`TBS.Core`): `Units/` (`Unit`, `UnitDefinition`, `UnitCatalog`), `Maps/` (`Map`, `MapStore`, `MapDocument`, `MapChecks`, `Terrain`, `Building`, `GameData`), `Players/` (`Player`, `PlayerAI`, `AIPurchasing`, `AITransport`), `Session/` (`GameSession`, and one `IUnitAction` class per unit menu action in `Session/Actions/`), `Editor/` (`EditorTools`), `Pathfinding/` (`AStar`), plus `IO/`, `Settings/` and `Localization/`. Must be testable without a window.
   - **AI decisions** (`TBS.AI`): each `IDecision<TRequest, TResponse>` turns a plain-data request into a response; `DecisionFactory` creates them by name; a `DecisionHandler<TResponse>` (template method) carries responses out in the game (for example `AIPurchasing` / `PurchaseHandler`). Keep game types out of `TBS.AI`.
   - **UI logic** (`TBS.UI`, unit-tested):
     - `Layout/`: `BoardView`, `HudLayout`, `EditorPalette`, `MenuPointer`, `MessageBoxLayout`.
@@ -26,7 +26,7 @@ Guidance for Claude sessions working on **TBS**, a turn-based strategy game. Sha
   - `TBS.Core.IO.IFileSystem` for files.
   - `TBS.UI.Input.IInputDevices` and `IGameActivity` for input.
   - `SettingsManager` for settings, which live in `%LOCALAPPDATA%\TBS\settings.xml`.
-- **Data files:** `UI/Content/Units.xml`, `UI/Content/AI/*.json` (AI settings, documented in `AI_SETTINGS.md`: update it when a setting changes), `UI/Content/Maps/*.txt` (bundled maps, never written; the editor saves to `%LOCALAPPDATA%\TBS\Maps`, see `MapStore`); art via MGCB (`UI/Content/Content.mgcb`).
+- **Data files:** `UI/Content/Units.xml`, `UI/Content/DamageChart.xml` (damage per attacker: defaults per grouping plus exceptions; its format is in its header comment), `UI/Content/AI/*.json` (AI settings, documented in `AI_SETTINGS.md`: update it when a setting changes), `UI/Content/Maps/*.txt` (bundled maps, never written; the editor saves to `%LOCALAPPDATA%\TBS\Maps`, see `MapStore`); art via MGCB (`UI/Content/Content.mgcb`).
 
 ## Build and test
 
@@ -97,6 +97,16 @@ A scheduled task works issues labelled `agent-ready` in the background, every 4 
 - **No one to ask:** when a decision is the requester's, post the questions on the issue, each with a recommended option, and label it `agent-needs-input`. Don't guess.
 - **Status:** end every run with a comment on [#67 Agent status](https://github.com/EricSnow/tbs/issues/67) (what was picked, what was finished, what needs the requester), and a session note on the issue.
 - **Never merge,** and never change labels on issues that aren't marked `agent-*`.
+
+### Daily audit
+
+A second scheduled task runs every night at about 2am Pacific. It works no issues and opens no PRs, with one exception:
+
+1. **Master build:** if master's **Build and test** is red, it fixes it on an `audit/fix-build-YYYY-MM-DD` PR, following the PR rules below. It never merges.
+2. **Audit:** it files up to 3 new issues, each with a problem, design, plan, open questions and size. Each day has a focus: Mon security and upgrades, Tue bugs, Wed tests, Thu refactoring, Fri performance, Sat features, Sun CI and docs.
+   - Issues get the `audit` label and a type (Bug or Feature), but no `agent-*` label: the requester decides what to queue.
+   - It checks open and closed issues first, so it doesn't file duplicates or reopen rejected ideas.
+3. **Status:** it posts a "Daily audit" comment on #67.
 
 ## Pull requests and CI
 

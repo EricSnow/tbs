@@ -2,6 +2,7 @@
 using System.Linq;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Microsoft.Xna.Framework;
+using TBS.Core.Localization;
 using TBS.Core.Maps;
 using TBS.Core.Players;
 using TBS.Core.Session;
@@ -51,12 +52,13 @@ namespace TBS.Tests.Core
 		[TestMethod]
 		public void Constructor_FromAMap()
 		{
-			var map = Map.Parse("test", MapTests.TwoPlayerMap(), GameData.CreateTerrains(), (i, v) => new Player(i + 1, v));
+			var map = Map.Parse("test", MapTests.TwoPlayerMap(), GameData.CreateTerrains(), TestData.Catalog(), (i, v) => new Player(i + 1, v));
 
 			var session = new GameSession(map);
 
 			Assert.AreSame(map.Players, session.Players);
 			Assert.AreSame(map.Units, session.Units);
+			Assert.AreSame(map.Catalog, session.Catalog);
 			Assert.AreEqual(map.Width, session.Width);
 		}
 
@@ -416,6 +418,22 @@ namespace TBS.Tests.Core
 		}
 
 		[TestMethod]
+		public void MenuForTileAndBuild_UseTheGamesCatalogue()
+		{
+			var board = new Board(9, 9, _red, _blue) { Catalog = TestData.CatalogWithPrice("Infantry", 900) };
+			board.AddUnit("Infantry", _blue, 8, 8);
+			board.AddBuilding("Factory", _red, 2, 2);
+			var session = board.Session();
+			_red.Money = 2000;
+
+			Assert.AreEqual(900, session.MenuForTile(new Vector2(2, 2)).Prices["Infantry"]);
+			session.Execute(GameSession.ContextBuild, "Infantry", new Vector2(2, 2));
+
+			Assert.AreEqual("Infantry", session.UnitAt(new Vector2(2, 2)).Type);
+			Assert.AreEqual(1100, _red.Money);
+		}
+
+		[TestMethod]
 		public void Execute_Build_CancelOrTooExpensive_BuildsNothing()
 		{
 			_board.AddUnit("Infantry", _blue, 8, 8);
@@ -747,6 +765,91 @@ namespace TBS.Tests.Core
 
 			Assert.AreEqual(50, inCity.Life);
 			Assert.AreEqual(70, inPort.Life);
+		}
+
+		/// <summary>Fires one main weapon shot at a target that is whole again afterwards.</summary>
+		private static void FireOnce(Board board, Unit unit, Unit target)
+		{
+			var ammo = unit.Ammo;
+			unit.Attack(target, board.Terrains, board.Buildings, false);
+			target.Life = 100;
+			Assert.AreEqual(ammo - 1, unit.Ammo, "used a shot");
+		}
+
+		[TestMethod]
+		public void EndTurn_ResuppliesOnOwnBuildingsOnly_EvenAtFullLife()
+		{
+			var target = _board.AddUnit("Tank", _red, 4, 4);
+			var onOwn = _board.AddUnit("Tank", _blue, 4, 3);
+			var onEnemy = _board.AddUnit("Tank", _blue, 3, 4);
+			var onNeutral = _board.AddUnit("Tank", _blue, 5, 4);
+			var outside = _board.AddUnit("Tank", _blue, 4, 5);
+			_board.AddBuilding("City", _blue, 4, 3);
+			_board.AddBuilding("City", _red, 3, 4);
+			_board.AddBuilding("City", null, 5, 4);
+			var session = _board.Session();
+			foreach (var tank in new[] { onOwn, onEnemy, onNeutral, outside })
+				FireOnce(_board, tank, target);
+
+			session.EndTurn();
+
+			Assert.AreEqual(6, onOwn.Ammo);
+			Assert.AreEqual(100, onOwn.Life);
+			Assert.AreEqual(5, onEnemy.Ammo);
+			Assert.AreEqual(5, onNeutral.Ammo);
+			Assert.AreEqual(5, outside.Ammo);
+		}
+
+		[TestMethod]
+		public void EndTurn_ResuppliesOnlyThePlayerWhoseTurnStarts()
+		{
+			var tank = _board.AddUnit("Tank", _red, 0, 0);
+			var target = _board.AddUnit("Tank", _blue, 1, 0);
+			_board.AddBuilding("City", _red, 0, 0);
+			var session = _board.Session();
+			FireOnce(_board, tank, target);
+
+			session.EndTurn();
+			Assert.AreEqual(5, tank.Ammo, "blue's turn");
+
+			session.EndTurn();
+			Assert.AreEqual(6, tank.Ammo, "red's turn again");
+		}
+
+		[TestMethod]
+		public void EndTurn_ShipsOnlyResupplyInPorts()
+		{
+			var board = new Board(3, 1, _red, _blue);
+			board.Set(0, 0, "Sea").Set(1, 0, "Sea").Set(2, 0, "Sea");
+			var inCity = board.AddUnit("Submarine", _blue, 0, 0);
+			var target = board.AddUnit("Submarine", _red, 1, 0);
+			var inPort = board.AddUnit("Submarine", _blue, 2, 0);
+			board.AddBuilding("City", _blue, 0, 0);
+			board.AddBuilding("Port", _blue, 2, 0);
+			var session = board.Session();
+			FireOnce(board, inCity, target);
+			FireOnce(board, inPort, target);
+
+			session.EndTurn();
+
+			Assert.AreEqual(5, inCity.Ammo);
+			Assert.AreEqual(6, inPort.Ammo);
+		}
+
+		[TestMethod]
+		public void EndTurn_TheInformationBoxShowsTheRefilledAmmo()
+		{
+			var tank = _board.AddUnit("Tank", _red, 0, 0);
+			var target = _board.AddUnit("Tank", _blue, 1, 0);
+			_board.AddBuilding("Factory", _red, 0, 0);
+			var session = _board.Session();
+			FireOnce(_board, tank, target);
+			Assert.AreEqual("Tank gun (5), Machine gun", UnitDetails.Lines(tank)[2]);
+
+			session.EndTurn();
+			session.EndTurn();
+
+			Assert.AreEqual("Tank gun (6), Machine gun", UnitDetails.Lines(tank)[2]);
 		}
 
 		[TestMethod]
