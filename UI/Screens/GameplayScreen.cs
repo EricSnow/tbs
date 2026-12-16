@@ -732,7 +732,7 @@ namespace TBS.UI.Screens
 				? menu.Actions.Select(a => a == GameSession.ActionCancel
 					? Strings.Action_Cancel
 					: DisplayNames.Unit(a) + " - " + menu.Prices[a] + " €").ToArray()
-				: menu.Actions.Select(ActionLabel).ToArray();
+				: menu.Actions.Select(DisplayNames.Action).ToArray();
 			_showContextMenu = true;
 			_contextMenuAnchor = _view.ScreenToWorld(MouseTracker.Get().Position);
 
@@ -742,24 +742,6 @@ namespace TBS.UI.Screens
 				var len = (int)_fontPopup.MeasureString(m).X;
 				if (len > _contextMaxWidth)
 					_contextMaxWidth = len;
-			}
-		}
-
-		private static string ActionLabel(string action)
-		{
-			switch (action)
-			{
-				case GameSession.ActionMove: return Strings.Action_Move;
-				case GameSession.ActionAttack: return Strings.Action_Attack;
-				case GameSession.ActionCapture: return Strings.Action_Capture;
-				case GameSession.ActionDefend: return Strings.Action_Defend;
-				case GameSession.ActionMoveDefend: return Strings.Action_MoveDefend;
-				case GameSession.ActionMerge: return Strings.Action_Merge;
-				case GameSession.ActionBoard: return Strings.Action_Board;
-				case GameSession.ActionDrop: return Strings.Action_Drop;
-				case GameSession.ActionCancel: return Strings.Action_Cancel;
-				case GameSession.ActionEndTurn: return Strings.Action_EndTurn;
-				default: return action;
 			}
 		}
     }

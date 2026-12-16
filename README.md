@@ -57,4 +57,4 @@ How the AI buys units can be tuned without recompiling, in `Content/AI/Purchase.
 The [TBS wiki](https://github.com/EricSnow/tbs/wiki) has a page for every moderate or major update: what changed for players and in the code, newest first.
 
 ---
-Last update: 2026-12-15, [Damage forecast and range overlays](https://github.com/EricSnow/tbs/wiki/Update-2026%E2%80%9012%E2%80%9015-Damage-forecast-and-range-overlays)
+Last update: 2026-12-15, [Unit menu actions as classes](https://github.com/EricSnow/tbs/wiki/Update-2026%E2%80%9012%E2%80%9015-Unit-menu-actions-as-classes)
