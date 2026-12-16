@@ -80,22 +80,25 @@ namespace TBS.Tests.Core
 		}
 
 		[TestMethod]
-		[DataRow(GameSession.ActionMove, "Move", "Déplacer")]
-		[DataRow(GameSession.ActionAttack, "Attack", "Attaquer")]
-		[DataRow(GameSession.ActionCapture, "Capture", "Capturer")]
-		[DataRow(GameSession.ActionDefend, "Defend", "Défendre")]
-		[DataRow(GameSession.ActionMoveDefend, "Move and defend", "Déplacer et défendre")]
-		[DataRow(GameSession.ActionMerge, "Merge", "Fusionner")]
-		[DataRow(GameSession.ActionBoard, "Board", "Embarquer")]
-		[DataRow(GameSession.ActionDrop, "Drop", "Débarquer")]
-		[DataRow(GameSession.ActionCancel, "Cancel", "Annuler")]
-		[DataRow(GameSession.ActionEndTurn, "End turn", "Fin du tour")]
-		public void DisplayNames_MenuEntries(string id, string english, string french)
+		[DataRow(GameSession.ActionMove, "Move", "Déplacer", "Mover")]
+		[DataRow(GameSession.ActionAttack, "Attack", "Attaquer", "Atacar")]
+		[DataRow(GameSession.ActionCapture, "Capture", "Capturer", "Capturar")]
+		[DataRow(GameSession.ActionDefend, "Defend", "Défendre", "Defender")]
+		[DataRow(GameSession.ActionMoveDefend, "Move and defend", "Déplacer et défendre", "Mover y defender")]
+		[DataRow(GameSession.ActionMerge, "Merge", "Fusionner", "Fusionar")]
+		[DataRow(GameSession.ActionBoard, "Board", "Embarquer", "Embarcar")]
+		[DataRow(GameSession.ActionDrop, "Drop", "Débarquer", "Desembarcar")]
+		[DataRow(GameSession.ActionCancel, "Cancel", "Annuler", "Cancelar")]
+		[DataRow(GameSession.ActionEndTurn, "End turn", "Fin du tour", "Terminar turno")]
+		public void DisplayNames_MenuEntries(string id, string english, string french, string spanish)
 		{
 			Assert.AreEqual(english, DisplayNames.Action(id));
 
 			Languages.Apply("fr");
 			Assert.AreEqual(french, DisplayNames.Action(id));
+
+			Languages.Apply("es");
+			Assert.AreEqual(spanish, DisplayNames.Action(id));
 		}
 
 		[TestMethod]
@@ -117,6 +120,30 @@ namespace TBS.Tests.Core
 			Assert.AreEqual("Rapide", DisplayNames.AISpeed(AISpeed.Fast));
 			Assert.AreEqual("Français", Languages.Find("fr").DisplayName);
 			Assert.AreEqual("Langue du système", Languages.Find("").DisplayName);
+		}
+
+		[TestMethod]
+		public void Apply_Spanish_SwitchesTheText()
+		{
+			Languages.Apply("es");
+
+			Assert.AreEqual("es", CultureInfo.CurrentUICulture.Name);
+			Assert.AreEqual("Menú principal", Strings.MainMenu_Title);
+			Assert.AreEqual("Infantería", DisplayNames.Unit("Infantry"));
+			Assert.AreEqual("Rápida", DisplayNames.AISpeed(AISpeed.Fast));
+			Assert.AreEqual("Español", Languages.Find("es").DisplayName);
+			Assert.AreEqual("Idioma del sistema", Languages.Find("").DisplayName);
+		}
+
+		/// <summary>"System default" on a Windows in any kind of Spanish.</summary>
+		[TestMethod]
+		[DataRow("es-ES")]
+		[DataRow("es-MX")]
+		public void RegionalSpanish_UsesTheSpanishText(string cultureName)
+		{
+			CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo(cultureName);
+
+			Assert.AreEqual("Menú principal", Strings.MainMenu_Title);
 		}
 
 		[TestMethod]

@@ -22,7 +22,8 @@ namespace TBS.Core.Localization
 		{
 			new Language("", null),
 			new Language("en", "English"),
-			new Language("fr", "Français")
+			new Language("fr", "Français"),
+			new Language("es", "Español")
 		};
 
 		private static readonly CultureInfo SystemUICulture = CultureInfo.CurrentUICulture;
