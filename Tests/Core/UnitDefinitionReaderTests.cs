@@ -212,24 +212,16 @@ namespace TBS.Tests.Core
 			StringAssert.StartsWith(ErrorIn(""), "Units.json: line 1 isn't valid JSON: ");
 		}
 
-		/// <summary>Temporary (#100): the new file has the old one's values. Goes with Units.xml.</summary>
 		[TestMethod]
-		public void UnitsJson_IsTheSameAsUnitsXml()
+		public void BundledUnits_OnlyUnitsWithAMainWeaponHaveAmmo()
 		{
-			var old = TestData.UnitsXml().Root.Elements().Select(UnitDefinition.FromXml).ToList();
-			var units = UnitDefinitionReader.ReadAll(File.ReadAllText(Path.Combine(TestData.Directory, "Units.json")));
+			// Reads the file itself, so the data stays right even if the load check changes.
+			var offenders = TestData.UnitsJson()
+				.Where(u => u.Value["mainWeapon"] == null && (int)u.Value["ammo"] >= 0)
+				.Select(u => u.Key)
+				.ToList();
 
-			CollectionAssert.AreEqual(old.Select(d => d.Name).ToList(), units.Keys.ToList());
-			var properties = typeof(UnitDefinition).GetProperties(System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
-			Assert.AreEqual(19, properties.Length, "every property is compared");
-			foreach (var expected in old)
-				foreach (var property in properties)
-				{
-					var (was, now) = (property.GetValue(expected), property.GetValue(units[expected.Name]));
-					if (property.Name == nameof(UnitDefinition.CanCarry))
-						(was, now) = (string.Join(",", expected.CanCarry), string.Join(",", units[expected.Name].CanCarry));
-					Assert.AreEqual(was, now, expected.Name + ", " + property.Name);
-				}
+			CollectionAssert.AreEqual(new string[0], offenders);
 		}
 	}
 }

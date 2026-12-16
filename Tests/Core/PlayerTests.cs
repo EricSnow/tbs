@@ -117,10 +117,10 @@ namespace TBS.Tests.Core
 		[TestMethod]
 		public void GetEliminationReason_UsesTheGivenCatalogue()
 		{
-			var units = TestData.UnitsXml();
-			foreach (var unit in units.Root.Elements().Where(u => (string)u.Attribute("Building") == "Factory"))
-				unit.SetAttributeValue("Building", "Port");
-			var nothingFromFactories = UnitCatalog.FromXml(units, TestData.DamageChartXml());
+			var units = TestData.UnitsJson();
+			foreach (var unit in units.Select(u => u.Value).Where(u => (string)u["building"] == "Factory"))
+				unit["building"] = "Port";
+			var nothingFromFactories = TestData.CatalogWith(units);
 			var player = new Player(1, 1, 50000);
 			new Building(BuildingType.Factory, player, Point.Zero);
 

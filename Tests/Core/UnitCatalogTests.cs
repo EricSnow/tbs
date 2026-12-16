@@ -1,9 +1,6 @@
 ﻿using System;
 using System.IO;
 using System.Linq;
-using System.Text;
-using System.Xml;
-using System.Xml.Linq;
 using FakeItEasy;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Microsoft.Xna.Framework;
@@ -17,73 +14,39 @@ namespace TBS.Tests.Core
 	[TestClass]
 	public class UnitCatalogTests
 	{
-		private readonly UnitCatalog _catalog = UnitCatalog.FromXml(TestData.UnitsXml(), TestData.DamageChartXml());
+		private readonly UnitCatalog _catalog = TestData.Catalog();
 
 		[TestMethod]
 		public void Load_FromFileSystem_ReadsTheUnitsAndDamageChartFiles()
 		{
 			var fileSystem = A.Fake<IFileSystem>();
-			var xml = File.ReadAllBytes(TestData.UnitsFile);
+			var units = File.ReadAllBytes(TestData.UnitsFile);
 			var chart = File.ReadAllBytes(TestData.DamageChartFile);
-			A.CallTo(() => fileSystem.OpenRead("units.xml")).ReturnsLazily(() => new MemoryStream(xml));
-			A.CallTo(() => fileSystem.OpenRead("chart.xml")).ReturnsLazily(() => new MemoryStream(chart));
+			A.CallTo(() => fileSystem.OpenRead("units.json")).ReturnsLazily(() => new MemoryStream(units));
+			A.CallTo(() => fileSystem.OpenRead("chart.json")).ReturnsLazily(() => new MemoryStream(chart));
 
-			var catalog = UnitCatalog.Load(fileSystem, "units.xml", "chart.xml");
+			var catalog = UnitCatalog.Load(fileSystem, "units.json", "chart.json");
 
-			A.CallTo(() => fileSystem.OpenRead("units.xml")).MustHaveHappenedOnceExactly();
-			A.CallTo(() => fileSystem.OpenRead("chart.xml")).MustHaveHappenedOnceExactly();
+			A.CallTo(() => fileSystem.OpenRead("units.json")).MustHaveHappenedOnceExactly();
+			A.CallTo(() => fileSystem.OpenRead("chart.json")).MustHaveHappenedOnceExactly();
 			Assert.AreEqual(1500, catalog.Price("Infantry"));
 			Assert.AreEqual(75, catalog.BaseDamage("Tank", "Infantry"));
 		}
 
 		[TestMethod]
-		public void Load_FromAFileWithADtd_RefusesIt()
+		public void Parse_AMistakeInEitherFile_Throws()
 		{
-			var fileSystem = A.Fake<IFileSystem>();
-			var xml = Encoding.UTF8.GetBytes(
-				"<?xml version=\"1.0\"?>\n<!DOCTYPE Units [<!ENTITY price \"1\">]>\n" +
-				"<Units><Unit Name=\"Infantry\" Price=\"&price;\" /></Units>");
-			A.CallTo(() => fileSystem.OpenRead("units.xml")).ReturnsLazily(() => new MemoryStream(xml));
+			var units = File.ReadAllText(TestData.UnitsFile);
+			var chart = File.ReadAllText(TestData.DamageChartFile);
 
-			Assert.ThrowsExactly<XmlException>(() => UnitCatalog.Load(fileSystem, "units.xml", "chart.xml"));
-		}
-
-		[TestMethod]
-		public void Load_ADamageChartWithADtd_RefusesIt()
-		{
-			var fileSystem = A.Fake<IFileSystem>();
-			var units = File.ReadAllBytes(TestData.UnitsFile);
-			var chart = Encoding.UTF8.GetBytes(
-				"<?xml version=\"1.0\"?>\n<!DOCTYPE DamageChart [<!ENTITY d \"55/0\">]>\n" +
-				"<DamageChart><Attacker Type=\"Tank\" DefaultLand=\"&d;\" /></DamageChart>");
-			A.CallTo(() => fileSystem.OpenRead("units.xml")).ReturnsLazily(() => new MemoryStream(units));
-			A.CallTo(() => fileSystem.OpenRead("chart.xml")).ReturnsLazily(() => new MemoryStream(chart));
-
-			Assert.ThrowsExactly<XmlException>(() => UnitCatalog.Load(fileSystem, "units.xml", "chart.xml"));
-		}
-
-		[TestMethod]
-		public void FromXml_WithoutUnitsRoot_Throws()
-		{
-			Assert.ThrowsExactly<InvalidDataException>(() => UnitCatalog.FromXml(XDocument.Parse("<Things />"), TestData.DamageChartXml()));
-		}
-
-		[TestMethod]
-		public void FromXml_WithAnInvalidUnit_Throws()
-		{
-			var units = TestData.UnitsXml();
-			units.Root.Element("Unit").SetAttributeValue("Price", "free");
-
-			Assert.ThrowsExactly<InvalidDataException>(() => UnitCatalog.FromXml(units, TestData.DamageChartXml()));
+			StringAssert.StartsWith(Assert.ThrowsExactly<InvalidDataException>(() => UnitCatalog.Parse("[]", chart)).Message, "Units.json");
+			StringAssert.StartsWith(Assert.ThrowsExactly<InvalidDataException>(() => UnitCatalog.Parse(units, "[]")).Message, "DamageChart.json");
 		}
 
 		[TestMethod]
 		public void Catalogues_AreIndependent()
 		{
-			var units = TestData.UnitsXml();
-			units.Root.Element("Unit").SetAttributeValue("Price", "999");
-
-			var custom = UnitCatalog.FromXml(units, TestData.DamageChartXml());
+			var custom = TestData.CatalogWithPrice("Infantry", 999);
 
 			Assert.AreEqual(999, custom.Price("Infantry"));
 			Assert.AreEqual(1500, _catalog.Price("Infantry"));
@@ -110,7 +73,7 @@ namespace TBS.Tests.Core
 		[TestMethod]
 		public void Create_UnitKeepsItsCatalogue()
 		{
-			var other = UnitCatalog.FromXml(TestData.UnitsXml(), TestData.DamageChartXml());
+			var other = TestData.Catalog();
 			var player = new Player(1, 1);
 
 			Assert.AreSame(_catalog, _catalog.Create("Tank", player, Point.Zero).Catalog);
@@ -128,7 +91,7 @@ namespace TBS.Tests.Core
 		}
 
 		[TestMethod]
-		public void EveryUnitInUnitsXml_CanBeCreated()
+		public void EveryUnitInUnitsJson_CanBeCreated()
 		{
 			var player = new Player(1, 1);
 			foreach (var type in TestData.UnitTypes())
@@ -144,7 +107,7 @@ namespace TBS.Tests.Core
 		}
 
 		[TestMethod]
-		public void Unit_ReadsStatsFromUnitsXml()
+		public void Unit_ReadsStatsFromUnitsJson()
 		{
 			var mech = _catalog.Create("Mech", new Player(1, 1), Point.Zero);
 
@@ -211,16 +174,6 @@ namespace TBS.Tests.Core
 		}
 
 		[TestMethod]
-		public void FromXml_WithAnUnknownCargoType_Throws()
-		{
-			var units = TestData.UnitsXml();
-			units.Root.Elements().Single(e => e.Attribute("Name").Value == "Rig").SetAttributeValue("CanCarry", "Infantry,Dragon");
-
-			var error = Assert.ThrowsExactly<InvalidDataException>(() => UnitCatalog.FromXml(units, TestData.DamageChartXml()));
-			StringAssert.Contains(error.Message, "Dragon");
-		}
-
-		[TestMethod]
 		[DataRow("Recon", 2, 1, "Infantry,Mech")]
 		[DataRow("Rig", 1, 4, "Infantry,Mech")]
 		[DataRow("Transport Copter", 4, 4, "Infantry,Mech,Bike,Recon,Flare,Anti-Air,Tank,Medium Tank,Artillery,Anti-Tank")]
@@ -234,7 +187,7 @@ namespace TBS.Tests.Core
 		[DataRow("Bomber", 6, 0, "")]
 		[DataRow("Missile Truck", 1, 0, "")]
 		[DataRow("Battleship", 999, 0, "")]
-		public void UnitsXml_CarryValues(string type, int size, int capacity, string canCarry)
+		public void UnitsJson_CarryValues(string type, int size, int capacity, string canCarry)
 		{
 			var definition = _catalog.Create(type, new Player(1, 1), Point.Zero).Definition;
 
