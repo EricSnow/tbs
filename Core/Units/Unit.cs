@@ -461,6 +461,27 @@ namespace TBS.Core.Units
 		}
 
 		/// <summary>
+		/// Resupplies the units this one takes care of at the start of its player's turn
+		/// (#109): those aboard it and, for a type that does so (the Rig), its player's
+		/// units on the four tiles next to it. It doesn't heal them.
+		/// </summary>
+		/// <param name="unitsOnMap">The units on the map, of any player.</param>
+		internal void ResupplyOthers(IEnumerable<Unit> unitsOnMap)
+		{
+			foreach (var u in _cargo)
+				u.Resupply();
+
+			if (!Definition.ResuppliesAdjacent)
+				return;
+			foreach (var u in unitsOnMap.Where(u => u.Player == Player && IsNextTo(u)))
+				u.Resupply();
+		}
+
+		/// <summary>Whether another unit is on one of the four tiles next to this one; diagonals don't count.</summary>
+		private bool IsNextTo(Unit other) =>
+			Math.Abs(Position.X - other.Position.X) + Math.Abs(Position.Y - other.Position.Y) == 1;
+
+		/// <summary>
 		/// Checks if an unit is in immediate range, meaning that no move is required to attack.
 		/// </summary>
 		/// <param name="other">Unit to check whether in direct range or not.</param>
