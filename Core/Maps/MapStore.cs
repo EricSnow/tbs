@@ -170,26 +170,8 @@ namespace TBS.Core.Maps
 				throw new IOException(string.Format(Strings.CreateMap_AlreadyExists, mapName));
 
 			var path = UserPathFor(mapName);
-			var temporary = path + ".tmp";
 			_fileSystem.CreateDirectory(_userDirectory);
-			try
-			{
-				_fileSystem.WriteAllText(temporary, string.Join("\r\n", lines) + "\r\n");
-				_fileSystem.MoveFile(temporary, path, true);
-			}
-			catch (Exception)
-			{
-				try
-				{
-					_fileSystem.DeleteFile(temporary);
-				}
-				catch (Exception e)
-				{
-					// Leave it; the next save overwrites it.
-					_log.LogWarning(e, "The temporary map file {Path} couldn't be deleted", temporary);
-				}
-				throw;
-			}
+			SafeFileWriter.Write(_fileSystem, path, string.Join("\r\n", lines) + "\r\n", _log);
 
 			// A change of case alone writes the same file on Windows: deleting it would lose the map.
 			if (string.Equals(mapName, previousName, StringComparison.OrdinalIgnoreCase) || !IsUserMap(previousName))

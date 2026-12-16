@@ -12,7 +12,7 @@ Guidance for Claude sessions working on **TBS**, a turn-based strategy game. Sha
   - `Tests/` → **`TBS.Tests`**: MSTest + FakeItEasy unit tests for all three, in `Tests/Core`, `Tests/UI` and `Tests/AI`.
 - **Namespaces follow folders**, rooted at the project name (for example `Core/Maps/MapStore.cs` is `TBS.Core.Maps.MapStore`). The build warns otherwise (IDE0130).
 - **Where code goes:**
-  - **Game rules** (`TBS.Core`): `Units/` (`Unit`, `UnitDefinition`, `UnitCatalog`), `Maps/` (`Map`, `MapStore`, `MapDocument`, `MapChecks`, `Terrain`, `Building`, `GameData`), `Players/` (`Player`, `PlayerAI`, `AIPurchasing`, `AITransport`), `Session/` (`GameSession`), `Editor/` (`EditorTools`), `Pathfinding/` (`AStar`), plus `IO/`, `Settings/` and `Localization/`. Must be testable without a window.
+  - **Game rules** (`TBS.Core`): `Units/` (`Unit`, `UnitDefinition`, `UnitCatalog`), `Maps/` (`Map`, `MapStore`, `MapDocument`, `MapChecks`, `Terrain`, `Building`, `GameData`), `Players/` (`Player`, `PlayerAI`, `AIPurchasing`, `AITransport`), `Session/` (`GameSession`), `Saves/` (`SaveStore`, `SavedGame`), `Editor/` (`EditorTools`), `Pathfinding/` (`AStar`), plus `IO/`, `Settings/` and `Localization/`. Must be testable without a window.
   - **AI decisions** (`TBS.AI`): each `IDecision<TRequest, TResponse>` turns a plain-data request into a response; `DecisionFactory` creates them by name; a `DecisionHandler<TResponse>` (template method) carries responses out in the game (for example `AIPurchasing` / `PurchaseHandler`). Keep game types out of `TBS.AI`.
   - **UI logic** (`TBS.UI`, unit-tested):
     - `Layout/`: `BoardView`, `HudLayout`, `EditorPalette`, `MenuPointer`, `MessageBoxLayout`.
@@ -26,7 +26,7 @@ Guidance for Claude sessions working on **TBS**, a turn-based strategy game. Sha
   - `TBS.Core.IO.IFileSystem` for files.
   - `TBS.UI.Input.IInputDevices` and `IGameActivity` for input.
   - `SettingsManager` for settings, which live in `%LOCALAPPDATA%\TBS\settings.xml`.
-- **Data files:** `UI/Content/Units.xml`, `UI/Content/DamageChart.xml` (damage per attacker: defaults per grouping plus exceptions; its format is in its header comment), `UI/Content/AI/*.json` (AI settings, documented in `AI_SETTINGS.md`: update it when a setting changes), `UI/Content/Maps/*.txt` (bundled maps, never written; the editor saves to `%LOCALAPPDATA%\TBS\Maps`, see `MapStore`); art via MGCB (`UI/Content/Content.mgcb`).
+- **Data files:** `UI/Content/Units.xml`, `UI/Content/DamageChart.xml` (damage per attacker: defaults per grouping plus exceptions; its format is in its header comment), `UI/Content/AI/*.json` (AI settings, documented in `AI_SETTINGS.md`: update it when a setting changes), `UI/Content/Maps/*.txt` (bundled maps, never written; the editor saves to `%LOCALAPPDATA%\TBS\Maps`, see `MapStore`); saved games in `%LOCALAPPDATA%\TBS\Saves` (documented in `SAVE_FORMAT.md`: update it and raise `SavedGame.CurrentVersion` when the format changes); art via MGCB (`UI/Content/Content.mgcb`).
 
 ## Build and test
 

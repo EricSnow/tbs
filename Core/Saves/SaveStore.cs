@@ -1,0 +1,90 @@
+﻿using System;
+using System.IO;
+using System.Linq;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
+using TBS.AI;
+using TBS.Core.IO;
+using TBS.Core.Maps;
+using TBS.Core.Session;
+using TBS.Core.Units;
+
+namespace TBS.Core.Saves
+{
+	/// <summary>
+	/// The player's saved games (#95), one JSON file each: listing, saving, loading and
+	/// deleting them. <c>SAVE_FORMAT.md</c> describes the files.
+	/// </summary>
+	internal sealed class SaveStore
+	{
+		private readonly IFileSystem _fileSystem;
+		private readonly string _directory;
+		private readonly ILogger<SaveStore> _log;
+
+		/// <summary>The saved games in <c>%LOCALAPPDATA%\TBS\Saves</c>.</summary>
+		internal SaveStore(ILogger<SaveStore> log = null)
+			: this(PhysicalFileSystem.Instance, GamePaths.SavesDirectory, log)
+		{
+		}
+
+		internal SaveStore(IFileSystem fileSystem, string directory, ILogger<SaveStore> log = null)
+		{
+			_fileSystem = fileSystem;
+			_directory = directory;
+			_log = log ?? NullLogger<SaveStore>.Instance;
+		}
+
+		internal string PathFor(string name) => Path.Combine(_directory, name + GamePaths.SaveExtension);
+
+		/// <summary>Names (without extension) of the saved games, sorted alphabetically.</summary>
+		internal string[] GetNames()
+		{
+			if (!_fileSystem.DirectoryExists(_directory))
+				return Array.Empty<string>();
+
+			return _fileSystem.GetFiles(_directory, "*" + GamePaths.SaveExtension)
+				.Select(f => Path.GetFileNameWithoutExtension(f))
+				.OrderBy(n => n, StringComparer.OrdinalIgnoreCase)
+				.ToArray();
+		}
+
+		/// <summary>Whether there is a saved game with this name, which saving would replace.</summary>
+		internal bool Exists(string name) => _fileSystem.FileExists(PathFor(name));
+
+		/// <summary>
+		/// Saves a game, replacing the one saved under the same name. If saving fails, the
+		/// old file stays as it was.
+		/// </summary>
+		/// <param name="name">The saved game's name, which is also its file name.</param>
+		/// <param name="session">The game, which must allow it (see <see cref="GameSession.CanSave"/>).</param>
+		/// <param name="terrainTypes">The terrain table from <see cref="GameData.CreateTerrains"/>.</param>
+		/// <exception cref="ArgumentException">The name can't be a file name.</exception>
+		/// <exception cref="IOException">The file could not be written.</exception>
+		internal void Save(string name, GameSession session, Terrain[] terrainTypes)
+		{
+			// The rules for map names suit any file the player names.
+			if (!GamePaths.IsValidMapName(name))
+				throw new ArgumentException($"\"{name}\" can't be used as a file name.", nameof(name));
+
+			var json = SavedGameJson.Write(SavedGameWriter.Write(session, terrainTypes));
+			_fileSystem.CreateDirectory(_directory);
+			SafeFileWriter.Write(_fileSystem, PathFor(name), json, _log);
+		}
+
+		/// <summary>Loads a saved game, ready to play on.</summary>
+		/// <param name="name">The saved game's name.</param>
+		/// <param name="terrainTypes">The terrain table from <see cref="GameData.CreateTerrains"/>.</param>
+		/// <param name="catalog">The unit types to play with.</param>
+		/// <param name="decisions">Where the computer players' decisions come from.</param>
+		/// <exception cref="IOException">The file could not be read.</exception>
+		/// <exception cref="InvalidDataException">The file isn't a valid saved game, or a newer version of the game wrote it.</exception>
+		internal GameSession Load(string name, Terrain[] terrainTypes, UnitCatalog catalog, DecisionFactory decisions)
+		{
+			var json = string.Join("\n", _fileSystem.ReadLines(PathFor(name)));
+			return SavedGameLoader.Load(SavedGameJson.Read(json), terrainTypes, catalog, decisions);
+		}
+
+		/// <summary>Deletes a saved game.</summary>
+		internal void Delete(string name) => _fileSystem.DeleteFile(PathFor(name));
+	}
+}
