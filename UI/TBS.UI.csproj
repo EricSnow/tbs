@@ -44,6 +44,7 @@
     <None Update="Content\Units.xml" CopyToOutputDirectory="PreserveNewest" />
     <None Update="Content\Units.json" CopyToOutputDirectory="PreserveNewest" />
     <None Update="Content\DamageChart.xml" CopyToOutputDirectory="PreserveNewest" />
+    <None Update="Content\DamageChart.json" CopyToOutputDirectory="PreserveNewest" />
     <None Update="Content\AI\*.json" CopyToOutputDirectory="PreserveNewest" />
     <None Update="Content\logging.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>

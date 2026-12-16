@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Linq;
+using System.Text.Json;
 using System.Xml.Linq;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Microsoft.Xna.Framework;
@@ -38,6 +39,9 @@ namespace TBS.Tests
 		public static string LocalizationDirectory => Path.Combine(Directory, "Localization");
 		public static string AIDirectory => Path.Combine(Directory, "AI");
 		public static string LoggingConfigFile => Path.Combine(Directory, "logging.json");
+
+		/// <summary>Reads the data files as the game does: with comments and trailing commas.</summary>
+		public static JsonDocumentOptions JsonOptions => new JsonDocumentOptions { AllowTrailingCommas = true, CommentHandling = JsonCommentHandling.Skip };
 
 		public static XDocument UnitsXml() => XDocument.Load(UnitsFile);
 

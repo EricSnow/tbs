@@ -1,0 +1,538 @@
+{
+	// The damage chart (#90, #100): the base damage each unit does to every other, as a
+	// percentage of a full-health defender, before terrain, defence and the attacker's
+	// own health.
+	//
+	// Each value is "main/secondary": the main weapon's damage, then the secondary
+	// weapon's, with "-" for a weapon that can't hit. A lone "-" means neither can.
+	// The main weapon is used while it has ammo and does more than 0; otherwise the
+	// secondary one.
+	//
+	// For each attacker, defaultLand, defaultSea and defaultAir apply to every defender
+	// in that grouping (from movementType in Units.json: Air is air, Ship and Transport
+	// are sea, the rest land). "against" lists the defenders that differ: a value there
+	// overrides the default, and "-" means it can't attack that unit. A missing, null or
+	// empty value falls back to the default, and a missing default means "-", so a unit
+	// that isn't an attacker here can't attack anything.
+	//
+	// The defaults below are the most common value in each grouping, so only the
+	// exceptions are listed. The Cruise Missile is "-" for everyone: any armed unit
+	// destroys it instead of damaging it.
+
+	"Infantry": {
+		"defaultLand": "0/45",
+		"defaultSea": "-",
+		"defaultAir": "-",
+		"against": {
+			"Infantry": "0/55",
+			"Recon": "0/12",
+			"Flare": "0/10",
+			"Anti-Air": "0/3",
+			"Tank": "0/5",
+			"Medium Tank": "0/5",
+			"War Tank": "0/1",
+			"Artillery": "0/10",
+			"Anti-Tank": "0/30",
+			"Rocket Truck": "0/20",
+			"Missile Truck": "0/20",
+			"Rig": "0/14",
+			"Battle Copter": "0/8",
+			"Transport Copter": "0/30"
+		}
+	},
+	"Mech": {
+		"defaultLand": "0/55",
+		"defaultSea": "-",
+		"defaultAir": "-",
+		"against": {
+			"Infantry": "0/65",
+			"Recon": "85/18",
+			"Flare": "80/15",
+			"Anti-Air": "55/5",
+			"Tank": "55/8",
+			"Medium Tank": "25/5",
+			"War Tank": "15/1",
+			"Artillery": "70/15",
+			"Anti-Tank": "55/35",
+			"Rocket Truck": "85/35",
+			"Missile Truck": "85/35",
+			"Rig": "75/20",
+			"Battle Copter": "0/12",
+			"Transport Copter": "0/35"
+		}
+	},
+	"Bike": {
+		"defaultLand": "0/35",
+		"defaultSea": "-",
+		"defaultAir": "-",
+		"against": {
+			"Infantry": "0/65",
+			"Mech": "0/55",
+			"Bike": "0/55",
+			"Recon": "0/18",
+			"Flare": "0/15",
+			"Anti-Air": "0/5",
+			"Tank": "0/8",
+			"Medium Tank": "0/5",
+			"War Tank": "0/1",
+			"Artillery": "0/15",
+			"Rig": "0/20",
+			"Battle Copter": "0/12",
+			"Transport Copter": "0/35"
+		}
+	},
+	"Recon": {
+		"defaultLand": "0/65",
+		"defaultSea": "-",
+		"defaultAir": "-",
+		"against": {
+			"Infantry": "0/75",
+			"Recon": "0/35",
+			"Flare": "0/30",
+			"Anti-Air": "0/8",
+			"Tank": "0/8",
+			"Medium Tank": "0/5",
+			"War Tank": "0/1",
+			"Artillery": "0/45",
+			"Anti-Tank": "0/25",
+			"Rocket Truck": "0/55",
+			"Missile Truck": "0/55",
+			"Rig": "0/45",
+			"Battle Copter": "0/18",
+			"Transport Copter": "0/35"
+		}
+	},
+	"Flare": {
+		"defaultLand": "0/45",
+		"defaultSea": "-",
+		"defaultAir": "-",
+		"against": {
+			"Infantry": "0/80",
+			"Mech": "0/70",
+			"Bike": "0/70",
+			"Recon": "0/60",
+			"Flare": "0/50",
+			"Tank": "0/10",
+			"Medium Tank": "0/5",
+			"War Tank": "0/1",
+			"Anti-Tank": "0/25",
+			"Rocket Truck": "0/55",
+			"Missile Truck": "0/55",
+			"Battle Copter": "0/18",
+			"Transport Copter": "0/35"
+		}
+	},
+	"Anti-Air": {
+		"defaultLand": "105/0",
+		"defaultSea": "-",
+		"defaultAir": "70/-",
+		"against": {
+			"Recon": "60/0",
+			"Flare": "50/0",
+			"Anti-Air": "45/0",
+			"Tank": "15/0",
+			"Medium Tank": "10/0",
+			"War Tank": "5/0",
+			"Artillery": "50/0",
+			"Anti-Tank": "25/0",
+			"Rocket Truck": "55/0",
+			"Missile Truck": "55/0",
+			"Rig": "50/0",
+			"Seaplane": "75/-",
+			"Duster": "75/-",
+			"Battle Copter": "105/0",
+			"Transport Copter": "120/0",
+			"Cruise Missile": "-"
+		}
+	},
+	"Tank": {
+		"defaultLand": "0/70",
+		"defaultSea": "9/0",
+		"defaultAir": "-",
+		"against": {
+			"Infantry": "0/75",
+			"Recon": "85/40",
+			"Flare": "80/35",
+			"Anti-Air": "75/8",
+			"Tank": "55/8",
+			"Medium Tank": "35/5",
+			"War Tank": "20/1",
+			"Artillery": "70/15",
+			"Anti-Tank": "55/35",
+			"Rocket Truck": "85/35",
+			"Missile Truck": "85/35",
+			"Rig": "75/20",
+			"Battle Copter": "0/18",
+			"Transport Copter": "0/40",
+			"Gunboat": "55/0",
+			"Carrier": "8/0",
+			"Battleship": "8/0",
+			"Lander": "18/0"
+		}
+	},
+	"Medium Tank": {
+		"defaultLand": "0/80",
+		"defaultSea": "12/0",
+		"defaultAir": "-",
+		"against": {
+			"Infantry": "0/90",
+			"Recon": "95/40",
+			"Flare": "90/35",
+			"Anti-Air": "90/8",
+			"Tank": "70/8",
+			"Medium Tank": "55/5",
+			"War Tank": "35/1",
+			"Artillery": "70/15",
+			"Anti-Tank": "55/35",
+			"Rocket Truck": "85/35",
+			"Missile Truck": "85/35",
+			"Rig": "75/20",
+			"Battle Copter": "0/24",
+			"Transport Copter": "0/40",
+			"Gunboat": "55/0",
+			"Carrier": "10/0",
+			"Battleship": "10/0",
+			"Lander": "22/0"
+		}
+	},
+	"War Tank": {
+		"defaultLand": "0/95",
+		"defaultSea": "14/0",
+		"defaultAir": "-",
+		"against": {
+			"Infantry": "0/105",
+			"Recon": "105/45",
+			"Flare": "105/40",
+			"Anti-Air": "105/10",
+			"Tank": "85/10",
+			"Medium Tank": "75/10",
+			"War Tank": "55/1",
+			"Artillery": "70/15",
+			"Anti-Tank": "55/35",
+			"Rocket Truck": "85/35",
+			"Missile Truck": "85/35",
+			"Rig": "75/20",
+			"Battle Copter": "0/35",
+			"Transport Copter": "0/45",
+			"Gunboat": "65/0",
+			"Carrier": "12/0",
+			"Battleship": "12/0",
+			"Lander": "28/0"
+		}
+	},
+	"Artillery": {
+		"defaultLand": "80/0",
+		"defaultSea": "55/0",
+		"defaultAir": "-",
+		"against": {
+			"Infantry": "90/0",
+			"Mech": "85/0",
+			"Bike": "85/0",
+			"Flare": "75/0",
+			"Anti-Air": "65/0",
+			"Tank": "60/0",
+			"Medium Tank": "45/0",
+			"War Tank": "35/0",
+			"Artillery": "75/0",
+			"Anti-Tank": "55/0",
+			"Rig": "70/0",
+			"Gunboat": "100/0",
+			"Carrier": "45/0",
+			"Battleship": "45/0",
+			"Lander": "65/0"
+		}
+	},
+	"Anti-Tank": {
+		"defaultLand": "75/0",
+		"defaultSea": "-",
+		"defaultAir": "-",
+		"against": {
+			"Mech": "65/0",
+			"Bike": "65/0",
+			"Medium Tank": "65/0",
+			"War Tank": "55/0",
+			"Artillery": "65/0",
+			"Anti-Tank": "55/0",
+			"Rocket Truck": "70/0",
+			"Missile Truck": "70/0",
+			"Rig": "65/0",
+			"Battle Copter": "45/0",
+			"Transport Copter": "55/0"
+		}
+	},
+	"Rocket Truck": {
+		"defaultLand": "90/0",
+		"defaultSea": "65/0",
+		"defaultAir": "-",
+		"against": {
+			"Infantry": "95/0",
+			"Flare": "85/0",
+			"Anti-Air": "75/0",
+			"Tank": "70/0",
+			"Medium Tank": "55/0",
+			"War Tank": "45/0",
+			"Artillery": "80/0",
+			"Anti-Tank": "65/0",
+			"Rocket Truck": "85/0",
+			"Missile Truck": "85/0",
+			"Rig": "80/0",
+			"Gunboat": "105/0",
+			"Carrier": "55/0",
+			"Battleship": "55/0",
+			"Lander": "75/0"
+		}
+	},
+	"Missile Truck": {
+		"defaultLand": "-",
+		"defaultSea": "-",
+		"defaultAir": "100/0",
+		"against": {
+			"Battle Copter": "120/0",
+			"Transport Copter": "120/0",
+			"Cruise Missile": "-"
+		}
+	},
+	"Rig": {
+		"defaultLand": "0/45",
+		"defaultSea": "-",
+		"defaultAir": "-",
+		"against": {
+			"Infantry": "0/55",
+			"Recon": "0/12",
+			"Flare": "0/10",
+			"Anti-Air": "0/3",
+			"Tank": "0/5",
+			"Medium Tank": "0/5",
+			"War Tank": "0/1",
+			"Artillery": "0/10",
+			"Anti-Tank": "0/30",
+			"Rocket Truck": "0/20",
+			"Missile Truck": "0/20",
+			"Rig": "0/14",
+			"Battle Copter": "0/8",
+			"Transport Copter": "0/30"
+		}
+	},
+	"Fighter": {
+		"defaultLand": "-",
+		"defaultSea": "-",
+		"defaultAir": "65/0",
+		"against": {
+			"Fighter": "55/0",
+			"Duster": "80/0",
+			"Battle Copter": "120/0",
+			"Transport Copter": "120/0",
+			"Cruise Missile": "-"
+		}
+	},
+	"Bomber": {
+		"defaultLand": "105/0",
+		"defaultSea": "95/0",
+		"defaultAir": "-",
+		"against": {
+			"Infantry": "115/0",
+			"Mech": "110/0",
+			"Bike": "110/0",
+			"Anti-Air": "85/0",
+			"Medium Tank": "95/0",
+			"War Tank": "75/0",
+			"Anti-Tank": "80/0",
+			"Missile Truck": "95/0",
+			"Gunboat": "120/0",
+			"Cruiser": "50/0",
+			"Carrier": "85/0",
+			"Battleship": "85/0"
+		}
+	},
+	"Seaplane": {
+		"defaultLand": "80/0",
+		"defaultSea": "105/0",
+		"defaultAir": "55/0",
+		"against": {
+			"Infantry": "90/0",
+			"Mech": "85/0",
+			"Bike": "85/0",
+			"Anti-Air": "45/0",
+			"Tank": "75/0",
+			"Medium Tank": "65/0",
+			"War Tank": "55/0",
+			"Artillery": "70/0",
+			"Anti-Tank": "50/0",
+			"Missile Truck": "70/0",
+			"Rig": "75/0",
+			"Fighter": "45/0",
+			"Duster": "65/0",
+			"Battle Copter": "85/0",
+			"Transport Copter": "95/0",
+			"Cruiser": "40/0",
+			"Submarine": "55/0",
+			"Carrier": "65/0",
+			"Battleship": "45/0",
+			"Lander": "85/0",
+			"Cruise Missile": "-"
+		}
+	},
+	"Duster": {
+		"defaultLand": "15/0",
+		"defaultSea": "-",
+		"defaultAir": "45/0",
+		"against": {
+			"Infantry": "55/0",
+			"Mech": "45/0",
+			"Bike": "45/0",
+			"Recon": "18/0",
+			"Anti-Air": "5/0",
+			"Tank": "8/0",
+			"Medium Tank": "5/0",
+			"War Tank": "1/0",
+			"Anti-Tank": "5/0",
+			"Rocket Truck": "20/0",
+			"Missile Truck": "20/0",
+			"Fighter": "40/0",
+			"Duster": "55/0",
+			"Battle Copter": "75/0",
+			"Transport Copter": "90/0",
+			"Cruise Missile": "-"
+		}
+	},
+	"Battle Copter": {
+		"defaultLand": "0/65",
+		"defaultSea": "25/0",
+		"defaultAir": "-",
+		"against": {
+			"Infantry": "0/75",
+			"Recon": "75/30",
+			"Flare": "75/30",
+			"Anti-Air": "10/1",
+			"Tank": "70/8",
+			"Medium Tank": "45/8",
+			"War Tank": "35/1",
+			"Artillery": "65/25",
+			"Anti-Tank": "20/1",
+			"Rocket Truck": "75/35",
+			"Missile Truck": "55/25",
+			"Rig": "70/20",
+			"Battle Copter": "0/65",
+			"Transport Copter": "0/85",
+			"Gunboat": "85/0",
+			"Cruiser": "5/0"
+		}
+	},
+	"Transport Copter": {
+		"defaultLand": "-",
+		"defaultSea": "-",
+		"defaultAir": "-"
+	},
+	"Gunboat": {
+		"defaultLand": "105/0",
+		"defaultSea": "40/0",
+		"defaultAir": "-",
+		"against": {
+			"Infantry": "115/0",
+			"Mech": "110/0",
+			"Bike": "110/0",
+			"Anti-Air": "85/0",
+			"Medium Tank": "95/0",
+			"War Tank": "75/0",
+			"Anti-Tank": "80/0",
+			"Missile Truck": "95/0",
+			"Gunboat": "75/0",
+			"Lander": "55/0"
+		}
+	},
+	"Cruiser": {
+		"defaultLand": "-",
+		"defaultSea": "38/0",
+		"defaultAir": "0/105",
+		"against": {
+			"Battle Copter": "0/120",
+			"Transport Copter": "0/120",
+			"Gunboat": "85/0",
+			"Cruiser": "28/0",
+			"Submarine": "95/0",
+			"Lander": "40/0",
+			"Cruise Missile": "-"
+		}
+	},
+	"Submarine": {
+		"defaultLand": "105/0",
+		"defaultSea": "120/0",
+		"defaultAir": "-",
+		"against": {
+			"Infantry": "115/0",
+			"Mech": "110/0",
+			"Bike": "110/0",
+			"Anti-Air": "85/0",
+			"Medium Tank": "95/0",
+			"War Tank": "75/0",
+			"Anti-Tank": "80/0",
+			"Missile Truck": "95/0",
+			"Cruiser": "20/0",
+			"Submarine": "55/0",
+			"Carrier": "110/0",
+			"Battleship": "80/0",
+			"Lander": "85/0"
+		}
+	},
+	"Carrier": {
+		"defaultLand": "-",
+		"defaultSea": "-",
+		"defaultAir": "0/35",
+		"against": {
+			"Seaplane": "0/40",
+			"Duster": "0/40",
+			"Battle Copter": "0/45",
+			"Transport Copter": "0/55",
+			"Cruise Missile": "-"
+		}
+	},
+	"Battleship": {
+		"defaultLand": "70/0",
+		"defaultSea": "65/0",
+		"defaultAir": "-",
+		"against": {
+			"Infantry": "75/0",
+			"Anti-Air": "65/0",
+			"Tank": "65/0",
+			"Medium Tank": "50/0",
+			"War Tank": "40/0",
+			"Anti-Tank": "55/0",
+			"Rocket Truck": "75/0",
+			"Missile Truck": "75/0",
+			"Rig": "65/0",
+			"Gunboat": "95/0",
+			"Carrier": "50/0",
+			"Battleship": "45/0",
+			"Lander": "75/0"
+		}
+	},
+	"Lander": {
+		"defaultLand": "-",
+		"defaultSea": "-",
+		"defaultAir": "-"
+	},
+	"Cruise Missile": {
+		"defaultLand": "105/0",
+		"defaultSea": "95/0",
+		"defaultAir": "65/0",
+		"against": {
+			"Infantry": "115/0",
+			"Mech": "110/0",
+			"Bike": "110/0",
+			"Anti-Air": "85/0",
+			"Medium Tank": "95/0",
+			"War Tank": "75/0",
+			"Anti-Tank": "80/0",
+			"Missile Truck": "95/0",
+			"Fighter": "55/0",
+			"Duster": "80/0",
+			"Battle Copter": "120/0",
+			"Transport Copter": "120/0",
+			"Gunboat": "120/0",
+			"Cruiser": "50/0",
+			"Carrier": "85/0",
+			"Battleship": "85/0",
+			"Cruise Missile": "-"
+		}
+	}
+}
