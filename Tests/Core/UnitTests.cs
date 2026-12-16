@@ -373,18 +373,17 @@ namespace TBS.Tests.Core
 		}
 
 		[TestMethod]
-		public void InExtandedRange_DoesntStopOnAFriendThatHasMoved()
+		public void InExtandedRange_DoesntStopOnAFriend()
 		{
 			var board = new Board(6, 1, _red, _blue);
 			var infantry = board.AddUnit("Infantry", _red, 0, 0);
 			var friend = board.AddUnit("Tank", _red, 2, 0);
 			var target = board.AddUnit("Infantry", _blue, 3, 0);
-			friend.Moved = true;
 
 			Assert.IsNull(infantry.InExtandedRange(target, board.Terrains, board.Units), "the only tile next to the target is taken");
 
-			friend.Moved = false;
-			Assert.AreEqual(new Point(2, 0), infantry.InExtandedRange(target, board.Terrains, board.Units), "a friend that can still move is not in the way");
+			friend.Moved = true;
+			Assert.IsNull(infantry.InExtandedRange(target, board.Terrains, board.Units), "whether or not the friend has moved (#110)");
 		}
 
 		[TestMethod]
