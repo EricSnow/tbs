@@ -37,11 +37,15 @@ namespace TBS.Core.Saves
 			var terrains = CreateTerrains(saved.Terrain, terrainTypes);
 			var buildings = CreateBuildings(saved.Buildings, players, terrains);
 			var units = CreateUnits(saved, players, terrains, catalog);
-			return new GameSession(players, terrains, buildings, units, catalog, saved.Day, saved.CurrentPlayer);
+			return new GameSession(players, terrains, buildings, units, catalog, saved.Day, saved.CurrentPlayer)
+			{
+				MapName = saved.Map,
+			};
 		}
 
 		private static void CheckNothingMissing(SavedGame saved)
 		{
+			Check(saved.Map != null, "the map's name is missing");
 			Check(AllThere(saved.Players), "a player is missing");
 			Check(AllThere(saved.Terrain), "a terrain row is missing");
 			Check(AllThere(saved.Buildings), "a building is missing");

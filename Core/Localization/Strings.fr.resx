@@ -89,6 +89,9 @@ Entrée = OK
   <data name="MainMenu_PlayGame" xml:space="preserve">
     <value>Jouer</value>
   </data>
+  <data name="LoadGame_Title" xml:space="preserve">
+    <value>Charger une partie</value>
+  </data>
   <data name="MainMenu_MapEditor" xml:space="preserve">
     <value>Éditeur de cartes</value>
   </data>
@@ -106,6 +109,9 @@ Entrée = OK
   </data>
   <data name="Pause_Resume" xml:space="preserve">
     <value>Reprendre la partie</value>
+  </data>
+  <data name="SaveGame_Title" xml:space="preserve">
+    <value>Sauvegarder la partie</value>
   </data>
   <data name="Pause_Quit" xml:space="preserve">
     <value>Quitter la partie</value>
@@ -265,10 +271,51 @@ ou contient des caractères interdits dans un nom de fichier.</value>
     <value>La carte « {0} » n'est pas valide : {1}</value>
   </data>
   <data name="SaveError_Invalid" xml:space="preserve">
-    <value>Cette partie sauvegardée n'est pas valide : {0}</value>
+    <value>Cette partie sauvegardée n'est pas valide :
+{0}</value>
   </data>
   <data name="SaveError_NewerVersion" xml:space="preserve">
     <value>Cette partie a été sauvegardée par une version plus récente de TBS.</value>
+  </data>
+  <data name="SaveGame_SuggestedName" xml:space="preserve">
+    <value>{0} - jour {1}</value>
+  </data>
+  <data name="SaveGame_Save" xml:space="preserve">
+    <value>Sauvegarder</value>
+  </data>
+  <data name="SaveGame_Saved" xml:space="preserve">
+    <value>Partie sauvegardée.</value>
+  </data>
+  <data name="SaveGame_ConfirmReplace" xml:space="preserve">
+    <value>Remplacer la partie sauvegardée
+« {0} » ?</value>
+  </data>
+  <data name="SaveGame_InvalidName" xml:space="preserve">
+    <value>Le nom est vide, dépasse 100 caractères, commence par #,
+est un nom réservé par Windows (comme CON ou NUL),
+ou contient des caractères interdits dans un nom de fichier.</value>
+  </data>
+  <data name="Error_SaveGame" xml:space="preserve">
+    <value>Impossible de sauvegarder la partie :
+{0}</value>
+  </data>
+  <data name="LoadGame_Game" xml:space="preserve">
+    <value>Partie : {0}</value>
+  </data>
+  <data name="LoadGame_None" xml:space="preserve">
+    <value>(aucune)</value>
+  </data>
+  <data name="LoadGame_ConfirmDelete" xml:space="preserve">
+    <value>Supprimer la partie sauvegardée
+« {0} » ?</value>
+  </data>
+  <data name="Error_LoadGame" xml:space="preserve">
+    <value>Impossible de charger la partie sauvegardée :
+{0}</value>
+  </data>
+  <data name="Error_DeleteGame" xml:space="preserve">
+    <value>Impossible de supprimer la partie sauvegardée :
+{0}</value>
   </data>
   <data name="MapError_HeaderIncomplete" xml:space="preserve">
     <value>L'en-tête de la carte est incomplet.</value>

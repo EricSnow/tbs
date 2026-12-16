@@ -4,7 +4,9 @@ using System.Linq;
 using FakeItEasy;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using TBS.AI;
+using TBS.Core;
 using TBS.Core.IO;
+using TBS.Core.Localization;
 using TBS.Core.Maps;
 using TBS.Core.Players;
 using TBS.Core.Saves;
@@ -94,13 +96,16 @@ namespace TBS.Tests.Core.Saves
 		}
 
 		[TestMethod]
-		public void GetNames_ListsTheSavedGames_Alphabetically()
+		public void GetNames_ListsTheSavedGames_LatestFirst()
 		{
+			var paths = new[] { "Day 4", "Day 5", "Day 3" }.Select(n => Path.Combine(Folder, n + ".json")).ToArray();
 			A.CallTo(() => _fileSystem.DirectoryExists(Folder)).Returns(true);
-			A.CallTo(() => _fileSystem.GetFiles(Folder, "*.json"))
-				.Returns(new[] { "island", "Day 5", "My game" }.Select(n => Path.Combine(Folder, n + ".json")).ToArray());
+			A.CallTo(() => _fileSystem.GetFiles(Folder, "*.json")).Returns(paths);
+			A.CallTo(() => _fileSystem.GetLastWriteTimeUtc(paths[0])).Returns(new DateTime(2026, 12, 4, 0, 0, 0, DateTimeKind.Utc));
+			A.CallTo(() => _fileSystem.GetLastWriteTimeUtc(paths[1])).Returns(new DateTime(2026, 12, 5, 0, 0, 0, DateTimeKind.Utc));
+			A.CallTo(() => _fileSystem.GetLastWriteTimeUtc(paths[2])).Returns(new DateTime(2026, 12, 3, 0, 0, 0, DateTimeKind.Utc));
 
-			CollectionAssert.AreEqual(new[] { "Day 5", "island", "My game" }, _store.GetNames());
+			CollectionAssert.AreEqual(new[] { "Day 5", "Day 4", "Day 3" }, _store.GetNames());
 		}
 
 		[TestMethod]
@@ -109,6 +114,39 @@ namespace TBS.Tests.Core.Saves
 			A.CallTo(() => _fileSystem.DirectoryExists(Folder)).Returns(false);
 
 			Assert.AreEqual(0, _store.GetNames().Length);
+		}
+
+		private static GameSession GameOn(string mapName)
+		{
+			var board = new Board(5, 5, new Player(1, 1), new Player(2, 2));
+			return new GameSession(Map.FromParts(mapName, board.Players, board.Terrains, board.Buildings, board.Units, board.Catalog));
+		}
+
+		[TestMethod]
+		public void SuggestName_IsTheMapAndTheDay_InThePlayersLanguage()
+		{
+			var session = GameOn("1W1 - Spann Island");
+			Assert.AreEqual("1W1 - Spann Island - day 1", SaveStore.SuggestName(session));
+
+			try
+			{
+				Languages.Apply("fr");
+				Assert.AreEqual("1W1 - Spann Island - jour 1", SaveStore.SuggestName(session));
+			}
+			finally
+			{
+				TestData.UseEnglish();
+			}
+		}
+
+		[TestMethod]
+		public void SuggestName_CutsALongMapName_SoTheNameCanBeUsed()
+		{
+			var name = SaveStore.SuggestName(GameOn(new string('a', GamePaths.MaxMapNameLength)));
+
+			Assert.AreEqual(GamePaths.MaxMapNameLength, name.Length);
+			StringAssert.EndsWith(name, "a - day 1");
+			Assert.IsTrue(GamePaths.IsValidMapName(name));
 		}
 
 		[TestMethod]

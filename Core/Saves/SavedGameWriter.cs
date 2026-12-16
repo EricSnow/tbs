@@ -30,6 +30,7 @@ namespace TBS.Core.Saves
 
 			return new SavedGame(
 				SavedGame.CurrentVersion,
+				session.MapName,
 				session.Turn,
 				session.CurrentPlayerNumber,
 				session.Players.Select(Save).ToList(),

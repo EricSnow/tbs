@@ -7,6 +7,7 @@ namespace TBS.Core.Saves
 	/// look up but the terrain and unit types. <c>SAVE_FORMAT.md</c> describes the file.
 	/// </summary>
 	/// <param name="Version">The format's version: <see cref="CurrentVersion"/> when the game was saved.</param>
+	/// <param name="Map">The map's title, to suggest a name when the game is saved again; the map itself is in the other values.</param>
 	/// <param name="Day">The day, starting at 1.</param>
 	/// <param name="CurrentPlayer">Number (1-based) of the player whose turn it is, always a human.</param>
 	/// <param name="Players">The players, in turn order.</param>
@@ -16,6 +17,7 @@ namespace TBS.Core.Saves
 	/// <param name="UnitsOnMap">Indexes in <paramref name="Units"/> of those on the map, in the order the game goes through them.</param>
 	internal sealed record SavedGame(
 		int Version,
+		string Map,
 		int Day,
 		int CurrentPlayer,
 		IReadOnlyList<SavedPlayer> Players,

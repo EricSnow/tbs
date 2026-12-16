@@ -58,6 +58,7 @@ namespace TBS.Core.Session
 		public GameSession(Map map)
 			: this(map.Players, map.Terrains, map.Buildings, map.Units, map.Catalog)
 		{
+			MapName = map.Name;
 		}
 
 		/// <summary>
@@ -91,6 +92,9 @@ namespace TBS.Core.Session
 			CurrentPlayerNumber = currentPlayerNumber;
 		}
 
+		/// <summary>The title of the map the game is played on; empty when the game wasn't started from one.</summary>
+		internal string MapName { get; init; } = string.Empty;
+
 		/// <summary>Map width in tiles.</summary>
 		public int Width { get; }
 		/// <summary>Map height in tiles.</summary>
@@ -120,7 +124,7 @@ namespace TBS.Core.Session
 		/// Whether the game can be saved now (#95): during a human player's turn. An AI's
 		/// half-played turn has no place in a save, and a finished game has nothing left to play.
 		/// </summary>
-		internal bool CanSave => !IsGameOver && !IsAITurn;
+		public bool CanSave => !IsGameOver && !IsAITurn;
 
 		/// <summary>Who won, on which day and why; set once <see cref="IsGameOver"/> is true.</summary>
 		public string GameOverMessage { get; private set; }

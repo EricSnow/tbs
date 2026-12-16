@@ -188,7 +188,7 @@ namespace TBS.Tests.Core.Saves
 		{
 			var e = Assert.ThrowsExactly<InvalidDataException>(() => SavedGameJson.Read(json));
 
-			StringAssert.StartsWith(e.Message, "This saved game is not valid: ");
+			StringAssert.StartsWith(e.Message, "This saved game is not valid:");
 		}
 
 		[TestMethod]
@@ -203,7 +203,7 @@ namespace TBS.Tests.Core.Saves
 
 		/// <summary>A small valid save: a Lander with an Infantry aboard, and an enemy Tank.</summary>
 		private static SavedGame SmallSave() => new SavedGame(
-			SavedGame.CurrentVersion, 3, 1,
+			SavedGame.CurrentVersion, "Island", 3, 1,
 			new[] { new SavedPlayer(1, 1000, false, false, null), new SavedPlayer(2, 2000, true, false, null) },
 			new[] { "600", "000" },
 			new[] { new SavedBuilding("Headquarter", 1, 0, 1, 1, 0) },
@@ -236,6 +236,7 @@ namespace TBS.Tests.Core.Saves
 			static SavedGame WithUnit(SavedGame s, int index, Func<SavedUnit, SavedUnit> change) =>
 				s with { Units = s.Units.Select((u, i) => i == index ? change(u) : u).ToList() };
 
+			yield return Case("the map's name is missing", s => s with { Map = null });
 			yield return Case("a player is missing", s => s with { Players = null });
 			yield return Case("a player is missing", s => WithPlayer(s, 1, p => null));
 			yield return Case("a terrain row is missing", s => s with { Terrain = new[] { "600", null } });
@@ -287,7 +288,7 @@ namespace TBS.Tests.Core.Saves
 		{
 			var e = Assert.ThrowsExactly<InvalidDataException>(() => Load(((Func<SavedGame, SavedGame>)change)(SmallSave())));
 
-			StringAssert.StartsWith(e.Message, "This saved game is not valid: ");
+			StringAssert.StartsWith(e.Message, "This saved game is not valid:");
 			StringAssert.Contains(e.Message, problem);
 		}
 	}

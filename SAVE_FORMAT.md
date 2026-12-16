@@ -9,6 +9,7 @@ Unit statistics are not in it: units are saved by type, so a loaded game uses th
 ```json
 {
   "version": 1,
+  "map": "1W1 - Spann Island",
   "day": 3,
   "currentPlayer": 1,
   "players": [
@@ -35,6 +36,7 @@ Every field is required. Player numbers start at 1; columns (`x`), rows (`y`) an
 | Field | Meaning |
 | --- | --- |
 | `version` | Version of this format, now 1. |
+| `map` | The title of the map the game started from, used to suggest a name when it is saved again. The map itself is in the fields below. |
 | `day` | The day, from 1. |
 | `currentPlayer` | Whose turn it is: always a human player who is still in the game. |
 | `players` | 1 to 4 players, in turn order. |

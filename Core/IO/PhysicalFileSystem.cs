@@ -1,4 +1,5 @@
-﻿using System.Collections.Generic;
+﻿using System;
+using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
 using System.IO;
 
@@ -20,6 +21,7 @@ namespace TBS.Core.IO
 		public bool DirectoryExists(string path) => Directory.Exists(path);
 		public void CreateDirectory(string path) => Directory.CreateDirectory(path);
 		public string[] GetFiles(string directory, string searchPattern) => Directory.GetFiles(directory, searchPattern);
+		public DateTime GetLastWriteTimeUtc(string path) => File.GetLastWriteTimeUtc(path);
 		public IEnumerable<string> ReadLines(string path) => File.ReadLines(path);
 		public void WriteAllText(string path, string contents) => File.WriteAllText(path, contents);
 		public void DeleteFile(string path) => File.Delete(path);
