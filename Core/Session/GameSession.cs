@@ -6,6 +6,7 @@ using TBS.Core.Localization;
 using TBS.Core.Maps;
 using TBS.Core.Pathfinding;
 using TBS.Core.Players;
+using TBS.Core.Session.Actions;
 using TBS.Core.Units;
 
 namespace TBS.Core.Session
@@ -17,7 +18,7 @@ namespace TBS.Core.Session
 	/// </summary>
 	public class GameSession
 	{
-		// Context menu entries (internal IDs; the text shown comes from Strings.Action_*).
+		// Context menu entries (internal IDs; DisplayNames.Action gives the text shown).
 		/// <summary>Menu entry: move the selected unit here.</summary>
 		public const string ActionMove = "Move";
 		/// <summary>Menu entry: attack.</summary>
@@ -256,31 +257,10 @@ namespace TBS.Core.Session
 			if (!AvailableMoves[tile.Y, tile.X] && AvailableAttacks[tile.Y, tile.X] != 2)
 				return null;
 
-			var unitUnder = UnitAt(tile);
-			var buildingUnder = BuildingAt(tile);
-			if (unitUnder == null)
-			{
-				if (buildingUnder != null && buildingUnder.Player != unit.Player && unit.CanCapture)
-					return Menu(ContextCapture, WithDrop(unit, ActionCapture, ActionMove, ActionMoveDefend, ActionCancel));
-				return Menu(ContextMove, WithDrop(unit, ActionMove, ActionMoveDefend, ActionCancel));
-			}
-			if (unitUnder.Player != unit.Player && unit.CanMoveAndAttack())
-				return Menu(ContextDirectAttack, ActionAttack, ActionCancel);
-			if (unitUnder.Player != unit.Player && AvailableAttacks[tile.Y, tile.X] == 2)
-				return Menu(ContextDistanceAttack, ActionAttack, ActionCancel);
-			if (unitUnder == unit)
-			{
-				if (buildingUnder != null && buildingUnder.Player != unit.Player && unit.CanCapture)
-					return Menu(ContextCapture, WithDrop(unit, ActionCapture, ActionDefend, ActionCancel));
-				return HasTargetInRange()
-					? Menu(ContextWait, WithDrop(unit, ActionAttack, ActionDefend, ActionCancel))
-					: Menu(ContextWait, WithDrop(unit, ActionDefend, ActionCancel));
-			}
-			if (unitUnder.Player == unit.Player && unitUnder.Definition.CanCarryType(unit.Type))
-				return Menu(ContextBoard, ActionBoard, ActionCancel);
-			if (unit.CanMergeInto(unitUnder))
-				return Menu(ContextMerge, ActionMerge, ActionCancel);
-			return null;
+			var context = new UnitActionContext(this, tile);
+			return context.Menu == null
+				? null
+				: Menu(context.Menu, UnitActions.OfferedIn(context).Append(ActionCancel).ToArray());
 		}
 
 		/// <summary>
@@ -304,7 +284,7 @@ namespace TBS.Core.Session
 		/// The tile the selected unit moves to before attacking the enemy at the end of its
 		/// path, or null when it attacks from where it is.
 		/// </summary>
-		private Point? TileBeforeTarget() =>
+		internal Point? TileBeforeTarget() =>
 			MovePath != null && MovePath.Count > 1 ? MovePath[MovePath.Count - 2].Position : null;
 
 		/// <summary>
@@ -345,130 +325,31 @@ namespace TBS.Core.Session
 		public string Execute(string context, string action, Point tile)
 		{
 			if (context == ContextBuild)
-			{
-				if (action != ActionCancel)
-				{
-					var unit = Catalog.Create(action, CurrentPlayer, tile, true);
-					if (unit != null)
-					{
-						unit.Moved = true;
-						Units.Add(unit);
-					}
-				}
-			}
-			else if (action == ActionMove)
-			{
-				SelectedUnit.Move(tile);
-				AvailableMoves = new bool[Height, Width];
-				ClearSelection();
-			}
-			else if (action == ActionAttack)
-			{
-				var target = UnitAt(tile);
-				if (context == ContextDirectAttack && TileBeforeTarget() is Point from)
-				{
-					SelectedUnit.Move(from);
-					AvailableMoves = new bool[Height, Width];
-				}
-				SelectedUnit.Moved = true;
-				if (target != null)
-				{
-					SelectedUnit.Attack(target, Terrains, Buildings);
-					if (SelectedUnit.Life <= 0)
-						Units.Remove(SelectedUnit);
-					if (target.Life <= 0)
-						Units.Remove(target);
-				}
-				ClearSelection();
-			}
-			else if (action == ActionCapture)
-			{
-				SelectedUnit.Move(tile);
-				AvailableMoves = new bool[Height, Width];
-				SelectedUnit.Capture(BuildingAt(tile));
-				ClearSelection();
-			}
-			else if (action == ActionMoveDefend || action == ActionDefend)
-			{
-				if (action == ActionMoveDefend)
-					SelectedUnit.Move(tile);
-				SelectedUnit.Defend();
-				AvailableMoves = new bool[Height, Width];
-				ClearSelection();
-			}
-			else if (action == ActionMerge)
-				Merge(tile);
-			else if (action == ActionBoard)
-				return Board(tile);
-			else if (action == ActionDrop)
-				return Drop(tile);
+				Build(action, tile);
 			else if (action == ActionEndTurn)
 				PassTurn(); // The screen then plays the AI's turn, if it is one (#22).
+			else
+				return UnitActions.Find(action)?.Execute(new UnitActionContext(this, tile, context));
 			return null;
 		}
 
-		/// <summary>The selected unit joins the damaged unit of the same type on a tile (#49).</summary>
-		private void Merge(Point tile)
+		/// <summary>Buys a unit on one of the current player's buildings, if they can afford it.</summary>
+		private void Build(string type, Point tile)
 		{
-			var unit = SelectedUnit;
-			var other = UnitAt(tile);
-			if (other == null || !unit.CanMergeInto(other))
+			if (type == ActionCancel)
 				return;
-			Units.Remove(unit);
-			unit.MergeInto(other);
+			var unit = Catalog.Create(type, CurrentPlayer, tile, true);
+			if (unit == null)
+				return;
+			unit.Moved = true;
+			Units.Add(unit);
+		}
+
+		/// <summary>Deselects the selected unit, which has carried out its orders for this turn.</summary>
+		internal void FinishSelectedUnit()
+		{
 			AvailableMoves = new bool[Height, Width];
 			ClearSelection();
-		}
-
-		/// <summary>The selected unit boards the carrier on a tile, leaving the map.</summary>
-		private string Board(Point tile)
-		{
-			var unit = SelectedUnit;
-			var carrier = UnitAt(tile);
-			switch (carrier == null ? BoardCheck.NotCarried : unit.CanBoard(carrier))
-			{
-				case BoardCheck.NotEmpty:
-					return Strings.Board_NotEmpty;
-				case BoardCheck.NoRoom:
-					return string.Format(Strings.Board_NoRoom, DisplayNames.Unit(carrier.Type), DisplayNames.Unit(unit.Type));
-				case BoardCheck.Allowed:
-					Units.Remove(unit);
-					unit.Board(carrier);
-					AvailableMoves = new bool[Height, Width];
-					ClearSelection();
-					return null;
-				default:
-					return null;
-			}
-		}
-
-		/// <summary>The selected carrier moves to a tile and drops the units aboard around it.</summary>
-		private string Drop(Point tile)
-		{
-			var carrier = SelectedUnit;
-			var plan = carrier.PlanDrop(tile, Terrains, Units);
-			if (plan.Count == 0)
-				return Strings.Drop_NoRoom;
-
-			carrier.Move(tile);
-			foreach (var (unit, at) in plan)
-			{
-				unit.DropAt(at);
-				Units.Add(unit);
-			}
-			AvailableMoves = new bool[Height, Width];
-			ClearSelection();
-			return carrier.Cargo.Count == 0 ? null : string.Format(Strings.Drop_SomeStayAboard, carrier.Cargo.Count);
-		}
-
-		/// <summary>A menu's entries, with "Drop" before "Cancel" when the unit carries units.</summary>
-		private static string[] WithDrop(Unit unit, params string[] actions)
-		{
-			if (unit.Cargo.Count == 0)
-				return actions;
-			var withDrop = actions.ToList();
-			withDrop.Insert(withDrop.IndexOf(ActionCancel), ActionDrop);
-			return withDrop.ToArray();
 		}
 
 		/// <summary>

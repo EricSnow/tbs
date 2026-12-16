@@ -1,5 +1,7 @@
 ﻿using System.Linq;
 using TBS.Core.Maps;
+using TBS.Core.Session;
+using TBS.Core.Session.Actions;
 using TBS.Core.Settings;
 using TBS.Core.Units;
 
@@ -34,6 +36,17 @@ namespace TBS.Core.Localization
 		public static string AISpeed(AISpeed speed)
 		{
 			return Lookup("AISpeed_", speed.ToString());
+		}
+
+		/// <summary>Text of a menu entry, from its ID: one of the GameSession.Action* constants.</summary>
+		public static string Action(string id)
+		{
+			switch (id)
+			{
+				case GameSession.ActionCancel: return Strings.Action_Cancel;
+				case GameSession.ActionEndTurn: return Strings.Action_EndTurn;
+				default: return UnitActions.Find(id)?.Label ?? id;
+			}
 		}
 
 		/// <summary>Name of a weapon (key Weapon_TankGun).</summary>

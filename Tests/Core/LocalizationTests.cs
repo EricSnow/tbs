@@ -7,6 +7,7 @@ using System.Xml.Linq;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using TBS.Core.Localization;
 using TBS.Core.Maps;
+using TBS.Core.Session;
 using TBS.Core.Settings;
 
 namespace TBS.Tests.Core
@@ -79,10 +80,30 @@ namespace TBS.Tests.Core
 		}
 
 		[TestMethod]
+		[DataRow(GameSession.ActionMove, "Move", "Déplacer")]
+		[DataRow(GameSession.ActionAttack, "Attack", "Attaquer")]
+		[DataRow(GameSession.ActionCapture, "Capture", "Capturer")]
+		[DataRow(GameSession.ActionDefend, "Defend", "Défendre")]
+		[DataRow(GameSession.ActionMoveDefend, "Move and defend", "Déplacer et défendre")]
+		[DataRow(GameSession.ActionMerge, "Merge", "Fusionner")]
+		[DataRow(GameSession.ActionBoard, "Board", "Embarquer")]
+		[DataRow(GameSession.ActionDrop, "Drop", "Débarquer")]
+		[DataRow(GameSession.ActionCancel, "Cancel", "Annuler")]
+		[DataRow(GameSession.ActionEndTurn, "End turn", "Fin du tour")]
+		public void DisplayNames_MenuEntries(string id, string english, string french)
+		{
+			Assert.AreEqual(english, DisplayNames.Action(id));
+
+			Languages.Apply("fr");
+			Assert.AreEqual(french, DisplayNames.Action(id));
+		}
+
+		[TestMethod]
 		public void DisplayNames_UnknownId_FallsBackToTheId()
 		{
 			Assert.AreEqual("Dragon", DisplayNames.Unit("Dragon"));
 			Assert.AreEqual("Lava", DisplayNames.Terrain("Lava"));
+			Assert.AreEqual("Dance", DisplayNames.Action("Dance"));
 		}
 
 		[TestMethod]
