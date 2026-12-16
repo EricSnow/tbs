@@ -3,7 +3,7 @@
 namespace TBS.UI.Rendering
 {
 	/// <summary>
-	/// The sprite file name of each unit type (as named in Units.xml), under
+	/// The sprite file name of each unit type (as named in Units.json), under
 	/// <c>Content/Units/Preview</c> and <c>Content/Units/Big</c>.
 	/// </summary>
 	internal static class UnitSpriteFiles

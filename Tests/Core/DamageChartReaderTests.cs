@@ -1,28 +1,27 @@
 ﻿using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using System.Xml.Linq;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using TBS.Core.Units;
 
 namespace TBS.Tests.Core
 {
-	/// <summary>Reading DamageChart.xml: defaults per grouping, overrides and mistakes (#90).</summary>
+	/// <summary>Reading DamageChart.json: defaults per grouping, overrides and mistakes (#90, #100).</summary>
 	[TestClass]
 	public class DamageChartReaderTests
 	{
 		private static readonly IReadOnlyDictionary<string, UnitDefinition> Units =
-			TestData.UnitsXml().Root.Elements().Select(UnitDefinition.FromXml).ToDictionary(d => d.Name);
+			UnitDefinitionReader.ReadAll(File.ReadAllText(TestData.UnitsFile));
 
-		private static Dictionary<(string Attacker, string Defender), (int Main, int Secondary)> Read(string body) =>
-			DamageChart.Read(XDocument.Parse("<DamageChart>" + body + "</DamageChart>"), Units);
+		private static Dictionary<(string Attacker, string Defender), (int Main, int Secondary)> Read(string json) =>
+			DamageChartReader.Read(json, Units);
 
-		private static string ErrorIn(string body) => Assert.ThrowsExactly<InvalidDataException>(() => Read(body)).Message;
+		private static string ErrorIn(string json) => Assert.ThrowsExactly<InvalidDataException>(() => Read(json)).Message;
 
 		[TestMethod]
 		public void Defaults_ApplyToEachGrouping()
 		{
-			var chart = Read("<Attacker Type=\"Tank\" DefaultLand=\"55/10\" DefaultSea=\"9/-\" DefaultAir=\"-/5\" />");
+			var chart = Read("{ \"Tank\": { \"defaultLand\": \"55/10\", \"defaultSea\": \"9/-\", \"defaultAir\": \"-/5\" } }");
 
 			Assert.AreEqual((55, 10), chart[("Tank", "Infantry")]);
 			Assert.AreEqual((55, 10), chart[("Tank", "War Tank")]);
@@ -34,39 +33,39 @@ namespace TBS.Tests.Core
 		[TestMethod]
 		public void Against_OverridesTheDefault()
 		{
-			var chart = Read("<Attacker Type=\"Tank\" DefaultLand=\"55/10\">"
-				+ "<Against Type=\"Infantry\" Damage=\"0/75\" />"
-				+ "<Against Type=\"Recon\" Damage=\"-\" />"
-				+ "<Against Type=\"Fighter\" Damage=\"1/2\" />"
-				+ "</Attacker>");
+			var chart = Read("{ \"Tank\": { \"defaultLand\": \"55/10\", \"against\": { \"Infantry\": \"0/75\", \"Recon\": \"-\", \"Fighter\": \"1/2\" } } }");
 
 			Assert.AreEqual((0, 75), chart[("Tank", "Infantry")]);
-			Assert.AreEqual(DamageChart.None, chart[("Tank", "Recon")], "\"-\" overrides: can't attack it");
+			Assert.AreEqual(DamageChartReader.None, chart[("Tank", "Recon")], "\"-\" overrides: can't attack it");
 			Assert.AreEqual((1, 2), chart[("Tank", "Fighter")], "even where the grouping has no default");
 			Assert.AreEqual((55, 10), chart[("Tank", "Mech")]);
 		}
 
 		[TestMethod]
-		public void EmptyOrMissingValues_FallBack()
+		public void EmptyNullOrMissingValues_FallBack()
 		{
-			var chart = Read("<Attacker Type=\"Tank\" DefaultLand=\"55/10\" DefaultSea=\"\" DefaultAir=\" \">"
-				+ "<Against Type=\"Infantry\" Damage=\"\" />"
-				+ "<Against Type=\"Mech\" />"
-				+ "</Attacker>");
+			var chart = Read("{ \"Tank\": { \"defaultLand\": \"55/10\", \"defaultSea\": \"\", \"defaultAir\": null, \"against\": { \"Infantry\": \" \", \"Mech\": null } } }");
 
 			Assert.AreEqual((55, 10), chart[("Tank", "Infantry")], "empty: the default");
-			Assert.AreEqual((55, 10), chart[("Tank", "Mech")], "missing: the default");
-			Assert.AreEqual(DamageChart.None, chart[("Tank", "Gunboat")], "empty default: can't attack");
-			Assert.AreEqual(DamageChart.None, chart[("Tank", "Bomber")]);
+			Assert.AreEqual((55, 10), chart[("Tank", "Mech")], "null: the default");
+			Assert.AreEqual((55, 10), chart[("Tank", "Recon")], "missing: the default");
+			Assert.AreEqual(DamageChartReader.None, chart[("Tank", "Gunboat")], "empty default: can't attack");
+			Assert.AreEqual(DamageChartReader.None, chart[("Tank", "Bomber")], "null default: can't attack");
 		}
 
 		[TestMethod]
-		public void AUnitWithNoAttackerLine_CantAttackAnything()
+		public void AUnitThatIsntAnAttacker_CantAttackAnything()
 		{
-			var chart = Read("");
+			var chart = Read("{}");
 
 			Assert.AreEqual(Units.Count * Units.Count, chart.Count, "every pair is in the chart");
-			Assert.IsTrue(chart.Values.All(v => v == DamageChart.None));
+			Assert.IsTrue(chart.Values.All(v => v == DamageChartReader.None));
+		}
+
+		[TestMethod]
+		public void CommentsAndTrailingCommas_AreAllowed()
+		{
+			Assert.AreEqual((1, 2), Read("{ // chart\n \"Tank\": { \"defaultLand\": \"1/2\", }, }")[("Tank", "Mech")]);
 		}
 
 		[TestMethod]
@@ -77,83 +76,68 @@ namespace TBS.Tests.Core
 		[DataRow(" 55 / 0 ", 55, 0)]
 		[DataRow("-", -1, -1)]
 		[DataRow("-/-", -1, -1)]
-		public void Value_ReadsMainAndSecondary(string text, int main, int secondary)
+		public void AValue_IsMainAndSecondary(string text, int main, int secondary)
 		{
-			Assert.AreEqual((main, secondary), DamageChart.Value(text, "here"));
+			Assert.AreEqual((main, secondary), Read("{ \"Tank\": { \"defaultLand\": \"9/9\", \"against\": { \"Mech\": \"" + text + "\" } } }")[("Tank", "Mech")]);
 		}
 
 		[TestMethod]
+		[DataRow("\"55\"")]
+		[DataRow("\"55/0/1\"")]
+		[DataRow("\"a/b\"")]
+		[DataRow("\"-5/0\"")]
+		[DataRow("\"1.5/0\"")]
+		[DataRow("\"55/\"")]
 		[DataRow("55")]
-		[DataRow("55/0/1")]
-		[DataRow("a/b")]
-		[DataRow("-5/0")]
-		[DataRow("1.5/0")]
-		[DataRow("55/")]
-		public void Value_RefusesAnythingElse(string text)
+		[DataRow("true")]
+		public void AnythingElse_IsReportedWithWhereItIs(string json)
 		{
-			var error = Assert.ThrowsExactly<InvalidDataException>(() => DamageChart.Value(text, "'Tank' against 'Mech'"));
-			Assert.AreEqual("DamageChart.xml: 'Tank' against 'Mech': \"" + text + "\" isn't a damage value. "
-				+ "Write main/secondary, such as \"55/0\" or \"-/45\", or \"-\" when it can't attack.", error.Message);
-		}
+			const string Help = " isn't a damage value. Write \"main/secondary\", such as \"55/0\" or \"-/45\", or \"-\" when it can't attack.";
 
-		[TestMethod]
-		public void Errors_SayWhere()
-		{
-			StringAssert.Contains(ErrorIn("<Attacker Type=\"Tank\" DefaultSea=\"lots\" />"), "'Tank', DefaultSea: \"lots\"");
-			StringAssert.Contains(ErrorIn("<Attacker Type=\"Tank\"><Against Type=\"Mech\" Damage=\"x\" /></Attacker>"), "'Tank' against 'Mech': \"x\"");
+			Assert.AreEqual("DamageChart.json: 'Tank' against 'Mech': " + json + Help, ErrorIn("{ \"Tank\": { \"against\": { \"Mech\": " + json + " } } }"));
+			Assert.AreEqual("DamageChart.json: 'Tank', defaultSea: " + json + Help, ErrorIn("{ \"Tank\": { \"defaultSea\": " + json + " } }"));
 		}
 
 		[TestMethod]
 		public void ABadDefault_IsReported_EvenIfNoDefenderUsesIt()
 		{
-			// Every sea unit has its own line, so DefaultSea is never needed.
-			var sea = string.Concat(Units.Values.Where(u => u.MovementType == MoveType.Ship || u.MovementType == MoveType.Transport)
-				.Select(u => "<Against Type=\"" + u.Name + "\" Damage=\"1/1\" />"));
+			// Every sea unit has its own value, so defaultSea is never needed.
+			var sea = string.Join(", ", Units.Values.Where(u => u.MovementType == MoveType.Ship || u.MovementType == MoveType.Transport)
+				.Select(u => "\"" + u.Name + "\": \"1/1\""));
 
-			StringAssert.Contains(ErrorIn("<Attacker Type=\"Tank\" DefaultSea=\"oops\">" + sea + "</Attacker>"), "DefaultSea");
+			StringAssert.Contains(ErrorIn("{ \"Tank\": { \"defaultSea\": \"oops\", \"against\": { " + sea + " } } }"), "defaultSea");
 		}
 
 		[TestMethod]
 		public void Structure()
 		{
-			Assert.AreEqual("DamageChart.xml: the root must be <DamageChart>.",
-				Assert.ThrowsExactly<InvalidDataException>(() => DamageChart.Read(XDocument.Parse("<Units />"), Units)).Message);
-			Assert.AreEqual("DamageChart.xml: <Unit> can't be in <DamageChart>; only <Attacker>.", ErrorIn("<Unit />"));
-			Assert.AreEqual("DamageChart.xml: <Damage> can't be in <Attacker Type=\"Tank\">; only <Against>.",
-				ErrorIn("<Attacker Type=\"Tank\"><Damage /></Attacker>"));
-		}
-
-		[TestMethod]
-		public void UnknownAttributes_AreRefused()
-		{
-			Assert.AreEqual("DamageChart.xml: <Attacker> has an unknown attribute 'DefaultLnd'. Use Type, DefaultLand, DefaultSea, DefaultAir.",
-				ErrorIn("<Attacker Type=\"Tank\" DefaultLnd=\"1/1\" />"));
-			Assert.AreEqual("DamageChart.xml: <Against> has an unknown attribute 'Main'. Use Type, Damage.",
-				ErrorIn("<Attacker Type=\"Tank\"><Against Type=\"Mech\" Main=\"1\" /></Attacker>"));
+			Assert.AreEqual("DamageChart.json must be an object, { ... }, not [].", ErrorIn("[]"));
+			Assert.AreEqual("DamageChart.json: 'Tank' must be an object, { ... }, not \"1/1\".", ErrorIn("{ \"Tank\": \"1/1\" }"));
+			Assert.AreEqual("DamageChart.json: 'Tank', against must be an object, { ... }, not [].", ErrorIn("{ \"Tank\": { \"against\": [] } }"));
+			Assert.AreEqual("DamageChart.json: 'Tank' has an unknown property \"defaultLnd\". Use defaultLand, defaultSea, defaultAir, against.",
+				ErrorIn("{ \"Tank\": { \"defaultLnd\": \"1/1\" } }"));
+			StringAssert.StartsWith(ErrorIn("{\n\"Tank\" }"), "DamageChart.json: line 2 isn't valid JSON: ");
 		}
 
 		[TestMethod]
 		public void Types_MustBeUnits()
 		{
-			Assert.AreEqual("DamageChart.xml: an <Attacker> has no Type.", ErrorIn("<Attacker DefaultLand=\"1/1\" />"));
-			Assert.AreEqual("DamageChart.xml: an <Attacker> names 'Dragon', which is not a unit in Units.xml.", ErrorIn("<Attacker Type=\"Dragon\" />"));
-			Assert.AreEqual("DamageChart.xml: an <Against> of 'Tank' names 'Dragon', which is not a unit in Units.xml.",
-				ErrorIn("<Attacker Type=\"Tank\"><Against Type=\"Dragon\" Damage=\"1/1\" /></Attacker>"));
-			Assert.AreEqual("DamageChart.xml: an <Against> of 'Tank' has no Type.", ErrorIn("<Attacker Type=\"Tank\"><Against Damage=\"1/1\" /></Attacker>"));
+			Assert.AreEqual("DamageChart.json names 'Dragon', which is not a unit in Units.json.", ErrorIn("{ \"Dragon\": {} }"));
+			Assert.AreEqual("DamageChart.json: 'Tank', against names 'Dragon', which is not a unit in Units.json.",
+				ErrorIn("{ \"Tank\": { \"against\": { \"Dragon\": \"1/1\" } } }"));
 		}
 
 		[TestMethod]
 		public void Duplicates_AreRefused()
 		{
-			Assert.AreEqual("DamageChart.xml: 'Tank' is an <Attacker> twice.", ErrorIn("<Attacker Type=\"Tank\" /><Attacker Type=\"Tank\" />"));
-			Assert.AreEqual("DamageChart.xml: 'Tank' has two <Against> lines for 'Mech'.",
-				ErrorIn("<Attacker Type=\"Tank\"><Against Type=\"Mech\" Damage=\"1/1\" /><Against Type=\"Mech\" /></Attacker>"));
+			Assert.AreEqual("DamageChart.json has \"Tank\" twice.", ErrorIn("{ \"Tank\": {}, \"Tank\": {} }"));
+			Assert.AreEqual("DamageChart.json: 'Tank', against has \"Mech\" twice.", ErrorIn("{ \"Tank\": { \"against\": { \"Mech\": \"1/1\", \"Mech\": \"\" } } }"));
 		}
 
 		[TestMethod]
 		public void TheShippedFile_ListsEveryUnitAsAnAttacker()
 		{
-			var attackers = TestData.DamageChartXml().Root.Elements("Attacker").Select(a => (string)a.Attribute("Type")).ToList();
+			var attackers = TestData.DamageChartJson().Select(a => a.Key).ToList();
 
 			CollectionAssert.AreEquivalent(Units.Keys.ToList(), attackers, "units that can't attack are listed too, with \"-\" defaults");
 		}

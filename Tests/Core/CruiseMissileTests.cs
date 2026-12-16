@@ -28,7 +28,7 @@ namespace TBS.Tests.Core
 		// ----- Data (#53)
 
 		[TestMethod]
-		public void UnitsXml_HasTheCruiseMissile()
+		public void UnitsJson_HasTheCruiseMissile()
 		{
 			var missile = _board.Catalog.Definition(Missile);
 
@@ -50,7 +50,7 @@ namespace TBS.Tests.Core
 		}
 
 		[TestMethod]
-		public void UnitsXml_OnlyTheSubmarineCarriesIt_FourAtMost()
+		public void UnitsJson_OnlyTheSubmarineCarriesIt_FourAtMost()
 		{
 			CollectionAssert.AreEqual(
 				new[] { "Submarine" },
@@ -85,7 +85,7 @@ namespace TBS.Tests.Core
 		}
 
 		[TestMethod]
-		public void UnitsXml_OtherUnitsKeepTheirUsualRules()
+		public void UnitsJson_OtherUnitsKeepTheirUsualRules()
 		{
 			foreach (var type in _board.Catalog.Types.Where(t => t != Missile))
 			{

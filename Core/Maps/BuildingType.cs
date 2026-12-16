@@ -2,7 +2,7 @@
 {
 	/// <summary>
 	/// The types of building. Their values are the type numbers in map files, and their
-	/// names are the ones in Units.xml and the localized text, so change neither.
+	/// names are the ones in Units.json and the localized text, so change neither.
 	/// </summary>
 	public enum BuildingType
 	{

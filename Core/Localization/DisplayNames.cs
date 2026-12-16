@@ -9,7 +9,7 @@ namespace TBS.Core.Localization
 {
 	/// <summary>
 	/// Localized names for game data. Units, terrains and buildings are identified
-	/// by fixed IDs (in Units.xml, the map files and the code); these methods look
+	/// by fixed IDs (in Units.json, the map files and the code); these methods look
 	/// up the name to show for an ID in Strings.resx, falling back to the ID itself.
 	/// </summary>
 	public static class DisplayNames
