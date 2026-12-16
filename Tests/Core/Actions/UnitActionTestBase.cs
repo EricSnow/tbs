@@ -43,11 +43,11 @@ namespace TBS.Tests.Core.Actions
 
 		/// <summary>Whether an action is in the menu for a tile, with a unit selected.</summary>
 		private protected bool IsOffered(IUnitAction action, Unit unit, int x, int y) =>
-			action.IsOffered(new UnitActionContext(Select(unit), new Vector2(x, y)));
+			action.IsOffered(new UnitActionContext(Select(unit), new Point(x, y)));
 
 		/// <summary>Carries an action out from a menu opened on a tile.</summary>
 		private protected static string Execute(IUnitAction action, GameSession session, int x, int y) =>
-			action.Execute(new UnitActionContext(session, new Vector2(x, y)));
+			action.Execute(new UnitActionContext(session, new Point(x, y)));
 
 		/// <summary>Checks the session is ready for the next unit's orders.</summary>
 		private protected static void AssertFinished(GameSession session)

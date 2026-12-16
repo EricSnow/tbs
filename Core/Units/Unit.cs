@@ -20,7 +20,7 @@ namespace TBS.Core.Units
 		internal int MovingDistance => Definition.MovementDistance;
 		internal int VisionDistance => Definition.Vision;
 		/// <summary>Tile position (x, y).</summary>
-		public Vector2 Position { get; private set; }
+		public Point Position { get; private set; }
 		/// <summary>The player the unit belongs to.</summary>
 		public Player Player { get; private set; }
 		/// <summary>Whether the unit has finished its move this turn.</summary>
@@ -38,8 +38,8 @@ namespace TBS.Core.Units
 		internal UnitType UType => Definition.UnitType;
 		internal Weapon MainWeapon => Definition.MainWeapon;
 		internal Weapon SecondaryWeapon => Definition.SecondaryWeapon;
-		/// <summary>Type of building that produces this unit, such as "Factory".</summary>
-		public string Building => Definition.Building;
+		/// <summary>Type of building that produces this unit, or null when none does.</summary>
+		public BuildingType? Building => Definition.Building;
 
 		private readonly List<Unit> _cargo = new List<Unit>();
 
@@ -53,7 +53,7 @@ namespace TBS.Core.Units
 		internal int FreeRoom => Definition.CarryCapacity - _cargo.Sum(u => u.Definition.CarrySize);
 
 		/// <summary>Creates a full-health unit of a type for a player, who gets it in <see cref="Player.Units"/>.</summary>
-		internal Unit(UnitCatalog catalog, UnitDefinition definition, Player player, Vector2 position)
+		internal Unit(UnitCatalog catalog, UnitDefinition definition, Player player, Point position)
 		{
 			Catalog = catalog;
 			Definition = definition;
@@ -65,7 +65,7 @@ namespace TBS.Core.Units
 			Life = 100;
 		}
 
-		internal void Move(Vector2 position)
+		internal void Move(Point position)
 		{
 			if (Moved)
 				return;
@@ -111,11 +111,11 @@ namespace TBS.Core.Units
 			Moved = false;
 		}
 
-		internal bool CanMove(Vector2 position, Terrain[,] terrain, List<Unit> allUnits)
+		internal bool CanMove(Point position, Terrain[,] terrain, List<Unit> allUnits)
 		{
 			return !(position.X < 0 || position.Y < 0
 				|| position.X >= terrain.GetLength(1) || position.Y >= terrain.GetLength(0)
-				|| terrain[(int)position.Y, (int)position.X].MoveCosts[MovementType] < 0
+				|| terrain[position.Y, position.X].MoveCosts[MovementType] < 0
 				|| allUnits.Any(u => u.Position == position));
 		}
 
@@ -145,7 +145,7 @@ namespace TBS.Core.Units
 			FiresFirstAt(attacker, attacker.Position);
 
 		/// <summary>Same as <see cref="FiresFirstAt(Unit)"/>, for an attacker on another tile.</summary>
-		private bool FiresFirstAt(Unit attacker, Vector2 attackerTile) =>
+		private bool FiresFirstAt(Unit attacker, Point attackerTile) =>
 			Defending && Life > 0 && !Definition.DestroyedWhenAttacked && CanFire && InRange(Position, attackerTile);
 
 		/// <summary>
@@ -158,13 +158,11 @@ namespace TBS.Core.Units
 			DefenseStars(Position, terrain, buildings);
 
 		/// <summary>The defence stars the unit would get on another tile.</summary>
-		private int DefenseStars(Vector2 tile, Terrain[,] terrain, Building[,] buildings)
+		private int DefenseStars(Point tile, Terrain[,] terrain, Building[,] buildings)
 		{
 			if (MovementType == MoveType.Air)
 				return 0;
-			var x = (int)tile.X;
-			var y = (int)tile.Y;
-			return buildings[y, x]?.Defense ?? terrain[y, x].Defense;
+			return buildings[tile.Y, tile.X]?.Defense ?? terrain[tile.Y, tile.X].Defense;
 		}
 
 		/// <summary>
@@ -223,7 +221,7 @@ namespace TBS.Core.Units
 		/// <param name="from">The tile to attack from; this unit may still have to move there.</param>
 		/// <param name="terrain">The map, indexed [y, x].</param>
 		/// <param name="buildings">The buildings, indexed [y, x].</param>
-		internal AttackForecast Forecast(Unit other, Vector2 from, Terrain[,] terrain, Building[,] buildings)
+		internal AttackForecast Forecast(Unit other, Point from, Terrain[,] terrain, Building[,] buildings)
 		{
 			if (!InRange(from, other.Position))
 				return new AttackForecast(0, 0);
@@ -323,17 +321,17 @@ namespace TBS.Core.Units
 		/// <param name="from">The tile the carrier drops from; the carrier counts as having left its current tile.</param>
 		/// <param name="terrain">The map, indexed [y, x].</param>
 		/// <param name="unitsOnMap">The units on the map.</param>
-		internal IReadOnlyList<(Unit Unit, Vector2 Tile)> PlanDrop(Vector2 from, Terrain[,] terrain, IEnumerable<Unit> unitsOnMap)
+		internal IReadOnlyList<(Unit Unit, Point Tile)> PlanDrop(Point from, Terrain[,] terrain, IEnumerable<Unit> unitsOnMap)
 		{
-			var taken = new HashSet<Vector2>(unitsOnMap.Where(u => u != this).Select(u => u.Position)) { from };
-			var tiles = new List<Vector2>();
+			var taken = new HashSet<Point>(unitsOnMap.Where(u => u != this).Select(u => u.Position)) { from };
+			var tiles = new List<Point>();
 			for (var dy = -DropDistance; dy <= DropDistance; ++dy)
 				for (var dx = -DropDistance; dx <= DropDistance; ++dx)
 				{
-					var x = (int)from.X + dx;
-					var y = (int)from.Y + dy;
+					var x = from.X + dx;
+					var y = from.Y + dy;
 					if (x >= 0 && y >= 0 && x < terrain.GetLength(1) && y < terrain.GetLength(0))
-						tiles.Add(new Vector2(x, y));
+						tiles.Add(new Point(x, y));
 				}
 			var ordered = tiles
 				.OrderBy(t => Math.Max(Math.Abs(t.X - from.X), Math.Abs(t.Y - from.Y)))
@@ -341,12 +339,12 @@ namespace TBS.Core.Units
 				.ThenBy(t => t.X)
 				.ToList();
 
-			var plan = new List<(Unit, Vector2)>();
+			var plan = new List<(Unit, Point)>();
 			foreach (var u in _cargo)
 			{
 				foreach (var tile in ordered)
 				{
-					if (taken.Contains(tile) || terrain[(int)tile.Y, (int)tile.X].MoveCosts[u.MovementType] < 0)
+					if (taken.Contains(tile) || terrain[tile.Y, tile.X].MoveCosts[u.MovementType] < 0)
 						continue;
 					taken.Add(tile);
 					plan.Add((u, tile));
@@ -357,7 +355,7 @@ namespace TBS.Core.Units
 		}
 
 		/// <summary>Leaves the carrier onto a tile (see <see cref="PlanDrop"/>); the unit is done for the turn.</summary>
-		internal void DropAt(Vector2 tile)
+		internal void DropAt(Point tile)
 		{
 			if (Carrier == null)
 				throw new InvalidOperationException($"{Type} is not aboard a carrier.");
@@ -450,7 +448,7 @@ namespace TBS.Core.Units
 		/// </summary>
 		internal bool IsServicedBy(Building building) =>
 			building != null && building.Player == Player
-			&& (building.Type == Building || Building == "Factory");
+			&& (building.Type == Building || Building == BuildingType.Factory);
 
 		/// <summary>
 		/// Fills ammo and gas up to the unit type's starting amounts (#84). A merged unit
@@ -470,10 +468,10 @@ namespace TBS.Core.Units
 		internal bool InRange(Unit other) => InRange(Position, other.Position);
 
 		/// <summary>Whether the unit, standing on one tile, has another tile in its attack range.</summary>
-		private bool InRange(Vector2 from, Vector2 target)
+		private bool InRange(Point from, Point target)
 		{
-			var diff = (int)Math.Abs(from.Y - target.Y)
-					   + (int)Math.Abs(from.X - target.X);
+			var diff = Math.Abs(from.Y - target.Y)
+					   + Math.Abs(from.X - target.X);
 			return diff >= RangeMin && diff <= RangeMax;
 		}
 
@@ -485,7 +483,7 @@ namespace TBS.Core.Units
 		/// <param name="terrain">The map.</param>
 		/// <param name="units">All units present on the map.</param>
 		/// <returns>The tile to attack from, or null if the other unit is out of reach.</returns>
-		internal Vector2? InExtandedRange(Unit other, Terrain[,] terrain, List<Unit> units)
+		internal Point? InExtandedRange(Unit other, Terrain[,] terrain, List<Unit> units)
 		{
 			return InExtandedRange(other, new MovementRange(terrain, units, this, MovingDistance));
 		}
@@ -495,9 +493,9 @@ namespace TBS.Core.Units
 		/// unit's reach (a budget of <see cref="MovingDistance"/>) worked out once, so
 		/// checking every enemy doesn't search the map again (#12).
 		/// </summary>
-		internal Vector2? InExtandedRange(Unit other, MovementRange reach)
+		internal Point? InExtandedRange(Unit other, MovementRange reach)
 		{
-			var target = new Point((int)other.Position.X, (int)other.Position.Y);
+			var target = other.Position;
 
 			// Row by row, so the first tile found is the one the AI has always picked.
 			for (var y = reach.Start.Y - MovingDistance; y <= reach.Start.Y + MovingDistance; ++y)
@@ -508,7 +506,7 @@ namespace TBS.Core.Units
 						continue;
 					var distance = Math.Abs(target.X - x) + Math.Abs(target.Y - y);
 					if (distance >= RangeMin && distance <= RangeMax)
-						return new Vector2(x, y);
+						return new Point(x, y);
 				}
 			return null;
 		}

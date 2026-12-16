@@ -1,5 +1,6 @@
 ﻿using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Microsoft.Xna.Framework;
+using TBS.Core.Maps;
 using TBS.Core.Session.Actions;
 
 namespace TBS.Tests.Core.Actions
@@ -42,7 +43,7 @@ namespace TBS.Tests.Core.Actions
 		public void IsOffered_OnItsOwnTile_NotWhereItCanCapture()
 		{
 			Board.AddUnit("Infantry", Blue, 1, 0);
-			Board.AddBuilding("City", Blue, 0, 0);
+			Board.AddBuilding(BuildingType.City, Blue, 0, 0);
 
 			Assert.IsFalse(IsOffered(_action, Board.AddUnit("Infantry", Red, 0, 0), 0, 0));
 		}
@@ -64,11 +65,11 @@ namespace TBS.Tests.Core.Actions
 			var enemy = Board.AddUnit("Infantry", Blue, 3, 0);
 			var infantry = Board.AddUnit("Infantry", Red, 0, 0);
 			var session = Select(infantry);
-			session.UpdateMovePath(new Vector2(3, 0));
+			session.UpdateMovePath(new Point(3, 0));
 
 			Assert.IsNull(Execute(_action, session, 3, 0));
 
-			Assert.AreEqual(new Vector2(2, 0), infantry.Position);
+			Assert.AreEqual(new Point(2, 0), infantry.Position);
 			Assert.IsTrue(infantry.Moved);
 			Assert.IsTrue(enemy.Life < 100);
 			AssertFinished(session);
@@ -83,7 +84,7 @@ namespace TBS.Tests.Core.Actions
 
 			Execute(_action, session, 1, 0);
 
-			Assert.AreEqual(Vector2.Zero, infantry.Position);
+			Assert.AreEqual(Point.Zero, infantry.Position);
 			Assert.IsTrue(infantry.Moved);
 			Assert.IsTrue(enemy.Life < 100);
 		}

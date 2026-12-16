@@ -10,7 +10,7 @@
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
   </PropertyGroup>
   <ItemGroup>
-    <!-- Only for MonoGame's maths types (Vector2, Point, Rectangle); replacing them
+    <!-- Only for MonoGame's maths types (Point, Rectangle); replacing them
          would be a deep change (#34). Not the graphics runtime or content builder. -->
     <PackageReference Include="MonoGame.Framework.Native" Version="3.8.6.1" />
   </ItemGroup>

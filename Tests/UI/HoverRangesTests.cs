@@ -12,7 +12,7 @@ namespace TBS.Tests.UI
 	[TestClass]
 	public class HoverRangesTests
 	{
-		private static readonly Vector2 OffTheMap = new Vector2(-1, -1);
+		private static readonly Point OffTheMap = new Point(-1, -1);
 
 		private Player _red;
 		private Player _blue;
@@ -42,7 +42,7 @@ namespace TBS.Tests.UI
 			_board.AddUnit("Infantry", _blue, 4, 4); // an enemy's ranges show too
 			var hover = new HoverRanges(_board.Session());
 
-			hover.Update(new Vector2(4, 4), true);
+			hover.Update(new Point(4, 4), true);
 
 			Assert.IsTrue(hover.ShowsMove(4, 1), "3 tiles away");
 			Assert.IsFalse(hover.ShowsAttack(4, 1), "it can move there");
@@ -57,7 +57,7 @@ namespace TBS.Tests.UI
 			_board.AddUnit("Artillery", _red, 4, 4);
 			var hover = new HoverRanges(_board.Session());
 
-			hover.Update(new Vector2(4, 4), true);
+			hover.Update(new Point(4, 4), true);
 
 			Assert.IsTrue(hover.ShowsMove(4, 2));
 			Assert.IsTrue(hover.ShowsAttack(4, 2));
@@ -71,7 +71,7 @@ namespace TBS.Tests.UI
 			_board.AddUnit("Transport Copter", _red, 4, 4);
 			var hover = new HoverRanges(_board.Session());
 
-			hover.Update(new Vector2(4, 4), true);
+			hover.Update(new Point(4, 4), true);
 
 			Assert.IsTrue(hover.ShowsMove(4, 4));
 			Assert.IsFalse(hover.ShowsAttack(4, 4), "not its own tile");
@@ -84,15 +84,15 @@ namespace TBS.Tests.UI
 			var hover = new HoverRanges(_board.Session());
 			Assert.IsFalse(ShowsAnything(hover), "before the first update");
 
-			hover.Update(new Vector2(4, 4), true);
+			hover.Update(new Point(4, 4), true);
 			Assert.IsTrue(ShowsAnything(hover));
-			hover.Update(new Vector2(5, 4), true);
+			hover.Update(new Point(5, 4), true);
 			Assert.IsFalse(ShowsAnything(hover), "empty tile");
-			hover.Update(new Vector2(4, 4), true);
+			hover.Update(new Point(4, 4), true);
 			hover.Update(OffTheMap, true);
 			Assert.IsFalse(ShowsAnything(hover), "off the map");
-			hover.Update(new Vector2(4, 4), true);
-			hover.Update(new Vector2(4, 4), false);
+			hover.Update(new Point(4, 4), true);
+			hover.Update(new Point(4, 4), false);
 			Assert.IsFalse(ShowsAnything(hover), "disabled");
 		}
 
@@ -105,11 +105,11 @@ namespace TBS.Tests.UI
 			var hover = new HoverRanges(session);
 			session.Select(unit);
 
-			hover.Update(Vector2.Zero, true);
+			hover.Update(Point.Zero, true);
 			Assert.IsFalse(ShowsAnything(hover));
 
 			session.ClearSelection();
-			hover.Update(Vector2.Zero, true);
+			hover.Update(Point.Zero, true);
 			Assert.IsTrue(ShowsAnything(hover));
 		}
 
@@ -122,11 +122,11 @@ namespace TBS.Tests.UI
 			board.AddUnit("Infantry", ai, 0, 0);
 			var session = board.Session();
 			var hover = new HoverRanges(session);
-			hover.Update(new Vector2(4, 4), true);
+			hover.Update(new Point(4, 4), true);
 
-			session.Execute(GameSession.ContextEndTurn, GameSession.ActionEndTurn, new Vector2(4, 4));
+			session.Execute(GameSession.ContextEndTurn, GameSession.ActionEndTurn, new Point(4, 4));
 			Assert.IsTrue(session.IsAITurn);
-			hover.Update(new Vector2(4, 4), true);
+			hover.Update(new Point(4, 4), true);
 
 			Assert.IsFalse(ShowsAnything(hover));
 		}
@@ -136,12 +136,12 @@ namespace TBS.Tests.UI
 		{
 			_board.AddUnit("Infantry", _red, 4, 4);
 			var hover = new HoverRanges(_board.Session());
-			hover.Update(new Vector2(4, 4), true);
+			hover.Update(new Point(4, 4), true);
 			Assert.IsTrue(hover.ShowsMove(4, 3));
 
 			_board.AddUnit("Infantry", _blue, 4, 3);
-			hover.Update(new Vector2(4, 4), false);
-			hover.Update(new Vector2(4, 4), true);
+			hover.Update(new Point(4, 4), false);
+			hover.Update(new Point(4, 4), true);
 
 			Assert.IsFalse(hover.ShowsMove(4, 3), "an enemy is there now");
 			Assert.IsTrue(hover.ShowsAttack(4, 3));

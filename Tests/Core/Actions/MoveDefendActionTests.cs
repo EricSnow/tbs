@@ -1,5 +1,6 @@
 ﻿using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Microsoft.Xna.Framework;
+using TBS.Core.Maps;
 using TBS.Core.Session.Actions;
 
 namespace TBS.Tests.Core.Actions
@@ -12,7 +13,7 @@ namespace TBS.Tests.Core.Actions
 		[TestMethod]
 		public void IsOffered_OnlyOnAFreeTile()
 		{
-			Board.AddBuilding("City", Blue, 1, 0);
+			Board.AddBuilding(BuildingType.City, Blue, 1, 0);
 			Board.AddUnit("Infantry", Red, 0, 1).Life = 50;
 			Board.AddUnit("Infantry", Blue, 1, 1);
 			var infantry = Board.AddUnit("Infantry", Red, 0, 0);
@@ -32,7 +33,7 @@ namespace TBS.Tests.Core.Actions
 
 			Assert.IsNull(Execute(_action, session, 2, 0));
 
-			Assert.AreEqual(new Vector2(2, 0), infantry.Position);
+			Assert.AreEqual(new Point(2, 0), infantry.Position);
 			Assert.IsTrue(infantry.Moved);
 			Assert.IsTrue(infantry.Defending);
 			AssertFinished(session);

@@ -31,7 +31,7 @@ namespace TBS.UI
 		/// </summary>
 		/// <param name="tile">The tile under the cursor; off the map for none.</param>
 		/// <param name="enabled">False to hide the ranges, such as while a menu is open.</param>
-		public void Update(Vector2 tile, bool enabled)
+		public void Update(Point tile, bool enabled)
 		{
 			var unit = enabled && _session.SelectedUnit == null && !_session.IsAITurn ? _session.UnitAt(tile) : null;
 			if (unit == _unit)
@@ -50,7 +50,7 @@ namespace TBS.UI
 		/// for the others, such as Artillery, the two ranges overlap.
 		/// </summary>
 		public bool ShowsAttack(int x, int y) =>
-			_unit != null && _attacks[y, x] != 0 && _unit.Position != new Vector2(x, y)
+			_unit != null && _attacks[y, x] != 0 && _unit.Position != new Point(x, y)
 			&& (!_moves[y, x] || !_unit.CanMoveAndAttack());
 	}
 }

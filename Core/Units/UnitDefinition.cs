@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Xml.Linq;
+using TBS.Core.Maps;
 
 namespace TBS.Core.Units
 {
@@ -28,8 +29,8 @@ namespace TBS.Core.Units
 		internal int AttackRangeMin { get; init; }
 		internal int AttackRangeMax { get; init; }
 		internal bool CanCapture { get; init; }
-		/// <summary>Type of building that produces this unit, such as "Factory".</summary>
-		internal string Building { get; init; }
+		/// <summary>Type of building that produces this unit, or null when none does.</summary>
+		internal BuildingType? Building { get; init; }
 
 		/// <summary>Room the unit takes up aboard a carrier.</summary>
 		internal int CarrySize { get; init; } = 1;
@@ -72,7 +73,7 @@ namespace TBS.Core.Units
 				AttackRangeMin = Int(element, "AttackRangeMin", name),
 				AttackRangeMax = Int(element, "AttackRangeMax", name),
 				CanCapture = Bool(element, "CanCapture", name),
-				Building = Required(element, "Building", name),
+				Building = BuildingOf(element, name),
 				CarrySize = OptionalInt(element, "CarrySize", name, 1, 1),
 				CarryCapacity = OptionalInt(element, "CarryCapacity", name, 0, 0),
 				CanCarry = (element.Attribute("CanCarry")?.Value ?? "")
@@ -138,6 +139,10 @@ namespace TBS.Core.Units
 
 		private static Weapon WeaponOf(XElement element, string attribute, string unit) =>
 			Required(element, attribute, unit) == "" ? Weapon.None : Enum<Weapon>(element, attribute, unit);
+
+		/// <summary>The building type, or null for a name starting with "!": "!Carrier" is a unit, so no building makes it.</summary>
+		private static BuildingType? BuildingOf(XElement element, string unit) =>
+			Required(element, "Building", unit).StartsWith('!') ? null : Enum<BuildingType>(element, "Building", unit);
 
 		private static InvalidDataException Invalid(string attribute, string unit, string value) =>
 			new InvalidDataException($"Units.xml: unit '{unit}' has an invalid {attribute} \"{value}\".");

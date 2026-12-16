@@ -1,5 +1,6 @@
 ﻿using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Microsoft.Xna.Framework;
+using TBS.Core.Maps;
 using TBS.Core.Session.Actions;
 
 namespace TBS.Tests.Core.Actions
@@ -25,7 +26,7 @@ namespace TBS.Tests.Core.Actions
 		[TestMethod]
 		public void IsOffered_AlsoWhereItCanCapture()
 		{
-			Board.AddBuilding("City", Blue, 0, 0);
+			Board.AddBuilding(BuildingType.City, Blue, 0, 0);
 
 			Assert.IsTrue(IsOffered(_action, Board.AddUnit("Infantry", Red, 0, 0), 0, 0));
 		}
@@ -38,7 +39,7 @@ namespace TBS.Tests.Core.Actions
 
 			Assert.IsNull(Execute(_action, session, 0, 0));
 
-			Assert.AreEqual(Vector2.Zero, infantry.Position);
+			Assert.AreEqual(Point.Zero, infantry.Position);
 			Assert.IsTrue(infantry.Moved);
 			Assert.IsTrue(infantry.Defending);
 			AssertFinished(session);

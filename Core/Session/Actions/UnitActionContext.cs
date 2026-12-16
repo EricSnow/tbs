@@ -11,7 +11,7 @@ namespace TBS.Core.Session.Actions
 		/// <param name="session">The game, with a unit selected.</param>
 		/// <param name="tile">The tile the menu was opened for.</param>
 		/// <param name="menu">What the menu was opened for: one of the GameSession.Context* constants.</param>
-		internal UnitActionContext(GameSession session, Vector2 tile, string menu)
+		internal UnitActionContext(GameSession session, Point tile, string menu)
 		{
 			Session = session;
 			Unit = session.SelectedUnit;
@@ -21,7 +21,7 @@ namespace TBS.Core.Session.Actions
 		}
 
 		/// <summary>The context for opening a menu on a tile the selected unit can move to or attack.</summary>
-		internal UnitActionContext(GameSession session, Vector2 tile)
+		internal UnitActionContext(GameSession session, Point tile)
 			: this(session, tile, null)
 		{
 			Menu = FindMenu();
@@ -32,7 +32,7 @@ namespace TBS.Core.Session.Actions
 		/// <summary>The selected unit.</summary>
 		internal Unit Unit { get; }
 
-		internal Vector2 Tile { get; }
+		internal Point Tile { get; }
 
 		/// <summary>The unit that was on the tile to start with (maybe the selected one), or null.</summary>
 		internal Unit UnitUnder { get; }
@@ -56,7 +56,7 @@ namespace TBS.Core.Session.Actions
 			{
 				if (Unit.CanMoveAndAttack())
 					return GameSession.ContextDirectAttack;
-				return Session.AvailableAttacks[(int)Tile.Y, (int)Tile.X] == 2 ? GameSession.ContextDistanceAttack : null;
+				return Session.AvailableAttacks[Tile.Y, Tile.X] == 2 ? GameSession.ContextDistanceAttack : null;
 			}
 			if (UnitUnder.Definition.CanCarryType(Unit.Type))
 				return GameSession.ContextBoard;

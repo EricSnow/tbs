@@ -7,6 +7,7 @@ The code, how to build and run it, and the license are in the [repository](https
 ## Update notes
 Every moderate or major change gets its own page, newest first:
 
+* 2026-12-15: [Typed building types and tile positions](Update-2026%E2%80%9012%E2%80%9015-Typed-building-types-and-tile-positions)
 * 2026-12-15: [Unit menu actions as classes](Update-2026%E2%80%9012%E2%80%9015-Unit-menu-actions-as-classes)
 * 2026-12-15: [Damage forecast and range overlays](Update-2026%E2%80%9012%E2%80%9015-Damage-forecast-and-range-overlays)
 * 2026-12-15: [Faster move and attack ranges](Update-2026%E2%80%9012%E2%80%9015-Faster-move-and-attack-ranges)

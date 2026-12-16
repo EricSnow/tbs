@@ -32,9 +32,6 @@ namespace TBS.Core.Maps
 		/// <summary>Tallest a map can be, in tiles.</summary>
 		public const int MaxHeight = 20;
 
-		/// <summary>Index of the headquarters in <see cref="GameData.BuildingTypes"/>.</summary>
-		internal const int HeadquartersType = 0;
-
 		private int[,] _terrain;
 		private readonly int _terrainTypeCount;
 		private readonly UnitCatalog _catalog;
@@ -102,12 +99,12 @@ namespace TBS.Core.Maps
 					var building = map.Buildings[y, x];
 					if (building != null)
 						document._buildings[new Point(x, y)] = new PlacedBuilding(
-							Array.IndexOf(GameData.BuildingTypes, building.Type),
+							building.Type,
 							building.Player?.Number ?? 0);
 				}
 			foreach (var unit in map.Units)
 			{
-				var tile = unit.Position.ToPoint();
+				var tile = unit.Position;
 				document._units[tile] = Placed(unit);
 				if (unit.Cargo.Count > 0)
 					document._cargo[tile] = unit.Cargo.Select(Placed).ToList();
@@ -147,10 +144,10 @@ namespace TBS.Core.Maps
 
 		/// <summary>Places a building, replacing any building already on the tile.</summary>
 		/// <returns>Whether anything changed.</returns>
-		internal bool PlaceBuilding(Point tile, int type, int owner)
+		internal bool PlaceBuilding(Point tile, BuildingType type, int owner)
 		{
 			CheckTile(tile);
-			if (type < 0 || type >= GameData.BuildingTypes.Length)
+			if (!Enum.IsDefined(type))
 				throw new ArgumentOutOfRangeException(nameof(type));
 			CheckOwner(owner, true);
 			var building = new PlacedBuilding(type, owner);
@@ -219,14 +216,14 @@ namespace TBS.Core.Maps
 
 			// Throwaway game units, only to apply the rule
 			var player = new Player(placed.Owner, 1);
-			var carrier = _catalog.Create(placed.Type, player, Vector2.Zero);
+			var carrier = _catalog.Create(placed.Type, player, Point.Zero);
 			foreach (var aboard in CargoAt(tile))
 			{
-				var unit = _catalog.Create(aboard.Type, player, Vector2.Zero);
+				var unit = _catalog.Create(aboard.Type, player, Point.Zero);
 				if (unit.CanBoard(carrier) == BoardCheck.Allowed)
 					unit.Board(carrier);
 			}
-			return _catalog.Create(type, player, Vector2.Zero).CanBoard(carrier);
+			return _catalog.Create(type, player, Point.Zero).CanBoard(carrier);
 		}
 
 		/// <summary>
@@ -360,7 +357,7 @@ namespace TBS.Core.Maps
 					RemoveUnit(tile);
 				foreach (var building in _buildings.Where(b => b.Value.Owner > count).ToList())
 				{
-					if (building.Value.Type == HeadquartersType)
+					if (building.Value.Type == BuildingType.Headquarter)
 						_buildings.Remove(building.Key);
 					else
 						_buildings[building.Key] = building.Value with { Owner = 0 };
@@ -409,9 +406,9 @@ namespace TBS.Core.Maps
 			var buildings = new Building[Height, Width];
 			foreach (var b in _buildings)
 				buildings[b.Key.Y, b.Key.X] = new Building(
-					GameData.BuildingTypes[b.Value.Type],
+					b.Value.Type,
 					b.Value.Owner == 0 ? null : players[b.Value.Owner - 1],
-					b.Key.ToVector2());
+					b.Key);
 
 			var units = new List<Unit>();
 			foreach (var u in InRowOrder(_units))
@@ -432,7 +429,7 @@ namespace TBS.Core.Maps
 
 		private Unit CreateUnit(PlacedUnit placed, Player[] players, Point tile)
 		{
-			var unit = _catalog.Create(placed.Type, players[placed.Owner - 1], tile.ToVector2());
+			var unit = _catalog.Create(placed.Type, players[placed.Owner - 1], tile);
 			unit.Life = placed.Life * 10;
 			return unit;
 		}
@@ -468,7 +465,7 @@ namespace TBS.Core.Maps
 			lines.Add("");
 			lines.Add("# Buildings (y,x,player,type)");
 			lines.Add("");
-			lines.AddRange(InRowOrder(_buildings).Select(b => Invariant($"{b.Key.Y},{b.Key.X},{b.Value.Owner},{b.Value.Type}")));
+			lines.AddRange(InRowOrder(_buildings).Select(b => Invariant($"{b.Key.Y},{b.Key.X},{b.Value.Owner},{(int)b.Value.Type}")));
 
 			lines.Add("");
 			lines.Add("# Units (y,x,player,type,life), each followed by the units aboard it (same, then ," + Map.AboardField + ")");

@@ -31,7 +31,7 @@ namespace TBS.Core.Players
 			if (targets.Count == 0 || targets.Any(t => t.Position == unit.Position))
 				return false;
 			var walk = new MovementRange(terrain, allUnits, unit, TurnsBeforeALift * unit.MovingDistance);
-			return !targets.Any(t => walk.CanReach(Tile(t.Position)));
+			return !targets.Any(t => walk.CanReach(t.Position));
 		}
 
 		/// <summary>
@@ -47,7 +47,7 @@ namespace TBS.Core.Players
 			var nearestCost = int.MaxValue;
 			foreach (var carrier in allUnits)
 				if (carrier.Player == unit.Player && unit.CanBoard(carrier) == BoardCheck.Allowed
-					&& reach.TryGetCost(Tile(carrier.Position), out var cost) && cost < nearestCost)
+					&& reach.TryGetCost(carrier.Position, out var cost) && cost < nearestCost)
 				{
 					nearest = carrier;
 					nearestCost = cost;
@@ -72,7 +72,7 @@ namespace TBS.Core.Players
 		{
 			var target = Targets(carrier.Player, buildings)
 				.OrderBy(b => Distance(b.Position, carrier.Position))
-				.Select(b => (Vector2?)b.Position)
+				.Select(b => (Point?)b.Position)
 				.FirstOrDefault();
 			var tiles = ReachableTiles(carrier, terrain, allUnits);
 			var best = target.HasValue
@@ -101,7 +101,7 @@ namespace TBS.Core.Players
 		/// For an empty carrier: the tile it can reach that is nearest a unit of its
 		/// player waiting for a lift it could carry, or null when nobody is waiting.
 		/// </summary>
-		internal static Vector2? PickUpTile(Unit carrier, Terrain[,] terrain, Building[,] buildings, List<Unit> allUnits)
+		internal static Point? PickUpTile(Unit carrier, Terrain[,] terrain, Building[,] buildings, List<Unit> allUnits)
 		{
 			if (carrier.Definition.CarryCapacity == 0 || carrier.Cargo.Count > 0)
 				return null;
@@ -166,9 +166,9 @@ namespace TBS.Core.Players
 		}
 
 		/// <summary>Tiles a unit can stop on this turn, with their cost, including its own tile.</summary>
-		private static List<(Vector2 Tile, float Cost)> ReachableTiles(Unit unit, Terrain[,] terrain, List<Unit> allUnits)
+		private static List<(Point Tile, float Cost)> ReachableTiles(Unit unit, Terrain[,] terrain, List<Unit> allUnits)
 		{
-			var tiles = new List<(Vector2, float)> { (unit.Position, 0) };
+			var tiles = new List<(Point, float)> { (unit.Position, 0) };
 			var reach = new MovementRange(terrain, allUnits, unit, unit.MovingDistance);
 			var start = reach.Start;
 
@@ -178,14 +178,12 @@ namespace TBS.Core.Players
 				{
 					var tile = new Point(x, y);
 					if (tile != start && reach.UnitAt(tile) == null && reach.TryGetCost(tile, out var cost))
-						tiles.Add((new Vector2(x, y), cost));
+						tiles.Add((tile, cost));
 				}
 			return tiles;
 		}
 
 		/// <summary>Distance in tiles, a diagonal step counting as one, as for dropping.</summary>
-		internal static float Distance(Vector2 a, Vector2 b) => Math.Max(Math.Abs(a.X - b.X), Math.Abs(a.Y - b.Y));
-
-		private static Point Tile(Vector2 position) => new Point((int)position.X, (int)position.Y);
+		internal static int Distance(Point a, Point b) => Math.Max(Math.Abs(a.X - b.X), Math.Abs(a.Y - b.Y));
 	}
 }

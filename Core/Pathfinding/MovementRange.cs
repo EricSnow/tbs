@@ -31,7 +31,7 @@ namespace TBS.Core.Pathfinding
 		{
 			_units = new UnitsByTile(units);
 			_player = unit.Player;
-			Start = new Point((int)unit.Position.X, (int)unit.Position.Y);
+			Start = unit.Position;
 			Fill(map, unit, maxCost);
 		}
 

@@ -129,7 +129,7 @@ namespace TBS.UI.Screens
 		}
 
 		/// <summary>Draws buildings, centred on their tile, and their capture marker, in world pixels.</summary>
-		public static void DrawBuildings(SpriteBatch spriteBatch, Building[,] buildings, IDictionary<string, Sprite> textures, Sprite capturing, int gridWidth, int gridHeight)
+		public static void DrawBuildings(SpriteBatch spriteBatch, Building[,] buildings, IDictionary<BuildingType, Sprite> textures, Sprite capturing, int gridWidth, int gridHeight)
 		{
 			for (var y = 0; y < buildings.GetLength(0); ++y)
 				for (var x = 0; x < buildings.GetLength(1); ++x)

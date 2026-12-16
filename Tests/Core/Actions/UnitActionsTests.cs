@@ -1,8 +1,9 @@
 ﻿using System.Linq;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Microsoft.Xna.Framework;
-using TBS.Core.Session;
+using TBS.Core.Maps;
 using TBS.Core.Session.Actions;
+using TBS.Core.Session;
 
 namespace TBS.Tests.Core.Actions
 {
@@ -24,13 +25,13 @@ namespace TBS.Tests.Core.Actions
 		[TestMethod]
 		public void OfferedIn_KeepsTheMenuOrder()
 		{
-			Board.AddBuilding("City", Blue, 1, 0);
+			Board.AddBuilding(BuildingType.City, Blue, 1, 0);
 			var recon = Board.AddUnit("Recon", Red, 0, 0);
 			Aboard("Infantry", recon);
 
 			CollectionAssert.AreEqual(
 				new[] { GameSession.ActionCapture, GameSession.ActionMove, GameSession.ActionMoveDefend, GameSession.ActionDrop },
-				UnitActions.OfferedIn(new UnitActionContext(Select(recon), new Vector2(1, 0))).ToArray());
+				UnitActions.OfferedIn(new UnitActionContext(Select(recon), new Point(1, 0))).ToArray());
 		}
 
 		[TestMethod]

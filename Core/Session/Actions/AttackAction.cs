@@ -24,7 +24,7 @@ namespace TBS.Core.Session.Actions
 			var session = context.Session;
 			var unit = context.Unit;
 			var target = context.UnitUnder;
-			if (context.Menu == GameSession.ContextDirectAttack && session.TileBeforeTarget() is Vector2 from)
+			if (context.Menu == GameSession.ContextDirectAttack && session.TileBeforeTarget() is Point from)
 				unit.Move(from);
 			unit.Moved = true;
 			if (target != null)

@@ -64,7 +64,7 @@ namespace TBS.Tests.Core
 			foreach (var terrain in GameData.CreateTerrains())
 				Assert.IsTrue(english.ContainsKey(Key("Terrain_", terrain.Type)), terrain.Type);
 			foreach (var building in GameData.BuildingTypes)
-				Assert.IsTrue(english.ContainsKey(Key("Building_", building)), building);
+				Assert.IsTrue(english.ContainsKey(Key("Building_", building.ToString())), building.ToString());
 		}
 
 		[TestMethod]
@@ -73,7 +73,7 @@ namespace TBS.Tests.Core
 			Assert.AreEqual("Battle Copter", DisplayNames.Unit("Battle Copter"));
 			Assert.AreEqual("Bridge", DisplayNames.Terrain("BridgeSea"));
 			Assert.AreEqual("Rough Sea", DisplayNames.Terrain("Rough Sea"));
-			Assert.AreEqual("Headquarters", DisplayNames.Building("Headquarter"));
+			Assert.AreEqual("Headquarters", DisplayNames.Building(BuildingType.Headquarter));
 			Assert.AreEqual("Instant", DisplayNames.AISpeed(AISpeed.Instant));
 			Assert.AreEqual("Fast", DisplayNames.AISpeed(AISpeed.Fast));
 			Assert.AreEqual("Normal", DisplayNames.AISpeed(AISpeed.Normal));
@@ -103,7 +103,6 @@ namespace TBS.Tests.Core
 		{
 			Assert.AreEqual("Dragon", DisplayNames.Unit("Dragon"));
 			Assert.AreEqual("Lava", DisplayNames.Terrain("Lava"));
-			Assert.AreEqual("Castle", DisplayNames.Building("Castle"));
 			Assert.AreEqual("Dance", DisplayNames.Action("Dance"));
 		}
 

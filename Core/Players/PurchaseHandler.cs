@@ -31,7 +31,7 @@ namespace TBS.Core.Players
 		/// <summary>The building must still be the AI's and free, the unit made there, and affordable.</summary>
 		protected override bool CanApply(PurchaseResponse response) =>
 			_building.Player == _ai
-			&& response.Unit.Building == _building.Type
+			&& response.Unit.Building == _building.Type.ToString()
 			&& _ai.Money >= response.Unit.Price
 			&& !_allUnits.Any(u => u.Life > 0 && u.Position == _building.Position);
 

@@ -78,7 +78,10 @@ namespace TBS.Tests.Core
 		[TestMethod]
 		public void BuildingTypes_FollowTheMapFileOrder()
 		{
-			CollectionAssert.AreEqual(new[] { "Headquarter", "City", "Factory", "Port", "Airport" }, GameData.BuildingTypes);
+			CollectionAssert.AreEqual(
+				new[] { BuildingType.Headquarter, BuildingType.City, BuildingType.Factory, BuildingType.Port, BuildingType.Airport },
+				GameData.BuildingTypes);
+			CollectionAssert.AreEqual(new[] { 0, 1, 2, 3, 4 }, GameData.BuildingTypes.Select(b => (int)b).ToArray(), "the numbers in map files");
 		}
 	}
 }

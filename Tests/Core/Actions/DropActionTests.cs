@@ -37,8 +37,8 @@ namespace TBS.Tests.Core.Actions
 
 			Assert.IsNull(Execute(_action, session, 2, 2));
 
-			Assert.AreEqual(new Vector2(2, 2), rig.Position);
-			Assert.AreEqual(new Vector2(1, 1), infantry.Position);
+			Assert.AreEqual(new Point(2, 2), rig.Position);
+			Assert.AreEqual(new Point(1, 1), infantry.Position);
 			CollectionAssert.Contains(session.Units, infantry);
 			AssertFinished(session);
 		}

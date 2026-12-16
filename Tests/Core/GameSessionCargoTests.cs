@@ -49,7 +49,7 @@ namespace TBS.Tests.Core
 			_board.AddUnit("Rig", _red, 1, 0);
 			var session = Select(_board.AddUnit("Infantry", _red, 0, 0));
 
-			var menu = session.MenuForSelectedUnit(new Vector2(1, 0));
+			var menu = session.MenuForSelectedUnit(new Point(1, 0));
 
 			Assert.AreEqual(GameSession.ContextBoard, menu.Context);
 			CollectionAssert.AreEqual(new[] { GameSession.ActionBoard, GameSession.ActionCancel }, menu.Actions.ToArray());
@@ -63,7 +63,7 @@ namespace TBS.Tests.Core
 				Aboard("Infantry", rig);
 			var session = Select(_board.AddUnit("Infantry", _red, 0, 0));
 
-			Assert.AreEqual(GameSession.ContextBoard, session.MenuForSelectedUnit(new Vector2(1, 0)).Context);
+			Assert.AreEqual(GameSession.ContextBoard, session.MenuForSelectedUnit(new Point(1, 0)).Context);
 		}
 
 		[TestMethod]
@@ -72,7 +72,7 @@ namespace TBS.Tests.Core
 			_board.AddUnit("Rig", _red, 1, 0);
 			var session = Select(_board.AddUnit("Tank", _red, 0, 0));
 
-			Assert.IsNull(session.MenuForSelectedUnit(new Vector2(1, 0)));
+			Assert.IsNull(session.MenuForSelectedUnit(new Point(1, 0)));
 		}
 
 		[TestMethod]
@@ -84,10 +84,10 @@ namespace TBS.Tests.Core
 
 			CollectionAssert.AreEqual(
 				new[] { GameSession.ActionMove, GameSession.ActionMoveDefend, GameSession.ActionDrop, GameSession.ActionCancel },
-				session.MenuForSelectedUnit(new Vector2(2, 0)).Actions.ToArray());
+				session.MenuForSelectedUnit(new Point(2, 0)).Actions.ToArray());
 			CollectionAssert.AreEqual(
 				new[] { GameSession.ActionDefend, GameSession.ActionDrop, GameSession.ActionCancel },
-				session.MenuForSelectedUnit(Vector2.Zero).Actions.ToArray());
+				session.MenuForSelectedUnit(Point.Zero).Actions.ToArray());
 		}
 
 		[TestMethod]
@@ -100,7 +100,7 @@ namespace TBS.Tests.Core
 
 			CollectionAssert.AreEqual(
 				new[] { GameSession.ActionAttack, GameSession.ActionDefend, GameSession.ActionDrop, GameSession.ActionCancel },
-				session.MenuForSelectedUnit(Vector2.Zero).Actions.ToArray());
+				session.MenuForSelectedUnit(Point.Zero).Actions.ToArray());
 		}
 
 		[TestMethod]
@@ -108,8 +108,8 @@ namespace TBS.Tests.Core
 		{
 			var session = Select(_board.AddUnit("Rig", _red, 0, 0));
 
-			CollectionAssert.DoesNotContain(session.MenuForSelectedUnit(new Vector2(2, 0)).Actions.ToArray(), GameSession.ActionDrop);
-			CollectionAssert.DoesNotContain(session.MenuForSelectedUnit(Vector2.Zero).Actions.ToArray(), GameSession.ActionDrop);
+			CollectionAssert.DoesNotContain(session.MenuForSelectedUnit(new Point(2, 0)).Actions.ToArray(), GameSession.ActionDrop);
+			CollectionAssert.DoesNotContain(session.MenuForSelectedUnit(Point.Zero).Actions.ToArray(), GameSession.ActionDrop);
 		}
 
 		// ----- Boarding
@@ -121,13 +121,13 @@ namespace TBS.Tests.Core
 			var infantry = _board.AddUnit("Infantry", _red, 0, 0);
 			var session = Select(infantry);
 
-			var message = session.Execute(GameSession.ContextBoard, GameSession.ActionBoard, new Vector2(1, 0));
+			var message = session.Execute(GameSession.ContextBoard, GameSession.ActionBoard, new Point(1, 0));
 
 			Assert.IsNull(message);
 			CollectionAssert.DoesNotContain(session.Units, infantry);
 			CollectionAssert.AreEqual(new[] { infantry }, rig.Cargo.ToArray());
 			Assert.IsNull(session.SelectedUnit);
-			Assert.AreSame(rig, session.UnitAt(new Vector2(1, 0)));
+			Assert.AreSame(rig, session.UnitAt(new Point(1, 0)));
 		}
 
 		[TestMethod]
@@ -139,7 +139,7 @@ namespace TBS.Tests.Core
 			var tank = _board.AddUnit("Tank", _red, 0, 0);
 			var session = Select(tank);
 
-			var message = session.Execute(GameSession.ContextBoard, GameSession.ActionBoard, new Vector2(1, 0));
+			var message = session.Execute(GameSession.ContextBoard, GameSession.ActionBoard, new Point(1, 0));
 
 			Assert.AreEqual("Lander: not enough room left aboard for Tank.", message);
 			Assert.AreEqual(2, lander.Cargo.Count);
@@ -156,7 +156,7 @@ namespace TBS.Tests.Core
 			Aboard("Infantry", recon);
 			var session = Select(recon);
 
-			var message = session.Execute(GameSession.ContextBoard, GameSession.ActionBoard, new Vector2(1, 0));
+			var message = session.Execute(GameSession.ContextBoard, GameSession.ActionBoard, new Point(1, 0));
 
 			Assert.AreEqual("Only empty units can be carried by another unit.", message);
 			Assert.AreEqual(0, lander.Cargo.Count);
@@ -170,7 +170,7 @@ namespace TBS.Tests.Core
 			var infantry = _board.AddUnit("Infantry", _red, 0, 0);
 			var session = Select(infantry);
 
-			Assert.IsNull(session.Execute(GameSession.ContextBoard, GameSession.ActionBoard, new Vector2(1, 0)));
+			Assert.IsNull(session.Execute(GameSession.ContextBoard, GameSession.ActionBoard, new Point(1, 0)));
 			CollectionAssert.Contains(session.Units, infantry);
 			Assert.IsFalse(infantry.Moved);
 		}
@@ -185,14 +185,14 @@ namespace TBS.Tests.Core
 			var mech = Aboard("Mech", rig);
 			var session = Select(rig);
 
-			var message = session.Execute(GameSession.ContextMove, GameSession.ActionDrop, new Vector2(2, 2));
+			var message = session.Execute(GameSession.ContextMove, GameSession.ActionDrop, new Point(2, 2));
 
 			Assert.IsNull(message);
-			Assert.AreEqual(new Vector2(2, 2), rig.Position);
+			Assert.AreEqual(new Point(2, 2), rig.Position);
 			Assert.IsTrue(rig.Moved);
 			Assert.AreEqual(0, rig.Cargo.Count);
-			Assert.AreEqual(new Vector2(1, 1), infantry.Position);
-			Assert.AreEqual(new Vector2(2, 1), mech.Position);
+			Assert.AreEqual(new Point(1, 1), infantry.Position);
+			Assert.AreEqual(new Point(2, 1), mech.Position);
 			Assert.IsTrue(infantry.Moved && mech.Moved);
 			CollectionAssert.IsSubsetOf(new[] { rig, infantry, mech }, session.Units);
 			Assert.IsNull(session.SelectedUnit);
@@ -211,7 +211,7 @@ namespace TBS.Tests.Core
 			Aboard("Tank", lander);
 			var session = Select(lander);
 
-			var message = session.Execute(GameSession.ContextWait, GameSession.ActionDrop, new Vector2(3, 3));
+			var message = session.Execute(GameSession.ContextWait, GameSession.ActionDrop, new Point(3, 3));
 
 			Assert.AreEqual("Some units could not be dropped and stay aboard (2 left).", message);
 			Assert.AreEqual(2, lander.Cargo.Count);
@@ -229,7 +229,7 @@ namespace TBS.Tests.Core
 			Aboard("Tank", lander);
 			var session = Select(lander);
 
-			var message = session.Execute(GameSession.ContextWait, GameSession.ActionDrop, new Vector2(3, 3));
+			var message = session.Execute(GameSession.ContextWait, GameSession.ActionDrop, new Point(3, 3));
 
 			Assert.AreEqual("There is no free tile nearby where the units aboard can be dropped.", message);
 			Assert.AreEqual(1, lander.Cargo.Count);
@@ -247,7 +247,7 @@ namespace TBS.Tests.Core
 			rig.Life = 1;
 			var session = Select(_board.AddUnit("Tank", _red, 0, 0));
 
-			session.Execute(GameSession.ContextDirectAttack, GameSession.ActionAttack, new Vector2(1, 0));
+			session.Execute(GameSession.ContextDirectAttack, GameSession.ActionAttack, new Point(1, 0));
 
 			CollectionAssert.DoesNotContain(session.Units, rig);
 			Assert.AreEqual(1, _blue.Units.Count, "only the infantry at (8, 8) is left");

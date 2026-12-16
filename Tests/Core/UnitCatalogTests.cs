@@ -8,6 +8,7 @@ using FakeItEasy;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Microsoft.Xna.Framework;
 using TBS.Core.IO;
+using TBS.Core.Maps;
 using TBS.Core.Players;
 using TBS.Core.Units;
 
@@ -112,8 +113,8 @@ namespace TBS.Tests.Core
 			var other = UnitCatalog.FromXml(TestData.UnitsXml(), TestData.DamageChartXml());
 			var player = new Player(1, 1);
 
-			Assert.AreSame(_catalog, _catalog.Create("Tank", player, Vector2.Zero).Catalog);
-			Assert.AreSame(other, other.Create("Tank", player, Vector2.Zero).Catalog);
+			Assert.AreSame(_catalog, _catalog.Create("Tank", player, Point.Zero).Catalog);
+			Assert.AreSame(other, other.Create("Tank", player, Point.Zero).Catalog);
 		}
 
 		[TestMethod]
@@ -122,8 +123,8 @@ namespace TBS.Tests.Core
 			var player = new Player(1, 1);
 
 			Assert.AreSame(
-				_catalog.Create("Tank", player, Vector2.Zero).Definition,
-				_catalog.Create("Tank", player, Vector2.One).Definition);
+				_catalog.Create("Tank", player, Point.Zero).Definition,
+				_catalog.Create("Tank", player, new Point(1, 1)).Definition);
 		}
 
 		[TestMethod]
@@ -132,10 +133,10 @@ namespace TBS.Tests.Core
 			var player = new Player(1, 1);
 			foreach (var type in TestData.UnitTypes())
 			{
-				var unit = _catalog.Create(type, player, new Vector2(2, 3));
+				var unit = _catalog.Create(type, player, new Point(2, 3));
 				Assert.IsNotNull(unit, type);
 				Assert.AreEqual(type, unit.Type);
-				Assert.AreEqual(new Vector2(2, 3), unit.Position);
+				Assert.AreEqual(new Point(2, 3), unit.Position);
 				Assert.AreEqual(100, unit.Life);
 				Assert.AreSame(player, unit.Player);
 			}
@@ -145,7 +146,7 @@ namespace TBS.Tests.Core
 		[TestMethod]
 		public void Unit_ReadsStatsFromUnitsXml()
 		{
-			var mech = _catalog.Create("Mech", new Player(1, 1), Vector2.Zero);
+			var mech = _catalog.Create("Mech", new Player(1, 1), Point.Zero);
 
 			Assert.AreEqual(2, mech.MovingDistance);
 			Assert.AreEqual(2, mech.VisionDistance);
@@ -159,14 +160,14 @@ namespace TBS.Tests.Core
 			Assert.AreEqual(UnitType.Infantry, mech.UType);
 			Assert.AreEqual(Weapon.Bazooka, mech.MainWeapon);
 			Assert.AreEqual(Weapon.MachineGun, mech.SecondaryWeapon);
-			Assert.AreEqual("Factory", mech.Building);
+			Assert.AreEqual(BuildingType.Factory, mech.Building);
 			Assert.IsFalse(mech.Moved);
 		}
 
 		[TestMethod]
 		public void Unit_WithoutWeapons_HasNoneForBoth()
 		{
-			var copter = _catalog.Create("Transport Copter", new Player(1, 1), Vector2.Zero);
+			var copter = _catalog.Create("Transport Copter", new Player(1, 1), Point.Zero);
 
 			Assert.AreEqual(Weapon.None, copter.MainWeapon);
 			Assert.AreEqual(Weapon.None, copter.SecondaryWeapon);
@@ -194,16 +195,16 @@ namespace TBS.Tests.Core
 		public void Rig_HasAMachineGunLikeInfantry()
 		{
 			var player = new Player(1, 1);
-			var rig = _catalog.Create("Rig", player, Vector2.Zero);
+			var rig = _catalog.Create("Rig", player, Point.Zero);
 
 			Assert.AreEqual(Weapon.MachineGun, rig.SecondaryWeapon);
 			Assert.AreEqual(1, rig.RangeMin);
 			Assert.AreEqual(1, rig.RangeMax);
 			foreach (var defender in TestData.UnitTypes())
 			{
-				var target = _catalog.Create(defender, player, Vector2.Zero);
+				var target = _catalog.Create(defender, player, Point.Zero);
 				Assert.AreEqual(
-					_catalog.Damage(_catalog.Create("Infantry", player, Vector2.Zero), target),
+					_catalog.Damage(_catalog.Create("Infantry", player, Point.Zero), target),
 					_catalog.Damage(rig, target),
 					defender);
 			}
@@ -235,7 +236,7 @@ namespace TBS.Tests.Core
 		[DataRow("Battleship", 999, 0, "")]
 		public void UnitsXml_CarryValues(string type, int size, int capacity, string canCarry)
 		{
-			var definition = _catalog.Create(type, new Player(1, 1), Vector2.Zero).Definition;
+			var definition = _catalog.Create(type, new Player(1, 1), Point.Zero).Definition;
 
 			Assert.AreEqual(size, definition.CarrySize);
 			Assert.AreEqual(capacity, definition.CarryCapacity);
@@ -247,7 +248,7 @@ namespace TBS.Tests.Core
 		{
 			var player = new Player(1, 1);
 
-			Assert.IsNull(_catalog.Create("Dragon", player, Vector2.Zero));
+			Assert.IsNull(_catalog.Create("Dragon", player, Point.Zero));
 			Assert.AreEqual(0, player.Units.Count);
 		}
 
@@ -256,7 +257,7 @@ namespace TBS.Tests.Core
 		{
 			var player = new Player(1, 1, 2000);
 
-			var unit = _catalog.Create("Infantry", player, Vector2.Zero, true);
+			var unit = _catalog.Create("Infantry", player, Point.Zero, true);
 
 			Assert.IsNotNull(unit);
 			Assert.AreEqual(500, player.Money);
@@ -267,7 +268,7 @@ namespace TBS.Tests.Core
 		{
 			var player = new Player(1, 1, 1000);
 
-			Assert.IsNull(_catalog.Create("Infantry", player, Vector2.Zero, true));
+			Assert.IsNull(_catalog.Create("Infantry", player, Point.Zero, true));
 			Assert.AreEqual(1000, player.Money);
 			Assert.AreEqual(0, player.Units.Count);
 		}
@@ -281,12 +282,12 @@ namespace TBS.Tests.Core
 		}
 
 		[TestMethod]
-		[DataRow("Factory", 15, 1500)]
-		[DataRow("Port", 6, 6000)]
-		[DataRow("Airport", 5, 5000)]
-		[DataRow("City", 0, 0)]
-		[DataRow("Headquarter", 0, 0)]
-		public void GetPrices_ListsTheUnitsABuildingProduces(string building, int count, int cheapest)
+		[DataRow(BuildingType.Factory, 15, 1500)]
+		[DataRow(BuildingType.Port, 6, 6000)]
+		[DataRow(BuildingType.Airport, 5, 5000)]
+		[DataRow(BuildingType.City, 0, 0)]
+		[DataRow(BuildingType.Headquarter, 0, 0)]
+		public void GetPrices_ListsTheUnitsABuildingProduces(BuildingType building, int count, int cheapest)
 		{
 			var prices = _catalog.GetPrices(building);
 
@@ -304,8 +305,8 @@ namespace TBS.Tests.Core
 		{
 			var player = new Player(1, 1);
 			var damage = _catalog.Damage(
-				_catalog.Create(attacker, player, Vector2.Zero),
-				_catalog.Create(defender, player, Vector2.Zero));
+				_catalog.Create(attacker, player, Point.Zero),
+				_catalog.Create(defender, player, Point.Zero));
 
 			Assert.AreEqual(main, damage.Main);
 			Assert.AreEqual(secondary, damage.Secondary);

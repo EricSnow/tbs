@@ -38,8 +38,8 @@ namespace TBS.Tests.Core
 				foreach (var targetType in _board.Catalog.Types)
 					for (var distance = 1; distance <= 4; ++distance)
 					{
-						var attacker = _board.Catalog.Create(type, new Player(1, 1), new Vector2(0, 0));
-						var target = _board.Catalog.Create(targetType, new Player(2, 2), new Vector2(distance, 0));
+						var attacker = _board.Catalog.Create(type, new Player(1, 1), new Point(0, 0));
+						var target = _board.Catalog.Create(targetType, new Player(2, 2), new Point(distance, 0));
 						attacker.Life = life;
 						target.Life = targetLife;
 						target.Defending = defending;
@@ -72,10 +72,10 @@ namespace TBS.Tests.Core
 			var target = _board.AddUnit("Infantry", _blue, 3, 0);
 			_board.Set(2, 0, "Mountain");
 
-			var forecast = attacker.Forecast(target, new Vector2(2, 0), _board.Terrains, _board.Buildings);
+			var forecast = attacker.Forecast(target, new Point(2, 0), _board.Terrains, _board.Buildings);
 
 			Assert.AreEqual(new AttackForecast(49, 19), forecast, "55 × 0.6 × 0.6 back");
-			Assert.AreEqual(new Vector2(0, 0), attacker.Position, "it hasn't moved");
+			Assert.AreEqual(new Point(0, 0), attacker.Position, "it hasn't moved");
 		}
 
 		[TestMethod]

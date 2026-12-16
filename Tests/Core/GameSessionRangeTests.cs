@@ -79,7 +79,7 @@ namespace TBS.Tests.Core
 		/// <summary>The last tile of the cheapest path to a tile, if the unit can get there this turn.</summary>
 		private static Node Reach(AStar search, Unit unit, int x, int y)
 		{
-			var path = search.FindPath(unit.Position.ToPoint(), new Point(x, y));
+			var path = search.FindPath(unit.Position, new Point(x, y));
 			return path != null && path.Last().DistanceTraveled <= unit.MovingDistance ? path.Last() : null;
 		}
 
@@ -89,7 +89,7 @@ namespace TBS.Tests.Core
 			var moves = new bool[Size, Size];
 			for (var y = 0; y < Size; ++y)
 				for (var x = 0; x < Size; ++x)
-					moves[y, x] = new Vector2(x, y) == unit.Position || Reach(search, unit, x, y) is { Occupied: false };
+					moves[y, x] = new Point(x, y) == unit.Position || Reach(search, unit, x, y) is { Occupied: false };
 			return moves;
 		}
 
@@ -100,7 +100,7 @@ namespace TBS.Tests.Core
 			for (var y = 0; y < Size; ++y)
 				for (var x = 0; x < Size; ++x)
 				{
-					if (new Vector2(x, y) != unit.Position)
+					if (new Point(x, y) != unit.Position)
 					{
 						var tile = unit.CanMoveAndAttack() ? Reach(search, unit, x, y) : null;
 						if (tile == null || tile.Occupied || real && tile.Friendly && tile.Unit == 2)
@@ -111,7 +111,7 @@ namespace TBS.Tests.Core
 						{
 							var distance = Math.Abs(tx - x) + Math.Abs(ty - y);
 							if (distance >= unit.RangeMin && distance <= unit.RangeMax)
-								attacks[ty, tx] = _board.Units.Any(u => u.Player != unit.Player && u.Position == new Vector2(tx, ty)) ? 2 : 1;
+								attacks[ty, tx] = _board.Units.Any(u => u.Player != unit.Player && u.Position == new Point(tx, ty)) ? 2 : 1;
 						}
 				}
 			return attacks;

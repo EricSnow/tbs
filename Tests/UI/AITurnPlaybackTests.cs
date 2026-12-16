@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Microsoft.Xna.Framework;
+using TBS.Core.Maps;
 using TBS.Core.Players;
 using TBS.Core.Session;
 using TBS.Core.Settings;
@@ -32,7 +33,7 @@ namespace TBS.Tests.UI
 		private GameSession AITurn()
 		{
 			var session = _board.Session();
-			session.Execute(GameSession.ContextEndTurn, GameSession.ActionEndTurn, Vector2.Zero);
+			session.Execute(GameSession.ContextEndTurn, GameSession.ActionEndTurn, Point.Zero);
 			Assert.IsTrue(session.IsAITurn);
 			return session;
 		}
@@ -85,8 +86,8 @@ namespace TBS.Tests.UI
 			// Two infantry that each move to capture a city.
 			var first = _board.AddUnit("Infantry", _ai, 8, 0);
 			var second = _board.AddUnit("Infantry", _ai, 8, 8);
-			_board.AddBuilding("City", null, 6, 0);
-			_board.AddBuilding("City", null, 6, 8);
+			_board.AddBuilding(BuildingType.City, null, 6, 0);
+			_board.AddBuilding(BuildingType.City, null, 6, 8);
 			var session = AITurn();
 			var playback = Playback(session, AISpeed.Normal);
 			Assert.IsTrue(playback.IsPlaying);
@@ -94,7 +95,7 @@ namespace TBS.Tests.UI
 			Wait(playback, 16);
 			Assert.AreEqual(1, _slides.Count);
 			Assert.AreSame(first, _slides[0].Step.Unit);
-			Assert.AreEqual(new Vector2(8, 0), _slides[0].Step.From);
+			Assert.AreEqual(new Point(8, 0), _slides[0].Step.From);
 			Assert.AreEqual(600, _slides[0].Milliseconds);
 			Assert.IsFalse(second.Moved);
 
@@ -145,14 +146,14 @@ namespace TBS.Tests.UI
 		public void Instant_PlaysEveryAITurnAtOnce()
 		{
 			var aiUnit = _board.AddUnit("Infantry", _ai, 8, 0);
-			_board.AddBuilding("City", null, 6, 0);
+			_board.AddBuilding(BuildingType.City, null, 6, 0);
 			var session = AITurn();
 			var playback = Playback(session, AISpeed.Instant);
 
 			Wait(playback, 16);
 
 			Assert.IsFalse(playback.IsPlaying);
-			Assert.AreEqual(new Vector2(6, 0), aiUnit.Position);
+			Assert.AreEqual(new Point(6, 0), aiUnit.Position);
 			Assert.AreEqual(1, session.CurrentPlayerNumber);
 			Assert.AreEqual(0, _slides.Count, "nothing is animated");
 		}
@@ -162,8 +163,8 @@ namespace TBS.Tests.UI
 		{
 			var first = _board.AddUnit("Infantry", _ai, 8, 0);
 			var second = _board.AddUnit("Infantry", _ai, 8, 8);
-			_board.AddBuilding("City", null, 6, 0);
-			_board.AddBuilding("City", null, 6, 8);
+			_board.AddBuilding(BuildingType.City, null, 6, 0);
+			_board.AddBuilding(BuildingType.City, null, 6, 8);
 			var session = AITurn();
 			var playback = Playback(session, AISpeed.Normal);
 			Wait(playback, 16);
@@ -171,13 +172,13 @@ namespace TBS.Tests.UI
 			playback.Skip();
 
 			Assert.IsTrue(second.Moved);
-			Assert.AreEqual(new Vector2(6, 8), second.Position);
+			Assert.AreEqual(new Point(6, 8), second.Position);
 			Assert.IsFalse(playback.IsPlaying);
 			Assert.AreEqual(1, session.CurrentPlayerNumber);
 			Assert.AreEqual(1, _slides.Count, "only the unit played before skipping slid");
 
 			// The next AI turn starts straight away, not after the old pause.
-			session.Execute(GameSession.ContextEndTurn, GameSession.ActionEndTurn, Vector2.Zero);
+			session.Execute(GameSession.ContextEndTurn, GameSession.ActionEndTurn, Point.Zero);
 			first.Moved = false;
 			Wait(playback, 1);
 			Assert.IsTrue(first.Moved);
