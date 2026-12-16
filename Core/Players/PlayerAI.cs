@@ -187,7 +187,7 @@ namespace TBS.Core.Players
 				// Nothing to capture nearby: board a carrier in reach, if any.
 				if (AITransport.NeedsLift(u, terrain, allBuildings, allUnits))
 				{
-					var carrier = AITransport.CarrierInReach(u, terrain, allUnits);
+					var carrier = AITransport.CarrierInReach(u, reach, allUnits);
 					if (carrier != null)
 					{
 						AITransport.Board(u, carrier, allUnits);

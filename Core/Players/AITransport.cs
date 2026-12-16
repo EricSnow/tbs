@@ -30,32 +30,29 @@ namespace TBS.Core.Players
 			var targets = Targets(unit.Player, buildings).ToList();
 			if (targets.Count == 0 || targets.Any(t => t.Position == unit.Position))
 				return false;
-			var pf = new AStar(terrain, allUnits, unit);
-			var start = unit.Position;
-			return !targets.Any(t =>
-			{
-				var path = pf.FindPath(start, t.Position);
-				return path != null && path.Any() && path.Last().DistanceTraveled <= TurnsBeforeALift * unit.MovingDistance;
-			});
+			var walk = new MovementRange(terrain, allUnits, unit, TurnsBeforeALift * unit.MovingDistance);
+			return !targets.Any(t => walk.CanReach(t.Position));
 		}
 
 		/// <summary>
 		/// A carrier of the unit's player that the unit can board and reach this turn,
 		/// the nearest first; or null.
 		/// </summary>
-		internal static Unit CarrierInReach(Unit unit, Terrain[,] terrain, List<Unit> allUnits)
+		/// <param name="unit">The unit to board.</param>
+		/// <param name="reach">Where the unit can get to this turn.</param>
+		/// <param name="allUnits">The units on the map.</param>
+		internal static Unit CarrierInReach(Unit unit, MovementRange reach, List<Unit> allUnits)
 		{
-			var pf = new AStar(terrain, allUnits, unit);
-			var start = unit.Position;
-			return allUnits
-				.Where(c => c.Player == unit.Player && unit.CanBoard(c) == BoardCheck.Allowed)
-				.Select(c => (Carrier: c, Path: pf.FindPath(start, c.Position)))
-				.Where(p => p.Path != null && p.Path.Any()
-					&& p.Path.Last().Position == p.Carrier.Position
-					&& p.Path.Last().DistanceTraveled <= unit.MovingDistance)
-				.OrderBy(p => p.Path.Last().DistanceTraveled)
-				.Select(p => p.Carrier)
-				.FirstOrDefault();
+			Unit nearest = null;
+			var nearestCost = int.MaxValue;
+			foreach (var carrier in allUnits)
+				if (carrier.Player == unit.Player && unit.CanBoard(carrier) == BoardCheck.Allowed
+					&& reach.TryGetCost(carrier.Position, out var cost) && cost < nearestCost)
+				{
+					nearest = carrier;
+					nearestCost = cost;
+				}
+			return nearest;
 		}
 
 		/// <summary>The unit boards a carrier, leaving the map.</summary>
@@ -172,17 +169,16 @@ namespace TBS.Core.Players
 		private static List<(Point Tile, float Cost)> ReachableTiles(Unit unit, Terrain[,] terrain, List<Unit> allUnits)
 		{
 			var tiles = new List<(Point, float)> { (unit.Position, 0) };
-			var pf = new AStar(terrain, allUnits, unit);
-			var start = unit.Position;
+			var reach = new MovementRange(terrain, allUnits, unit, unit.MovingDistance);
+			var start = reach.Start;
+
+			// Row by row, so ties between tiles go to the one the AI has always picked.
 			for (var y = Math.Max(start.Y - unit.MovingDistance, 0); y <= Math.Min(start.Y + unit.MovingDistance, terrain.GetLength(0) - 1); ++y)
 				for (var x = Math.Max(start.X - unit.MovingDistance, 0); x <= Math.Min(start.X + unit.MovingDistance, terrain.GetLength(1) - 1); ++x)
 				{
 					var tile = new Point(x, y);
-					if (tile == unit.Position || !unit.CanMove(tile, terrain, allUnits))
-						continue;
-					var path = pf.FindPath(start, new Point(x, y));
-					if (path != null && path.Any() && path.Last().DistanceTraveled <= unit.MovingDistance)
-						tiles.Add((tile, path.Last().DistanceTraveled));
+					if (tile != start && reach.UnitAt(tile) == null && reach.TryGetCost(tile, out var cost))
+						tiles.Add((tile, cost));
 				}
 			return tiles;
 		}

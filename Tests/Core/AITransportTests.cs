@@ -2,6 +2,7 @@
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Microsoft.Xna.Framework;
 using TBS.Core.Maps;
+using TBS.Core.Pathfinding;
 using TBS.Core.Players;
 using TBS.Core.Units;
 
@@ -28,6 +29,9 @@ namespace TBS.Tests.Core
 		private void Think() => _ai.Think(_board.Terrains, _board.Buildings, _board.Units, _board.Catalog);
 
 		private bool NeedsLift(Unit unit) => AITransport.NeedsLift(unit, _board.Terrains, _board.Buildings, _board.Units);
+
+		private Unit CarrierInReach(Unit unit) => AITransport.CarrierInReach(
+			unit, new MovementRange(_board.Terrains, _board.Units, unit, unit.MovingDistance), _board.Units);
 
 		// ----- Who wants a lift
 
@@ -98,7 +102,7 @@ namespace TBS.Tests.Core
 			var near = _board.AddUnit("Rig", _ai, 1, 1);
 			_board.AddUnit("Rig", _red, 1, 0);
 
-			Assert.AreSame(near, AITransport.CarrierInReach(infantry, _board.Terrains, _board.Units));
+			Assert.AreSame(near, CarrierInReach(infantry));
 		}
 
 		[TestMethod]
@@ -109,7 +113,7 @@ namespace TBS.Tests.Core
 			var full = _board.AddUnit("Recon", _ai, 1, 0);
 			AITransport.Board(_board.AddUnit("Mech", _ai, 1, 0), full, _board.Units);
 
-			Assert.IsNull(AITransport.CarrierInReach(infantry, _board.Terrains, _board.Units));
+			Assert.IsNull(CarrierInReach(infantry));
 		}
 
 		[TestMethod]

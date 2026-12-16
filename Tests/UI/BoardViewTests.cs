@@ -198,5 +198,19 @@ namespace TBS.Tests.UI
 			Assert.AreEqual(new Point(0, 10), BoardView.KeepInside(new Point(-5, 10), size, bounds));
 			Assert.AreEqual(new Point(0, 0), BoardView.KeepInside(new Point(50, 50), new Point(200, 200), bounds), "too big: top-left wins");
 		}
+
+		[TestMethod]
+		public void LabelAbove_IsCentredOverTheTile_AndStaysInside()
+		{
+			var view = new BoardView(new Rectangle(0, 0, 100, 100));
+			view.Fit(new Rectangle(0, 50, 200, 200)); // twice the size, 50 pixels down
+			var bounds = new Rectangle(0, 0, 200, 300);
+			var tile = new Point(10, 10);
+
+			Assert.AreEqual(new Point(90, 140), view.LabelAbove(new Point(5, 5), tile, new Point(40, 10), bounds));
+			Assert.AreEqual(new Point(0, 40), view.LabelAbove(new Point(0, 0), tile, new Point(40, 10), bounds), "left edge");
+			Assert.AreEqual(new Point(160, 40), view.LabelAbove(new Point(9, 0), tile, new Point(40, 10), bounds), "right edge");
+			Assert.AreEqual(new Point(90, 0), view.LabelAbove(new Point(5, 0), tile, new Point(40, 60), bounds), "top edge");
+		}
 	}
 }
