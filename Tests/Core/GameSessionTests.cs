@@ -837,6 +837,44 @@ namespace TBS.Tests.Core
 		}
 
 		[TestMethod]
+		public void EndTurn_ARigResuppliesTheUnitsNextToIt_WhenItsPlayersTurnStarts()
+		{
+			_board.AddUnit("Rig", _red, 1, 1);
+			var nextTo = _board.AddUnit("Tank", _red, 1, 2);
+			var diagonal = _board.AddUnit("Tank", _red, 2, 2);
+			var enemy = _board.AddUnit("Tank", _blue, 1, 3);
+			var session = _board.Session();
+			FireOnce(_board, nextTo, enemy);
+			FireOnce(_board, enemy, nextTo);
+			FireOnce(_board, diagonal, _board.Catalog.Create("Tank", _blue, new Point(3, 2)));
+
+			session.EndTurn();
+			Assert.AreEqual(5, nextTo.Ammo, "blue's turn");
+
+			session.EndTurn();
+			Assert.AreEqual(6, nextTo.Ammo, "red's turn again");
+			Assert.AreEqual(5, diagonal.Ammo, "diagonals don't count");
+			Assert.AreEqual(5, enemy.Ammo, "the Rig isn't blue's");
+		}
+
+		[TestMethod]
+		public void EndTurn_ACarrierResuppliesTheUnitsAboard_WhenItsPlayersTurnStarts()
+		{
+			var enemy = _board.AddUnit("Tank", _blue, 1, 0);
+			var lander = _board.AddUnit("Lander", _red, 0, 0);
+			var aboard = _board.Catalog.Create("Tank", _red, lander.Position);
+			var session = _board.Session();
+			FireOnce(_board, aboard, enemy);
+			aboard.Board(lander);
+
+			session.EndTurn();
+			Assert.AreEqual(5, aboard.Ammo, "blue's turn");
+
+			session.EndTurn();
+			Assert.AreEqual(6, aboard.Ammo, "red's turn again");
+		}
+
+		[TestMethod]
 		public void EndTurn_TheInformationBoxShowsTheRefilledAmmo()
 		{
 			var tank = _board.AddUnit("Tank", _red, 0, 0);
