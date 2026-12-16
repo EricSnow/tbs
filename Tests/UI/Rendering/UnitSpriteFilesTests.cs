@@ -8,7 +8,7 @@ namespace TBS.Tests.UI.Rendering
 	public class UnitSpriteFilesTests
 	{
 		[TestMethod]
-		public void EveryUnitInUnitsXml_HasASprite()
+		public void EveryUnitInUnitsJson_HasASprite()
 		{
 			CollectionAssert.AreEquivalent(TestData.UnitTypes().ToList(), UnitSpriteFiles.Names.Keys.ToList());
 		}

@@ -9,8 +9,8 @@ namespace TBS.Core.Maps
 	/// <summary>A building on the map, owned by a player or neutral.</summary>
 	public class Building
 	{
-		/// <summary>Building type, such as "Headquarter", "City" or "Factory".</summary>
-		public string Type { get; set; }
+		/// <summary>The type of building.</summary>
+		public BuildingType Type { get; set; }
 		/// <summary>
 		/// Whether an enemy capture made this building neutral during the last round
 		/// (#77). It stays marked until the start of that enemy's next turn.
@@ -27,7 +27,7 @@ namespace TBS.Core.Maps
 		internal Player HomePlayer { get; }
 
 		/// <summary>Tile position (x, y).</summary>
-		public Vector2 Position { get; private set; }
+		public Point Position { get; private set; }
 
 		/// <summary>
 		/// Defence stars for a unit on the building (#85), in place of the terrain's:
@@ -51,7 +51,7 @@ namespace TBS.Core.Maps
 			}
 		}
 
-		internal Building(string type, Player player, Vector2 position)
+		internal Building(BuildingType type, Player player, Point position)
 		{
 			Type = type;
 			_player = player;
@@ -59,7 +59,7 @@ namespace TBS.Core.Maps
 			if (_player != null)
 			{
 				_player.Buildings.Add(this);
-				if (Type == "Headquarter")
+				if (Type == BuildingType.Headquarter)
 				{
 					_player.Headquarter = this;
 					HomePlayer = _player;
@@ -68,7 +68,7 @@ namespace TBS.Core.Maps
 		}
 
 		/// <summary>Puts a building back as it was in a saved game (#95), where a headquarters may no longer be its home player's.</summary>
-		internal Building(string type, Player player, Vector2 position, Player homePlayer, Player neutralizedBy)
+		internal Building(BuildingType type, Player player, Point position, Player homePlayer, Player neutralizedBy)
 		{
 			Type = type;
 			Position = position;

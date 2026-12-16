@@ -80,13 +80,14 @@ namespace TBS.Core.Saves
 
 		private static Building[,] CreateBuildings(IReadOnlyList<SavedBuilding> saved, Player[] players, Terrain[,] terrains)
 		{
+			var types = GameData.BuildingTypes.ToDictionary(t => t.ToString());
 			var buildings = new Building[terrains.GetLength(0), terrains.GetLength(1)];
 			foreach (var b in saved)
 			{
-				Check(GameData.BuildingTypes.Contains(b.Type), $"unknown building \"{b.Type}\"");
+				Check(b.Type != null && types.ContainsKey(b.Type), $"unknown building \"{b.Type}\"");
 				CheckOnMap(b.X, b.Y, terrains);
 				Check(buildings[b.Y, b.X] == null, $"there are two buildings at {b.X}, {b.Y}");
-				buildings[b.Y, b.X] = new Building(b.Type, PlayerOrNobody(b.Owner, players), new Vector2(b.X, b.Y),
+				buildings[b.Y, b.X] = new Building(types[b.Type], PlayerOrNobody(b.Owner, players), new Point(b.X, b.Y),
 					PlayerOrNobody(b.HomePlayer, players), PlayerOrNobody(b.NeutralizedBy, players));
 			}
 			return buildings;
@@ -103,7 +104,7 @@ namespace TBS.Core.Saves
 				Check(u.Owner != 0, $"the {u.Type} at {u.X}, {u.Y} belongs to nobody");
 				CheckOnMap(u.X, u.Y, terrains);
 				Check(u.Life >= 1 && u.Life <= Unit.MaxLife, $"the {u.Type} at {u.X}, {u.Y} must have a life from 1 to {Unit.MaxLife}");
-				return catalog.Create(u.Type, PlayerOrNobody(u.Owner, players), new Vector2(u.X, u.Y));
+				return catalog.Create(u.Type, PlayerOrNobody(u.Owner, players), new Point(u.X, u.Y));
 			}).ToList();
 
 			// Each unit is in one place: on the map, or aboard a carrier that is.

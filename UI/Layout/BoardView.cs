@@ -150,6 +150,17 @@ namespace TBS.UI.Layout
 		}
 
 		/// <summary>
+		/// Top-left on screen of a label centred just above a tile, moved if needed to stay
+		/// inside the bounds.
+		/// </summary>
+		public Point LabelAbove(Point tile, Point tileSize, Point labelSize, Rectangle bounds)
+		{
+			var topCentre = WorldToScreen(new Vector2((tile.X + 0.5f) * tileSize.X, tile.Y * tileSize.Y));
+			var position = new Vector2(topCentre.X - labelSize.X / 2f, topCentre.Y - labelSize.Y);
+			return KeepInside(position.ToPoint(), labelSize, bounds);
+		}
+
+		/// <summary>
 		/// Moves a box (such as a context menu) so it stays inside the bounds,
 		/// preferring its requested position.
 		/// </summary>

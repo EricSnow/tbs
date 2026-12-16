@@ -31,7 +31,7 @@ namespace TBS.Core.Pathfinding
 		{
 			_units = new UnitsByTile(units);
 			_player = unit.Player;
-			Start = new Point((int)unit.Position.X, (int)unit.Position.Y);
+			Start = unit.Position;
 			Fill(map, unit, maxCost);
 		}
 
@@ -49,6 +49,9 @@ namespace TBS.Core.Pathfinding
 		{
 			return _costs.ContainsKey(tile);
 		}
+
+		/// <summary>Every tile within the budget, including <see cref="Start"/>, in no particular order.</summary>
+		internal IReadOnlyCollection<Point> Tiles => _costs.Keys;
 
 		/// <summary>The unit on a tile, or null if there is none.</summary>
 		internal Unit UnitAt(Point tile)
@@ -86,7 +89,8 @@ namespace TBS.Core.Pathfinding
 			}
 		}
 
-		private bool IsEnemy(Point tile)
+		/// <summary>Whether a unit of another player is on a tile, reachable or not.</summary>
+		internal bool IsEnemy(Point tile)
 		{
 			var under = _units.At(tile);
 			return under != null && under.Player != _player;

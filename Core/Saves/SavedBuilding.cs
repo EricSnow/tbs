@@ -1,7 +1,7 @@
 ﻿namespace TBS.Core.Saves
 {
 	/// <summary>A building in a <see cref="SavedGame"/>. Players are numbers (1-based), or 0 for nobody.</summary>
-	/// <param name="Type">Building type, one of <see cref="Maps.GameData.BuildingTypes"/>.</param>
+	/// <param name="Type">Name of a <see cref="Maps.BuildingType"/>.</param>
 	/// <param name="X">Column, starting at 0.</param>
 	/// <param name="Y">Row, starting at 0.</param>
 	/// <param name="Owner">The player it belongs to, or 0 when neutral.</param>

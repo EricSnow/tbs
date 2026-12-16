@@ -28,7 +28,7 @@ Settings and the maps you create or edit in the map editor are saved per user, i
 ```
 dotnet test --project Tests/TBS.Tests.csproj
 ```
-Visual Studio's Test Explorer runs them too. Test data comes from the game itself: `Units.xml`, `DamageChart.xml`, the maps in `UI/Content/Maps` and the `.resx` files are copied next to the tests.
+Visual Studio's Test Explorer runs them too. Test data comes from the game itself: `Units.json`, `DamageChart.json`, the maps in `UI/Content/Maps` and the `.resx` files are copied next to the tests.
 
 ### Code coverage
 * CI measures line coverage of the **game logic**: the `TBS.Core`, `TBS.UI` and `TBS.AI` assemblies, without the UI's screens and screen management (`TBS.UI.Screens`, `TBS.UI.ScreenManagement`) and without code marked `[ExcludeFromCodeCoverage]`.
@@ -53,8 +53,11 @@ How the AI buys units can be tuned without recompiling, in `Content/AI/Purchase.
 
 [`AI_SETTINGS.md`](AI_SETTINGS.md) explains each setting, how the AI uses them, example files, and what happens when the file has a mistake.
 
+## Units and damage
+Unit prices, movement, weapons and so on are in `Content/Units.json` in the game's folder (`UI/Content/Units.json` in the code), and the damage each unit does to every other in `Content/DamageChart.json` next to it. A comment at the top of each file explains its format. The game reads them when a game starts.
+
 ## Update notes
 The [TBS wiki](https://github.com/EricSnow/tbs/wiki) has a page for every moderate or major update: what changed for players and in the code, newest first.
 
 ---
-Last update: 2026-12-14, [Damage chart in a file](https://github.com/EricSnow/tbs/wiki/Update-2026%E2%80%9012%E2%80%9014-Damage-chart-in-a-file)
+Last update: 2026-12-15, [Units and damage chart as JSON](https://github.com/EricSnow/tbs/wiki/Update-2026%E2%80%9012%E2%80%9015-Units-and-damage-chart-as-JSON)

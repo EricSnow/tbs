@@ -169,8 +169,8 @@ namespace TBS.Tests.Core
 			var session = _board.Session();
 			session.Select(moving);
 
-			Assert.AreEqual(GameSession.ContextMerge, session.MenuForSelectedUnit(new Vector2(1, 0)).Context);
-			Assert.IsNull(session.MenuForSelectedUnit(new Vector2(0, 1)), "full life");
+			Assert.AreEqual(GameSession.ContextMerge, session.MenuForSelectedUnit(new Point(1, 0)).Context);
+			Assert.IsNull(session.MenuForSelectedUnit(new Point(0, 1)), "full life");
 		}
 
 		[TestMethod]
@@ -182,7 +182,7 @@ namespace TBS.Tests.Core
 			var session = _board.Session();
 			session.Select(moving);
 
-			Assert.IsNull(session.MenuForSelectedUnit(new Vector2(1, 0)));
+			Assert.IsNull(session.MenuForSelectedUnit(new Point(1, 0)));
 		}
 
 		[TestMethod]
@@ -195,13 +195,13 @@ namespace TBS.Tests.Core
 			var session = _board.Session();
 			session.Select(moving);
 
-			session.Execute(GameSession.ContextMerge, GameSession.ActionMerge, new Vector2(1, 0));
+			session.Execute(GameSession.ContextMerge, GameSession.ActionMerge, new Point(1, 0));
 
 			CollectionAssert.DoesNotContain(session.Units, moving);
 			Assert.AreEqual(100, other.Life);
 			Assert.AreEqual(450, _red.Money);
 			Assert.IsNull(session.SelectedUnit);
-			Assert.AreSame(other, session.UnitAt(new Vector2(1, 0)));
+			Assert.AreSame(other, session.UnitAt(new Point(1, 0)));
 		}
 
 		[TestMethod]
@@ -213,8 +213,8 @@ namespace TBS.Tests.Core
 			var session = _board.Session();
 			session.Select(moving);
 
-			session.Execute(GameSession.ContextMerge, GameSession.ActionMerge, new Vector2(1, 0));
-			session.Execute(GameSession.ContextMerge, GameSession.ActionMerge, new Vector2(5, 5));
+			session.Execute(GameSession.ContextMerge, GameSession.ActionMerge, new Point(1, 0));
+			session.Execute(GameSession.ContextMerge, GameSession.ActionMerge, new Point(5, 5));
 
 			CollectionAssert.Contains(session.Units, moving);
 			Assert.AreSame(moving, session.SelectedUnit);

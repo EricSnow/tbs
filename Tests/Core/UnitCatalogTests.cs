@@ -1,13 +1,11 @@
 ﻿using System;
 using System.IO;
 using System.Linq;
-using System.Text;
-using System.Xml;
-using System.Xml.Linq;
 using FakeItEasy;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Microsoft.Xna.Framework;
 using TBS.Core.IO;
+using TBS.Core.Maps;
 using TBS.Core.Players;
 using TBS.Core.Units;
 
@@ -16,73 +14,39 @@ namespace TBS.Tests.Core
 	[TestClass]
 	public class UnitCatalogTests
 	{
-		private readonly UnitCatalog _catalog = UnitCatalog.FromXml(TestData.UnitsXml(), TestData.DamageChartXml());
+		private readonly UnitCatalog _catalog = TestData.Catalog();
 
 		[TestMethod]
 		public void Load_FromFileSystem_ReadsTheUnitsAndDamageChartFiles()
 		{
 			var fileSystem = A.Fake<IFileSystem>();
-			var xml = File.ReadAllBytes(TestData.UnitsFile);
+			var units = File.ReadAllBytes(TestData.UnitsFile);
 			var chart = File.ReadAllBytes(TestData.DamageChartFile);
-			A.CallTo(() => fileSystem.OpenRead("units.xml")).ReturnsLazily(() => new MemoryStream(xml));
-			A.CallTo(() => fileSystem.OpenRead("chart.xml")).ReturnsLazily(() => new MemoryStream(chart));
+			A.CallTo(() => fileSystem.OpenRead("units.json")).ReturnsLazily(() => new MemoryStream(units));
+			A.CallTo(() => fileSystem.OpenRead("chart.json")).ReturnsLazily(() => new MemoryStream(chart));
 
-			var catalog = UnitCatalog.Load(fileSystem, "units.xml", "chart.xml");
+			var catalog = UnitCatalog.Load(fileSystem, "units.json", "chart.json");
 
-			A.CallTo(() => fileSystem.OpenRead("units.xml")).MustHaveHappenedOnceExactly();
-			A.CallTo(() => fileSystem.OpenRead("chart.xml")).MustHaveHappenedOnceExactly();
+			A.CallTo(() => fileSystem.OpenRead("units.json")).MustHaveHappenedOnceExactly();
+			A.CallTo(() => fileSystem.OpenRead("chart.json")).MustHaveHappenedOnceExactly();
 			Assert.AreEqual(1500, catalog.Price("Infantry"));
 			Assert.AreEqual(75, catalog.BaseDamage("Tank", "Infantry"));
 		}
 
 		[TestMethod]
-		public void Load_FromAFileWithADtd_RefusesIt()
+		public void Parse_AMistakeInEitherFile_Throws()
 		{
-			var fileSystem = A.Fake<IFileSystem>();
-			var xml = Encoding.UTF8.GetBytes(
-				"<?xml version=\"1.0\"?>\n<!DOCTYPE Units [<!ENTITY price \"1\">]>\n" +
-				"<Units><Unit Name=\"Infantry\" Price=\"&price;\" /></Units>");
-			A.CallTo(() => fileSystem.OpenRead("units.xml")).ReturnsLazily(() => new MemoryStream(xml));
+			var units = File.ReadAllText(TestData.UnitsFile);
+			var chart = File.ReadAllText(TestData.DamageChartFile);
 
-			Assert.ThrowsExactly<XmlException>(() => UnitCatalog.Load(fileSystem, "units.xml", "chart.xml"));
-		}
-
-		[TestMethod]
-		public void Load_ADamageChartWithADtd_RefusesIt()
-		{
-			var fileSystem = A.Fake<IFileSystem>();
-			var units = File.ReadAllBytes(TestData.UnitsFile);
-			var chart = Encoding.UTF8.GetBytes(
-				"<?xml version=\"1.0\"?>\n<!DOCTYPE DamageChart [<!ENTITY d \"55/0\">]>\n" +
-				"<DamageChart><Attacker Type=\"Tank\" DefaultLand=\"&d;\" /></DamageChart>");
-			A.CallTo(() => fileSystem.OpenRead("units.xml")).ReturnsLazily(() => new MemoryStream(units));
-			A.CallTo(() => fileSystem.OpenRead("chart.xml")).ReturnsLazily(() => new MemoryStream(chart));
-
-			Assert.ThrowsExactly<XmlException>(() => UnitCatalog.Load(fileSystem, "units.xml", "chart.xml"));
-		}
-
-		[TestMethod]
-		public void FromXml_WithoutUnitsRoot_Throws()
-		{
-			Assert.ThrowsExactly<InvalidDataException>(() => UnitCatalog.FromXml(XDocument.Parse("<Things />"), TestData.DamageChartXml()));
-		}
-
-		[TestMethod]
-		public void FromXml_WithAnInvalidUnit_Throws()
-		{
-			var units = TestData.UnitsXml();
-			units.Root.Element("Unit").SetAttributeValue("Price", "free");
-
-			Assert.ThrowsExactly<InvalidDataException>(() => UnitCatalog.FromXml(units, TestData.DamageChartXml()));
+			StringAssert.StartsWith(Assert.ThrowsExactly<InvalidDataException>(() => UnitCatalog.Parse("[]", chart)).Message, "Units.json");
+			StringAssert.StartsWith(Assert.ThrowsExactly<InvalidDataException>(() => UnitCatalog.Parse(units, "[]")).Message, "DamageChart.json");
 		}
 
 		[TestMethod]
 		public void Catalogues_AreIndependent()
 		{
-			var units = TestData.UnitsXml();
-			units.Root.Element("Unit").SetAttributeValue("Price", "999");
-
-			var custom = UnitCatalog.FromXml(units, TestData.DamageChartXml());
+			var custom = TestData.CatalogWithPrice("Infantry", 999);
 
 			Assert.AreEqual(999, custom.Price("Infantry"));
 			Assert.AreEqual(1500, _catalog.Price("Infantry"));
@@ -109,11 +73,11 @@ namespace TBS.Tests.Core
 		[TestMethod]
 		public void Create_UnitKeepsItsCatalogue()
 		{
-			var other = UnitCatalog.FromXml(TestData.UnitsXml(), TestData.DamageChartXml());
+			var other = TestData.Catalog();
 			var player = new Player(1, 1);
 
-			Assert.AreSame(_catalog, _catalog.Create("Tank", player, Vector2.Zero).Catalog);
-			Assert.AreSame(other, other.Create("Tank", player, Vector2.Zero).Catalog);
+			Assert.AreSame(_catalog, _catalog.Create("Tank", player, Point.Zero).Catalog);
+			Assert.AreSame(other, other.Create("Tank", player, Point.Zero).Catalog);
 		}
 
 		[TestMethod]
@@ -122,20 +86,20 @@ namespace TBS.Tests.Core
 			var player = new Player(1, 1);
 
 			Assert.AreSame(
-				_catalog.Create("Tank", player, Vector2.Zero).Definition,
-				_catalog.Create("Tank", player, Vector2.One).Definition);
+				_catalog.Create("Tank", player, Point.Zero).Definition,
+				_catalog.Create("Tank", player, new Point(1, 1)).Definition);
 		}
 
 		[TestMethod]
-		public void EveryUnitInUnitsXml_CanBeCreated()
+		public void EveryUnitInUnitsJson_CanBeCreated()
 		{
 			var player = new Player(1, 1);
 			foreach (var type in TestData.UnitTypes())
 			{
-				var unit = _catalog.Create(type, player, new Vector2(2, 3));
+				var unit = _catalog.Create(type, player, new Point(2, 3));
 				Assert.IsNotNull(unit, type);
 				Assert.AreEqual(type, unit.Type);
-				Assert.AreEqual(new Vector2(2, 3), unit.Position);
+				Assert.AreEqual(new Point(2, 3), unit.Position);
 				Assert.AreEqual(100, unit.Life);
 				Assert.AreSame(player, unit.Player);
 			}
@@ -143,9 +107,9 @@ namespace TBS.Tests.Core
 		}
 
 		[TestMethod]
-		public void Unit_ReadsStatsFromUnitsXml()
+		public void Unit_ReadsStatsFromUnitsJson()
 		{
-			var mech = _catalog.Create("Mech", new Player(1, 1), Vector2.Zero);
+			var mech = _catalog.Create("Mech", new Player(1, 1), Point.Zero);
 
 			Assert.AreEqual(2, mech.MovingDistance);
 			Assert.AreEqual(2, mech.VisionDistance);
@@ -159,14 +123,14 @@ namespace TBS.Tests.Core
 			Assert.AreEqual(UnitType.Infantry, mech.UType);
 			Assert.AreEqual(Weapon.Bazooka, mech.MainWeapon);
 			Assert.AreEqual(Weapon.MachineGun, mech.SecondaryWeapon);
-			Assert.AreEqual("Factory", mech.Building);
+			Assert.AreEqual(BuildingType.Factory, mech.Building);
 			Assert.IsFalse(mech.Moved);
 		}
 
 		[TestMethod]
 		public void Unit_WithoutWeapons_HasNoneForBoth()
 		{
-			var copter = _catalog.Create("Transport Copter", new Player(1, 1), Vector2.Zero);
+			var copter = _catalog.Create("Transport Copter", new Player(1, 1), Point.Zero);
 
 			Assert.AreEqual(Weapon.None, copter.MainWeapon);
 			Assert.AreEqual(Weapon.None, copter.SecondaryWeapon);
@@ -194,29 +158,19 @@ namespace TBS.Tests.Core
 		public void Rig_HasAMachineGunLikeInfantry()
 		{
 			var player = new Player(1, 1);
-			var rig = _catalog.Create("Rig", player, Vector2.Zero);
+			var rig = _catalog.Create("Rig", player, Point.Zero);
 
 			Assert.AreEqual(Weapon.MachineGun, rig.SecondaryWeapon);
 			Assert.AreEqual(1, rig.RangeMin);
 			Assert.AreEqual(1, rig.RangeMax);
 			foreach (var defender in TestData.UnitTypes())
 			{
-				var target = _catalog.Create(defender, player, Vector2.Zero);
+				var target = _catalog.Create(defender, player, Point.Zero);
 				Assert.AreEqual(
-					_catalog.Damage(_catalog.Create("Infantry", player, Vector2.Zero), target),
+					_catalog.Damage(_catalog.Create("Infantry", player, Point.Zero), target),
 					_catalog.Damage(rig, target),
 					defender);
 			}
-		}
-
-		[TestMethod]
-		public void FromXml_WithAnUnknownCargoType_Throws()
-		{
-			var units = TestData.UnitsXml();
-			units.Root.Elements().Single(e => e.Attribute("Name").Value == "Rig").SetAttributeValue("CanCarry", "Infantry,Dragon");
-
-			var error = Assert.ThrowsExactly<InvalidDataException>(() => UnitCatalog.FromXml(units, TestData.DamageChartXml()));
-			StringAssert.Contains(error.Message, "Dragon");
 		}
 
 		[TestMethod]
@@ -233,9 +187,9 @@ namespace TBS.Tests.Core
 		[DataRow("Bomber", 6, 0, "")]
 		[DataRow("Missile Truck", 1, 0, "")]
 		[DataRow("Battleship", 999, 0, "")]
-		public void UnitsXml_CarryValues(string type, int size, int capacity, string canCarry)
+		public void UnitsJson_CarryValues(string type, int size, int capacity, string canCarry)
 		{
-			var definition = _catalog.Create(type, new Player(1, 1), Vector2.Zero).Definition;
+			var definition = _catalog.Create(type, new Player(1, 1), Point.Zero).Definition;
 
 			Assert.AreEqual(size, definition.CarrySize);
 			Assert.AreEqual(capacity, definition.CarryCapacity);
@@ -247,7 +201,7 @@ namespace TBS.Tests.Core
 		{
 			var player = new Player(1, 1);
 
-			Assert.IsNull(_catalog.Create("Dragon", player, Vector2.Zero));
+			Assert.IsNull(_catalog.Create("Dragon", player, Point.Zero));
 			Assert.AreEqual(0, player.Units.Count);
 		}
 
@@ -256,7 +210,7 @@ namespace TBS.Tests.Core
 		{
 			var player = new Player(1, 1, 2000);
 
-			var unit = _catalog.Create("Infantry", player, Vector2.Zero, true);
+			var unit = _catalog.Create("Infantry", player, Point.Zero, true);
 
 			Assert.IsNotNull(unit);
 			Assert.AreEqual(500, player.Money);
@@ -267,7 +221,7 @@ namespace TBS.Tests.Core
 		{
 			var player = new Player(1, 1, 1000);
 
-			Assert.IsNull(_catalog.Create("Infantry", player, Vector2.Zero, true));
+			Assert.IsNull(_catalog.Create("Infantry", player, Point.Zero, true));
 			Assert.AreEqual(1000, player.Money);
 			Assert.AreEqual(0, player.Units.Count);
 		}
@@ -281,12 +235,12 @@ namespace TBS.Tests.Core
 		}
 
 		[TestMethod]
-		[DataRow("Factory", 15, 1500)]
-		[DataRow("Port", 6, 6000)]
-		[DataRow("Airport", 5, 5000)]
-		[DataRow("City", 0, 0)]
-		[DataRow("Headquarter", 0, 0)]
-		public void GetPrices_ListsTheUnitsABuildingProduces(string building, int count, int cheapest)
+		[DataRow(BuildingType.Factory, 15, 1500)]
+		[DataRow(BuildingType.Port, 6, 6000)]
+		[DataRow(BuildingType.Airport, 5, 5000)]
+		[DataRow(BuildingType.City, 0, 0)]
+		[DataRow(BuildingType.Headquarter, 0, 0)]
+		public void GetPrices_ListsTheUnitsABuildingProduces(BuildingType building, int count, int cheapest)
 		{
 			var prices = _catalog.GetPrices(building);
 
@@ -304,8 +258,8 @@ namespace TBS.Tests.Core
 		{
 			var player = new Player(1, 1);
 			var damage = _catalog.Damage(
-				_catalog.Create(attacker, player, Vector2.Zero),
-				_catalog.Create(defender, player, Vector2.Zero));
+				_catalog.Create(attacker, player, Point.Zero),
+				_catalog.Create(defender, player, Point.Zero));
 
 			Assert.AreEqual(main, damage.Main);
 			Assert.AreEqual(secondary, damage.Secondary);

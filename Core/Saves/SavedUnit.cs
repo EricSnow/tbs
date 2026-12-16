@@ -3,7 +3,7 @@
 namespace TBS.Core.Saves
 {
 	/// <summary>A unit in a <see cref="SavedGame"/>.</summary>
-	/// <param name="Type">Unit type, as named in Units.xml.</param>
+	/// <param name="Type">Unit type, as named in Units.json.</param>
 	/// <param name="Owner">Number (1-based) of the player it belongs to.</param>
 	/// <param name="X">Column, starting at 0.</param>
 	/// <param name="Y">Row, starting at 0.</param>

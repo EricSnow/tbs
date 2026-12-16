@@ -19,7 +19,7 @@ namespace TBS.Core.Pathfinding
 			if (units == null)
 				return;
 			foreach (var unit in units)
-				_units.TryAdd(new Point((int)unit.Position.X, (int)unit.Position.Y), unit);
+				_units.TryAdd(unit.Position, unit);
 		}
 
 		/// <summary>The unit on a tile, or null if there is none.</summary>

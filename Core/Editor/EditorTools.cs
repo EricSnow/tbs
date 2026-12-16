@@ -35,8 +35,8 @@ namespace TBS.Core.Editor
 		/// <summary>Terrain index painted by <see cref="EditorTool.Terrain"/>.</summary>
 		public int Terrain { get; set; }
 
-		/// <summary>Building type index placed by <see cref="EditorTool.Building"/>.</summary>
-		public int Building { get; set; }
+		/// <summary>Building type placed by <see cref="EditorTool.Building"/>.</summary>
+		public BuildingType Building { get; set; }
 
 		/// <summary>
 		/// Unit type placed by <see cref="EditorTool.Unit"/>, or put aboard a carrier of

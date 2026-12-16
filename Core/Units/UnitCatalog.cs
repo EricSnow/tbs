@@ -2,17 +2,16 @@
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using System.Xml;
-using System.Xml.Linq;
 using Microsoft.Xna.Framework;
 using TBS.Core.IO;
+using TBS.Core.Maps;
 using TBS.Core.Players;
 
 namespace TBS.Core.Units
 {
 	/// <summary>
-	/// The unit types a game is played with: their definitions from Units.xml and the
-	/// damage each type does to every other from DamageChart.xml. Load one per game
+	/// The unit types a game is played with: their definitions from Units.json and the
+	/// damage each type does to every other from DamageChart.json. Load one per game
 	/// and pass it on (#90).
 	/// </summary>
 	public sealed class UnitCatalog
@@ -26,36 +25,25 @@ namespace TBS.Core.Units
 			_damage = damage;
 		}
 
-		/// <summary>Loads the units from Content/Units.xml and Content/DamageChart.xml in the game folder.</summary>
+		/// <summary>Loads the units from Content/Units.json and Content/DamageChart.json in the game folder.</summary>
 		public static UnitCatalog Load() => Load(PhysicalFileSystem.Instance, GamePaths.UnitsFile, GamePaths.DamageChartFile);
 
-		/// <summary>Loads the units from a Units.xml file and a DamageChart.xml file.</summary>
+		/// <summary>Loads the units from a Units.json file and a DamageChart.json file.</summary>
 		internal static UnitCatalog Load(IFileSystem fileSystem, string unitsFile, string damageChartFile) =>
-			FromXml(ReadXml(fileSystem, unitsFile), ReadXml(fileSystem, damageChartFile));
+			Parse(ReadText(fileSystem, unitsFile), ReadText(fileSystem, damageChartFile));
 
-		private static XDocument ReadXml(IFileSystem fileSystem, string file)
+		private static string ReadText(IFileSystem fileSystem, string file)
 		{
-			// The unit files never need a DTD; refusing them rules out entity tricks
-			// (huge expansions, external files) from an edited or replaced file.
-			var settings = new XmlReaderSettings { DtdProcessing = DtdProcessing.Prohibit };
-			using (var stream = fileSystem.OpenRead(file))
-			using (var reader = XmlReader.Create(stream, settings))
-				return XDocument.Load(reader);
+			using (var reader = new StreamReader(fileSystem.OpenRead(file)))
+				return reader.ReadToEnd();
 		}
 
-		/// <summary>Reads the unit definitions from a Units.xml document and the damage chart from a DamageChart.xml one.</summary>
-		/// <exception cref="InvalidDataException">A unit can't be read, can carry a type that isn't a unit, or the damage chart is wrong (see <see cref="DamageChart"/>).</exception>
-		internal static UnitCatalog FromXml(XDocument doc, XDocument damageChart)
+		/// <summary>Reads the unit definitions from the text of a Units.json file and the damage chart from a DamageChart.json one.</summary>
+		/// <exception cref="InvalidDataException">One of them is wrong (see <see cref="UnitDefinitionReader"/> and <see cref="DamageChartReader"/>).</exception>
+		internal static UnitCatalog Parse(string units, string damageChart)
 		{
-			var root = doc.Element("Units");
-			if (root == null)
-				throw new InvalidDataException("Error in units XML file. No <Units> root.");
-
-			var definitions = root.Elements().Select(UnitDefinition.FromXml).ToDictionary(d => d.Name);
-			foreach (var carrier in definitions.Values)
-				foreach (var cargo in carrier.CanCarry.Where(c => !definitions.ContainsKey(c)))
-					throw new InvalidDataException($"Units.xml: unit '{carrier.Name}' can carry '{cargo}', which is not a unit.");
-			return new UnitCatalog(definitions, DamageChart.Read(damageChart, definitions));
+			var definitions = UnitDefinitionReader.ReadAll(units);
+			return new UnitCatalog(definitions, DamageChartReader.Read(damageChart, definitions));
 		}
 
 		/// <summary>Every unit type in the catalogue.</summary>
@@ -71,7 +59,7 @@ namespace TBS.Core.Units
 		internal int Price(string type) => IsKnown(type) ? _units[type].Price : -1;
 
 		/// <summary>The unit types a type of building produces, with their prices.</summary>
-		internal Dictionary<string, int> GetPrices(string building) =>
+		internal Dictionary<string, int> GetPrices(BuildingType building) =>
 			_units
 				.Where(u => u.Value.Building == building)
 				.ToDictionary(u => u.Key, u => u.Value.Price);
@@ -94,7 +82,7 @@ namespace TBS.Core.Units
 		}
 
 		/// <summary>Creates a unit for a player; with <paramref name="pay"/>, charges its price. Returns null for an unknown type or when the player can't pay.</summary>
-		public Unit Create(string type, Player player, Vector2 position, bool pay = false)
+		public Unit Create(string type, Player player, Point position, bool pay = false)
 		{
 			var definition = Definition(type);
 			if (definition == null)

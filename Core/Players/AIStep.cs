@@ -9,7 +9,7 @@ namespace TBS.Core.Players
 	/// </summary>
 	public sealed class AIStep
 	{
-		internal AIStep(Unit unit, Vector2 from)
+		internal AIStep(Unit unit, Point from)
 		{
 			Unit = unit;
 			From = from;
@@ -21,6 +21,6 @@ namespace TBS.Core.Players
 		public Unit Unit { get; }
 
 		/// <summary>The tile the unit started from.</summary>
-		public Vector2 From { get; }
+		public Point From { get; }
 	}
 }

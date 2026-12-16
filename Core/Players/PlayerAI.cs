@@ -160,7 +160,7 @@ namespace TBS.Core.Players
 			{
 				// Standing on a building to capture (one it made neutral last turn, say):
 				// capture it where it is.
-				var here = allBuildings[(int)u.Position.Y, (int)u.Position.X];
+				var here = allBuildings[u.Position.Y, u.Position.X];
 				if (here != null && here.Player != this)
 				{
 					u.Capture(here);
@@ -169,15 +169,15 @@ namespace TBS.Core.Players
 
 				// Search for capturable buildings in range
 				Building building = null;
-				Vector2? bPos = null;
+				Point? bPos = null;
 				for (var y = 0; y < allBuildings.GetLength(0); ++y)
 					for (var x = 0; x < allBuildings.GetLength(1); ++x)
 						if (allBuildings[y, x] != null
 							&& allBuildings[y, x].Player != this
 							&& reach.CanReach(new Point(x, y))
-							&& u.CanMove(new Vector2(x, y), terrain, allUnits))
+							&& u.CanMove(new Point(x, y), terrain, allUnits))
 						{
-							bPos = new Vector2(x, y);
+							bPos = new Point(x, y);
 							building = allBuildings[y, x];
 						}
 				if (building != null)
@@ -190,7 +190,7 @@ namespace TBS.Core.Players
 				// Nothing to capture nearby: board a carrier in reach, if any.
 				if (AITransport.NeedsLift(u, terrain, allBuildings, allUnits))
 				{
-					var carrier = AITransport.CarrierInReach(u, terrain, allUnits);
+					var carrier = AITransport.CarrierInReach(u, reach, allUnits);
 					if (carrier != null)
 					{
 						AITransport.Board(u, carrier, allUnits);
@@ -201,7 +201,7 @@ namespace TBS.Core.Players
 
 			// A unit that can capture would rather head for a building than fight,
 			// unless it would be attacked there anyway or is a Mech next to a vehicle (#50).
-			(Building Target, Vector2? Stop) plan = (null, null);
+			(Building Target, Point? Stop) plan = (null, null);
 			Func<Unit, bool> mayAttack = null;
 			if (u.CanCapture)
 			{
@@ -211,7 +211,7 @@ namespace TBS.Core.Players
 
 			// Ennemies in range
 			Unit foe = null;
-			Vector2? go = null;
+			Point? go = null;
 			var damage = 0;
 			foreach (var v in allUnits.Where(v => v.Player != this && (mayAttack == null || mayAttack(v))))
 			{
@@ -253,7 +253,7 @@ namespace TBS.Core.Players
 			if (u.Life <= 90)
 			{
 				// If already on a friendly building, don't move
-				var under = allBuildings[(int)u.Position.Y, (int)u.Position.X];
+				var under = allBuildings[u.Position.Y, u.Position.X];
 				if (under != null && under.Player == this)
 				{
 					u.Defend();
@@ -261,14 +261,14 @@ namespace TBS.Core.Players
 				}
 
 				// Search for ally building in range
-				Vector2? hPos = null;
+				Point? hPos = null;
 				for (var y = 0; y < allBuildings.GetLength(0); ++y)
 					for (var x = 0; x < allBuildings.GetLength(1); ++x)
 						if (allBuildings[y, x] != null
 							&& allBuildings[y, x].Player == this
 							&& reach.CanReach(new Point(x, y))
-							&& u.CanMove(new Vector2(x, y), terrain, allUnits))
-							hPos = new Vector2(x, y);
+							&& u.CanMove(new Point(x, y), terrain, allUnits))
+							hPos = new Point(x, y);
 				if (hPos.HasValue)
 				{
 					u.Move(hPos.Value);
@@ -293,7 +293,7 @@ namespace TBS.Core.Players
 				for (var x = 0; x < allBuildings.GetLength(1); ++x)
 					if (allBuildings[y, x] != null
 						&& allBuildings[y, x].Player != this
-						&& allBuildings[y, x].Type == "Headquarter")
+						&& allBuildings[y, x].Type == BuildingType.Headquarter)
 					{
 						ennemyBasePos = new Point(x, y);
 						ennemyBase = allBuildings[y, x];
@@ -310,41 +310,41 @@ namespace TBS.Core.Players
 				{
 					var pf = new AStar(terrain, allUnits, u);
 					var nodes = pf.FindPath(
-						new Point((int)u.Position.X, (int)u.Position.Y),
+						u.Position,
 						ennemyBasePos.Value,
 						0, true, true);
 					while (nodes != null && nodes.Any()
 						   && (nodes.Last().DistanceTraveled > u.MovingDistance
-							   || !u.CanMove(new Vector2(nodes.Last().Position.X, nodes.Last().Position.Y), terrain, allUnits)
+							   || !u.CanMove(nodes.Last().Position, terrain, allUnits)
 							   || Math.Abs(nodes.Last().Position.X - ennemyBasePos.Value.X)
-							   + Math.Abs(nodes.Last().Position.Y - ennemyBasePos.Value.Y) < 0.1))
+							   + Math.Abs(nodes.Last().Position.Y - ennemyBasePos.Value.Y) == 0))
 					{
 						nodes.RemoveAt(nodes.Count - 1);
 					}
 					if (nodes != null && nodes.Any())
 					{
-						u.Move(new Vector2(nodes.Last().Position.X, nodes.Last().Position.Y));
+						u.Move(nodes.Last().Position);
 						u.Defend();
 						return;
 					}
 				}
-				else if (ennemyBase != null && dist < 0.1 && Headquarter != null)
+				else if (ennemyBase != null && dist == 0 && Headquarter != null)
 				{
 					var pf = new AStar(terrain, allUnits, u);
 					var nodes = pf.FindIntermediatePath(
-						new Point((int)u.Position.X, (int)u.Position.Y),
-						new Point((int)Headquarter.Position.X, (int)Headquarter.Position.Y),
+						u.Position,
+						Headquarter.Position,
 						u.MovingDistance);
 					while (nodes != null && nodes.Any()
 						&& nodes.First().DistanceTraveled <= u.MovingDistance
-						&& !u.CanMove(new Vector2(nodes.First().Position.X, nodes.First().Position.Y), terrain, allUnits))
+						&& !u.CanMove(nodes.First().Position, terrain, allUnits))
 					{
 						nodes.RemoveAt(0);
 					}
 					if (nodes != null && nodes.Any() && nodes.First().DistanceTraveled <= u.MovingDistance
-						&& u.CanMove(new Vector2(nodes.First().Position.X, nodes.First().Position.Y), terrain, allUnits))
+						&& u.CanMove(nodes.First().Position, terrain, allUnits))
 					{
-						u.Move(new Vector2(nodes.First().Position.X, nodes.First().Position.Y));
+						u.Move(nodes.First().Position);
 						u.Defend();
 						return;
 					}

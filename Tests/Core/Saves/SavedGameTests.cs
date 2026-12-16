@@ -37,12 +37,12 @@ namespace TBS.Tests.Core.Saves
 			var blue = new PlayerAI(2, 2, 4500);
 			var green = new PlayerAI(3, 1, 700);
 			var board = new Board(8, 6, red, blue, green).Set(0, 5, "Sea").Set(1, 5, "Reef").Set(2, 5, "Beach").Set(7, 0, "Mountain");
-			board.AddBuilding("Headquarter", red, 0, 0);
-			board.AddBuilding("Headquarter", blue, 7, 5);
-			var greenHeadquarters = board.AddBuilding("Headquarter", green, 7, 1);
-			var city = board.AddBuilding("City", blue, 3, 3);
-			board.AddBuilding("Factory", blue, 6, 5);
-			board.AddBuilding("Airport", null, 4, 0);
+			board.AddBuilding(BuildingType.Headquarter, red, 0, 0);
+			board.AddBuilding(BuildingType.Headquarter, blue, 7, 5);
+			var greenHeadquarters = board.AddBuilding(BuildingType.Headquarter, green, 7, 1);
+			var city = board.AddBuilding(BuildingType.City, blue, 3, 3);
+			board.AddBuilding(BuildingType.Factory, blue, 6, 5);
+			board.AddBuilding(BuildingType.Airport, null, 4, 0);
 
 			var lander = board.AddUnit("Lander", red, 2, 5);
 			var capturer = board.AddUnit("Infantry", red, 3, 3);

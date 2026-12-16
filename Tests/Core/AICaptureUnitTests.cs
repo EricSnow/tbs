@@ -36,7 +36,7 @@ namespace TBS.Tests.Core
 		[TestMethod]
 		public void ACaptureUnitBought_CountsThisTurnAndTheNext_ButNotAfter()
 		{
-			_ai.RecordPurchase(_board.Catalog.Create("Infantry", _ai, Vector2.Zero));
+			_ai.RecordPurchase(_board.Catalog.Create("Infantry", _ai, Point.Zero));
 			Assert.IsTrue(_ai.BoughtCaptureUnitRecently, "this turn");
 
 			_ai.StartTurn();
@@ -49,7 +49,7 @@ namespace TBS.Tests.Core
 		[TestMethod]
 		public void OtherUnitsBought_DontCount()
 		{
-			_ai.RecordPurchase(_board.Catalog.Create("Tank", _ai, Vector2.Zero));
+			_ai.RecordPurchase(_board.Catalog.Create("Tank", _ai, Point.Zero));
 
 			Assert.IsFalse(_ai.BoughtCaptureUnitRecently);
 		}
@@ -57,9 +57,9 @@ namespace TBS.Tests.Core
 		[TestMethod]
 		public void BuyingAgain_KeepsItRecent()
 		{
-			_ai.RecordPurchase(_board.Catalog.Create("Mech", _ai, Vector2.Zero));
+			_ai.RecordPurchase(_board.Catalog.Create("Mech", _ai, Point.Zero));
 			_ai.StartTurn();
-			_ai.RecordPurchase(_board.Catalog.Create("Bike", _ai, Vector2.Zero));
+			_ai.RecordPurchase(_board.Catalog.Create("Bike", _ai, Point.Zero));
 			_ai.StartTurn();
 
 			Assert.IsTrue(_ai.BoughtCaptureUnitRecently, "the bike was bought on its previous turn");
@@ -68,7 +68,7 @@ namespace TBS.Tests.Core
 		[TestMethod]
 		public void BuyUnits_RemembersACaptureUnitBought()
 		{
-			_board.AddBuilding("Factory", _ai, 4, 4);
+			_board.AddBuilding(BuildingType.Factory, _ai, 4, 4);
 			_board.AddUnit("Infantry", _human, 0, 0);
 			_ai.Money = 1500;
 
@@ -85,7 +85,7 @@ namespace TBS.Tests.Core
 			var ai = new PlayerAI(2, 2, 500);
 			var board = new Board(9, 9, _human, ai);
 			board.AddUnit("Infantry", _human, 0, 0);
-			board.AddBuilding("Factory", ai, 8, 8);
+			board.AddBuilding(BuildingType.Factory, ai, 8, 8);
 			var session = board.Session();
 
 			session.EndTurn(); // the AI gets 1000 income, has 1500 and buys infantry
@@ -100,11 +100,11 @@ namespace TBS.Tests.Core
 		[TestMethod]
 		public void RequestFor_CountsCaptureUnitsAndBuildingsToCapture()
 		{
-			var factory = _board.AddBuilding("Factory", _ai, 0, 0);
-			_board.AddBuilding("City", null, 1, 0);
-			_board.AddBuilding("Headquarter", _human, 2, 0);
-			_board.AddBuilding("City", _human, 3, 0);
-			_board.AddBuilding("City", _ai, 4, 0);
+			var factory = _board.AddBuilding(BuildingType.Factory, _ai, 0, 0);
+			_board.AddBuilding(BuildingType.City, null, 1, 0);
+			_board.AddBuilding(BuildingType.Headquarter, _human, 2, 0);
+			_board.AddBuilding(BuildingType.City, _human, 3, 0);
+			_board.AddBuilding(BuildingType.City, _ai, 4, 0);
 			_board.AddUnit("Infantry", _ai, 5, 5);
 			var recon = _board.AddUnit("Recon", _ai, 6, 6);
 			AITransport.Board(_board.AddUnit("Mech", _ai, 6, 5), recon, _board.Units);
@@ -118,7 +118,7 @@ namespace TBS.Tests.Core
 			Assert.AreEqual(3, request.CapturableBuildings, "the neutral city and the enemy's HQ and city");
 			Assert.IsFalse(request.BoughtCaptureUnitRecently);
 
-			_ai.RecordPurchase(_board.Catalog.Create("Bike", _ai, Vector2.Zero));
+			_ai.RecordPurchase(_board.Catalog.Create("Bike", _ai, Point.Zero));
 			Assert.IsTrue(AIPurchasing.RequestFor(_ai, new[] { factory }, _board.Buildings, _board.Units, AIPurchasing.Options(_board.Catalog))
 				.BoughtCaptureUnitRecently);
 		}
@@ -126,10 +126,10 @@ namespace TBS.Tests.Core
 		[TestMethod]
 		public void BuyUnits_BuysOneCaptureUnit_ThenTheOtherRulesShareTheMoney()
 		{
-			_board.AddBuilding("Factory", _ai, 0, 0);
-			_board.AddBuilding("Factory", _ai, 1, 0);
-			_board.AddBuilding("Factory", _ai, 2, 0);
-			_board.AddBuilding("City", null, 4, 4);
+			_board.AddBuilding(BuildingType.Factory, _ai, 0, 0);
+			_board.AddBuilding(BuildingType.Factory, _ai, 1, 0);
+			_board.AddBuilding(BuildingType.Factory, _ai, 2, 0);
+			_board.AddBuilding(BuildingType.City, null, 4, 4);
 			_board.AddUnit("Infantry", _human, 8, 8);
 			_board.AddUnit("Infantry", _human, 8, 7);
 			_board.AddUnit("Infantry", _human, 8, 6);
@@ -147,10 +147,10 @@ namespace TBS.Tests.Core
 		[TestMethod]
 		public void BuyUnits_ACaptureUnitBoughtLastTurn_BuysNoneThisTurn()
 		{
-			_board.AddBuilding("Factory", _ai, 0, 0);
+			_board.AddBuilding(BuildingType.Factory, _ai, 0, 0);
 			_board.AddUnit("Infantry", _human, 8, 8);
 			_ai.Money = 9000;
-			_ai.RecordPurchase(_board.Catalog.Create("Infantry", new Player(0, 1), Vector2.Zero));
+			_ai.RecordPurchase(_board.Catalog.Create("Infantry", new Player(0, 1), Point.Zero));
 			_ai.StartTurn();
 
 			var bought = AIPurchasing.BuyUnits(_ai, _board.Buildings, _board.Units, DecisionFactory.CreateDefault(), _board.Catalog);
@@ -165,18 +165,18 @@ namespace TBS.Tests.Core
 		private Building HeadFor(Unit unit, HashSet<Building> claimed) =>
 			AICapture.MoveTowardsABuilding(unit, _board.Terrains, _board.Buildings, _board.Units, claimed);
 
-		private static float Tiles(Vector2 a, Vector2 b) => System.Math.Abs(a.X - b.X) + System.Math.Abs(a.Y - b.Y);
+		private static float Tiles(Point a, Point b) => System.Math.Abs(a.X - b.X) + System.Math.Abs(a.Y - b.Y);
 
 		[TestMethod]
 		public void Think_NothingInReach_HeadsForTheNearestBuildingRatherThanTheHeadquarters()
 		{
 			var infantry = _board.AddUnit("Infantry", _ai, 0, 0);
-			_board.AddBuilding("City", null, 8, 0);
-			_board.AddBuilding("Headquarter", _human, 8, 8);
+			_board.AddBuilding(BuildingType.City, null, 8, 0);
+			_board.AddBuilding(BuildingType.Headquarter, _human, 8, 8);
 
 			Think();
 
-			Assert.AreEqual(new Vector2(3, 0), infantry.Position, "3 tiles towards the city");
+			Assert.AreEqual(new Point(3, 0), infantry.Position, "3 tiles towards the city");
 			Assert.IsTrue(infantry.Defending);
 		}
 
@@ -184,12 +184,12 @@ namespace TBS.Tests.Core
 		public void Think_OtherUnits_StillHeadForTheHeadquarters()
 		{
 			var tank = _board.AddUnit("Tank", _ai, 0, 0);
-			_board.AddBuilding("City", null, 8, 0);
-			_board.AddBuilding("Headquarter", _human, 0, 8);
+			_board.AddBuilding(BuildingType.City, null, 8, 0);
+			_board.AddBuilding(BuildingType.Headquarter, _human, 0, 8);
 
 			Think();
 
-			Assert.AreEqual(2f, Tiles(tank.Position, new Vector2(0, 8)), "6 tiles closer to the headquarters");
+			Assert.AreEqual(2f, Tiles(tank.Position, new Point(0, 8)), "6 tiles closer to the headquarters");
 		}
 
 		[TestMethod]
@@ -197,13 +197,13 @@ namespace TBS.Tests.Core
 		{
 			var first = _board.AddUnit("Infantry", _ai, 0, 0);
 			var second = _board.AddUnit("Infantry", _ai, 1, 0);
-			_board.AddBuilding("City", null, 8, 0);
-			_board.AddBuilding("City", null, 0, 8);
+			_board.AddBuilding(BuildingType.City, null, 8, 0);
+			_board.AddBuilding(BuildingType.City, null, 0, 8);
 
 			Think();
 
-			Assert.AreEqual(new Vector2(3, 0), first.Position, "the first unit takes the city at (8, 0)");
-			Assert.AreEqual(6f, Tiles(second.Position, new Vector2(0, 8)), "so the second heads for the other one");
+			Assert.AreEqual(new Point(3, 0), first.Position, "the first unit takes the city at (8, 0)");
+			Assert.AreEqual(6f, Tiles(second.Position, new Point(0, 8)), "so the second heads for the other one");
 		}
 
 		[TestMethod]
@@ -211,14 +211,14 @@ namespace TBS.Tests.Core
 		{
 			var first = _board.AddUnit("Infantry", _ai, 0, 0);
 			var second = _board.AddUnit("Infantry", _ai, 0, 1);
-			var near = _board.AddBuilding("City", null, 8, 0);
-			var far = _board.AddBuilding("City", null, 8, 8);
+			var near = _board.AddBuilding(BuildingType.City, null, 8, 0);
+			var far = _board.AddBuilding(BuildingType.City, null, 8, 8);
 			var claimed = new HashSet<Building>();
 
 			Assert.AreSame(near, HeadFor(first, claimed));
 			Assert.AreSame(far, HeadFor(second, claimed));
 			CollectionAssert.AreEquivalent(new[] { near, far }, claimed.ToArray());
-			Assert.IsNull(HeadFor(_board.Catalog.Create("Infantry", _ai, new Vector2(4, 4)), claimed), "nothing left");
+			Assert.IsNull(HeadFor(_board.Catalog.Create("Infantry", _ai, new Point(4, 4)), claimed), "nothing left");
 		}
 
 		[TestMethod]
@@ -226,12 +226,12 @@ namespace TBS.Tests.Core
 		{
 			// A city on an island, nearer than the one on the mainland.
 			var infantry = _board.AddUnit("Infantry", _ai, 0, 4);
-			var island = _board.AddBuilding("City", null, 4, 4);
+			var island = _board.AddBuilding(BuildingType.City, null, 4, 4);
 			_board.Set(3, 4, "Sea").Set(5, 4, "Sea").Set(4, 3, "Sea").Set(4, 5, "Sea");
-			var mainland = _board.AddBuilding("City", null, 0, 8);
+			var mainland = _board.AddBuilding(BuildingType.City, null, 0, 8);
 
 			Assert.AreSame(mainland, HeadFor(infantry, new HashSet<Building>()));
-			Assert.AreEqual(new Vector2(0, 7), infantry.Position);
+			Assert.AreEqual(new Point(0, 7), infantry.Position);
 			Assert.IsNull(HeadFor(infantry, new HashSet<Building> { mainland }), "the island is all that's left");
 			Assert.IsNotNull(island);
 		}
@@ -240,10 +240,10 @@ namespace TBS.Tests.Core
 		public void MoveTowardsABuilding_SkipsOwnBuildingsAndOnesItsUnitsAreCapturing()
 		{
 			var infantry = _board.AddUnit("Infantry", _ai, 0, 0);
-			_board.AddBuilding("City", _ai, 2, 0);
-			_board.AddBuilding("City", null, 4, 0);
+			_board.AddBuilding(BuildingType.City, _ai, 2, 0);
+			_board.AddBuilding(BuildingType.City, null, 4, 0);
 			_board.AddUnit("Mech", _ai, 4, 0);
-			var free = _board.AddBuilding("Headquarter", _human, 0, 8);
+			var free = _board.AddBuilding(BuildingType.Headquarter, _human, 0, 8);
 
 			Assert.AreSame(free, HeadFor(infantry, new HashSet<Building>()));
 		}
@@ -254,8 +254,8 @@ namespace TBS.Tests.Core
 			// Both cities are 4 tiles away, but a row of mountains (2 to cross on
 			// foot) lies on the way to the first one.
 			var infantry = _board.AddUnit("Infantry", _ai, 4, 4);
-			var slow = _board.AddBuilding("City", null, 4, 0);
-			var quick = _board.AddBuilding("City", null, 4, 8);
+			var slow = _board.AddBuilding(BuildingType.City, null, 4, 0);
+			var quick = _board.AddBuilding(BuildingType.City, null, 4, 8);
 			for (var x = 0; x < 9; ++x)
 				_board.Set(x, 2, "Mountain");
 
@@ -266,7 +266,7 @@ namespace TBS.Tests.Core
 		// ---- Step 4: when a unit that can capture attacks instead ----
 
 		private bool Threatened(Unit unit, int x, int y) =>
-			AICapture.Threatened(unit, new Vector2(x, y), _board.Terrains, _board.Buildings, _board.Units);
+			AICapture.Threatened(unit, new Point(x, y), _board.Terrains, _board.Buildings, _board.Units);
 
 		[TestMethod]
 		public void Threatened_ByAnEnemyThatCanMoveAndHitIt()
@@ -305,12 +305,12 @@ namespace TBS.Tests.Core
 		public void Think_ThreatenedWhereItWouldGo_AttacksInstead()
 		{
 			var infantry = _board.AddUnit("Infantry", _ai, 0, 0);
-			_board.AddBuilding("City", null, 8, 0);
+			_board.AddBuilding(BuildingType.City, null, 8, 0);
 			var enemy = _board.AddUnit("Infantry", _human, 0, 1);
 
 			Think();
 
-			Assert.AreEqual(Vector2.Zero, infantry.Position, "(3, 0) is in reach of the enemy infantry");
+			Assert.AreEqual(Point.Zero, infantry.Position, "(3, 0) is in reach of the enemy infantry");
 			Assert.IsTrue(enemy.Life < 100);
 		}
 
@@ -318,12 +318,12 @@ namespace TBS.Tests.Core
 		public void Think_NotThreatened_WalksPastAnEnemy()
 		{
 			var infantry = _board.AddUnit("Infantry", _ai, 0, 0);
-			_board.AddBuilding("City", null, 8, 0);
+			_board.AddBuilding(BuildingType.City, null, 8, 0);
 			var artillery = _board.AddUnit("Artillery", _human, 0, 2);
 
 			Think();
 
-			Assert.AreEqual(new Vector2(3, 0), infantry.Position, "5 tiles from the artillery, out of its range");
+			Assert.AreEqual(new Point(3, 0), infantry.Position, "5 tiles from the artillery, out of its range");
 			Assert.AreEqual(100, artillery.Life, "it could have attacked it from (0, 1)");
 		}
 
@@ -331,12 +331,12 @@ namespace TBS.Tests.Core
 		public void Think_AMech_AttacksAVehicle_EvenWhenNotThreatened()
 		{
 			var mech = _board.AddUnit("Mech", _ai, 0, 0);
-			_board.AddBuilding("City", null, 8, 0);
+			_board.AddBuilding(BuildingType.City, null, 8, 0);
 			var artillery = _board.AddUnit("Artillery", _human, 0, 2);
 
 			Think();
 
-			Assert.AreEqual(new Vector2(0, 1), mech.Position);
+			Assert.AreEqual(new Point(0, 1), mech.Position);
 			Assert.IsTrue(artillery.Life < 100);
 		}
 
@@ -344,12 +344,12 @@ namespace TBS.Tests.Core
 		public void Think_AMech_LeavesOtherUnitsAlone_WhenNotThreatened()
 		{
 			var mech = _board.AddUnit("Mech", _ai, 0, 0);
-			_board.AddBuilding("City", null, 8, 0);
+			_board.AddBuilding(BuildingType.City, null, 8, 0);
 			var copter = _board.AddUnit("Transport Copter", _human, 0, 2);
 
 			Think();
 
-			Assert.AreEqual(new Vector2(2, 0), mech.Position, "on its way to the city");
+			Assert.AreEqual(new Point(2, 0), mech.Position, "on its way to the city");
 			Assert.AreEqual(100, copter.Life, "a helicopter, not a vehicle; and it can't fire back");
 		}
 
@@ -363,7 +363,7 @@ namespace TBS.Tests.Core
 
 			Think();
 
-			Assert.AreEqual(new Vector2(0, 1), infantry.Position);
+			Assert.AreEqual(new Point(0, 1), infantry.Position);
 			Assert.IsTrue(artillery.Life < 100);
 		}
 
@@ -371,12 +371,12 @@ namespace TBS.Tests.Core
 		public void Think_CapturingStillComesFirst()
 		{
 			var infantry = _board.AddUnit("Infantry", _ai, 0, 0);
-			var city = _board.AddBuilding("City", null, 2, 0);
+			var city = _board.AddBuilding(BuildingType.City, null, 2, 0);
 			var enemy = _board.AddUnit("Infantry", _human, 0, 1);
 
 			Think();
 
-			Assert.AreEqual(new Vector2(2, 0), infantry.Position);
+			Assert.AreEqual(new Point(2, 0), infantry.Position);
 			Assert.AreSame(_ai, city.Player);
 			Assert.AreEqual(100, enemy.Life);
 		}

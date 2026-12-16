@@ -38,11 +38,11 @@ namespace TBS.Tests.Core
 			Assert.AreEqual(0, player.Income);
 
 			for (var i = 0; i < 3; ++i)
-				new Building("City", player, new Vector2(i, 0));
+				new Building(BuildingType.City, player, new Point(i, 0));
 			Assert.AreEqual(3000, player.Income);
 
 			for (var i = 3; i < 120; ++i)
-				new Building("City", player, new Vector2(i, 0));
+				new Building(BuildingType.City, player, new Point(i, 0));
 			Assert.AreEqual(99000, player.Income);
 		}
 
@@ -50,8 +50,8 @@ namespace TBS.Tests.Core
 		public void NextTurn_AddsIncomeAndReadiesTheUnits()
 		{
 			var player = new Player(1, 1, 100);
-			new Building("City", player, Vector2.Zero);
-			var unit = TestData.Catalog().Create("Infantry", player, Vector2.Zero);
+			new Building(BuildingType.City, player, Point.Zero);
+			var unit = TestData.Catalog().Create("Infantry", player, Point.Zero);
 			unit.Moved = true;
 
 			player.NextTurn();
@@ -76,7 +76,7 @@ namespace TBS.Tests.Core
 		public void GetEliminationReason_WithUnits_IsNull()
 		{
 			var player = new Player(1, 1);
-			TestData.Catalog().Create("Infantry", player, Vector2.Zero);
+			TestData.Catalog().Create("Infantry", player, Point.Zero);
 
 			Assert.IsNull(player.GetEliminationReason(TestData.Catalog()));
 		}
@@ -93,22 +93,22 @@ namespace TBS.Tests.Core
 		public void GetEliminationReason_WithOnlyCities_NoFactory()
 		{
 			var player = new Player(2, 1, 50000);
-			new Building("City", player, Vector2.Zero);
-			new Building("Headquarter", player, Vector2.One);
+			new Building(BuildingType.City, player, Point.Zero);
+			new Building(BuildingType.Headquarter, player, new Point(1, 1));
 
 			Assert.AreEqual("Player 2 has no units and no factory to build more.", player.GetEliminationReason(TestData.Catalog()));
 		}
 
 		[TestMethod]
-		[DataRow("Factory")]
-		[DataRow("Port")]
-		[DataRow("Airport")]
-		public void GetEliminationReason_WithAProductionBuilding_IsNull(string building)
+		[DataRow(BuildingType.Factory)]
+		[DataRow(BuildingType.Port)]
+		[DataRow(BuildingType.Airport)]
+		public void GetEliminationReason_WithAProductionBuilding_IsNull(BuildingType building)
 		{
 			var broke = new Player(1, 1, 0);
-			new Building(building, broke, Vector2.Zero);
+			new Building(building, broke, Point.Zero);
 			var rich = new Player(2, 1, 50000);
-			new Building(building, rich, Vector2.Zero);
+			new Building(building, rich, Point.Zero);
 
 			Assert.IsNull(broke.GetEliminationReason(TestData.Catalog()), "no money, but the building earns income");
 			Assert.IsNull(rich.GetEliminationReason(TestData.Catalog()), "can afford a unit");
@@ -117,12 +117,12 @@ namespace TBS.Tests.Core
 		[TestMethod]
 		public void GetEliminationReason_UsesTheGivenCatalogue()
 		{
-			var units = TestData.UnitsXml();
-			foreach (var unit in units.Root.Elements().Where(u => (string)u.Attribute("Building") == "Factory"))
-				unit.SetAttributeValue("Building", "Port");
-			var nothingFromFactories = UnitCatalog.FromXml(units, TestData.DamageChartXml());
+			var units = TestData.UnitsJson();
+			foreach (var unit in units.Select(u => u.Value).Where(u => (string)u["building"] == "Factory"))
+				unit["building"] = "Port";
+			var nothingFromFactories = TestData.CatalogWith(units);
 			var player = new Player(1, 1, 50000);
-			new Building("Factory", player, Vector2.Zero);
+			new Building(BuildingType.Factory, player, Point.Zero);
 
 			Assert.IsNull(player.GetEliminationReason(TestData.Catalog()));
 			Assert.AreEqual("Player 1 has no units and no factory to build more.", player.GetEliminationReason(nothingFromFactories));

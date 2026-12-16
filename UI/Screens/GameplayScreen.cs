@@ -30,7 +30,7 @@ namespace TBS.UI.Screens
 		float _pauseAlpha;
 
 		private const int CameraSpeed = 5;
-		private readonly Vector2 _nullCursor;
+		private readonly Point _nullCursor;
 	    private bool _isAnimating;
 
 	    private Sprite _cursor, _move, _attack;
@@ -38,16 +38,17 @@ namespace TBS.UI.Screens
 		private readonly Terrain[] _terrains;
 		private TerrainSprites _terrainSprites;
 		private readonly UnitAnimations _animations = new UnitAnimations();
-		private readonly Dictionary<string, Sprite> _texturesBuildings = new Dictionary<string, Sprite>();
+		private readonly Dictionary<BuildingType, Sprite> _texturesBuildings = new Dictionary<BuildingType, Sprite>();
 		private readonly Dictionary<string, Sprite> _texturesUnitsSmall = new Dictionary<string, Sprite>();
 		private readonly Dictionary<string, Sprite> _texturesUnitsPreview = new Dictionary<string, Sprite>();
 		private readonly Dictionary<string, Sprite> _texturesUnitsBig = new Dictionary<string, Sprite>();
 		private Texture2D _backgroundTexture;
 		private SpriteFont _font, _fontDebug, _fontPopup;
 	    private Sprite _fontLife, _capturing, _star, _shield, _flag;
-		private Vector2 _cursorPos;
+		private Point _cursorPos;
 		private readonly GameSession _session;
 		private bool _gameOverShown;
+		private readonly UnitDetailsCache _unitDetails = new UnitDetailsCache();
 
 		private Sprite _popupLeft, _popupMid, _popupRight, _popupLeftOn, _popupMidOn, _popupRightOn;
 
@@ -56,6 +57,7 @@ namespace TBS.UI.Screens
 		private UnitSheets _unitSheets;
 		private int[,] _availableAttacksOther;
 	    private Unit _attacksShowing;
+		private readonly HoverRanges _hover;
 
 		private bool _showContextMenu;
 	    private string _contextMenuContext;
@@ -75,7 +77,7 @@ namespace TBS.UI.Screens
 		    TransitionOnTime = TimeSpan.FromSeconds(1.5);
 			TransitionOffTime = TimeSpan.FromSeconds(0.5);
 
-			_nullCursor = new Vector2(-1, -1);
+			_nullCursor = new Point(-1, -1);
 			_terrains = GameData.CreateTerrains();
 
 			// The AI's settings files (#31); a bad file falls back to the built-in
@@ -93,6 +95,7 @@ namespace TBS.UI.Screens
 				: new PlayerAI(index + 1, version, 0, decisions));
 			_session = new GameSession(map);
 			_availableAttacksOther = new int[_session.Height, _session.Width];
+			_hover = new HoverRanges(_session);
 			_settingsManager = new SettingsManager(logging.CreateLogger<SettingsManager>());
 			var settings = _settingsManager.Load<GeneralSettings>();
 			_overlay = DebugOverlay.FromSettings(settings);
@@ -117,11 +120,8 @@ namespace TBS.UI.Screens
 			_gridWidth = _terrainSprites.TileSize.X;
 			_gridHeight = _terrainSprites.TileSize.Y;
 
-			_texturesBuildings.Add("Headquarter", new Sprite(_content.Load<Texture2D>("Buildings/Headquarter"), 6, 4));
-			_texturesBuildings.Add("City", new Sprite(_content.Load<Texture2D>("Buildings/City"), 6, 4));
-			_texturesBuildings.Add("Factory", new Sprite(_content.Load<Texture2D>("Buildings/Factory"), 6, 4));
-			_texturesBuildings.Add("Port", new Sprite(_content.Load<Texture2D>("Buildings/Port"), 6, 4));
-			_texturesBuildings.Add("Airport", new Sprite(_content.Load<Texture2D>("Buildings/Airport"), 6, 4));
+			foreach (var type in GameData.BuildingTypes)
+				_texturesBuildings.Add(type, new Sprite(_content.Load<Texture2D>("Buildings/" + type), 6, 4));
 
 			_unitSheets = new UnitSheets(ScreenManager.GraphicsDevice);
 			foreach (var u in UnitSpriteFiles.Names)
@@ -257,7 +257,7 @@ namespace TBS.UI.Screens
 						// Slide the unit from where it is now to the new tile. It is no
 						// longer selected once it has moved, so it slides on the map.
 						var unit = _session.SelectedUnit;
-						_animations.Start(unit, _gridWidth * unit.Position, 1000);
+						_animations.Start(unit, _gridWidth * unit.Position.ToVector2(), 1000);
 						_isAnimating = true;
 					}
 					var message = _session.Execute(_contextMenuContext, selected, _cursorPos);
@@ -307,7 +307,7 @@ namespace TBS.UI.Screens
 		        if (_session.CanSelect(unitUnder))
 			        _session.Select(unitUnder);
 				else if (!oldShow && selectedUnit != null && !selectedUnit.Moved
-					&& (_session.AvailableMoves[(int)_cursorPos.Y, (int)_cursorPos.X] || _session.AvailableAttacks[(int)_cursorPos.Y, (int)_cursorPos.X] == 2))
+					&& (_session.AvailableMoves[_cursorPos.Y, _cursorPos.X] || _session.AvailableAttacks[_cursorPos.Y, _cursorPos.X] == 2))
 				{
 					var menu = _session.MenuForSelectedUnit(_cursorPos);
 					if (menu != null)
@@ -321,6 +321,9 @@ namespace TBS.UI.Screens
 						ShowContextMenu(menu);
 				}
 	        }
+
+			// Move and attack ranges of the unit under the cursor (#94)
+			_hover.Update(_cursorPos, !_showContextMenu && !_isAnimating && _attacksShowing == null);
         }
 
 
@@ -328,13 +331,13 @@ namespace TBS.UI.Screens
 		private void UpdateCursor()
 		{
 			var tile = _view.TileAt(MouseTracker.Get().Position, new Point(_gridWidth, _gridHeight), new Point(_session.Width, _session.Height));
-			_cursorPos = tile.HasValue ? tile.Value.ToVector2() : _nullCursor;
+			_cursorPos = tile ?? _nullCursor;
 		}
 
 		/// <summary>Slides an AI unit from the tile it started on to where it is now (#22).</summary>
 		private void SlideAIUnit(AIStep step, int milliseconds)
 		{
-			_animations.Start(step.Unit, _gridWidth * step.From, milliseconds);
+			_animations.Start(step.Unit, _gridWidth * step.From.ToVector2(), milliseconds);
 		}
 
         /// <summary>
@@ -410,6 +413,17 @@ namespace TBS.UI.Screens
 									_gridWidth * x,
 									_gridHeight * y));
 
+			// Draw the ranges of the unit under the cursor (#94)
+			for (var y = 0; y < _session.Height; ++y)
+				for (var x = 0; x < _session.Width; ++x)
+				{
+					var at = new Vector2(_gridWidth * x, _gridHeight * y);
+					if (_hover.ShowsMove(x, y))
+						_move.Draw(spriteBatch, 0.80f, at);
+					if (_hover.ShowsAttack(x, y))
+						_attack.Draw(spriteBatch, 0.81f, at);
+				}
+
 			// Draw available attacks
 			for (var y = 0; y < _session.Height; ++y)
 				for (var x = 0; x < _session.Width; ++x)
@@ -446,11 +460,11 @@ namespace TBS.UI.Screens
 	        foreach (var u in _session.Units)
 	        {
 				// Where the unit is drawn: part way to its tile while it slides there.
-				var at = _animations.DrawPosition(u, _gridWidth * u.Position);
+				var at = _animations.DrawPosition(u, _gridWidth * u.Position.ToVector2());
 		        if (u == _session.SelectedUnit)
 		        {
 			        var texture = _texturesUnitsBig[u.Type];
-					var pos = _gridWidth * u.Position - new Vector2(
+					var pos = _gridWidth * u.Position.ToVector2() - new Vector2(
 						(int)Math.Floor((double)(_gridWidth + texture.Width) / 2) - _gridWidth,
 						texture.Height - _gridHeight);
 			        texture.Draw(
@@ -494,7 +508,7 @@ namespace TBS.UI.Screens
 
 			// Cursor
 			if (_cursorPos != _nullCursor)
-				_cursor.Draw(spriteBatch, 0.899f, _cursorPos * _gridWidth);
+				_cursor.Draw(spriteBatch, 0.899f, _gridWidth * _cursorPos.ToVector2());
 
 			_renderer.End(spriteBatch);
 
@@ -514,8 +528,8 @@ namespace TBS.UI.Screens
 	        if (_cursorPos != _nullCursor)
 	        {
 		        var unitUnder = _session.UnitAt(_cursorPos);
-		        var terrainUnder = _session.Terrains[(int)_cursorPos.Y, (int)_cursorPos.X];
-				var buildingUnder = _session.Buildings[(int)_cursorPos.Y, (int)_cursorPos.X];
+		        var terrainUnder = _session.Terrains[_cursorPos.Y, _cursorPos.X];
+				var buildingUnder = _session.Buildings[_cursorPos.Y, _cursorPos.X];
 		        var topy = graphics.Viewport.Height - 58;
 		        spriteBatch.Draw(
 			        Color2Texture2D(Color.Black),
@@ -548,7 +562,7 @@ namespace TBS.UI.Screens
 					}
 
 					// Life, movement, weapons and range, to the right of the box (#33).
-					var lines = UnitDetails.Lines(unitUnder);
+					var lines = _unitDetails.Lines(unitUnder);
 					var lineHeight = HudLayout.BottomBarHeight / 4;
 					for (var i = 0; i < lines.Count; ++i)
 					{
@@ -592,6 +606,17 @@ namespace TBS.UI.Screens
 				var money = MoneyText(_session.Players[i]);
 				spriteBatch.DrawString(_font, money, topBar.Money[i] + Vector2.One, Color.Black, 0f, Vector2.Zero, 1.0f, SpriteEffects.None, 0.90f);
 				spriteBatch.DrawString(_font, money, topBar.Money[i], Color.White, 0f, Vector2.Zero, 1.0f, SpriteEffects.None, 0.91f);
+			}
+
+			// What attacking the enemy under the cursor would do (#94)
+			if (_session.ForecastAt(_cursorPos) is AttackForecast forecast)
+			{
+				var text = string.Format(Strings.Forecast_Attack, forecast.Dealt, forecast.Taken);
+				var padding = new Point(4, 2);
+				var size = _fontPopup.MeasureString(text).ToPoint() + padding + padding;
+				var pos = _view.LabelAbove(_cursorPos, new Point(_gridWidth, _gridHeight), size, graphics.Viewport.Bounds);
+				spriteBatch.Draw(Color2Texture2D(Color.Black), new Rectangle(pos, size), null, new Color(1, 1, 1, 0.8f), 0f, Vector2.Zero, SpriteEffects.None, 0.93f);
+				spriteBatch.DrawString(_fontPopup, text, (pos + padding).ToVector2(), Color.White, 0f, Vector2.Zero, 1.0f, SpriteEffects.None, 0.935f);
 			}
 
 			// Context menu (popup), at screen size next to where it was opened
@@ -704,7 +729,7 @@ namespace TBS.UI.Screens
 				? menu.Actions.Select(a => a == GameSession.ActionCancel
 					? Strings.Action_Cancel
 					: DisplayNames.Unit(a) + " - " + menu.Prices[a] + " €").ToArray()
-				: menu.Actions.Select(ActionLabel).ToArray();
+				: menu.Actions.Select(DisplayNames.Action).ToArray();
 			_showContextMenu = true;
 			_contextMenuAnchor = _view.ScreenToWorld(MouseTracker.Get().Position);
 
@@ -714,24 +739,6 @@ namespace TBS.UI.Screens
 				var len = (int)_fontPopup.MeasureString(m).X;
 				if (len > _contextMaxWidth)
 					_contextMaxWidth = len;
-			}
-		}
-
-		private static string ActionLabel(string action)
-		{
-			switch (action)
-			{
-				case GameSession.ActionMove: return Strings.Action_Move;
-				case GameSession.ActionAttack: return Strings.Action_Attack;
-				case GameSession.ActionCapture: return Strings.Action_Capture;
-				case GameSession.ActionDefend: return Strings.Action_Defend;
-				case GameSession.ActionMoveDefend: return Strings.Action_MoveDefend;
-				case GameSession.ActionMerge: return Strings.Action_Merge;
-				case GameSession.ActionBoard: return Strings.Action_Board;
-				case GameSession.ActionDrop: return Strings.Action_Drop;
-				case GameSession.ActionCancel: return Strings.Action_Cancel;
-				case GameSession.ActionEndTurn: return Strings.Action_EndTurn;
-				default: return action;
 			}
 		}
     }

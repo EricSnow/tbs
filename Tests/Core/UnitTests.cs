@@ -1,6 +1,7 @@
 ﻿using System;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Microsoft.Xna.Framework;
+using TBS.Core.Maps;
 using TBS.Core.Players;
 
 namespace TBS.Tests.Core
@@ -25,9 +26,9 @@ namespace TBS.Tests.Core
 		{
 			var unit = _board.AddUnit("Infantry", _red, 0, 0);
 
-			unit.Move(new Vector2(2, 1));
+			unit.Move(new Point(2, 1));
 
-			Assert.AreEqual(new Vector2(2, 1), unit.Position);
+			Assert.AreEqual(new Point(2, 1), unit.Position);
 			Assert.IsTrue(unit.Moved);
 		}
 
@@ -37,9 +38,9 @@ namespace TBS.Tests.Core
 			var unit = _board.AddUnit("Infantry", _red, 0, 0);
 			unit.Moved = true;
 
-			unit.Move(new Vector2(2, 1));
+			unit.Move(new Point(2, 1));
 
-			Assert.AreEqual(Vector2.Zero, unit.Position);
+			Assert.AreEqual(Point.Zero, unit.Position);
 		}
 
 		[TestMethod]
@@ -60,14 +61,14 @@ namespace TBS.Tests.Core
 			_board.AddUnit("Infantry", _blue, 3, 3);
 			_board.Set(2, 2, "Sea");
 
-			Assert.IsTrue(unit.CanMove(new Vector2(1, 2), _board.Terrains, _board.Units));
-			Assert.IsFalse(unit.CanMove(new Vector2(-1, 0), _board.Terrains, _board.Units), "off the left edge");
-			Assert.IsFalse(unit.CanMove(new Vector2(0, -1), _board.Terrains, _board.Units), "off the top edge");
-			Assert.IsFalse(unit.CanMove(new Vector2(8, 0), _board.Terrains, _board.Units), "off the right edge");
-			Assert.IsFalse(unit.CanMove(new Vector2(0, 8), _board.Terrains, _board.Units), "off the bottom edge");
-			Assert.IsFalse(unit.CanMove(new Vector2(2, 2), _board.Terrains, _board.Units), "infantry can't enter the sea");
-			Assert.IsFalse(unit.CanMove(new Vector2(3, 3), _board.Terrains, _board.Units), "occupied");
-			Assert.IsFalse(unit.CanMove(new Vector2(1, 1), _board.Terrains, _board.Units), "its own tile is occupied");
+			Assert.IsTrue(unit.CanMove(new Point(1, 2), _board.Terrains, _board.Units));
+			Assert.IsFalse(unit.CanMove(new Point(-1, 0), _board.Terrains, _board.Units), "off the left edge");
+			Assert.IsFalse(unit.CanMove(new Point(0, -1), _board.Terrains, _board.Units), "off the top edge");
+			Assert.IsFalse(unit.CanMove(new Point(8, 0), _board.Terrains, _board.Units), "off the right edge");
+			Assert.IsFalse(unit.CanMove(new Point(0, 8), _board.Terrains, _board.Units), "off the bottom edge");
+			Assert.IsFalse(unit.CanMove(new Point(2, 2), _board.Terrains, _board.Units), "infantry can't enter the sea");
+			Assert.IsFalse(unit.CanMove(new Point(3, 3), _board.Terrains, _board.Units), "occupied");
+			Assert.IsFalse(unit.CanMove(new Point(1, 1), _board.Terrains, _board.Units), "its own tile is occupied");
 		}
 
 		[TestMethod]
@@ -226,7 +227,7 @@ namespace TBS.Tests.Core
 		[TestMethod]
 		public void Capture_AnEnemyBuilding_NeutralizesItAndEndsTheTurn()
 		{
-			var city = _board.AddBuilding("City", _blue, 0, 0);
+			var city = _board.AddBuilding(BuildingType.City, _blue, 0, 0);
 			var unit = _board.AddUnit("Infantry", _red, 0, 0);
 
 			unit.Capture(city);
@@ -238,7 +239,7 @@ namespace TBS.Tests.Core
 		[TestMethod]
 		public void Capture_ANeutralBuilding_TakesItAndEndsTheTurn()
 		{
-			var city = _board.AddBuilding("City", null, 0, 0);
+			var city = _board.AddBuilding(BuildingType.City, null, 0, 0);
 			var unit = _board.AddUnit("Infantry", _red, 0, 0);
 
 			unit.Capture(city);
@@ -258,6 +259,70 @@ namespace TBS.Tests.Core
 
 			unit.Heal(50);
 			Assert.AreEqual(100, unit.Life);
+		}
+
+		[TestMethod]
+		[DataRow("Infantry", "Factory", true)]
+		[DataRow("Infantry", "City", true)]
+		[DataRow("Tank", "Port", true)]
+		[DataRow("Cruiser", "Port", true)]
+		[DataRow("Cruiser", "City", false)]
+		[DataRow("Fighter", "Airport", true)]
+		[DataRow("Fighter", "Factory", false)]
+		public void IsServicedBy_AnOwnBuildingOfItsType_OrAnyForFactoryUnits(string type, string building, bool expected)
+		{
+			var unit = _board.AddUnit(type, _red, 0, 0);
+
+			Assert.AreEqual(expected, unit.IsServicedBy(_board.AddBuilding(Enum.Parse<BuildingType>(building), _red, 0, 0)));
+		}
+
+		[TestMethod]
+		public void IsServicedBy_NotByEnemyOrNeutralBuildings_NorWithoutOne()
+		{
+			var unit = _board.AddUnit("Infantry", _red, 0, 0);
+
+			Assert.IsFalse(unit.IsServicedBy(_board.AddBuilding(BuildingType.Factory, _blue, 0, 0)));
+			Assert.IsFalse(unit.IsServicedBy(_board.AddBuilding(BuildingType.Factory, null, 0, 0)));
+			Assert.IsFalse(unit.IsServicedBy(null));
+		}
+
+		[TestMethod]
+		public void Resupply_FillsAmmoUpToTheStartingAmount()
+		{
+			var tank = _board.AddUnit("Tank", _red, 0, 0);
+			var enemy = _board.AddUnit("Tank", _blue, 1, 0);
+			tank.Attack(enemy, _board.Terrains, _board.Buildings, false);
+			Assert.AreEqual(5, tank.Ammo);
+
+			tank.Resupply();
+
+			Assert.AreEqual(6, tank.Ammo);
+			Assert.AreEqual(tank.Definition.Gas, tank.Gas);
+		}
+
+		[TestMethod]
+		public void Resupply_AWeaponWithoutAmmo_StaysWithout()
+		{
+			// Infantry's machine gun never runs out: its ammo is -1.
+			var infantry = _board.AddUnit("Infantry", _red, 0, 0);
+
+			infantry.Resupply();
+
+			Assert.AreEqual(-1, infantry.Ammo);
+		}
+
+		[TestMethod]
+		public void Resupply_AMergedUnit_KeepsWhatItHasOverTheStartingAmounts()
+		{
+			var moving = _board.AddUnit("Tank", _red, 0, 0);
+			var merged = _board.AddUnit("Tank", _red, 1, 0);
+			merged.Life = 50;
+			moving.MergeInto(merged);
+
+			merged.Resupply();
+
+			Assert.AreEqual(12, merged.Ammo);
+			Assert.AreEqual(merged.Definition.Gas * 2, merged.Gas);
 		}
 
 		[TestMethod]
@@ -292,7 +357,7 @@ namespace TBS.Tests.Core
 			var inRange = _board.AddUnit("Infantry", _blue, 2, 0);
 			var outOfRange = _board.AddUnit("Infantry", _blue, 5, 0);
 
-			Assert.AreEqual(Vector2.Zero, artillery.InExtandedRange(inRange, _board.Terrains, _board.Units));
+			Assert.AreEqual(Point.Zero, artillery.InExtandedRange(inRange, _board.Terrains, _board.Units));
 			Assert.IsNull(artillery.InExtandedRange(outOfRange, _board.Terrains, _board.Units));
 		}
 
@@ -319,7 +384,7 @@ namespace TBS.Tests.Core
 			Assert.IsNull(infantry.InExtandedRange(target, board.Terrains, board.Units), "the only tile next to the target is taken");
 
 			friend.Moved = false;
-			Assert.AreEqual(new Vector2(2, 0), infantry.InExtandedRange(target, board.Terrains, board.Units), "a friend that can still move is not in the way");
+			Assert.AreEqual(new Point(2, 0), infantry.InExtandedRange(target, board.Terrains, board.Units), "a friend that can still move is not in the way");
 		}
 
 		[TestMethod]
@@ -328,7 +393,7 @@ namespace TBS.Tests.Core
 			var infantry = _board.AddUnit("Infantry", _red, 3, 3);
 			var target = _board.AddUnit("Infantry", _blue, 5, 3);
 
-			Assert.AreEqual(new Vector2(5, 2), infantry.InExtandedRange(target, _board.Terrains, _board.Units));
+			Assert.AreEqual(new Point(5, 2), infantry.InExtandedRange(target, _board.Terrains, _board.Units));
 		}
 	}
 }

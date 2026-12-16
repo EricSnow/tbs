@@ -1,6 +1,8 @@
 ﻿using System.Linq;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Microsoft.Xna.Framework;
+using TBS.Core.Maps;
+using TBS.Core.Pathfinding;
 using TBS.Core.Players;
 using TBS.Core.Units;
 
@@ -28,13 +30,16 @@ namespace TBS.Tests.Core
 
 		private bool NeedsLift(Unit unit) => AITransport.NeedsLift(unit, _board.Terrains, _board.Buildings, _board.Units);
 
+		private Unit CarrierInReach(Unit unit) => AITransport.CarrierInReach(
+			unit, new MovementRange(_board.Terrains, _board.Units, unit, unit.MovingDistance), _board.Units);
+
 		// ----- Who wants a lift
 
 		[TestMethod]
 		public void NeedsLift_NothingToCaptureWithinTwoTurns_True()
 		{
 			var infantry = _board.AddUnit("Infantry", _ai, 0, 0);
-			_board.AddBuilding("City", null, 7, 0);
+			_board.AddBuilding(BuildingType.City, null, 7, 0);
 
 			Assert.IsTrue(NeedsLift(infantry), "7 tiles: more than 2 × 3");
 		}
@@ -43,8 +48,8 @@ namespace TBS.Tests.Core
 		public void NeedsLift_SomethingToCaptureWithinTwoTurns_False()
 		{
 			var infantry = _board.AddUnit("Infantry", _ai, 0, 0);
-			_board.AddBuilding("City", null, 6, 0);
-			_board.AddBuilding("City", null, 20, 0);
+			_board.AddBuilding(BuildingType.City, null, 6, 0);
+			_board.AddBuilding(BuildingType.City, null, 20, 0);
 
 			Assert.IsFalse(NeedsLift(infantry));
 		}
@@ -55,7 +60,7 @@ namespace TBS.Tests.Core
 			var infantry = _board.AddUnit("Infantry", _ai, 0, 0);
 			for (var y = 0; y < 5; ++y)
 				_board.Set(2, y, "Sea");
-			_board.AddBuilding("City", null, 4, 0);
+			_board.AddBuilding(BuildingType.City, null, 4, 0);
 
 			Assert.IsTrue(NeedsLift(infantry));
 		}
@@ -64,7 +69,7 @@ namespace TBS.Tests.Core
 		public void NeedsLift_NothingLeftToCapture_False()
 		{
 			var infantry = _board.AddUnit("Infantry", _ai, 0, 0);
-			_board.AddBuilding("City", _ai, 20, 0);
+			_board.AddBuilding(BuildingType.City, _ai, 20, 0);
 
 			Assert.IsFalse(NeedsLift(infantry));
 		}
@@ -72,11 +77,11 @@ namespace TBS.Tests.Core
 		[TestMethod]
 		public void NeedsLift_UnitsThatDontCapture_OrStandOnABuildingToCapture_OrAboard_False()
 		{
-			var city = _board.AddBuilding("City", null, 20, 0);
+			var city = _board.AddBuilding(BuildingType.City, null, 20, 0);
 			var tank = _board.AddUnit("Tank", _ai, 0, 0);
 			// Standing on a building it neutralized: something to capture right here.
 			var neutralizing = _board.AddUnit("Infantry", _ai, 0, 1);
-			_board.AddBuilding("City", _red, 0, 1);
+			_board.AddBuilding(BuildingType.City, _red, 0, 1);
 			var rig = _board.AddUnit("Rig", _ai, 0, 2);
 			var aboard = _board.AddUnit("Infantry", _ai, 0, 2);
 			AITransport.Board(aboard, rig, _board.Units);
@@ -97,7 +102,7 @@ namespace TBS.Tests.Core
 			var near = _board.AddUnit("Rig", _ai, 1, 1);
 			_board.AddUnit("Rig", _red, 1, 0);
 
-			Assert.AreSame(near, AITransport.CarrierInReach(infantry, _board.Terrains, _board.Units));
+			Assert.AreSame(near, CarrierInReach(infantry));
 		}
 
 		[TestMethod]
@@ -108,13 +113,13 @@ namespace TBS.Tests.Core
 			var full = _board.AddUnit("Recon", _ai, 1, 0);
 			AITransport.Board(_board.AddUnit("Mech", _ai, 1, 0), full, _board.Units);
 
-			Assert.IsNull(AITransport.CarrierInReach(infantry, _board.Terrains, _board.Units));
+			Assert.IsNull(CarrierInReach(infantry));
 		}
 
 		[TestMethod]
 		public void Think_AUnitFarFromAnythingToCapture_BoardsACarrierInReach()
 		{
-			_board.AddBuilding("City", null, 20, 0);
+			_board.AddBuilding(BuildingType.City, null, 20, 0);
 			var infantry = _board.AddUnit("Infantry", _ai, 0, 0);
 			var rig = _board.AddUnit("Rig", _ai, 1, 0);
 
@@ -127,14 +132,14 @@ namespace TBS.Tests.Core
 		[TestMethod]
 		public void Think_AUnitNearSomethingToCapture_WalksInstead()
 		{
-			_board.AddBuilding("City", null, 3, 0);
+			_board.AddBuilding(BuildingType.City, null, 3, 0);
 			var infantry = _board.AddUnit("Infantry", _ai, 0, 0);
 			_board.AddUnit("Rig", _ai, 0, 1);
 
 			Think();
 
 			Assert.IsNull(infantry.Carrier);
-			Assert.AreEqual(new Vector2(3, 0), infantry.Position);
+			Assert.AreEqual(new Point(3, 0), infantry.Position);
 		}
 
 		// ----- Carrying and dropping
@@ -142,7 +147,7 @@ namespace TBS.Tests.Core
 		[TestMethod]
 		public void Think_ALoadedCarrierFarAway_HeadsForTheBuildingAndKeepsItsPassenger()
 		{
-			_board.AddBuilding("City", null, 20, 0);
+			_board.AddBuilding(BuildingType.City, null, 20, 0);
 			var rig = _board.AddUnit("Rig", _ai, 0, 0);
 			var infantry = _board.AddUnit("Infantry", _ai, 0, 0);
 			AITransport.Board(infantry, rig, _board.Units);
@@ -150,7 +155,7 @@ namespace TBS.Tests.Core
 
 			Think();
 
-			Assert.AreEqual(6, AITransport.Distance(rig.Position, Vector2.Zero), "a full move towards the city");
+			Assert.AreEqual(6, AITransport.Distance(rig.Position, Point.Zero), "a full move towards the city");
 			Assert.IsTrue(rig.Position.X > 0);
 			Assert.AreSame(rig, infantry.Carrier);
 			Assert.AreEqual(rig.Position, infantry.Position);
@@ -160,7 +165,7 @@ namespace TBS.Tests.Core
 		[TestMethod]
 		public void Think_ALoadedCarrierCloseEnough_DropsItsPassengersNearTheBuilding()
 		{
-			_board.AddBuilding("City", null, 9, 0);
+			_board.AddBuilding(BuildingType.City, null, 9, 0);
 			var rig = _board.AddUnit("Rig", _ai, 0, 0);
 			var infantry = _board.AddUnit("Infantry", _ai, 0, 0);
 			var mech = _board.AddUnit("Mech", _ai, 0, 0);
@@ -171,7 +176,7 @@ namespace TBS.Tests.Core
 
 			Think();
 
-			Assert.IsTrue(AITransport.Distance(rig.Position, new Vector2(9, 0)) <= Unit.DropDistance + 1);
+			Assert.IsTrue(AITransport.Distance(rig.Position, new Point(9, 0)) <= Unit.DropDistance + 1);
 			Assert.AreEqual(0, rig.Cargo.Count);
 			CollectionAssert.IsSubsetOf(new[] { infantry, mech }, _board.Units);
 			Assert.IsTrue(infantry.Moved && mech.Moved, "dropped units are done for the turn");
@@ -181,7 +186,7 @@ namespace TBS.Tests.Core
 		[TestMethod]
 		public void Think_AnEmptyCarrier_GoesToFetchAUnitWaitingForALift()
 		{
-			_board.AddBuilding("City", null, 20, 0);
+			_board.AddBuilding(BuildingType.City, null, 20, 0);
 			var infantry = _board.AddUnit("Infantry", _ai, 0, 0);
 			infantry.Moved = true;
 			var rig = _board.AddUnit("Rig", _ai, 12, 4);
@@ -197,15 +202,15 @@ namespace TBS.Tests.Core
 		[TestMethod]
 		public void Think_UnitsWaitingAndNoCarrier_BuysTheCheapestCarrierForThem()
 		{
-			_board.AddBuilding("City", null, 20, 0);
-			_board.AddBuilding("Factory", _ai, 2, 4);
+			_board.AddBuilding(BuildingType.City, null, 20, 0);
+			_board.AddBuilding(BuildingType.Factory, _ai, 2, 4);
 			var infantry = _board.AddUnit("Infantry", _ai, 0, 0);
 			infantry.Moved = true;
 			_ai.Money = 4000;
 
 			Think();
 
-			var bought = _ai.Units.Single(u => u.Position == new Vector2(2, 4));
+			var bought = _ai.Units.Single(u => u.Position == new Point(2, 4));
 			Assert.AreEqual("Recon", bought.Type, "4,000: the cheapest Factory unit that carries Infantry");
 			Assert.AreEqual(0, _ai.Money);
 			CollectionAssert.Contains(_board.Units, bought);
@@ -215,8 +220,8 @@ namespace TBS.Tests.Core
 		[TestMethod]
 		public void BuyCarrier_NotEnoughMoney_Null()
 		{
-			_board.AddBuilding("City", null, 20, 0);
-			_board.AddBuilding("Factory", _ai, 2, 4);
+			_board.AddBuilding(BuildingType.City, null, 20, 0);
+			_board.AddBuilding(BuildingType.Factory, _ai, 2, 4);
 			_board.AddUnit("Infantry", _ai, 0, 0);
 			_ai.Money = 3999;
 
@@ -227,8 +232,8 @@ namespace TBS.Tests.Core
 		public void BuyCarrier_PaysTheCataloguesPrice()
 		{
 			var board = new Board(24, 5, _red, _ai) { Catalog = TestData.CatalogWithPrice("Rig", 3000) };
-			board.AddBuilding("City", null, 20, 0);
-			board.AddBuilding("Factory", _ai, 2, 4);
+			board.AddBuilding(BuildingType.City, null, 20, 0);
+			board.AddBuilding(BuildingType.Factory, _ai, 2, 4);
 			board.AddUnit("Infantry", _ai, 0, 0);
 			_ai.Money = 3999;
 
@@ -241,8 +246,8 @@ namespace TBS.Tests.Core
 		[TestMethod]
 		public void BuyCarrier_ACarrierCanAlreadyTakeThem_Null()
 		{
-			_board.AddBuilding("City", null, 20, 0);
-			_board.AddBuilding("Factory", _ai, 2, 4);
+			_board.AddBuilding(BuildingType.City, null, 20, 0);
+			_board.AddBuilding(BuildingType.Factory, _ai, 2, 4);
 			_board.AddUnit("Infantry", _ai, 0, 0);
 			_board.AddUnit("Rig", _ai, 10, 4);
 			_ai.Money = 50000;
@@ -253,8 +258,8 @@ namespace TBS.Tests.Core
 		[TestMethod]
 		public void BuyCarrier_NobodyWaiting_Null()
 		{
-			_board.AddBuilding("Factory", _ai, 2, 4);
-			_board.AddBuilding("City", null, 3, 0);
+			_board.AddBuilding(BuildingType.Factory, _ai, 2, 4);
+			_board.AddBuilding(BuildingType.City, null, 3, 0);
 			_board.AddUnit("Infantry", _ai, 0, 0);
 			_ai.Money = 50000;
 

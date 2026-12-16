@@ -1,6 +1,7 @@
 ﻿using System.Linq;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Microsoft.Xna.Framework;
+using TBS.Core.Maps;
 using TBS.Core.Players;
 
 namespace TBS.Tests.Core
@@ -26,11 +27,11 @@ namespace TBS.Tests.Core
 		public void Think_CapturesABuildingInReach()
 		{
 			var infantry = _board.AddUnit("Infantry", _ai, 0, 0);
-			var city = _board.AddBuilding("City", null, 2, 0);
+			var city = _board.AddBuilding(BuildingType.City, null, 2, 0);
 
 			Think();
 
-			Assert.AreEqual(new Vector2(2, 0), infantry.Position);
+			Assert.AreEqual(new Point(2, 0), infantry.Position);
 			Assert.AreSame(_ai, city.Player, "a neutral building is taken at once (#77)");
 		}
 
@@ -40,11 +41,11 @@ namespace TBS.Tests.Core
 			var board = new Board(4, 1, _human, _ai);
 			var infantry = board.AddUnit("Infantry", _ai, 0, 0);
 			board.AddUnit("Infantry", _human, 1, 0);
-			var city = board.AddBuilding("City", null, 2, 0);
+			var city = board.AddBuilding(BuildingType.City, null, 2, 0);
 
 			_ai.Think(board.Terrains, board.Buildings, board.Units, board.Catalog);
 
-			Assert.AreEqual(Vector2.Zero, infantry.Position, "it can't get past the enemy, so it attacks from where it is");
+			Assert.AreEqual(Point.Zero, infantry.Position, "it can't get past the enemy, so it attacks from where it is");
 			Assert.IsNull(city.Player);
 		}
 
@@ -52,7 +53,7 @@ namespace TBS.Tests.Core
 		public void Think_NeutralizesAnEnemyBuilding_ThenTakesIt()
 		{
 			var infantry = _board.AddUnit("Infantry", _ai, 2, 0);
-			var city = _board.AddBuilding("City", _human, 2, 0);
+			var city = _board.AddBuilding(BuildingType.City, _human, 2, 0);
 
 			Think();
 			Assert.IsNull(city.Player, "first the enemy's building turns neutral");
@@ -60,7 +61,7 @@ namespace TBS.Tests.Core
 			_ai.NextTurn();
 			Think();
 			Assert.AreSame(_ai, city.Player);
-			Assert.AreEqual(new Vector2(2, 0), infantry.Position);
+			Assert.AreEqual(new Point(2, 0), infantry.Position);
 		}
 
 		[TestMethod]
@@ -74,7 +75,7 @@ namespace TBS.Tests.Core
 
 			Assert.AreEqual(33, infantry.Life, "machine gun: 75 damage, less the plains' defence star (#85)");
 			Assert.AreEqual(100, enemyTank.Life);
-			Assert.AreEqual(new Vector2(4, 4), tank.Position, "already in range");
+			Assert.AreEqual(new Point(4, 4), tank.Position, "already in range");
 		}
 
 		[TestMethod]
@@ -90,7 +91,7 @@ namespace TBS.Tests.Core
 
 			Assert.AreEqual(100, inWood.Life);
 			Assert.AreEqual(25, onRoad.Life, "75 damage with no defence star");
-			Assert.AreEqual(new Vector2(4, 4), tank.Position);
+			Assert.AreEqual(new Point(4, 4), tank.Position);
 		}
 
 		[TestMethod]
@@ -135,13 +136,13 @@ namespace TBS.Tests.Core
 		public void Think_DamagedUnitOnItsOwnBuilding_Waits()
 		{
 			var tank = _board.AddUnit("Tank", _ai, 4, 4);
-			_board.AddBuilding("City", _ai, 4, 4);
+			_board.AddBuilding(BuildingType.City, _ai, 4, 4);
 			_board.AddUnit("Infantry", _human, 8, 8);
 			tank.Life = 50;
 
 			Think();
 
-			Assert.AreEqual(new Vector2(4, 4), tank.Position);
+			Assert.AreEqual(new Point(4, 4), tank.Position);
 			Assert.IsTrue(tank.Moved);
 		}
 
@@ -149,20 +150,20 @@ namespace TBS.Tests.Core
 		public void Think_DamagedUnit_MovesToAnOwnBuildingToHeal()
 		{
 			var tank = _board.AddUnit("Tank", _ai, 0, 0);
-			_board.AddBuilding("City", _ai, 3, 0);
+			_board.AddBuilding(BuildingType.City, _ai, 3, 0);
 			_board.AddUnit("Infantry", _human, 8, 8);
 			tank.Life = 50;
 
 			Think();
 
-			Assert.AreEqual(new Vector2(3, 0), tank.Position);
+			Assert.AreEqual(new Point(3, 0), tank.Position);
 		}
 
 		[TestMethod]
 		public void Think_AdvancesTowardsTheEnemyHeadquarters()
 		{
 			var tank = _board.AddUnit("Tank", _ai, 0, 0);
-			_board.AddBuilding("Headquarter", _human, 8, 8);
+			_board.AddBuilding(BuildingType.Headquarter, _human, 8, 8);
 
 			Think();
 
@@ -175,8 +176,8 @@ namespace TBS.Tests.Core
 		public void Think_OnTheEnemyHeadquarters_HeadsBackHome()
 		{
 			var tank = _board.AddUnit("Tank", _ai, 8, 8);
-			_board.AddBuilding("Headquarter", _human, 8, 8);
-			_board.AddBuilding("Headquarter", _ai, 0, 8);
+			_board.AddBuilding(BuildingType.Headquarter, _human, 8, 8);
+			_board.AddBuilding(BuildingType.Headquarter, _ai, 0, 8);
 
 			Think();
 
@@ -190,7 +191,7 @@ namespace TBS.Tests.Core
 
 			Think();
 
-			Assert.AreEqual(Vector2.Zero, tank.Position);
+			Assert.AreEqual(Point.Zero, tank.Position);
 			Assert.IsTrue(tank.Moved);
 		}
 
@@ -219,13 +220,13 @@ namespace TBS.Tests.Core
 		public void PlayNextUnit_ReturnsWhereTheUnitStarted()
 		{
 			var infantry = _board.AddUnit("Infantry", _ai, 0, 0);
-			_board.AddBuilding("City", null, 2, 0);
+			_board.AddBuilding(BuildingType.City, null, 2, 0);
 			_ai.StartTurn();
 
 			var step = PlayNextUnit();
 
-			Assert.AreEqual(Vector2.Zero, step.From);
-			Assert.AreEqual(new Vector2(2, 0), infantry.Position);
+			Assert.AreEqual(Point.Zero, step.From);
+			Assert.AreEqual(new Point(2, 0), infantry.Position);
 		}
 
 		[TestMethod]
@@ -304,14 +305,14 @@ namespace TBS.Tests.Core
 		{
 			var ai = new PlayerAI(2, 2, 6000);
 			var board = new Board(9, 9, _human, ai);
-			board.AddBuilding("Factory", ai, 8, 8);
+			board.AddBuilding(BuildingType.Factory, ai, 8, 8);
 			ai.StartTurn();
 			Assert.IsNull(ai.PlayNextUnit(board.Terrains, board.Buildings, board.Units));
 
 			ai.FinishTurn(board.Terrains, board.Buildings, board.Units, board.Catalog);
 
 			var bought = board.Units.Single(u => u.Player == ai);
-			Assert.AreEqual(new Vector2(8, 8), bought.Position);
+			Assert.AreEqual(new Point(8, 8), bought.Position);
 			Assert.IsTrue(bought.Moved, "new units wait until the next turn");
 		}
 	}

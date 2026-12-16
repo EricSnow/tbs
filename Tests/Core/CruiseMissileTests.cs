@@ -1,6 +1,7 @@
 ﻿using System.Linq;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Microsoft.Xna.Framework;
+using TBS.Core.Maps;
 using TBS.Core.Players;
 using TBS.Core.Session;
 using TBS.Core.Units;
@@ -27,7 +28,7 @@ namespace TBS.Tests.Core
 		// ----- Data (#53)
 
 		[TestMethod]
-		public void UnitsXml_HasTheCruiseMissile()
+		public void UnitsJson_HasTheCruiseMissile()
 		{
 			var missile = _board.Catalog.Definition(Missile);
 
@@ -43,13 +44,13 @@ namespace TBS.Tests.Core
 			Assert.AreEqual(99, missile.Gas);
 			Assert.AreEqual(3, missile.Vision);
 			Assert.IsFalse(missile.CanCapture);
-			Assert.AreEqual("Factory", missile.Building);
+			Assert.AreEqual(BuildingType.Factory, missile.Building);
 			Assert.IsTrue(missile.DestroyedAfterAttacking);
 			Assert.IsTrue(missile.DestroyedWhenAttacked);
 		}
 
 		[TestMethod]
-		public void UnitsXml_OnlyTheSubmarineCarriesIt_FourAtMost()
+		public void UnitsJson_OnlyTheSubmarineCarriesIt_FourAtMost()
 		{
 			CollectionAssert.AreEqual(
 				new[] { "Submarine" },
@@ -80,11 +81,11 @@ namespace TBS.Tests.Core
 			var missile = _board.AddUnit(Missile, _red, 4, 4);
 			missile.Board(submarine);
 
-			Assert.AreEqual(new Vector2(3, 3), submarine.PlanDrop(submarine.Position, _board.Terrains, _board.Units).Single().Tile);
+			Assert.AreEqual(new Point(3, 3), submarine.PlanDrop(submarine.Position, _board.Terrains, _board.Units).Single().Tile);
 		}
 
 		[TestMethod]
-		public void UnitsXml_OtherUnitsKeepTheirUsualRules()
+		public void UnitsJson_OtherUnitsKeepTheirUsualRules()
 		{
 			foreach (var type in _board.Catalog.Types.Where(t => t != Missile))
 			{
@@ -96,8 +97,8 @@ namespace TBS.Tests.Core
 		[TestMethod]
 		public void IsBuiltAtTheFactory()
 		{
-			Assert.AreEqual(14500, _board.Catalog.GetPrices("Factory")[Missile]);
-			Assert.IsFalse(_board.Catalog.GetPrices("Airport").ContainsKey(Missile));
+			Assert.AreEqual(14500, _board.Catalog.GetPrices(BuildingType.Factory)[Missile]);
+			Assert.IsFalse(_board.Catalog.GetPrices(BuildingType.Airport).ContainsKey(Missile));
 		}
 
 		[TestMethod]
@@ -164,7 +165,7 @@ namespace TBS.Tests.Core
 		{
 			var missile = _board.AddUnit(Missile, _red, 0, 0);
 
-			missile.Move(new Vector2(8, 2));
+			missile.Move(new Point(8, 2));
 			missile.Defend();
 
 			Assert.AreEqual(100, missile.Life);
@@ -179,7 +180,7 @@ namespace TBS.Tests.Core
 			var session = _board.Session();
 			session.Select(missile);
 
-			session.Execute(GameSession.ContextDirectAttack, GameSession.ActionAttack, new Vector2(1, 0));
+			session.Execute(GameSession.ContextDirectAttack, GameSession.ActionAttack, new Point(1, 0));
 
 			CollectionAssert.DoesNotContain(session.Units, missile);
 			CollectionAssert.Contains(session.Units, tank);

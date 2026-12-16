@@ -6,6 +6,7 @@ using TBS.Core.Localization;
 using TBS.Core.Maps;
 using TBS.Core.Pathfinding;
 using TBS.Core.Players;
+using TBS.Core.Session.Actions;
 using TBS.Core.Units;
 
 namespace TBS.Core.Session
@@ -17,7 +18,7 @@ namespace TBS.Core.Session
 	/// </summary>
 	public class GameSession
 	{
-		// Context menu entries (internal IDs; the text shown comes from Strings.Action_*).
+		// Context menu entries (internal IDs; DisplayNames.Action gives the text shown).
 		/// <summary>Menu entry: move the selected unit here.</summary>
 		public const string ActionMove = "Move";
 		/// <summary>Menu entry: attack.</summary>
@@ -51,7 +52,7 @@ namespace TBS.Core.Session
 		public const string ContextBuild = "Build";
 		internal const string ContextEndTurn = "End turn";
 
-		private Vector2? _movePathTarget;
+		private Point? _movePathTarget;
 
 		/// <summary>Starts a game on a loaded map, with player 1 to play.</summary>
 		public GameSession(Map map)
@@ -140,22 +141,20 @@ namespace TBS.Core.Session
 		public List<Node> MovePath { get; private set; }
 
 		/// <summary>Whether a tile position is on the map.</summary>
-		internal bool IsOnMap(Vector2 tile)
+		internal bool IsOnMap(Point tile)
 		{
 			return tile.X >= 0 && tile.Y >= 0 && tile.X < Width && tile.Y < Height;
 		}
 
 		/// <summary>The unit on a tile, or null.</summary>
-		public Unit UnitAt(Vector2 tile)
+		public Unit UnitAt(Point tile)
 		{
-			return Units.FirstOrDefault(t =>
-				Math.Abs(t.Position.X - tile.X) < 0.1
-				&& Math.Abs(t.Position.Y - tile.Y) < 0.1);
+			return Units.FirstOrDefault(t => t.Position == tile);
 		}
 
-		internal Building BuildingAt(Vector2 tile)
+		internal Building BuildingAt(Point tile)
 		{
-			return Buildings[(int)tile.Y, (int)tile.X];
+			return Buildings[tile.Y, tile.X];
 		}
 
 		/// <summary>
@@ -174,8 +173,9 @@ namespace TBS.Core.Session
 		public void Select(Unit unit)
 		{
 			SelectedUnit = unit;
-			AvailableAttacks = ComputeAttacks(unit);
-			AvailableMoves = ComputeMoves(unit);
+			var reach = ReachOf(unit);
+			AvailableAttacks = ComputeAttacks(unit, reach, true);
+			AvailableMoves = ComputeMoves(reach);
 		}
 
 		/// <summary>Deselects the selected unit and clears its path.</summary>
@@ -188,19 +188,27 @@ namespace TBS.Core.Session
 		/// <summary>
 		/// Tiles a unit can move to this turn ([y, x]), including the tile it is on.
 		/// </summary>
-		internal bool[,] ComputeMoves(Unit unit)
+		public bool[,] ComputeMoves(Unit unit)
+		{
+			return ComputeMoves(ReachOf(unit));
+		}
+
+		private bool[,] ComputeMoves(MovementRange reach)
 		{
 			var moves = new bool[Height, Width];
-			moves[(int)unit.Position.Y, (int)unit.Position.X] = true;
-			var pf = new AStar(Terrains, Units, unit);
-			for (var y = (int)Math.Max(unit.Position.Y - unit.MovingDistance, 0); y <= (int)Math.Min(unit.Position.Y + unit.MovingDistance, Height - 1); ++y)
-				for (var x = (int)Math.Max(unit.Position.X - unit.MovingDistance, 0); x <= (int)Math.Min(unit.Position.X + unit.MovingDistance, Width - 1); ++x)
-				{
-					var nodes = pf.FindPath(new Point((int)unit.Position.X, (int)unit.Position.Y), new Point(x, y));
-					if (nodes != null && nodes.Any() && nodes.Last().DistanceTraveled <= unit.MovingDistance && !nodes.Last().Occupied)
-						moves[y, x] = true;
-				}
+			foreach (var tile in reach.Tiles)
+				if (!reach.IsEnemy(tile))
+					moves[tile.Y, tile.X] = true;
 			return moves;
+		}
+
+		/// <summary>
+		/// What a unit can reach this turn, worked out once per selection rather than
+		/// with one path search per tile (#93).
+		/// </summary>
+		private MovementRange ReachOf(Unit unit)
+		{
+			return new MovementRange(Terrains, Units, unit, unit.MovingDistance);
 		}
 
 		/// <summary>
@@ -210,40 +218,37 @@ namespace TBS.Core.Session
 		/// <param name="unit">The unit.</param>
 		/// <param name="real">
 		/// True for the unit's actual options (tiles occupied by friendly units that
-		/// have already moved can't be moved to); false for the right-click preview.
+		/// have already moved can't be moved to); false for the hover and right-click previews.
 		/// </param>
 		public int[,] ComputeAttacks(Unit unit, bool real = true)
 		{
+			return ComputeAttacks(unit, ReachOf(unit), real);
+		}
+
+		private int[,] ComputeAttacks(Unit unit, MovementRange reach, bool real)
+		{
 			var attacks = new int[Height, Width];
-			var pf = new AStar(Terrains, Units, unit);
-			for (var y = (int)Math.Max(unit.Position.Y - unit.MovingDistance, 0); y <= (int)Math.Min(unit.Position.Y + unit.MovingDistance, Height - 1); ++y)
-				for (var x = (int)Math.Max(unit.Position.X - unit.MovingDistance, 0); x <= (int)Math.Min(unit.Position.X + unit.MovingDistance, Width - 1); ++x)
+			MarkAttacksFrom(reach.Start, unit, reach, attacks);
+			if (unit.CanMoveAndAttack())
+				foreach (var tile in reach.Tiles)
 				{
-					var nodes = pf.FindPath(new Point((int)unit.Position.X, (int)unit.Position.Y), new Point(x, y));
-					if ((nodes == null || !nodes.Any()
-						 || !(nodes.Last().DistanceTraveled <= unit.MovingDistance)
-						 || !unit.CanMoveAndAttack()) && (y != (int)unit.Position.Y || x != (int)unit.Position.X))
-						continue;
-					if (nodes != null && nodes.Any() && (nodes.Last().Occupied || nodes.Last().Friendly && nodes.Last().Unit == 2 && real))
-						continue;
-					var ymin = Math.Max(y - unit.RangeMax, 0);
-					var ymax = Math.Min(y + unit.RangeMax, Height - 1);
-					var xmin = Math.Max(x - unit.RangeMax, 0);
-					var xmax = Math.Min(x + unit.RangeMax, Width - 1);
-					for (var iy = ymin; iy <= ymax; ++iy)
-						for (var ix = xmin; ix <= xmax; ++ix)
-						{
-							var diff = Math.Abs(y - iy) + Math.Abs(x - ix);
-							if (diff >= unit.RangeMin && diff <= unit.RangeMax)
-								attacks[iy, ix] = Units.Any(t =>
-									t.Player != unit.Player
-									&& Math.Abs(t.Position.X - ix) < 0.1
-									&& Math.Abs(t.Position.Y - iy) < 0.1)
-									? 2
-									: 1;
-						}
+					var under = reach.UnitAt(tile);
+					if (under == null || under.Player == unit.Player && !(under.Moved && real))
+						MarkAttacksFrom(tile, unit, reach, attacks);
 				}
 			return attacks;
+		}
+
+		/// <summary>Marks the tiles a unit can fire at from a tile, as in <see cref="AvailableAttacks"/>.</summary>
+		private void MarkAttacksFrom(Point from, Unit unit, MovementRange reach, int[,] attacks)
+		{
+			for (var y = Math.Max(from.Y - unit.RangeMax, 0); y <= Math.Min(from.Y + unit.RangeMax, Height - 1); ++y)
+				for (var x = Math.Max(from.X - unit.RangeMax, 0); x <= Math.Min(from.X + unit.RangeMax, Width - 1); ++x)
+				{
+					var distance = Math.Abs(from.Y - y) + Math.Abs(from.X - x);
+					if (distance >= unit.RangeMin && distance <= unit.RangeMax)
+						attacks[y, x] = reach.IsEnemy(new Point(x, y)) ? 2 : 1;
+				}
 		}
 
 		/// <summary>Whether the selected unit has an enemy in range.</summary>
@@ -260,49 +265,50 @@ namespace TBS.Core.Session
 		/// The menu to show when the current player clicks a tile while a unit is
 		/// selected and hasn't moved, or null if that tile offers nothing.
 		/// </summary>
-		public ContextMenuRequest MenuForSelectedUnit(Vector2 tile)
+		public ContextMenuRequest MenuForSelectedUnit(Point tile)
 		{
 			var unit = SelectedUnit;
 			if (unit == null || unit.Moved)
 				return null;
-			var x = (int)tile.X;
-			var y = (int)tile.Y;
-			if (!AvailableMoves[y, x] && AvailableAttacks[y, x] != 2)
+			if (!AvailableMoves[tile.Y, tile.X] && AvailableAttacks[tile.Y, tile.X] != 2)
 				return null;
 
-			var unitUnder = UnitAt(tile);
-			var buildingUnder = BuildingAt(tile);
-			if (unitUnder == null)
-			{
-				if (buildingUnder != null && buildingUnder.Player != unit.Player && unit.CanCapture)
-					return Menu(ContextCapture, WithDrop(unit, ActionCapture, ActionMove, ActionMoveDefend, ActionCancel));
-				return Menu(ContextMove, WithDrop(unit, ActionMove, ActionMoveDefend, ActionCancel));
-			}
-			if (unitUnder.Player != unit.Player && unit.CanMoveAndAttack())
-				return Menu(ContextDirectAttack, ActionAttack, ActionCancel);
-			if (unitUnder.Player != unit.Player && AvailableAttacks[y, x] == 2)
-				return Menu(ContextDistanceAttack, ActionAttack, ActionCancel);
-			if (unitUnder == unit)
-			{
-				if (buildingUnder != null && buildingUnder.Player != unit.Player && unit.CanCapture)
-					return Menu(ContextCapture, WithDrop(unit, ActionCapture, ActionDefend, ActionCancel));
-				return HasTargetInRange()
-					? Menu(ContextWait, WithDrop(unit, ActionAttack, ActionDefend, ActionCancel))
-					: Menu(ContextWait, WithDrop(unit, ActionDefend, ActionCancel));
-			}
-			if (unitUnder.Player == unit.Player && unitUnder.Definition.CanCarryType(unit.Type))
-				return Menu(ContextBoard, ActionBoard, ActionCancel);
-			if (unit.CanMergeInto(unitUnder))
-				return Menu(ContextMerge, ActionMerge, ActionCancel);
-			return null;
+			var context = new UnitActionContext(this, tile);
+			return context.Menu == null
+				? null
+				: Menu(context.Menu, UnitActions.OfferedIn(context).Append(ActionCancel).ToArray());
 		}
+
+		/// <summary>
+		/// What the selected unit would do to the enemy on a tile, and what it would take, if it
+		/// attacked along the previewed path (#94). Null when it can't attack anything there.
+		/// </summary>
+		public AttackForecast? ForecastAt(Point tile)
+		{
+			var unit = SelectedUnit;
+			if (unit == null || unit.Moved || !IsOnMap(tile) || AvailableAttacks[tile.Y, tile.X] != 2)
+				return null;
+			var target = UnitAt(tile);
+			if (target == null)
+				return null;
+
+			var from = unit.CanMoveAndAttack() ? TileBeforeTarget() ?? unit.Position : unit.Position;
+			return unit.Forecast(target, from, Terrains, Buildings);
+		}
+
+		/// <summary>
+		/// The tile the selected unit moves to before attacking the enemy at the end of its
+		/// path, or null when it attacks from where it is.
+		/// </summary>
+		internal Point? TileBeforeTarget() =>
+			MovePath != null && MovePath.Count > 1 ? MovePath[MovePath.Count - 2].Position : null;
 
 		/// <summary>
 		/// The menu to show when the current player clicks a tile with no unit of
 		/// theirs to select: the build menu on one of their production buildings, or
 		/// "End turn". If a unit is selected, the click deselects it instead (null).
 		/// </summary>
-		public ContextMenuRequest MenuForTile(Vector2 tile)
+		public ContextMenuRequest MenuForTile(Point tile)
 		{
 			var unitUnder = UnitAt(tile);
 			var buildingUnder = BuildingAt(tile);
@@ -332,133 +338,34 @@ namespace TBS.Core.Session
 		/// A message to show the player, or null. When boarding or dropping can't be
 		/// done, the message says why and nothing changes.
 		/// </returns>
-		public string Execute(string context, string action, Vector2 tile)
+		public string Execute(string context, string action, Point tile)
 		{
 			if (context == ContextBuild)
-			{
-				if (action != ActionCancel)
-				{
-					var unit = Catalog.Create(action, CurrentPlayer, tile, true);
-					if (unit != null)
-					{
-						unit.Moved = true;
-						Units.Add(unit);
-					}
-				}
-			}
-			else if (action == ActionMove)
-			{
-				SelectedUnit.Move(tile);
-				AvailableMoves = new bool[Height, Width];
-				ClearSelection();
-			}
-			else if (action == ActionAttack)
-			{
-				var target = UnitAt(tile);
-				if (MovePath != null && MovePath.Count > 1 && context == ContextDirectAttack)
-				{
-					SelectedUnit.Move(new Vector2(MovePath[MovePath.Count - 2].Position.X, MovePath[MovePath.Count - 2].Position.Y));
-					AvailableMoves = new bool[Height, Width];
-				}
-				SelectedUnit.Moved = true;
-				if (target != null)
-				{
-					SelectedUnit.Attack(target, Terrains, Buildings);
-					if (SelectedUnit.Life <= 0)
-						Units.Remove(SelectedUnit);
-					if (target.Life <= 0)
-						Units.Remove(target);
-				}
-				ClearSelection();
-			}
-			else if (action == ActionCapture)
-			{
-				SelectedUnit.Move(tile);
-				AvailableMoves = new bool[Height, Width];
-				SelectedUnit.Capture(BuildingAt(tile));
-				ClearSelection();
-			}
-			else if (action == ActionMoveDefend || action == ActionDefend)
-			{
-				if (action == ActionMoveDefend)
-					SelectedUnit.Move(tile);
-				SelectedUnit.Defend();
-				AvailableMoves = new bool[Height, Width];
-				ClearSelection();
-			}
-			else if (action == ActionMerge)
-				Merge(tile);
-			else if (action == ActionBoard)
-				return Board(tile);
-			else if (action == ActionDrop)
-				return Drop(tile);
+				Build(action, tile);
 			else if (action == ActionEndTurn)
 				PassTurn(); // The screen then plays the AI's turn, if it is one (#22).
+			else
+				return UnitActions.Find(action)?.Execute(new UnitActionContext(this, tile, context));
 			return null;
 		}
 
-		/// <summary>The selected unit joins the damaged unit of the same type on a tile (#49).</summary>
-		private void Merge(Vector2 tile)
+		/// <summary>Buys a unit on one of the current player's buildings, if they can afford it.</summary>
+		private void Build(string type, Point tile)
 		{
-			var unit = SelectedUnit;
-			var other = UnitAt(tile);
-			if (other == null || !unit.CanMergeInto(other))
+			if (type == ActionCancel)
 				return;
-			Units.Remove(unit);
-			unit.MergeInto(other);
+			var unit = Catalog.Create(type, CurrentPlayer, tile, true);
+			if (unit == null)
+				return;
+			unit.Moved = true;
+			Units.Add(unit);
+		}
+
+		/// <summary>Deselects the selected unit, which has carried out its orders for this turn.</summary>
+		internal void FinishSelectedUnit()
+		{
 			AvailableMoves = new bool[Height, Width];
 			ClearSelection();
-		}
-
-		/// <summary>The selected unit boards the carrier on a tile, leaving the map.</summary>
-		private string Board(Vector2 tile)
-		{
-			var unit = SelectedUnit;
-			var carrier = UnitAt(tile);
-			switch (carrier == null ? BoardCheck.NotCarried : unit.CanBoard(carrier))
-			{
-				case BoardCheck.NotEmpty:
-					return Strings.Board_NotEmpty;
-				case BoardCheck.NoRoom:
-					return string.Format(Strings.Board_NoRoom, DisplayNames.Unit(carrier.Type), DisplayNames.Unit(unit.Type));
-				case BoardCheck.Allowed:
-					Units.Remove(unit);
-					unit.Board(carrier);
-					AvailableMoves = new bool[Height, Width];
-					ClearSelection();
-					return null;
-				default:
-					return null;
-			}
-		}
-
-		/// <summary>The selected carrier moves to a tile and drops the units aboard around it.</summary>
-		private string Drop(Vector2 tile)
-		{
-			var carrier = SelectedUnit;
-			var plan = carrier.PlanDrop(tile, Terrains, Units);
-			if (plan.Count == 0)
-				return Strings.Drop_NoRoom;
-
-			carrier.Move(tile);
-			foreach (var (unit, at) in plan)
-			{
-				unit.DropAt(at);
-				Units.Add(unit);
-			}
-			AvailableMoves = new bool[Height, Width];
-			ClearSelection();
-			return carrier.Cargo.Count == 0 ? null : string.Format(Strings.Drop_SomeStayAboard, carrier.Cargo.Count);
-		}
-
-		/// <summary>A menu's entries, with "Drop" before "Cancel" when the unit carries units.</summary>
-		private static string[] WithDrop(Unit unit, params string[] actions)
-		{
-			if (unit.Cargo.Count == 0)
-				return actions;
-			var withDrop = actions.ToList();
-			withDrop.Insert(withDrop.IndexOf(ActionCancel), ActionDrop);
-			return withDrop.ToArray();
 		}
 
 		/// <summary>
@@ -466,19 +373,18 @@ namespace TBS.Core.Session
 		/// cursor, extending the current path where possible so the player can steer
 		/// it. Does nothing if no unit is selected or the target hasn't changed.
 		/// </summary>
-		public void UpdateMovePath(Vector2 target)
+		public void UpdateMovePath(Point target)
 		{
 			if (SelectedUnit == null || SelectedUnit.Moved || target == _movePathTarget)
 				return;
 			_movePathTarget = target;
 
 			var unit = SelectedUnit;
-			var init = new Point((int)unit.Position.X, (int)unit.Position.Y);
-			var goal = new Point((int)target.X, (int)target.Y);
+			var init = unit.Position;
 			if (MovePath != null && MovePath.Any())
 			{
 				var pf = new AStar(Terrains, Units, unit);
-				var nodes = pf.FindPath(MovePath.Last().Position, goal, (int)MovePath.Last().DistanceTraveled);
+				var nodes = pf.FindPath(MovePath.Last().Position, target, (int)MovePath.Last().DistanceTraveled);
 				while (nodes != null && nodes.Any() && MovePath.Any()
 					&& (nodes.Last().DistanceTraveled > unit.MovingDistance
 					|| nodes.Count > 1 && nodes.Last().Occupied && nodes[nodes.Count - 2].Friendly
@@ -487,13 +393,13 @@ namespace TBS.Core.Session
 					MovePath.RemoveAt(MovePath.Count - 1);
 					nodes = pf.FindPath(
 						MovePath.Any() ? MovePath.Last().Position : init,
-						goal,
+						target,
 						MovePath.Any() ? (int)MovePath.Last().DistanceTraveled : 0);
 					if (nodes != null && nodes.Count > 1 && nodes.Last().Occupied && nodes[nodes.Count - 2].Friendly)
 					{
 						var n = pf.FindPath(
 							MovePath.Any() ? MovePath.Last().Position : init,
-							goal,
+							target,
 							MovePath.Any() ? (int)MovePath.Last().DistanceTraveled : 0,
 							false);
 						if (n != null)
@@ -526,7 +432,7 @@ namespace TBS.Core.Session
 			if (MovePath == null || !MovePath.Any())
 			{
 				var pf = new AStar(Terrains, Units, unit);
-				var nodes = pf.FindPath(init, goal);
+				var nodes = pf.FindPath(init, target);
 				if (nodes != null && nodes.Any() &&
 					(nodes.Last().DistanceTraveled <= unit.MovingDistance
 					|| nodes.Count > 1 && nodes[nodes.Count - 2].DistanceTraveled <= unit.MovingDistance
@@ -651,14 +557,12 @@ namespace TBS.Core.Session
 			// Neutral marks go once their capturer plays again (#77).
 			ClearNeutralMarks(CurrentPlayer);
 
-			// Heal units on friendly buildings
-			foreach (var u in Units.Where(u =>
-					u.Player.Number == CurrentPlayerNumber
-					&& Buildings[(int)u.Position.Y, (int)u.Position.X] != null
-					&& Buildings[(int)u.Position.Y, (int)u.Position.X].Player == u.Player
-					&& (Buildings[(int)u.Position.Y, (int)u.Position.X].Type == u.Building
-					|| u.Building == "Factory")))
+			// Heal and resupply units on friendly buildings
+			foreach (var u in Units.Where(u => u.Player == CurrentPlayer && u.IsServicedBy(BuildingAt(u.Position))))
+			{
 				u.Heal();
+				u.Resupply();
+			}
 
 			// Next turn
 			CurrentPlayer.NextTurn();

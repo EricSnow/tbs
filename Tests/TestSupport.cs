@@ -3,7 +3,8 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Linq;
-using System.Xml.Linq;
+using System.Text.Json;
+using System.Text.Json.Nodes;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Microsoft.Xna.Framework;
 using TBS.Core.Maps;
@@ -32,31 +33,37 @@ namespace TBS.Tests
 	internal static class TestData
 	{
 		public static string Directory => Path.Combine(AppContext.BaseDirectory, "TestData");
-		public static string UnitsFile => Path.Combine(Directory, "Units.xml");
-		public static string DamageChartFile => Path.Combine(Directory, "DamageChart.xml");
+		public static string UnitsFile => Path.Combine(Directory, "Units.json");
+		public static string DamageChartFile => Path.Combine(Directory, "DamageChart.json");
 		public static string MapsDirectory => Path.Combine(Directory, "Maps");
 		public static string LocalizationDirectory => Path.Combine(Directory, "Localization");
 		public static string AIDirectory => Path.Combine(Directory, "AI");
 		public static string LoggingConfigFile => Path.Combine(Directory, "logging.json");
 
-		public static XDocument UnitsXml() => XDocument.Load(UnitsFile);
+		/// <summary>The units in Units.json, to look at or to change for a catalogue (see <see cref="CatalogWith"/>).</summary>
+		public static JsonObject UnitsJson() => Json(UnitsFile);
 
-		public static XDocument DamageChartXml() => XDocument.Load(DamageChartFile);
+		public static JsonObject DamageChartJson() => Json(DamageChartFile);
 
-		/// <summary>A new catalogue of the units in Units.xml and DamageChart.xml.</summary>
-		public static UnitCatalog Catalog() => UnitCatalog.FromXml(UnitsXml(), DamageChartXml());
+		private static JsonObject Json(string file) =>
+			JsonNode.Parse(File.ReadAllText(file), null, new JsonDocumentOptions { AllowTrailingCommas = true, CommentHandling = JsonCommentHandling.Skip }).AsObject();
 
-		/// <summary>A new catalogue of the units in Units.xml, with one unit type at another price.</summary>
+		/// <summary>A new catalogue of the units in Units.json and DamageChart.json.</summary>
+		public static UnitCatalog Catalog() => UnitCatalog.Parse(File.ReadAllText(UnitsFile), File.ReadAllText(DamageChartFile));
+
+		/// <summary>A new catalogue of other units, with the damage chart in DamageChart.json.</summary>
+		public static UnitCatalog CatalogWith(JsonObject units) => UnitCatalog.Parse(units.ToJsonString(), File.ReadAllText(DamageChartFile));
+
+		/// <summary>A new catalogue of the units in Units.json, with one unit type at another price.</summary>
 		public static UnitCatalog CatalogWithPrice(string type, int price)
 		{
-			var units = UnitsXml();
-			units.Root.Elements().Single(e => e.Attribute("Name").Value == type).SetAttributeValue("Price", price);
-			return UnitCatalog.FromXml(units, DamageChartXml());
+			var units = UnitsJson();
+			units[type]["price"] = price;
+			return CatalogWith(units);
 		}
 
-		/// <summary>Unit types defined in Units.xml.</summary>
-		public static IReadOnlyList<string> UnitTypes() =>
-			UnitsXml().Root.Elements().Select(e => e.Attribute("Name").Value).ToList();
+		/// <summary>Unit types defined in Units.json.</summary>
+		public static IReadOnlyList<string> UnitTypes() => UnitsJson().Select(u => u.Key).ToList();
 
 		public static void UseEnglish()
 		{
@@ -88,7 +95,7 @@ namespace TBS.Tests
 		public Terrain[,] Terrains { get; }
 		public Building[,] Buildings { get; }
 		public List<Unit> Units { get; }
-		/// <summary>The unit types the board's units and session use; Units.xml unless set.</summary>
+		/// <summary>The unit types the board's units and session use; Units.json unless set.</summary>
 		public UnitCatalog Catalog { get; init; } = TestData.Catalog();
 
 		public Terrain TerrainOf(string type) => TerrainTypes.Single(t => t.Type == type);
@@ -101,14 +108,14 @@ namespace TBS.Tests
 
 		public Unit AddUnit(string type, Player player, int x, int y)
 		{
-			var unit = Catalog.Create(type, player, new Vector2(x, y));
+			var unit = Catalog.Create(type, player, new Point(x, y));
 			Units.Add(unit);
 			return unit;
 		}
 
-		public Building AddBuilding(string type, Player player, int x, int y)
+		public Building AddBuilding(BuildingType type, Player player, int x, int y)
 		{
-			var building = new Building(type, player, new Vector2(x, y));
+			var building = new Building(type, player, new Point(x, y));
 			Buildings[y, x] = building;
 			return building;
 		}

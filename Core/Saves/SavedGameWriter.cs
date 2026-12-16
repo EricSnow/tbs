@@ -47,9 +47,9 @@ namespace TBS.Core.Saves
 			player.Defeated ? player.DefeatReason : null);
 
 		private static SavedBuilding Save(Building building) => new SavedBuilding(
-			building.Type,
-			(int)building.Position.X,
-			(int)building.Position.Y,
+			building.Type.ToString(),
+			building.Position.X,
+			building.Position.Y,
 			NumberOf(building.Player),
 			NumberOf(building.HomePlayer),
 			NumberOf(building.NeutralizedBy));
@@ -57,8 +57,8 @@ namespace TBS.Core.Saves
 		private static SavedUnit Save(Unit unit, Dictionary<Unit, int> indexes) => new SavedUnit(
 			unit.Type,
 			unit.Player.Number,
-			(int)unit.Position.X,
-			(int)unit.Position.Y,
+			unit.Position.X,
+			unit.Position.Y,
 			unit.Life,
 			unit.Ammo,
 			unit.Gas,

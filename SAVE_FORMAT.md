@@ -66,7 +66,7 @@ Every field is required. Player numbers start at 1; columns (`x`), rows (`y`) an
 
 | Field | Meaning |
 | --- | --- |
-| `type` | The unit's name in `Units.xml`. |
+| `type` | The unit's name in `Units.json`. |
 | `life` | 1 to 100; the game shows tenths, rounded up. |
 | `ammo`, `gas` | What is left. `ammo` is -1 for a unit without a main weapon that uses it. |
 | `moved`, `defending` | Whether the unit is done for the turn, and whether it is defending. |

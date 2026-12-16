@@ -21,7 +21,7 @@ namespace TBS.Tests.Core
 
 			Assert.AreEqual(EditorTool.Terrain, tools.Tool);
 			Assert.AreEqual(0, tools.Terrain);
-			Assert.AreEqual(0, tools.Building);
+			Assert.AreEqual(BuildingType.Headquarter, tools.Building);
 			Assert.AreEqual("Infantry", tools.Unit);
 			Assert.AreEqual(1, tools.Owner);
 			Assert.AreEqual(10, tools.Life);
@@ -42,10 +42,10 @@ namespace TBS.Tests.Core
 		public void Building_PlacesTheSelectedBuildingForTheOwner()
 		{
 			var document = MapDocumentTests.TwoPlayerDocument();
-			var tools = new EditorTools(TestData.Catalog()) { Tool = EditorTool.Building, Building = 4, Owner = 0 };
+			var tools = new EditorTools(TestData.Catalog()) { Tool = EditorTool.Building, Building = BuildingType.Airport, Owner = 0 };
 
 			Assert.IsTrue(tools.Apply(document, new Point(1, 1)));
-			Assert.AreEqual(new PlacedBuilding(4, 0), document.BuildingAt(new Point(1, 1)));
+			Assert.AreEqual(new PlacedBuilding(BuildingType.Airport, 0), document.BuildingAt(new Point(1, 1)));
 		}
 
 		[TestMethod]
