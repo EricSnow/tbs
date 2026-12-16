@@ -57,6 +57,7 @@ namespace TBS.UI.Screens
 		private UnitSheets _unitSheets;
 		private int[,] _availableAttacksOther;
 	    private Unit _attacksShowing;
+		private readonly HoverRanges _hover;
 
 		private bool _showContextMenu;
 	    private string _contextMenuContext;
@@ -94,6 +95,7 @@ namespace TBS.UI.Screens
 				: new PlayerAI(index + 1, version, 0, decisions));
 			_session = new GameSession(map);
 			_availableAttacksOther = new int[_session.Height, _session.Width];
+			_hover = new HoverRanges(_session);
 			_settingsManager = new SettingsManager(logging.CreateLogger<SettingsManager>());
 			var settings = _settingsManager.Load<GeneralSettings>();
 			_overlay = DebugOverlay.FromSettings(settings);
@@ -322,6 +324,9 @@ namespace TBS.UI.Screens
 						ShowContextMenu(menu);
 				}
 	        }
+
+			// Move and attack ranges of the unit under the cursor (#94)
+			_hover.Update(_cursorPos, !_showContextMenu && !_isAnimating && _attacksShowing == null);
         }
 
 
@@ -410,6 +415,17 @@ namespace TBS.UI.Screens
 								new Vector2(
 									_gridWidth * x,
 									_gridHeight * y));
+
+			// Draw the ranges of the unit under the cursor (#94)
+			for (var y = 0; y < _session.Height; ++y)
+				for (var x = 0; x < _session.Width; ++x)
+				{
+					var at = new Vector2(_gridWidth * x, _gridHeight * y);
+					if (_hover.ShowsMove(x, y))
+						_move.Draw(spriteBatch, 0.80f, at);
+					if (_hover.ShowsAttack(x, y))
+						_attack.Draw(spriteBatch, 0.81f, at);
+				}
 
 			// Draw available attacks
 			for (var y = 0; y < _session.Height; ++y)
@@ -593,6 +609,17 @@ namespace TBS.UI.Screens
 				var money = MoneyText(_session.Players[i]);
 				spriteBatch.DrawString(_font, money, topBar.Money[i] + Vector2.One, Color.Black, 0f, Vector2.Zero, 1.0f, SpriteEffects.None, 0.90f);
 				spriteBatch.DrawString(_font, money, topBar.Money[i], Color.White, 0f, Vector2.Zero, 1.0f, SpriteEffects.None, 0.91f);
+			}
+
+			// What attacking the enemy under the cursor would do (#94)
+			if (_session.ForecastAt(_cursorPos) is AttackForecast forecast)
+			{
+				var text = string.Format(Strings.Forecast_Attack, forecast.Dealt, forecast.Taken);
+				var padding = new Point(4, 2);
+				var size = _fontPopup.MeasureString(text).ToPoint() + padding + padding;
+				var pos = _view.LabelAbove(_cursorPos.ToPoint(), new Point(_gridWidth, _gridHeight), size, graphics.Viewport.Bounds);
+				spriteBatch.Draw(Color2Texture2D(Color.Black), new Rectangle(pos, size), null, new Color(1, 1, 1, 0.8f), 0f, Vector2.Zero, SpriteEffects.None, 0.93f);
+				spriteBatch.DrawString(_fontPopup, text, (pos + padding).ToVector2(), Color.White, 0f, Vector2.Zero, 1.0f, SpriteEffects.None, 0.935f);
 			}
 
 			// Context menu (popup), at screen size next to where it was opened

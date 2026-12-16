@@ -724,6 +724,10 @@ ou contient des caractères interdits dans un nom de fichier.</value>
   <data name="Weapon_CruiseMissile" xml:space="preserve">
     <value>Missile de croisière</value>
   </data>
+  <data name="Forecast_Attack" xml:space="preserve">
+    <value>Vous infligez {0} %, subissez {1} %</value>
+    <comment>Shown above an enemy before attacking it. {0} = life the enemy would lose, {1} = life your unit would lose, in percent of full life</comment>
+  </data>
   <data name="UnitInfo_Life" xml:space="preserve">
     <value>Vie {0}/{1}</value>
     <comment>{0} = life now, {1} = full life (both in tenths, as on the map)</comment>
