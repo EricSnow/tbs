@@ -60,4 +60,4 @@ Unit prices, movement, weapons and so on are in `Content/Units.json` in the game
 The [TBS wiki](https://github.com/EricSnow/tbs/wiki) has a page for every moderate or major update: what changed for players and in the code, newest first.
 
 ---
-Last update: 2026-12-15, [Units and damage chart as JSON](https://github.com/EricSnow/tbs/wiki/Update-2026%E2%80%9012%E2%80%9015-Units-and-damage-chart-as-JSON)
+Last update: 2026-12-16, [Spanish translation](https://github.com/EricSnow/tbs/wiki/Update-2026%E2%80%9012%E2%80%9016-Spanish-translation)

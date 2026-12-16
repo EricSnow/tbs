@@ -1,12 +1,13 @@
 # TBS: Tiny Battle Simulacrum
 
-A fan-made, Advance Wars style turn-based strategy game in C# with MonoGame, for Windows. Players build units at their factories, airports and ports, move them across the map, capture buildings and battle until one side is left. It has an AI opponent and a map editor, in English and French.
+A fan-made, Advance Wars style turn-based strategy game in C# with MonoGame, for Windows. Players build units at their factories, airports and ports, move them across the map, capture buildings and battle until one side is left. It has an AI opponent and a map editor, in English, French and Spanish.
 
 The code, how to build and run it, and the license are in the [repository](https://github.com/EricSnow/tbs).
 
 ## Update notes
 Every moderate or major change gets its own page, newest first:
 
+* 2026-12-16: [Spanish translation](Update-2026%E2%80%9012%E2%80%9016-Spanish-translation)
 * 2026-12-15: [Units and damage chart as JSON](Update-2026%E2%80%9012%E2%80%9015-Units-and-damage-chart-as-JSON)
 * 2026-12-15: [Typed building types and tile positions](Update-2026%E2%80%9012%E2%80%9015-Typed-building-types-and-tile-positions)
 * 2026-12-15: [Unit menu actions as classes](Update-2026%E2%80%9012%E2%80%9015-Unit-menu-actions-as-classes)

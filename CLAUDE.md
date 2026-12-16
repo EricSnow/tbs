@@ -55,7 +55,7 @@ dotnet run --project UI/TBS.UI.csproj
   - Write the access modifier on every top-level type.
   - Public types and members in `TBS.Core` and `TBS.AI` need XML doc comments: those projects generate a documentation file, so the build warns (CS1591) otherwise. Use `<inheritdoc/>` on overrides and interface implementations.
 - **Shared build settings** (product, neutral language, `InternalsVisibleTo` for the tests) live in `Directory.Build.props`. Project files keep only what is specific to them.
-- **User-facing text** goes in `Core/Localization/Strings.resx` **and** `Strings.fr.resx`, with the same keys and placeholders (a test checks this). Add a `<comment>` explaining any placeholders. The money symbol is the only exception.
+- **User-facing text** goes in `Core/Localization/Strings.resx` **and** every translation (`Strings.fr.resx`, `Strings.es.resx`), with the same keys and placeholders (a test checks this). Add a `<comment>` explaining any placeholders. The money symbol is the only exception.
 - **Settings format:** when you change it, raise `GeneralSettings.CurrentVersion` and convert older files in `UpgradeFrom`.
 - **Tests:** every change to game logic comes with tests.
   - Writing the test first is encouraged, but tests in the same PR are fine.
