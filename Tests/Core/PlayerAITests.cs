@@ -79,6 +79,20 @@ namespace TBS.Tests.Core
 		}
 
 		[TestMethod]
+		public void PlayNextUnit_WithAFriendOnTheFirstTileToAttackFrom_AttacksFromAnother()
+		{
+			var tank = _board.AddUnit("Tank", _ai, 3, 3);
+			var friend = _board.AddUnit("Tank", _ai, 5, 2);
+			var enemy = _board.AddUnit("Infantry", _human, 5, 3);
+
+			_ai.PlayNextUnit(_board.Terrains, _board.Buildings, _board.Units);
+
+			Assert.AreEqual(new Point(5, 2), friend.Position);
+			Assert.AreEqual(new Point(4, 3), tank.Position, "the next free tile beside the enemy (#110)");
+			Assert.IsTrue(enemy.Life < 100);
+		}
+
+		[TestMethod]
 		public void Think_PrefersAnEnemyInTheOpen_ToTheSameEnemyInAWood()
 		{
 			// Listed first, the infantry in the wood would win a tie (#85).

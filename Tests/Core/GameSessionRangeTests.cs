@@ -103,7 +103,7 @@ namespace TBS.Tests.Core
 					if (new Point(x, y) != unit.Position)
 					{
 						var tile = unit.CanMoveAndAttack() ? Reach(search, unit, x, y) : null;
-						if (tile == null || tile.Occupied || real && tile.Friendly && tile.Unit == 2)
+						if (tile == null || tile.Occupied || real && tile.Friendly)
 							continue;
 					}
 					for (var ty = 0; ty < Size; ++ty)

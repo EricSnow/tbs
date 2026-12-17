@@ -515,14 +515,11 @@ namespace TBS.Core.Units
 
 		/// <summary>
 		/// Whether the unit can move to a tile and attack from there: only units that can
-		/// move and attack, and never onto an enemy or a unit that has finished its turn.
+		/// move and attack, and never onto another unit.
 		/// </summary>
 		private bool CanMoveToAttackFrom(Point tile, MovementRange reach)
 		{
-			if (!CanMoveAndAttack() || !reach.CanReach(tile))
-				return false;
-			var under = reach.UnitAt(tile);
-			return under == null || under.Player == Player && !under.Moved;
+			return CanMoveAndAttack() && reach.CanStopOn(tile);
 		}
 	}
 }
