@@ -30,13 +30,13 @@ namespace TBS.Tests.Core.Actions
 		}
 
 		[TestMethod]
-		public void IsOffered_OnItsOwnTile_OnlyWithAnEnemyInRange()
+		[DataRow("Infantry", DisplayName = "Moves and attacks")]
+		[DataRow("Anti-Tank", DisplayName = "Attacks from where it is")]
+		public void IsOffered_NotOnItsOwnTile(string type)
 		{
-			var infantry = Board.AddUnit("Infantry", Red, 0, 0);
-			Assert.IsFalse(IsOffered(_action, infantry, 0, 0));
-
 			Board.AddUnit("Infantry", Blue, 1, 0);
-			Assert.IsTrue(IsOffered(_action, infantry, 0, 0));
+
+			Assert.IsFalse(IsOffered(_action, Board.AddUnit(type, Red, 0, 0), 0, 0), "an enemy is in range, but the player clicks it to attack (#112)");
 		}
 
 		[TestMethod]

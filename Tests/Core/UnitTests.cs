@@ -149,6 +149,42 @@ namespace TBS.Tests.Core
 		}
 
 		[TestMethod]
+		[DataRow("Tank", "Tank", true, DisplayName = "Main weapon")]
+		[DataRow("Tank", "Infantry", true, DisplayName = "Secondary weapon, where the main one does 0")]
+		[DataRow("Infantry", "Tank", true, DisplayName = "Secondary weapon only")]
+		[DataRow("Fighter", "Tank", false, DisplayName = "- in the chart")]
+		[DataRow("Infantry", "Bomber", false, DisplayName = "- in the chart, secondary weapon only")]
+		[DataRow("Infantry", "Cruise Missile", true, DisplayName = "Destroyed by any attack")]
+		[DataRow("Transport Copter", "Cruise Missile", false, DisplayName = "Unarmed")]
+		public void CanHurt_DependsOnTheWeaponsAndTheDamageChart(string type, string otherType, bool expected)
+		{
+			var unit = _board.AddUnit(type, _red, 0, 0);
+
+			Assert.AreEqual(expected, unit.CanHurt(_board.AddUnit(otherType, _blue, 5, 5)));
+		}
+
+		[TestMethod]
+		[DataRow("Gunboat", "Cruiser", false, DisplayName = "No secondary weapon")]
+		[DataRow("Gunboat", "Cruise Missile", false, DisplayName = "No secondary weapon, target destroyed by any attack")]
+		[DataRow("Tank", "Tank", true, DisplayName = "Secondary weapon works on the target")]
+		[DataRow("Tank", "Gunboat", false, DisplayName = "Secondary weapon does 0 to the target")]
+		public void CanHurt_OutOfAmmo_OnlyWithTheSecondaryWeapon(string type, string otherType, bool expected)
+		{
+			var unit = _board.AddUnit(type, _red, 0, 0);
+			var other = _board.AddUnit(otherType, _blue, 5, 5);
+			var target = _board.AddUnit("Gunboat", _blue, 1, 0);
+			Assert.IsTrue(unit.CanHurt(other), "with ammo");
+
+			while (unit.Ammo > 0)
+			{
+				target.Life = 100;
+				unit.Attack(target, _board.Terrains, _board.Buildings, false);
+			}
+
+			Assert.AreEqual(expected, unit.CanHurt(other));
+		}
+
+		[TestMethod]
 		public void Attack_DamagesTheTargetAndTakesACounterattack()
 		{
 			var tank = _board.AddUnit("Tank", _red, 0, 0);
