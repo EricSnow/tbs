@@ -15,8 +15,7 @@ namespace TBS.Core.Session.Actions
 		/// <inheritdoc/>
 		public bool IsOffered(UnitActionContext context) =>
 			context.Menu == GameSession.ContextDirectAttack
-			|| context.Menu == GameSession.ContextDistanceAttack
-			|| context.Menu == GameSession.ContextWait && context.Session.HasTargetInRange();
+			|| context.Menu == GameSession.ContextDistanceAttack;
 
 		/// <inheritdoc/>
 		public string Execute(UnitActionContext context)

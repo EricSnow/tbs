@@ -180,13 +180,11 @@ namespace TBS.Core.Units
 		/// </summary>
 		private int Shot(int life, Unit other, int otherLife, int otherStars)
 		{
-			if (!CanFire)
+			if (!CanHurt(other))
 				return 0;
-			// Any armed unit destroys it, whatever the damage chart says.
 			if (other.Definition.DestroyedWhenAttacked)
 				return otherLife;
-			var (_, basedamage) = ChooseWeapon(other);
-			return basedamage > 0 ? Hit(basedamage, life, other, otherLife, otherStars) : 0;
+			return Hit(ChooseWeapon(other).BaseDamage, life, other, otherLife, otherStars);
 		}
 
 		/// <summary>Whether the unit attacks only adjacent tiles, and so can move and attack in one turn.</summary>
@@ -202,6 +200,15 @@ namespace TBS.Core.Units
 
 		/// <summary>Whether the unit can fire: main weapon ammo left, or a secondary weapon (which never runs out).</summary>
 		internal bool CanFire => MainWeapon != Weapon.None && Ammo > 0 || SecondaryWeapon != Weapon.None;
+
+		/// <summary>
+		/// Whether an attack on another unit can do anything, wherever the two stand (#112): this
+		/// unit can fire, and has a weapon that works on the target. The damage may still round
+		/// down to 0 when this unit is nearly destroyed.
+		/// </summary>
+		internal bool CanHurt(Unit other) =>
+			// Any armed unit destroys some targets, whatever the damage chart says.
+			CanFire && (other.Definition.DestroyedWhenAttacked || ChooseWeapon(other).BaseDamage > 0);
 
 		/// <summary>
 		/// The damage this unit would do attacking another on the tile it stands on now,
@@ -276,24 +283,19 @@ namespace TBS.Core.Units
 					return;
 			}
 
-			if (CanFire && other.Definition.DestroyedWhenAttacked)
+			if (CanHurt(other))
 			{
-				// Any armed unit destroys it, whatever the damage chart says, and it can't fire back.
-				other.Life = 0;
-				other.Die();
-			}
-			// We only attack if there is ammo left of if we have a secondary weapon (which has infinite ammo)
-			else if (CanFire)
-			{
-				var (main, basedamage) = ChooseWeapon(other);
-				if (main)
-					Ammo--;
-				if (basedamage > 0)
+				if (other.Definition.DestroyedWhenAttacked)
+					other.Life = 0;
+				else
 				{
+					var (main, basedamage) = ChooseWeapon(other);
+					if (main)
+						Ammo--;
 					other.Life -= Hit(basedamage, Life, other, other.Life, other.DefenseStars(terrain, buildings));
-					if (other.Life <= 0)
-						other.Die();
 				}
+				if (other.Life <= 0)
+					other.Die();
 			}
 
 			// Only its own attack uses it up; a unit that is destroyed when attacked never fires back.
