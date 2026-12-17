@@ -64,6 +64,7 @@ namespace TBS.Tests.Core
 			Assert.IsFalse(mech.CanCarryType("Infantry"));
 			Assert.IsFalse(mech.DestroyedAfterAttacking);
 			Assert.IsFalse(mech.DestroyedWhenAttacked);
+			Assert.IsFalse(mech.ResuppliesAdjacent);
 		}
 
 		[TestMethod]
@@ -88,6 +89,12 @@ namespace TBS.Tests.Core
 		{
 			Assert.IsTrue(Read(MechWith("destroyedAfterAttacking", "true")).DestroyedAfterAttacking);
 			Assert.IsTrue(Read(MechWith("destroyedWhenAttacked", "true")).DestroyedWhenAttacked);
+		}
+
+		[TestMethod]
+		public void ReadsResuppliesAdjacent()
+		{
+			Assert.IsTrue(Read(MechWith("resuppliesAdjacent", "true")).ResuppliesAdjacent);
 		}
 
 		[TestMethod]
@@ -129,6 +136,7 @@ namespace TBS.Tests.Core
 		[DataRow("canCapture", "\"true\"", "true or false")]
 		[DataRow("destroyedAfterAttacking", "\"sometimes\"", "true or false")]
 		[DataRow("destroyedWhenAttacked", "1", "true or false")]
+		[DataRow("resuppliesAdjacent", "\"yes\"", "true or false")]
 		[DataRow("unitType", "\"Boat\"", "one of Infantry, Vehicle, Ship, Sub, Helicopter, Air")]
 		[DataRow("unitType", "\"1\"", "one of Infantry, Vehicle, Ship, Sub, Helicopter, Air")]
 		[DataRow("unitType", "1", "one of Infantry, Vehicle, Ship, Sub, Helicopter, Air")]
@@ -210,6 +218,17 @@ namespace TBS.Tests.Core
 		{
 			StringAssert.StartsWith(ErrorIn("{\n  \"Mech\": {\n    \"price\" 2500\n  }\n}"), "Units.json: line 3 isn't valid JSON: ");
 			StringAssert.StartsWith(ErrorIn(""), "Units.json: line 1 isn't valid JSON: ");
+		}
+
+		[TestMethod]
+		public void BundledUnits_OnlyTheRigResuppliesAdjacentUnits()
+		{
+			var suppliers = TestData.UnitsJson()
+				.Where(u => u.Value["resuppliesAdjacent"] != null)
+				.Select(u => u.Key)
+				.ToList();
+
+			CollectionAssert.AreEqual(new[] { "Rig" }, suppliers);
 		}
 
 		[TestMethod]

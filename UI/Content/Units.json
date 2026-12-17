@@ -23,6 +23,10 @@
 	//   destroyedAfterAttacking, destroyedWhenAttacked
 	//                     true for a unit that is used up by its attack, or that any attack
 	//                     destroys (false when left out)
+	//   resuppliesAdjacent
+	//                     true for a unit that refills the ammo and gas of its player's units
+	//                     next to it at the start of their turn (false when left out); every
+	//                     carrier does that for the units aboard
 
 	"Infantry": {
 		"price": 1500,
@@ -227,7 +231,8 @@
 		"canCapture": false,
 		"building": "Factory",
 		"carryCapacity": 4,
-		"canCarry": [ "Infantry", "Mech" ]
+		"canCarry": [ "Infantry", "Mech" ],
+		"resuppliesAdjacent": true
 	},
 	"War Tank": {
 		"price": 16000,

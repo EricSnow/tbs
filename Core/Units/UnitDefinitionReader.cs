@@ -20,7 +20,7 @@ namespace TBS.Core.Units
 		{
 			"price", "gas", "movementType", "movementDistance", "unitType", "vision", "mainWeapon", "secondaryWeapon", "ammo",
 			"attackRangeMin", "attackRangeMax", "canCapture", "building", "carrySize", "carryCapacity", "canCarry",
-			"destroyedAfterAttacking", "destroyedWhenAttacked",
+			"destroyedAfterAttacking", "destroyedWhenAttacked", "resuppliesAdjacent",
 		};
 
 		/// <summary>The unit, for the messages: "Units.json: unit 'Mech'".</summary>
@@ -68,6 +68,7 @@ namespace TBS.Core.Units
 				CanCarry = UnitNames("canCarry"),
 				DestroyedAfterAttacking = OptionalFlag("destroyedAfterAttacking"),
 				DestroyedWhenAttacked = OptionalFlag("destroyedWhenAttacked"),
+				ResuppliesAdjacent = OptionalFlag("resuppliesAdjacent"),
 			};
 			if ((definition.CarryCapacity > 0) != (definition.CanCarry.Count > 0))
 				throw new InvalidDataException(_where + " needs both a \"carryCapacity\" and \"canCarry\", or neither.");
