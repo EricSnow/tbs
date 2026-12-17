@@ -127,7 +127,6 @@ namespace TBS.Tests.Core
 			Assert.AreEqual(25, Count(session.AvailableMoves), "3 tiles in every direction on plains");
 			Assert.IsTrue(session.AvailableMoves[4, 4], "can stay put");
 			Assert.AreEqual(2, session.AvailableAttacks[0, 4], "the enemy can be reached");
-			Assert.IsTrue(session.HasTargetInRange());
 		}
 
 		[TestMethod]
@@ -207,17 +206,6 @@ namespace TBS.Tests.Core
 
 			Assert.AreEqual(2, session.ComputeAttacks(infantry, false)[0, 3], "preview: the friend's tile counts");
 			Assert.AreEqual(0, session.ComputeAttacks(infantry, true)[0, 3], "the only tile next to the enemy is held by a friend that has moved");
-		}
-
-		[TestMethod]
-		public void HasTargetInRange_FalseWithoutEnemies()
-		{
-			var infantry = _board.AddUnit("Infantry", _red, 0, 0);
-			_board.AddUnit("Infantry", _blue, 8, 8);
-			var session = _board.Session();
-			session.Select(infantry);
-
-			Assert.IsFalse(session.HasTargetInRange());
 		}
 
 		// ----- Context menus for a selected unit

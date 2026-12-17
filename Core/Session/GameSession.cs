@@ -238,16 +238,6 @@ namespace TBS.Core.Session
 				}
 		}
 
-		/// <summary>Whether the selected unit has an enemy in range.</summary>
-		internal bool HasTargetInRange()
-		{
-			for (var y = 0; y < Height; ++y)
-				for (var x = 0; x < Width; ++x)
-					if (AvailableAttacks[y, x] == 2)
-						return true;
-			return false;
-		}
-
 		/// <summary>
 		/// The menu to show when the current player clicks a tile while a unit is
 		/// selected and hasn't moved, or null if that tile offers nothing.
