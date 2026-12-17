@@ -8,6 +8,9 @@ The code, how to build and run it, and the license are in the [repository](https
 Every moderate or major change gets its own page, newest first:
 
 * 2026-12-16: [Rigs and carriers resupply units](Update-2026%E2%80%9012%E2%80%9016-Rigs-and-carriers-resupply-units)
+* 2026-12-16: [Attacking past a friendly unit](Update-2026%E2%80%9012%E2%80%9016-Attacking-past-a-friendly-unit)
+* 2026-12-16: [The AI heals units where they can heal](Update-2026%E2%80%9012%E2%80%9016-The-AI-heals-units-where-they-can-heal)
+* 2026-12-16: [Attack only what the unit can hurt](Update-2026%E2%80%9012%E2%80%9016-Attack-only-what-the-unit-can-hurt)
 * 2026-12-15: [Units and damage chart as JSON](Update-2026%E2%80%9012%E2%80%9015-Units-and-damage-chart-as-JSON)
 * 2026-12-15: [Typed building types and tile positions](Update-2026%E2%80%9012%E2%80%9015-Typed-building-types-and-tile-positions)
 * 2026-12-15: [Unit menu actions as classes](Update-2026%E2%80%9012%E2%80%9015-Unit-menu-actions-as-classes)

@@ -91,7 +91,7 @@ namespace TBS.Tests.Core
 		}
 
 		[TestMethod]
-		public void MenuForSelectedUnit_ArmedCarrierWithAnEnemyInRange_OffersAttackWaitAndDrop()
+		public void MenuForSelectedUnit_ArmedCarrierWithAnEnemyInRange_OffersDefendAndDrop()
 		{
 			var rig = _board.AddUnit("Rig", _red, 0, 0);
 			Aboard("Infantry", rig);
@@ -99,7 +99,7 @@ namespace TBS.Tests.Core
 			var session = Select(rig);
 
 			CollectionAssert.AreEqual(
-				new[] { GameSession.ActionAttack, GameSession.ActionDefend, GameSession.ActionDrop, GameSession.ActionCancel },
+				new[] { GameSession.ActionDefend, GameSession.ActionDrop, GameSession.ActionCancel },
 				session.MenuForSelectedUnit(Point.Zero).Actions.ToArray());
 		}
 
