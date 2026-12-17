@@ -2,12 +2,10 @@ name: Mutation testing
 
 # Makes small changes to the code and checks that a test fails for each (#121). A
 # report only: a low score fails nothing. See "Mutation testing" in INSTALL.md.
-# TRIAL (#121): runs on this pull request until the settings are chosen.
 on:
-  pull_request:
-    paths:
-      - .github/workflows/mutation.yml
-      - Tests/stryker-config.json
+  schedule:
+    - cron: '0 3 * * 6' # Saturday at 3am
+      timezone: America/Los_Angeles
   workflow_dispatch:
 
 permissions:

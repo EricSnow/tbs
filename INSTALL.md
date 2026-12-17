@@ -83,4 +83,4 @@ The report is written to `Tests/StrykerOutput`. The settings are in `Tests/stryk
 
 When reading the report:
 * **Survived** means no test failed. Decide whether the change matters: some make no difference to the game, or only change a log message.
-* Changes to static values (such as `PurchaseGrouping.Air`) always survive, even when a test checks them, because they are set once, before Stryker makes its change. The run's summary leaves them out; the HTML report doesn't.
+* Changes to static values (such as `PurchaseGrouping.Air`) can survive even when a test checks them, because they are set once, before Stryker makes its change. The run's summary leaves them out; the HTML report doesn't.
