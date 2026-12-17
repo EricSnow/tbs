@@ -117,7 +117,7 @@ namespace TBS.Core.Session
 
 		/// <summary>
 		/// Tiles the selected unit can attack ([y, x]): 0 = out of range, 1 = in range,
-		/// 2 = in range and holding an enemy.
+		/// 2 = in range and holding an enemy it can hurt.
 		/// </summary>
 		public int[,] AvailableAttacks { get; private set; }
 
@@ -197,7 +197,7 @@ namespace TBS.Core.Session
 
 		/// <summary>
 		/// Tiles a unit can attack this turn ([y, x]), moving first if it can move and
-		/// attack: 0 = out of range, 1 = in range, 2 = in range and holding an enemy.
+		/// attack: 0 = out of range, 1 = in range, 2 = in range and holding an enemy it can hurt.
 		/// </summary>
 		/// <param name="unit">The unit.</param>
 		/// <param name="real">
@@ -231,7 +231,10 @@ namespace TBS.Core.Session
 				{
 					var distance = Math.Abs(from.Y - y) + Math.Abs(from.X - x);
 					if (distance >= unit.RangeMin && distance <= unit.RangeMax)
-						attacks[y, x] = reach.IsEnemy(new Point(x, y)) ? 2 : 1;
+					{
+						var tile = new Point(x, y);
+						attacks[y, x] = reach.IsEnemy(tile) && unit.CanHurt(reach.UnitAt(tile)) ? 2 : 1;
+					}
 				}
 		}
 
