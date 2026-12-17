@@ -271,6 +271,7 @@ namespace TBS.Tests.Core
 			Think();
 
 			Assert.IsTrue(tank.Position.X < 8, "moved towards its own headquarters");
+			Assert.IsTrue(tank.Defending);
 		}
 
 		[TestMethod]

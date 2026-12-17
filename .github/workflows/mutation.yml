@@ -1,5 +1,7 @@
 name: Mutation testing
 
+# Makes small changes to the code and checks that a test fails for each (#121). A
+# report only: a low score fails nothing. See "Mutation testing" in INSTALL.md.
 # TRIAL (#121): runs on this pull request until the settings are chosen.
 on:
   pull_request:
@@ -13,14 +15,13 @@ permissions:
 
 jobs:
   mutate:
-    name: Mutate ${{ matrix.project }} (${{ matrix.coverage }})
+    name: Mutate ${{ matrix.project }}
     runs-on: windows-latest
     timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:
         project: [ TBS.AI, TBS.Core ]
-        coverage: [ perTest, 'off' ]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -34,10 +35,6 @@ jobs:
       - name: Restore tools
         run: dotnet tool restore
 
-      - name: Trial settings
-        shell: pwsh
-        run: (Get-Content -Raw Tests/stryker-config.json).Replace('perTest', '${{ matrix.coverage }}') | Set-Content Tests/stryker-config.json
-
       - name: Mutate
         working-directory: Tests
         run: dotnet stryker --project ${{ matrix.project }}.csproj --output StrykerOutput
@@ -50,5 +47,5 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
-          name: mutation-${{ matrix.project }}-${{ matrix.coverage }}
+          name: mutation-${{ matrix.project }}
           path: Tests/StrykerOutput

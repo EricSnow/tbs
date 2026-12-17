@@ -8,8 +8,12 @@ param(
 $report = Get-Content -Raw -Path $ReportFile | ConvertFrom-Json -AsHashtable
 $counts = @{}
 $missed = @()
+$static = 0
 foreach ($path in $report.files.Keys | Sort-Object) {
     foreach ($mutant in $report.files[$path].mutants) {
+        # Values set once at start-up keep their original value in Stryker's reused test
+        # process, so these "survive" even when a test checks them.
+        if ($mutant.status -eq 'Survived' -and $mutant.static) { $static++; continue }
         $counts[$mutant.status] = 1 + $counts[$mutant.status]
         if ($mutant.status -in 'Survived', 'NoCoverage') {
             $missed += [pscustomobject]@{
@@ -21,11 +25,11 @@ foreach ($path in $report.files.Keys | Sort-Object) {
     }
 }
 
-# The score Stryker shows: changes noticed, out of those that could have been.
+# The score Stryker shows, without the static changes left out above.
 $noticed = $counts['Killed'] + $counts['Timeout']
 $total = $noticed + $missed.Count
 $score = if ($total -gt 0) { '{0:0.0}%' -f (100 * $noticed / $total) } else { 'none' }
-$summary = "$($Project): mutation score $score ($noticed of $total changes noticed by a test)"
+$summary = "$($Project): mutation score $score ($noticed of $total changes noticed by a test; $static static changes left out)"
 
 Write-Output "::notice title=Mutation testing::$summary"
 $missed | ForEach-Object { Write-Output "$($_.Status) $($_.Place) $($_.Change)" }
