@@ -171,6 +171,22 @@ namespace TBS.Tests.Core
 			Think();
 
 			Assert.AreEqual(new Point(3, 0), tank.Position);
+			Assert.IsTrue(tank.Defending);
+		}
+
+		[TestMethod]
+		[DataRow(90, true)]
+		[DataRow(91, false)]
+		public void Think_StaysToHeal_OnlyAt90LifeOrLess(int life, bool stays)
+		{
+			var tank = _board.AddUnit("Tank", _ai, 4, 4);
+			_board.AddBuilding(BuildingType.City, _ai, 4, 4);
+			_board.AddBuilding(BuildingType.Headquarter, _human, 8, 8);
+			tank.Life = life;
+
+			Think();
+
+			Assert.AreEqual(stays, tank.Position == new Point(4, 4));
 		}
 
 		// ----- Healing only where the game heals the unit (#111)
@@ -242,6 +258,7 @@ namespace TBS.Tests.Core
 			var distance = System.Math.Abs(tank.Position.X - 8) + System.Math.Abs(tank.Position.Y - 8);
 			Assert.AreEqual(10f, distance, "6 tiles closer than 16");
 			Assert.IsTrue(tank.Moved);
+			Assert.IsTrue(tank.Defending);
 		}
 
 		[TestMethod]
