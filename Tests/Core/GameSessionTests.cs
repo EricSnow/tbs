@@ -127,7 +127,6 @@ namespace TBS.Tests.Core
 			Assert.AreEqual(25, Count(session.AvailableMoves), "3 tiles in every direction on plains");
 			Assert.IsTrue(session.AvailableMoves[4, 4], "can stay put");
 			Assert.AreEqual(2, session.AvailableAttacks[0, 4], "the enemy can be reached");
-			Assert.IsTrue(session.HasTargetInRange());
 		}
 
 		[TestMethod]
@@ -197,27 +196,18 @@ namespace TBS.Tests.Core
 		}
 
 		[TestMethod]
-		public void ComputeAttacks_TilesHeldByMovedFriendsDependOnReal()
+		[DataRow(true, DisplayName = "A friend that has moved")]
+		[DataRow(false, DisplayName = "A friend that can still move (#110)")]
+		public void ComputeAttacks_TilesHeldByFriendsDependOnReal(bool moved)
 		{
 			var infantry = _board.AddUnit("Infantry", _red, 0, 0);
 			var friend = _board.AddUnit("Tank", _red, 2, 0);
 			_board.AddUnit("Infantry", _blue, 3, 0);
 			var session = _board.Session();
-			friend.Moved = true;
+			friend.Moved = moved;
 
 			Assert.AreEqual(2, session.ComputeAttacks(infantry, false)[0, 3], "preview: the friend's tile counts");
-			Assert.AreEqual(0, session.ComputeAttacks(infantry, true)[0, 3], "the only tile next to the enemy is held by a friend that has moved");
-		}
-
-		[TestMethod]
-		public void HasTargetInRange_FalseWithoutEnemies()
-		{
-			var infantry = _board.AddUnit("Infantry", _red, 0, 0);
-			_board.AddUnit("Infantry", _blue, 8, 8);
-			var session = _board.Session();
-			session.Select(infantry);
-
-			Assert.IsFalse(session.HasTargetInRange());
+			Assert.AreEqual(0, session.ComputeAttacks(infantry, true)[0, 3], "the only tile next to the enemy is held by a friend");
 		}
 
 		// ----- Context menus for a selected unit
@@ -288,7 +278,7 @@ namespace TBS.Tests.Core
 		}
 
 		[TestMethod]
-		public void MenuForSelectedUnit_ItsOwnTile_WaitWithOrWithoutAttack()
+		public void MenuForSelectedUnit_ItsOwnTile_WaitWithoutAttack()
 		{
 			_board.AddUnit("Infantry", _blue, 8, 8);
 			var session = SelectAt("Infantry", 0, 0, out _);
@@ -299,7 +289,7 @@ namespace TBS.Tests.Core
 			_board.AddUnit("Infantry", _blue, 2, 2);
 			session = SelectAt("Infantry", 1, 1, out _);
 			menu = session.MenuForSelectedUnit(new Point(1, 1));
-			CollectionAssert.AreEqual(new[] { GameSession.ActionAttack, GameSession.ActionDefend, GameSession.ActionCancel }, menu.Actions.ToArray());
+			CollectionAssert.AreEqual(new[] { GameSession.ActionDefend, GameSession.ActionCancel }, menu.Actions.ToArray(), "the player clicks the enemy to attack it (#112)");
 		}
 
 		[TestMethod]
@@ -707,6 +697,7 @@ namespace TBS.Tests.Core
 
 			Assert.IsNotNull(session.MovePath);
 			Assert.AreEqual(new Point(2, 0), session.MovePath.Last().Position);
+			Assert.AreEqual(new Point(2, 1), session.MovePath[^2].Position, "a free tile, not the friend's (#110)");
 		}
 
 		// ----- Turns
@@ -834,6 +825,44 @@ namespace TBS.Tests.Core
 
 			Assert.AreEqual(5, inCity.Ammo);
 			Assert.AreEqual(6, inPort.Ammo);
+		}
+
+		[TestMethod]
+		public void EndTurn_ARigResuppliesTheUnitsNextToIt_WhenItsPlayersTurnStarts()
+		{
+			_board.AddUnit("Rig", _red, 1, 1);
+			var nextTo = _board.AddUnit("Tank", _red, 1, 2);
+			var diagonal = _board.AddUnit("Tank", _red, 2, 2);
+			var enemy = _board.AddUnit("Tank", _blue, 1, 3);
+			var session = _board.Session();
+			FireOnce(_board, nextTo, enemy);
+			FireOnce(_board, enemy, nextTo);
+			FireOnce(_board, diagonal, _board.Catalog.Create("Tank", _blue, new Point(3, 2)));
+
+			session.EndTurn();
+			Assert.AreEqual(5, nextTo.Ammo, "blue's turn");
+
+			session.EndTurn();
+			Assert.AreEqual(6, nextTo.Ammo, "red's turn again");
+			Assert.AreEqual(5, diagonal.Ammo, "diagonals don't count");
+			Assert.AreEqual(5, enemy.Ammo, "the Rig isn't blue's");
+		}
+
+		[TestMethod]
+		public void EndTurn_ACarrierResuppliesTheUnitsAboard_WhenItsPlayersTurnStarts()
+		{
+			var enemy = _board.AddUnit("Tank", _blue, 1, 0);
+			var lander = _board.AddUnit("Lander", _red, 0, 0);
+			var aboard = _board.Catalog.Create("Tank", _red, lander.Position);
+			var session = _board.Session();
+			FireOnce(_board, aboard, enemy);
+			aboard.Board(lander);
+
+			session.EndTurn();
+			Assert.AreEqual(5, aboard.Ammo, "blue's turn");
+
+			session.EndTurn();
+			Assert.AreEqual(6, aboard.Ammo, "red's turn again");
 		}
 
 		[TestMethod]

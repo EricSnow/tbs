@@ -15,8 +15,7 @@ namespace TBS.Core.Session.Actions
 		/// <inheritdoc/>
 		public bool IsOffered(UnitActionContext context) =>
 			context.Menu == GameSession.ContextDirectAttack
-			|| context.Menu == GameSession.ContextDistanceAttack
-			|| context.Menu == GameSession.ContextWait && context.Session.HasTargetInRange();
+			|| context.Menu == GameSession.ContextDistanceAttack;
 
 		/// <inheritdoc/>
 		public string Execute(UnitActionContext context)
@@ -24,8 +23,8 @@ namespace TBS.Core.Session.Actions
 			var session = context.Session;
 			var unit = context.Unit;
 			var target = context.UnitUnder;
-			if (context.Menu == GameSession.ContextDirectAttack && session.TileBeforeTarget() is Point from)
-				unit.Move(from);
+			if (context.Menu == GameSession.ContextDirectAttack)
+				unit.Move(session.TileToAttackFrom(context.Tile));
 			unit.Moved = true;
 			if (target != null)
 			{

@@ -1,4 +1,5 @@
-﻿using System.Collections.Generic;
+﻿using System;
+using System.Collections.Generic;
 using System.IO;
 
 namespace TBS.Core.IO
@@ -15,6 +16,9 @@ namespace TBS.Core.IO
 
 		/// <summary>Full paths of the files in a directory that match a pattern such as "*.txt".</summary>
 		string[] GetFiles(string directory, string searchPattern);
+
+		/// <summary>When a file was last written, in UTC.</summary>
+		DateTime GetLastWriteTimeUtc(string path);
 
 		IEnumerable<string> ReadLines(string path);
 		void WriteAllText(string path, string contents);

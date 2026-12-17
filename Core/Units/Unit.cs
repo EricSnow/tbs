@@ -65,6 +65,19 @@ namespace TBS.Core.Units
 			Life = 100;
 		}
 
+		/// <summary>
+		/// Puts the unit back as it was in a saved game (#95). Units aboard a carrier board
+		/// it first, since <see cref="Board"/> ends their turn.
+		/// </summary>
+		internal void Restore(int life, int ammo, int gas, bool moved, bool defending)
+		{
+			Life = life;
+			Ammo = ammo;
+			Gas = gas;
+			Moved = moved;
+			Defending = defending;
+		}
+
 		internal void Move(Point position)
 		{
 			if (Moved)
@@ -180,13 +193,11 @@ namespace TBS.Core.Units
 		/// </summary>
 		private int Shot(int life, Unit other, int otherLife, int otherStars)
 		{
-			if (!CanFire)
+			if (!CanHurt(other))
 				return 0;
-			// Any armed unit destroys it, whatever the damage chart says.
 			if (other.Definition.DestroyedWhenAttacked)
 				return otherLife;
-			var (_, basedamage) = ChooseWeapon(other);
-			return basedamage > 0 ? Hit(basedamage, life, other, otherLife, otherStars) : 0;
+			return Hit(ChooseWeapon(other).BaseDamage, life, other, otherLife, otherStars);
 		}
 
 		/// <summary>Whether the unit attacks only adjacent tiles, and so can move and attack in one turn.</summary>
@@ -202,6 +213,15 @@ namespace TBS.Core.Units
 
 		/// <summary>Whether the unit can fire: main weapon ammo left, or a secondary weapon (which never runs out).</summary>
 		internal bool CanFire => MainWeapon != Weapon.None && Ammo > 0 || SecondaryWeapon != Weapon.None;
+
+		/// <summary>
+		/// Whether an attack on another unit can do anything, wherever the two stand (#112): this
+		/// unit can fire, and has a weapon that works on the target. The damage may still round
+		/// down to 0 when this unit is nearly destroyed.
+		/// </summary>
+		internal bool CanHurt(Unit other) =>
+			// Any armed unit destroys some targets, whatever the damage chart says.
+			CanFire && (other.Definition.DestroyedWhenAttacked || ChooseWeapon(other).BaseDamage > 0);
 
 		/// <summary>
 		/// The damage this unit would do attacking another on the tile it stands on now,
@@ -276,24 +296,19 @@ namespace TBS.Core.Units
 					return;
 			}
 
-			if (CanFire && other.Definition.DestroyedWhenAttacked)
+			if (CanHurt(other))
 			{
-				// Any armed unit destroys it, whatever the damage chart says, and it can't fire back.
-				other.Life = 0;
-				other.Die();
-			}
-			// We only attack if there is ammo left of if we have a secondary weapon (which has infinite ammo)
-			else if (CanFire)
-			{
-				var (main, basedamage) = ChooseWeapon(other);
-				if (main)
-					Ammo--;
-				if (basedamage > 0)
+				if (other.Definition.DestroyedWhenAttacked)
+					other.Life = 0;
+				else
 				{
+					var (main, basedamage) = ChooseWeapon(other);
+					if (main)
+						Ammo--;
 					other.Life -= Hit(basedamage, Life, other, other.Life, other.DefenseStars(terrain, buildings));
-					if (other.Life <= 0)
-						other.Die();
 				}
+				if (other.Life <= 0)
+					other.Die();
 			}
 
 			// Only its own attack uses it up; a unit that is destroyed when attacked never fires back.
@@ -461,6 +476,27 @@ namespace TBS.Core.Units
 		}
 
 		/// <summary>
+		/// Resupplies the units this one takes care of at the start of its player's turn
+		/// (#109): those aboard it and, for a type that does so (the Rig), its player's
+		/// units on the four tiles next to it. It doesn't heal them.
+		/// </summary>
+		/// <param name="unitsOnMap">The units on the map, of any player.</param>
+		internal void ResupplyOthers(IEnumerable<Unit> unitsOnMap)
+		{
+			foreach (var u in _cargo)
+				u.Resupply();
+
+			if (!Definition.ResuppliesAdjacent)
+				return;
+			foreach (var u in unitsOnMap.Where(u => u.Player == Player && IsNextTo(u)))
+				u.Resupply();
+		}
+
+		/// <summary>Whether another unit is on one of the four tiles next to this one; diagonals don't count.</summary>
+		private bool IsNextTo(Unit other) =>
+			Math.Abs(Position.X - other.Position.X) + Math.Abs(Position.Y - other.Position.Y) == 1;
+
+		/// <summary>
 		/// Checks if an unit is in immediate range, meaning that no move is required to attack.
 		/// </summary>
 		/// <param name="other">Unit to check whether in direct range or not.</param>
@@ -513,14 +549,11 @@ namespace TBS.Core.Units
 
 		/// <summary>
 		/// Whether the unit can move to a tile and attack from there: only units that can
-		/// move and attack, and never onto an enemy or a unit that has finished its turn.
+		/// move and attack, and never onto another unit.
 		/// </summary>
 		private bool CanMoveToAttackFrom(Point tile, MovementRange reach)
 		{
-			if (!CanMoveAndAttack() || !reach.CanReach(tile))
-				return false;
-			var under = reach.UnitAt(tile);
-			return under == null || under.Player == Player && !under.Moved;
+			return CanMoveAndAttack() && reach.CanStopOn(tile);
 		}
 	}
 }

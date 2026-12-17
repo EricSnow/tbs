@@ -103,7 +103,7 @@ namespace TBS.Tests.Core
 					if (new Point(x, y) != unit.Position)
 					{
 						var tile = unit.CanMoveAndAttack() ? Reach(search, unit, x, y) : null;
-						if (tile == null || tile.Occupied || real && tile.Friendly && tile.Unit == 2)
+						if (tile == null || tile.Occupied || real && tile.Friendly)
 							continue;
 					}
 					for (var ty = 0; ty < Size; ++ty)
@@ -111,7 +111,7 @@ namespace TBS.Tests.Core
 						{
 							var distance = Math.Abs(tx - x) + Math.Abs(ty - y);
 							if (distance >= unit.RangeMin && distance <= unit.RangeMax)
-								attacks[ty, tx] = _board.Units.Any(u => u.Player != unit.Player && u.Position == new Point(tx, ty)) ? 2 : 1;
+								attacks[ty, tx] = _board.Units.Any(u => u.Player != unit.Player && u.Position == new Point(tx, ty) && unit.CanHurt(u)) ? 2 : 1;
 						}
 				}
 			return attacks;

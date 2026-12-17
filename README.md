@@ -22,7 +22,7 @@ dotnet tool restore
 dotnet build TBS.sln --configuration Release
 dotnet run --project UI/TBS.UI.csproj
 ```
-Settings and the maps you create or edit in the map editor are saved per user, in `%LOCALAPPDATA%\TBS` (maps in its `Maps` folder). The maps that come with the game (`UI/Content/Maps`) are never changed: editing one saves your own copy, which the game then uses instead.
+Settings, saved games and the maps you create or edit in the map editor are kept per user, in `%LOCALAPPDATA%\TBS` (saved games in its `Saves` folder, described in [`SAVE_FORMAT.md`](SAVE_FORMAT.md), and maps in its `Maps` folder). The maps that come with the game (`UI/Content/Maps`) are never changed: editing one saves your own copy, which the game then uses instead.
 
 ### Running the tests
 ```

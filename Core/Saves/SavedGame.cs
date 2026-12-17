@@ -1,0 +1,32 @@
+﻿using System.Collections.Generic;
+
+namespace TBS.Core.Saves
+{
+	/// <summary>
+	/// A game in progress as a save file holds it (#95): plain data, with nothing left to
+	/// look up but the terrain and unit types. <c>SAVE_FORMAT.md</c> describes the file.
+	/// </summary>
+	/// <param name="Version">The format's version: <see cref="CurrentVersion"/> when the game was saved.</param>
+	/// <param name="Map">The map's title, to suggest a name when the game is saved again; the map itself is in the other values.</param>
+	/// <param name="Day">The day, starting at 1.</param>
+	/// <param name="CurrentPlayer">Number (1-based) of the player whose turn it is, always a human.</param>
+	/// <param name="Players">The players, in turn order.</param>
+	/// <param name="Terrain">The map's rows, top to bottom, with one character per tile as in map files.</param>
+	/// <param name="Buildings">The buildings: each player's, in the order they got them, then the neutral ones.</param>
+	/// <param name="Units">The units, including those aboard a carrier: each player's, in the order they got them.</param>
+	/// <param name="UnitsOnMap">Indexes in <paramref name="Units"/> of those on the map, in the order the game goes through them.</param>
+	internal sealed record SavedGame(
+		int Version,
+		string Map,
+		int Day,
+		int CurrentPlayer,
+		IReadOnlyList<SavedPlayer> Players,
+		IReadOnlyList<string> Terrain,
+		IReadOnlyList<SavedBuilding> Buildings,
+		IReadOnlyList<SavedUnit> Units,
+		IReadOnlyList<int> UnitsOnMap)
+	{
+		/// <summary>The version of the format this version of the game writes. Raise it when the format changes.</summary>
+		internal const int CurrentVersion = 1;
+	}
+}
