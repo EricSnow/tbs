@@ -288,7 +288,7 @@ namespace TBS.Tests.Core
 		}
 
 		[TestMethod]
-		public void MenuForSelectedUnit_ItsOwnTile_WaitWithOrWithoutAttack()
+		public void MenuForSelectedUnit_ItsOwnTile_WaitWithoutAttack()
 		{
 			_board.AddUnit("Infantry", _blue, 8, 8);
 			var session = SelectAt("Infantry", 0, 0, out _);
@@ -299,7 +299,7 @@ namespace TBS.Tests.Core
 			_board.AddUnit("Infantry", _blue, 2, 2);
 			session = SelectAt("Infantry", 1, 1, out _);
 			menu = session.MenuForSelectedUnit(new Point(1, 1));
-			CollectionAssert.AreEqual(new[] { GameSession.ActionAttack, GameSession.ActionDefend, GameSession.ActionCancel }, menu.Actions.ToArray());
+			CollectionAssert.AreEqual(new[] { GameSession.ActionDefend, GameSession.ActionCancel }, menu.Actions.ToArray(), "the player clicks the enemy to attack it (#112)");
 		}
 
 		[TestMethod]
