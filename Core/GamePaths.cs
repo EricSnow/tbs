@@ -13,6 +13,7 @@ namespace TBS.Core
 	public static class GamePaths
 	{
 		internal const string MapExtension = ".txt";
+		internal const string SaveExtension = ".json";
 
 		internal static string ContentDirectory { get; } = Path.Combine(AppContext.BaseDirectory, "Content");
 		/// <summary>The maps that ship with the game; the game never writes here.</summary>
@@ -27,6 +28,9 @@ namespace TBS.Core
 		/// folder so they survive reinstalling it, and saving works when that folder is read-only.
 		/// </summary>
 		internal static string UserMapsDirectory { get; } = Path.Combine(SettingsDirectory, "Maps");
+
+		/// <summary>The player's saved games: <c>%LOCALAPPDATA%\TBS\Saves</c> (#95).</summary>
+		internal static string SavesDirectory { get; } = Path.Combine(SettingsDirectory, "Saves");
 
 		/// <summary>The game's log files: <c>%LOCALAPPDATA%\TBS\logs</c> (#88).</summary>
 		public static string LogsDirectory { get; } = Path.Combine(SettingsDirectory, "logs");

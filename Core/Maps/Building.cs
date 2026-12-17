@@ -15,9 +15,10 @@ namespace TBS.Core.Maps
 		/// Whether an enemy capture made this building neutral during the last round
 		/// (#77). It stays marked until the start of that enemy's next turn.
 		/// </summary>
-		public bool Neutralized => _neutralizedBy != null;
+		public bool Neutralized => NeutralizedBy != null;
 
-		private Player _neutralizedBy;
+		/// <summary>The player whose capture made the building <see cref="Neutralized"/>, or null.</summary>
+		internal Player NeutralizedBy { get; private set; }
 
 		/// <summary>
 		/// For a headquarters, the player whose headquarters it is, even while it is
@@ -66,6 +67,18 @@ namespace TBS.Core.Maps
 			}
 		}
 
+		/// <summary>Puts a building back as it was in a saved game (#95), where a headquarters may no longer be its home player's.</summary>
+		internal Building(BuildingType type, Player player, Point position, Player homePlayer, Player neutralizedBy)
+		{
+			Type = type;
+			Position = position;
+			Player = player;
+			HomePlayer = homePlayer;
+			NeutralizedBy = neutralizedBy;
+			if (homePlayer != null)
+				homePlayer.Headquarter = this;
+		}
+
 		/// <summary>
 		/// A unit captures the building (#77). An enemy's building becomes neutral, and
 		/// is marked <see cref="Neutralized"/>. A neutral building becomes the unit's
@@ -80,12 +93,12 @@ namespace TBS.Core.Maps
 			if (Player != null)
 			{
 				Player = null;
-				_neutralizedBy = player;
+				NeutralizedBy = player;
 				return;
 			}
 
 			Player = player;
-			_neutralizedBy = null;
+			NeutralizedBy = null;
 			if (HomePlayer != null && HomePlayer != player)
 				HomePlayer.Defeat(string.Format(Strings.Defeat_HqCaptured, player.Number, HomePlayer.Number));
 		}
@@ -96,8 +109,8 @@ namespace TBS.Core.Maps
 		/// </summary>
 		internal void ClearNeutralMark(Player capturer)
 		{
-			if (_neutralizedBy == capturer)
-				_neutralizedBy = null;
+			if (NeutralizedBy == capturer)
+				NeutralizedBy = null;
 		}
 	}
 }

@@ -65,6 +65,19 @@ namespace TBS.Core.Units
 			Life = 100;
 		}
 
+		/// <summary>
+		/// Puts the unit back as it was in a saved game (#95). Units aboard a carrier board
+		/// it first, since <see cref="Board"/> ends their turn.
+		/// </summary>
+		internal void Restore(int life, int ammo, int gas, bool moved, bool defending)
+		{
+			Life = life;
+			Ammo = ammo;
+			Gas = gas;
+			Moved = moved;
+			Defending = defending;
+		}
+
 		internal void Move(Point position)
 		{
 			if (Moved)

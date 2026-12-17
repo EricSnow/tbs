@@ -6,9 +6,11 @@ using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Content;
 using Microsoft.Xna.Framework.Graphics;
 using Microsoft.Xna.Framework.Input;
+using TBS.AI;
 using TBS.Core.Localization;
 using TBS.Core.Maps;
 using TBS.Core.Players;
+using TBS.Core.Saves;
 using TBS.Core.Session;
 using TBS.Core.Settings;
 using TBS.Core.Units;
@@ -72,7 +74,20 @@ namespace TBS.UI.Screens
 		private string _aiSettingsProblems;
 		private readonly Dictionary<Color, Texture2D> _colors = new Dictionary<Color, Texture2D>();
 
-	    public GameplayScreen(ILoggerFactory logging, string mapName)
+		/// <summary>Starts a new game on a map. Player 1 is human, the others are AI.</summary>
+		public static GameplayScreen ForMap(ILoggerFactory logging, string mapName) =>
+			new GameplayScreen(logging, (terrains, catalog, decisions) => new GameSession(
+				new MapStore(logging.CreateLogger<MapStore>()).Load(mapName, terrains, catalog, (index, version) => index == 0
+					? new Player(index + 1, version)
+					: new PlayerAI(index + 1, version, 0, decisions))));
+
+		/// <summary>Goes on with a saved game (#95).</summary>
+		public static GameplayScreen ForSavedGame(ILoggerFactory logging, SaveStore store, string name) =>
+			new GameplayScreen(logging, (terrains, catalog, decisions) => store.Load(name, terrains, catalog, decisions));
+
+		/// <param name="logging">Where to get loggers.</param>
+		/// <param name="createSession">Creates the game to play, from the terrain table, the unit types and the AI's decisions.</param>
+	    private GameplayScreen(ILoggerFactory logging, Func<Terrain[], UnitCatalog, DecisionFactory, GameSession> createSession)
         {
 		    TransitionOnTime = TimeSpan.FromSeconds(1.5);
 			TransitionOffTime = TimeSpan.FromSeconds(0.5);
@@ -89,11 +104,7 @@ namespace TBS.UI.Screens
 				log.LogWarning("The AI's settings file couldn't be used: {Problem}", problem);
 			_aiSettingsProblems = AIRulesFiles.ProblemsMessage(decisions);
 
-			// Load the map. Player 1 is human, the others are AI.
-			var map = new MapStore(logging.CreateLogger<MapStore>()).Load(mapName, _terrains, UnitCatalog.Load(), (index, version) => index == 0
-				? new Player(index + 1, version)
-				: new PlayerAI(index + 1, version, 0, decisions));
-			_session = new GameSession(map);
+			_session = createSession(_terrains, UnitCatalog.Load(), decisions);
 			_availableAttacksOther = new int[_session.Height, _session.Width];
 			_hover = new HoverRanges(_session);
 			_settingsManager = new SettingsManager(logging.CreateLogger<SettingsManager>());
@@ -361,7 +372,7 @@ namespace TBS.UI.Screens
 				&& input.GamePadWasConnected[playerIndex];
 
             if (input.IsPauseGame(ControllingPlayer) || gamePadDisconnected)
-                ScreenManager.AddScreen(new PauseMenuScreen(), ControllingPlayer);
+                ScreenManager.AddScreen(new PauseMenuScreen(_session, _terrains), ControllingPlayer);
             else
             {
 				// F3 / F4: show or hide the frame rate and debug information

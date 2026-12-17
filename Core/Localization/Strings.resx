@@ -90,6 +90,10 @@ Esc = cancel</value>
   <data name="MainMenu_PlayGame" xml:space="preserve">
     <value>Play Game</value>
   </data>
+  <data name="LoadGame_Title" xml:space="preserve">
+    <value>Load game</value>
+    <comment>Entry of the main menu, and title of the screen it opens</comment>
+  </data>
   <data name="MainMenu_MapEditor" xml:space="preserve">
     <value>Map Editor</value>
   </data>
@@ -107,6 +111,10 @@ Esc = cancel</value>
   </data>
   <data name="Pause_Resume" xml:space="preserve">
     <value>Resume Game</value>
+  </data>
+  <data name="SaveGame_Title" xml:space="preserve">
+    <value>Save game</value>
+    <comment>Entry of the pause menu, and title of the screen it opens</comment>
   </data>
   <data name="Pause_Quit" xml:space="preserve">
     <value>Quit Game</value>
@@ -294,6 +302,62 @@ or contains characters that can't be used in a file name.</value>
   <data name="MapError_Invalid" xml:space="preserve">
     <value>The map "{0}" is not valid: {1}</value>
     <comment>{0} = map name, {1} = error details</comment>
+  </data>
+  <data name="SaveError_Invalid" xml:space="preserve">
+    <value>This saved game is not valid:
+{0}</value>
+    <comment>{0} = what is wrong, in English</comment>
+  </data>
+  <data name="SaveError_NewerVersion" xml:space="preserve">
+    <value>This saved game was made by a newer version of TBS.</value>
+  </data>
+  <data name="SaveGame_SuggestedName" xml:space="preserve">
+    <value>{0} - day {1}</value>
+    <comment>Suggested name for a saved game, so it must be a valid file name. {0} = map name, {1} = turn number</comment>
+  </data>
+  <data name="SaveGame_Save" xml:space="preserve">
+    <value>Save</value>
+  </data>
+  <data name="SaveGame_Saved" xml:space="preserve">
+    <value>Game saved.</value>
+  </data>
+  <data name="SaveGame_ConfirmReplace" xml:space="preserve">
+    <value>Replace the saved game
+"{0}"?</value>
+    <comment>{0} = name of the saved game</comment>
+  </data>
+  <data name="SaveGame_InvalidName" xml:space="preserve">
+    <value>The name is empty, longer than 100 characters,
+starts with #, is a name Windows reserves (like CON or NUL),
+or contains characters that can't be used in a file name.</value>
+  </data>
+  <data name="Error_SaveGame" xml:space="preserve">
+    <value>Could not save the game:
+{0}</value>
+    <comment>{0} = error details</comment>
+  </data>
+  <data name="LoadGame_Game" xml:space="preserve">
+    <value>Game: {0}</value>
+    <comment>{0} = name of the saved game</comment>
+  </data>
+  <data name="LoadGame_None" xml:space="preserve">
+    <value>(none)</value>
+    <comment>Shown instead of a name when there are no saved games.</comment>
+  </data>
+  <data name="LoadGame_ConfirmDelete" xml:space="preserve">
+    <value>Delete the saved game
+"{0}"?</value>
+    <comment>{0} = name of the saved game</comment>
+  </data>
+  <data name="Error_LoadGame" xml:space="preserve">
+    <value>Could not load the saved game:
+{0}</value>
+    <comment>{0} = error details</comment>
+  </data>
+  <data name="Error_DeleteGame" xml:space="preserve">
+    <value>Could not delete the saved game:
+{0}</value>
+    <comment>{0} = error details</comment>
   </data>
   <data name="MapError_HeaderIncomplete" xml:space="preserve">
     <value>The map header is incomplete.</value>

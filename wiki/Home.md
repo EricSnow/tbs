@@ -7,6 +7,7 @@ The code, how to build and run it, and the license are in the [repository](https
 ## Update notes
 Every moderate or major change gets its own page, newest first:
 
+* 2026-12-16: [Save and load a game](Update-2026%E2%80%9012%E2%80%9016-Save-and-load-a-game)
 * 2026-12-16: [Rigs and carriers resupply units](Update-2026%E2%80%9012%E2%80%9016-Rigs-and-carriers-resupply-units)
 * 2026-12-16: [Attacking past a friendly unit](Update-2026%E2%80%9012%E2%80%9016-Attacking-past-a-friendly-unit)
 * 2026-12-16: [The AI heals units where they can heal](Update-2026%E2%80%9012%E2%80%9016-The-AI-heals-units-where-they-can-heal)

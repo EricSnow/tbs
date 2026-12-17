@@ -54,7 +54,7 @@ namespace TBS.UI.Screens
 			GameplayScreen gameplay;
 			try
 			{
-				gameplay = new GameplayScreen(_logging, _maps[_currentMap]);
+				gameplay = GameplayScreen.ForMap(_logging, _maps[_currentMap]);
 			}
 			catch (Exception ex) when (ex is IOException || ex is InvalidDataException || ex is UnauthorizedAccessException)
 			{
