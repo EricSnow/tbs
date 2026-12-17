@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Collections.Generic;
 using Microsoft.Xna.Framework;
 using TBS.Core.Maps;
 
@@ -9,10 +10,10 @@ namespace TBS.UI.Rendering
 	/// </summary>
 	/// <remarks>
 	/// Unit sheets only have colours 1 (red) and 2 (blue), but buildings, and so
-	/// players, have five: red, blue, yellow, green and dark grey. Until there is
-	/// art for the others (#26), the missing colours are made from the red rows by
-	/// shifting their hue, which keeps the shading and outlines. A sheet that
-	/// already has more colours keeps them, so art can be added one sheet at a time.
+	/// players, have five: red, blue, yellow, green and dark grey. The missing
+	/// colours are made from the red rows by swapping the team's red shades for
+	/// matching ones (#73). Skin, glass, flames and greys aren't team colour, so
+	/// they stay as drawn. A sheet that already has more colours keeps them.
 	/// </remarks>
 	internal static class UnitColours
 	{
@@ -22,38 +23,40 @@ namespace TBS.UI.Rendering
 		/// <summary>Colours a player can have (as for buildings).</summary>
 		public const int Count = MapDocument.ColourCount;
 
-		/// <summary>Pixels less saturated than this (white highlights, greys) keep their colour.</summary>
-		private const float MinSaturation = 0.15f;
+		/// <summary>
+		/// Each shade of red used as team colour in the unit art, lightest first, with
+		/// its yellow, green and dark grey. New unit art should use these reds: any
+		/// other shade is kept as it is.
+		/// </summary>
+		/// <remarks>
+		/// The first seven shades come from the building sprites, so units match their
+		/// buildings. Buildings have nothing as dark as a unit's shaded side, outline
+		/// and shadow, so those are darker shades of the same hues.
+		/// </remarks>
+		private static readonly Dictionary<Color, Color[]> Palette = new Dictionary<Color, Color[]>
+		{
+			{ new Color(232, 184, 152), new[] { new Color(255, 247, 198), new Color(198, 255, 200), new Color(198, 181, 189) } },
+			{ new Color(252, 168, 128), new[] { new Color(255, 247, 198), new Color(198, 255, 200), new Color(198, 181, 189) } },
+			{ new Color(240, 144, 96), new[] { new Color(247, 222, 148), new Color(156, 247, 148), new Color(165, 148, 156) } },
+			{ new Color(236, 92, 60), new[] { new Color(214, 189, 115), new Color(123, 214, 115), new Color(140, 123, 132) } },
+			{ new Color(208, 96, 72), new[] { new Color(214, 189, 115), new Color(123, 214, 115), new Color(140, 123, 132) } },
+			{ new Color(192, 72, 56), new[] { new Color(198, 173, 82), new Color(88, 198, 82), new Color(115, 99, 107) } },
+			{ new Color(168, 48, 32), new[] { new Color(181, 156, 66), new Color(55, 165, 49), new Color(99, 74, 90) } },
+			{ new Color(128, 48, 32), new[] { new Color(132, 108, 40), new Color(40, 120, 40), new Color(82, 66, 74) } },
+			{ new Color(80, 40, 32), new[] { new Color(80, 64, 28), new Color(28, 72, 32), new Color(48, 38, 44) } },
+			{ new Color(104, 28, 16), new[] { new Color(80, 64, 28), new Color(28, 72, 32), new Color(48, 38, 44) } }
+		};
 
 		/// <summary>
 		/// A pixel of a red (colour 1) unit, in another player colour. Colours 1
-		/// and 2 come from the sheet, so they are returned unchanged.
+		/// and 2 come from the sheet, so they are returned unchanged, as are shades
+		/// that aren't team colour.
 		/// </summary>
 		public static Color Recolour(Color pixel, int colour)
 		{
-			if (colour <= SheetColours || pixel.A == 0)
+			if (colour <= SheetColours || !Palette.TryGetValue(pixel, out var shades))
 				return pixel;
-
-			ToHsv(pixel, out var h, out var s, out var v);
-			if (s < MinSaturation)
-				return pixel;
-
-			switch (colour)
-			{
-				case 3: // yellow
-					h += 38f;
-					v = Math.Min(1f, v * 1.15f);
-					break;
-				case 4: // green
-					h += 105f;
-					s *= 0.85f;
-					break;
-				default: // dark grey
-					s *= 0.15f;
-					v *= 0.7f;
-					break;
-			}
-			return FromHsv(h, s, v, pixel.A);
+			return shades[colour - SheetColours - 1];
 		}
 
 		/// <summary>
@@ -103,39 +106,5 @@ namespace TBS.UI.Rendering
 
 		/// <summary>Height of a sheet once <see cref="ExtendSheet"/> has added the missing colours.</summary>
 		public static int ExtendedHeight(int height, int sheetColours = SheetColours) => height / sheetColours * Count;
-
-		private static void ToHsv(Color c, out float h, out float s, out float v)
-		{
-			float r = c.R / 255f, g = c.G / 255f, b = c.B / 255f;
-			var max = Math.Max(r, Math.Max(g, b));
-			var min = Math.Min(r, Math.Min(g, b));
-			var delta = max - min;
-			v = max;
-			s = max == 0 ? 0 : delta / max;
-			if (delta == 0)
-				h = 0;
-			else if (max == r)
-				h = 60f * ((g - b) / delta % 6f);
-			else if (max == g)
-				h = 60f * ((b - r) / delta + 2f);
-			else
-				h = 60f * ((r - g) / delta + 4f);
-		}
-
-		private static Color FromHsv(float h, float s, float v, byte alpha)
-		{
-			h = ((h % 360f) + 360f) % 360f;
-			var c = v * s;
-			var x = c * (1 - Math.Abs(h / 60f % 2 - 1));
-			var m = v - c;
-			float r, g, b;
-			if (h < 60) { r = c; g = x; b = 0; }
-			else if (h < 120) { r = x; g = c; b = 0; }
-			else if (h < 180) { r = 0; g = c; b = x; }
-			else if (h < 240) { r = 0; g = x; b = c; }
-			else if (h < 300) { r = x; g = 0; b = c; }
-			else { r = c; g = 0; b = x; }
-			return new Color((byte)Math.Round((r + m) * 255), (byte)Math.Round((g + m) * 255), (byte)Math.Round((b + m) * 255), alpha);
-		}
 	}
 }
