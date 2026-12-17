@@ -173,6 +173,64 @@ namespace TBS.Tests.Core
 			Assert.AreEqual(new Point(3, 0), tank.Position);
 		}
 
+		// ----- Healing only where the game heals the unit (#111)
+
+		[TestMethod]
+		public void Think_DamagedAircraftOnItsOwnCity_AdvancesInsteadOfWaitingThere()
+		{
+			var fighter = _board.AddUnit("Fighter", _ai, 4, 4);
+			_board.AddBuilding(BuildingType.City, _ai, 4, 4);
+			_board.AddBuilding(BuildingType.Headquarter, _human, 8, 8);
+			fighter.Life = 50;
+
+			Think();
+
+			Assert.AreEqual(1, DistanceToCorner(fighter.Position), "next to the enemy headquarters: a City never heals it");
+			Assert.IsTrue(fighter.Moved);
+		}
+
+		[TestMethod]
+		public void Think_DamagedAircraft_GoesToTheAirportRatherThanTheCity()
+		{
+			var fighter = _board.AddUnit("Fighter", _ai, 0, 0);
+			_board.AddBuilding(BuildingType.Airport, _ai, 3, 0);
+			_board.AddBuilding(BuildingType.City, _ai, 0, 3);
+			fighter.Life = 50;
+
+			Think();
+
+			Assert.AreEqual(new Point(3, 0), fighter.Position);
+		}
+
+		[TestMethod]
+		public void Think_DamagedAircraftOnItsOwnAirport_Waits()
+		{
+			var fighter = _board.AddUnit("Fighter", _ai, 4, 4);
+			_board.AddBuilding(BuildingType.Airport, _ai, 4, 4);
+			_board.AddBuilding(BuildingType.Headquarter, _human, 8, 8);
+			fighter.Life = 50;
+
+			Think();
+
+			Assert.AreEqual(new Point(4, 4), fighter.Position);
+		}
+
+		[TestMethod]
+		public void Think_DamagedAircraftWithOnlyACityInReach_KeepsAdvancing()
+		{
+			var fighter = _board.AddUnit("Fighter", _ai, 0, 0);
+			_board.AddBuilding(BuildingType.City, _ai, 3, 0);
+			_board.AddBuilding(BuildingType.Headquarter, _human, 8, 8);
+			fighter.Life = 50;
+
+			Think();
+
+			Assert.AreEqual(7, DistanceToCorner(fighter.Position), "9 tiles closer than 16, like an undamaged one");
+		}
+
+		/// <summary>Tiles between a position and (8, 8), where these tests put the enemy headquarters.</summary>
+		private static int DistanceToCorner(Point position) => 8 - position.X + 8 - position.Y;
+
 		[TestMethod]
 		public void Think_AdvancesTowardsTheEnemyHeadquarters()
 		{
