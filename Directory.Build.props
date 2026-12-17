@@ -4,7 +4,7 @@
        settings (target framework, output type, packages) in the project files. -->
   <PropertyGroup>
     <Product>TBS</Product>
-    <Copyright>Copyright © 2013</Copyright>
+    <Copyright>Copyright © 2013-2026</Copyright>
     <!-- English text lives in the main assemblies; other languages in satellite assemblies. -->
     <NeutralLanguage>en</NeutralLanguage>
     <!-- Report .editorconfig style rules set to "warning" (such as namespaces
