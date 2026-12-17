@@ -34,7 +34,7 @@ namespace TBS.Core.Settings
 		public int Height;
 
 		/// <summary>
-		/// User interface language as a culture name ("en", "fr"), or empty to
+		/// User interface language as a culture name ("en", "fr", "es"), or empty to
 		/// follow the Windows display language.
 		/// </summary>
 		public string Language;
