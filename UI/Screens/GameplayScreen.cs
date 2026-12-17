@@ -64,9 +64,9 @@ namespace TBS.UI.Screens
 		private bool _showContextMenu;
 	    private string _contextMenuContext;
 	    private string[] _contextMenus;      // entry IDs (GameSession.Action* constants or unit types)
-	    private string[] _contextMenuLabels; // localized text shown for each entry
+	    private IReadOnlyList<string> _contextMenuLabels; // localized text shown for each entry
+	    private int[] _contextMenuLabelWidths;
 		private Vector2 _contextMenuAnchor;  // world position the context menu was opened at
-	    private int _contextMaxWidth;
 
 		private readonly DebugOverlay _overlay;
 		private readonly SettingsManager _settingsManager;
@@ -258,10 +258,9 @@ namespace TBS.UI.Screens
 		    var noSelect = false;
 		    if (_showContextMenu && MouseTracker.Get().Clicked(MouseButton.Left))
 		    {
-				var rect = ContextMenuHitBox();
-			    if (rect.Contains(MouseTracker.Get().Position))
+				var index = LayOutContextMenu().RowAt(MouseTracker.Get().Position);
+			    if (index >= 0)
 			    {
-				    var index = (int)Math.Floor((double)(MouseTracker.Get().Y - rect.Y) / 16f);
 					var selected = _contextMenus[index];
 					if ((selected == GameSession.ActionMove || selected == GameSession.ActionMoveDefend || selected == GameSession.ActionDrop) && _contextMenuContext != GameSession.ContextBuild)
 					{
@@ -633,17 +632,19 @@ namespace TBS.UI.Screens
 			// Context menu (popup), at screen size next to where it was opened
 	        if (_showContextMenu)
 			{
-				var pos = ContextMenuPosition();
-				for (var i = 0; i < _contextMenus.Length; ++i)
+				var layout = LayOutContextMenu();
+				var rowUnderMouse = layout.RowAt(MouseTracker.Get().Position);
+				for (var i = 0; i < _contextMenuLabels.Count; ++i)
 				{
-					var on = new Rectangle(pos.X + 2, pos.Y + 2 + 16 * i, _contextMaxWidth + 2 + _popupLeft.Width + _popupRight.Width, 16).Contains(MouseTracker.Get().Position);
+					var on = i == rowUnderMouse;
 					var dec = on ? 0.001f : 0;
-					(on ? _popupLeftOn : _popupLeft).Draw(spriteBatch, 0.94f + dec, new Vector2(pos.X, pos.Y + 16 * i));
-					for (var j = 0; j < _contextMaxWidth + 2; ++j)
-						(on ? _popupMidOn : _popupMid).Draw(spriteBatch, 0.94f + dec, new Vector2(pos.X + j + _popupLeft.Width, pos.Y + 16 * i));
-					(on ? _popupRightOn : _popupRight).Draw(spriteBatch, 0.94f + dec, new Vector2(pos.X + _contextMaxWidth + 2 + _popupLeft.Width, pos.Y + 16 * i));
-					spriteBatch.DrawString(_fontPopup, _contextMenuLabels[i], new Vector2(pos.X + 9, pos.Y + 16 * i + 3), Color.Black, 0f, Vector2.Zero, 1.0f, SpriteEffects.None, 0.95f);
-					spriteBatch.DrawString(_fontPopup, _contextMenuLabels[i], new Vector2(pos.X + 8, pos.Y + 16 * i + 2), Color.White, 0f, Vector2.Zero, 1.0f, SpriteEffects.None, 0.96f);
+					var pos = layout.Position.ToVector2() + new Vector2(0, ContextMenuLayout.RowHeight * i);
+					(on ? _popupLeftOn : _popupLeft).Draw(spriteBatch, 0.94f + dec, pos);
+					for (var j = 0; j < layout.MiddleWidth; ++j)
+						(on ? _popupMidOn : _popupMid).Draw(spriteBatch, 0.94f + dec, pos + new Vector2(_popupLeft.Width + j, 0));
+					(on ? _popupRightOn : _popupRight).Draw(spriteBatch, 0.94f + dec, pos + new Vector2(_popupLeft.Width + layout.MiddleWidth, 0));
+					spriteBatch.DrawString(_fontPopup, _contextMenuLabels[i], pos + new Vector2(9, 3), Color.Black, 0f, Vector2.Zero, 1.0f, SpriteEffects.None, 0.95f);
+					spriteBatch.DrawString(_fontPopup, _contextMenuLabels[i], pos + new Vector2(8, 2), Color.White, 0f, Vector2.Zero, 1.0f, SpriteEffects.None, 0.96f);
 				}
 	        }
 
@@ -688,19 +689,13 @@ namespace TBS.UI.Screens
 			return topBar;
 		}
 
-		/// <summary>Top-left of the context menu on screen, kept inside the window.</summary>
-		private Point ContextMenuPosition()
-		{
-			var size = new Point(_contextMaxWidth + 2 + _popupLeft.Width + _popupRight.Width + 2, 16 * _contextMenus.Length + 2);
-			return BoardView.KeepInside(_view.WorldToScreen(_contextMenuAnchor).ToPoint(), size, ScreenManager.GraphicsDevice.Viewport.Bounds);
-		}
-
-		/// <summary>The clickable part of the context menu, one 16-pixel row per entry.</summary>
-		private Rectangle ContextMenuHitBox()
-		{
-			var pos = ContextMenuPosition();
-			return new Rectangle(pos.X + 2, pos.Y + 2, _contextMaxWidth + 2 + _popupLeft.Width + _popupRight.Width, 16 * _contextMenus.Length);
-		}
+		/// <summary>Places the open context menu next to where it was opened, inside the window.</summary>
+		private ContextMenuLayout LayOutContextMenu() =>
+			new ContextMenuLayout(
+				_view.WorldToScreen(_contextMenuAnchor).ToPoint(),
+				_contextMenuLabelWidths,
+				_popupLeft.Width + _popupRight.Width,
+				ScreenManager.GraphicsDevice.Viewport.Bounds);
 
 		private void DrawOverlayText(SpriteBatch spriteBatch, string text, Vector2 position)
 		{
@@ -735,22 +730,10 @@ namespace TBS.UI.Screens
 		{
 			_contextMenuContext = menu.Context;
 			_contextMenus = menu.Actions.ToArray();
-			_contextMenuLabels = menu.Prices != null
-				// Build menu: localized unit name and price
-				? menu.Actions.Select(a => a == GameSession.ActionCancel
-					? Strings.Action_Cancel
-					: DisplayNames.Unit(a) + " - " + menu.Prices[a] + " €").ToArray()
-				: menu.Actions.Select(DisplayNames.Action).ToArray();
+			_contextMenuLabels = ContextMenuLabels.For(menu);
+			_contextMenuLabelWidths = _contextMenuLabels.Select(l => (int)_fontPopup.MeasureString(l).X).ToArray();
 			_showContextMenu = true;
 			_contextMenuAnchor = _view.ScreenToWorld(MouseTracker.Get().Position);
-
-			_contextMaxWidth = 0;
-			foreach (var m in _contextMenuLabels)
-			{
-				var len = (int)_fontPopup.MeasureString(m).X;
-				if (len > _contextMaxWidth)
-					_contextMaxWidth = len;
-			}
 		}
     }
 }
