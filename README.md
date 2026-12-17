@@ -3,7 +3,7 @@
 ## About
 T.B.S. - Tiny Battle Simulacrum
 
-A fan made Advance Wars style turn based strategy game using MonoGame and C#.
+A fan made Advance Wars style turn based strategy game using MonoGame and C#. It is also a learning experiment in making software that self-improves over time with AI tools.
 
 ## Authors
 * Nicolas Faure (original)
