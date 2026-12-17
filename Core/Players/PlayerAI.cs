@@ -252,20 +252,19 @@ namespace TBS.Core.Players
 			// Heal itself if possible and necessary
 			if (u.Life <= 90)
 			{
-				// If already on a friendly building, don't move
-				var under = allBuildings[u.Position.Y, u.Position.X];
-				if (under != null && under.Player == this)
+				// If already on a building that heals it, don't move. Other buildings
+				// don't count: a damaged aircraft would wait on a City forever (#111).
+				if (u.IsServicedBy(allBuildings[u.Position.Y, u.Position.X]))
 				{
 					u.Defend();
 					return;
 				}
 
-				// Search for ally building in range
+				// Search for a building that heals it in range
 				Point? hPos = null;
 				for (var y = 0; y < allBuildings.GetLength(0); ++y)
 					for (var x = 0; x < allBuildings.GetLength(1); ++x)
-						if (allBuildings[y, x] != null
-							&& allBuildings[y, x].Player == this
+						if (u.IsServicedBy(allBuildings[y, x])
 							&& reach.CanReach(new Point(x, y))
 							&& u.CanMove(new Point(x, y), terrain, allUnits))
 							hPos = new Point(x, y);

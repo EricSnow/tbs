@@ -50,6 +50,15 @@ namespace TBS.Core.Pathfinding
 			return _costs.ContainsKey(tile);
 		}
 
+		/// <summary>
+		/// Whether the unit can end its move on a tile: its own, or one it can reach with no
+		/// other unit on it. A friend that hasn't moved yet is in the way too (#110).
+		/// </summary>
+		internal bool CanStopOn(Point tile)
+		{
+			return tile == Start || CanReach(tile) && UnitAt(tile) == null;
+		}
+
 		/// <summary>Every tile within the budget, including <see cref="Start"/>, in no particular order.</summary>
 		internal IReadOnlyCollection<Point> Tiles => _costs.Keys;
 

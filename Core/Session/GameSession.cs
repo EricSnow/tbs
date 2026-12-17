@@ -137,7 +137,7 @@ namespace TBS.Core.Session
 
 		/// <summary>
 		/// Tiles the selected unit can attack ([y, x]): 0 = out of range, 1 = in range,
-		/// 2 = in range and holding an enemy.
+		/// 2 = in range and holding an enemy it can hurt.
 		/// </summary>
 		public int[,] AvailableAttacks { get; private set; }
 
@@ -217,12 +217,12 @@ namespace TBS.Core.Session
 
 		/// <summary>
 		/// Tiles a unit can attack this turn ([y, x]), moving first if it can move and
-		/// attack: 0 = out of range, 1 = in range, 2 = in range and holding an enemy.
+		/// attack: 0 = out of range, 1 = in range, 2 = in range and holding an enemy it can hurt.
 		/// </summary>
 		/// <param name="unit">The unit.</param>
 		/// <param name="real">
-		/// True for the unit's actual options (tiles occupied by friendly units that
-		/// have already moved can't be moved to); false for the hover and right-click previews.
+		/// True for the unit's actual options (it can't stop on a friendly unit's tile);
+		/// false for the hover and right-click previews, where friends may still move away.
 		/// </param>
 		public int[,] ComputeAttacks(Unit unit, bool real = true)
 		{
@@ -235,11 +235,8 @@ namespace TBS.Core.Session
 			MarkAttacksFrom(reach.Start, unit, reach, attacks);
 			if (unit.CanMoveAndAttack())
 				foreach (var tile in reach.Tiles)
-				{
-					var under = reach.UnitAt(tile);
-					if (under == null || under.Player == unit.Player && !(under.Moved && real))
+					if (real ? reach.CanStopOn(tile) : !reach.IsEnemy(tile))
 						MarkAttacksFrom(tile, unit, reach, attacks);
-				}
 			return attacks;
 		}
 
@@ -251,18 +248,11 @@ namespace TBS.Core.Session
 				{
 					var distance = Math.Abs(from.Y - y) + Math.Abs(from.X - x);
 					if (distance >= unit.RangeMin && distance <= unit.RangeMax)
-						attacks[y, x] = reach.IsEnemy(new Point(x, y)) ? 2 : 1;
+					{
+						var tile = new Point(x, y);
+						attacks[y, x] = reach.IsEnemy(tile) && unit.CanHurt(reach.UnitAt(tile)) ? 2 : 1;
+					}
 				}
-		}
-
-		/// <summary>Whether the selected unit has an enemy in range.</summary>
-		internal bool HasTargetInRange()
-		{
-			for (var y = 0; y < Height; ++y)
-				for (var x = 0; x < Width; ++x)
-					if (AvailableAttacks[y, x] == 2)
-						return true;
-			return false;
 		}
 
 		/// <summary>
@@ -296,16 +286,56 @@ namespace TBS.Core.Session
 			if (target == null)
 				return null;
 
-			var from = unit.CanMoveAndAttack() ? TileBeforeTarget() ?? unit.Position : unit.Position;
-			return unit.Forecast(target, from, Terrains, Buildings);
+			return unit.Forecast(target, TileToAttackFrom(tile), Terrains, Buildings);
 		}
 
 		/// <summary>
-		/// The tile the selected unit moves to before attacking the enemy at the end of its
-		/// path, or null when it attacks from where it is.
+		/// The tile the selected unit attacks an enemy from: where it is, or, if it can move
+		/// and attack, the free tile its path leads to (#110). Without a usable path, it is the
+		/// cheapest free tile next to the enemy.
 		/// </summary>
-		internal Point? TileBeforeTarget() =>
-			MovePath != null && MovePath.Count > 1 ? MovePath[MovePath.Count - 2].Position : null;
+		internal Point TileToAttackFrom(Point target)
+		{
+			if (!SelectedUnit.CanMoveAndAttack())
+				return SelectedUnit.Position;
+			return TileBeforeTarget(target) ?? CheapestTileToAttackFrom(target) ?? SelectedUnit.Position;
+		}
+
+		/// <summary>
+		/// The last tile of the path before the enemy it ends on, or null if the path doesn't
+		/// end there or the selected unit can't stop on that tile.
+		/// </summary>
+		private Point? TileBeforeTarget(Point target)
+		{
+			if (MovePath == null || !MovePath.Any() || MovePath.Last().Position != target)
+				return null;
+			if (MovePath.Count == 1)
+				return SelectedUnit.Position;
+			var before = MovePath[MovePath.Count - 2];
+			return before.DistanceTraveled <= SelectedUnit.MovingDistance && UnitAt(before.Position) == null
+				? before.Position
+				: null;
+		}
+
+		/// <summary>
+		/// The tile next to an enemy that costs the selected unit the least to stop on (the
+		/// first one row by row if several do), or null if there is none.
+		/// </summary>
+		private Point? CheapestTileToAttackFrom(Point target)
+		{
+			var reach = ReachOf(SelectedUnit);
+			Point? cheapest = null;
+			var lowest = int.MaxValue;
+			foreach (var step in new[] { new Point(0, -1), new Point(-1, 0), new Point(1, 0), new Point(0, 1) })
+			{
+				var tile = target + step;
+				if (!reach.CanStopOn(tile) || !reach.TryGetCost(tile, out var cost) || cost >= lowest)
+					continue;
+				cheapest = tile;
+				lowest = cost;
+			}
+			return cheapest;
+		}
 
 		/// <summary>
 		/// The menu to show when the current player clicks a tile with no unit of
@@ -385,6 +415,11 @@ namespace TBS.Core.Session
 
 			var unit = SelectedUnit;
 			var init = unit.Position;
+
+			// No path goes on past an enemy, so start again from the unit.
+			if (MovePath != null && MovePath.Any() && MovePath.Last().Occupied)
+				MovePath = null;
+
 			if (MovePath != null && MovePath.Any())
 			{
 				var pf = new AStar(Terrains, Units, unit);
@@ -443,6 +478,29 @@ namespace TBS.Core.Session
 					&& AvailableAttacks[nodes.Last().Position.Y, nodes.Last().Position.X] == 2))
 					MovePath = nodes;
 			}
+
+			if (unit.CanMoveAndAttack() && AvailableAttacks[target.Y, target.X] == 2 && TileBeforeTarget(target) == null)
+				MovePath = CheapestPathToAttack(target);
+		}
+
+		/// <summary>The path to the cheapest tile to attack an enemy from, then onto the enemy's tile.</summary>
+		private List<Node> CheapestPathToAttack(Point target)
+		{
+			var unit = SelectedUnit;
+			var path = new List<Node>();
+			if (CheapestTileToAttackFrom(target) is Point from && from != unit.Position)
+				path = new AStar(Terrains, Units, unit).FindPath(unit.Position, from);
+
+			// Made by hand, because the enemy may be on terrain this unit can't enter, such as a
+			// copter over the sea; a path search leaves that out.
+			path.Add(new Node
+			{
+				Position = target,
+				Occupied = true,
+				DistanceTraveled = (path.LastOrDefault()?.DistanceTraveled ?? 0)
+					+ Math.Max(0, unit.WeightFromType(Terrains[target.Y, target.X]))
+			});
+			return path;
 		}
 
 		/// <summary>
@@ -561,11 +619,15 @@ namespace TBS.Core.Session
 			// Neutral marks go once their capturer plays again (#77).
 			ClearNeutralMarks(CurrentPlayer);
 
-			// Heal and resupply units on friendly buildings
-			foreach (var u in Units.Where(u => u.Player == CurrentPlayer && u.IsServicedBy(BuildingAt(u.Position))))
+			// Heal and resupply units on friendly buildings, and let units resupply others (#109)
+			foreach (var u in Units.Where(u => u.Player == CurrentPlayer))
 			{
-				u.Heal();
-				u.Resupply();
+				if (u.IsServicedBy(BuildingAt(u.Position)))
+				{
+					u.Heal();
+					u.Resupply();
+				}
+				u.ResupplyOthers(Units);
 			}
 
 			// Next turn

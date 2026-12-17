@@ -48,6 +48,12 @@ namespace TBS.Core.Units
 		/// </summary>
 		internal bool DestroyedWhenAttacked { get; init; }
 
+		/// <summary>
+		/// Whether the unit resupplies its player's units next to it, like the Rig (#109);
+		/// see <see cref="Unit.ResupplyOthers"/>.
+		/// </summary>
+		internal bool ResuppliesAdjacent { get; init; }
+
 		/// <summary>Whether units of this type can carry units of another type.</summary>
 		internal bool CanCarryType(string type) => CanCarry.Contains(type);
 	}
