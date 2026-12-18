@@ -352,6 +352,10 @@ permiten en un nombre de archivo.</value>
   <data name="EditorMenu_Players" xml:space="preserve">
     <value>Jugadores</value>
   </data>
+  <data name="EditorMenu_AllowedUnits" xml:space="preserve">
+    <value>Unidades permitidas</value>
+    <comment>Also the title of that screen</comment>
+  </data>
   <data name="EditorMenu_Resize" xml:space="preserve">
     <value>Cambiar tamaño del mapa</value>
   </data>
@@ -486,8 +490,23 @@ que quedan fuera del nuevo tamaño. ¿Continuar?</value>
     <value>{0} en la columna {1}, fila {2} lleva más unidades de las que caben.</value>
     <comment>{0} = carrier name, {1}, {2} = tile position from 1</comment>
   </data>
-  <data name="MapCheck_NoFactoryNoUnits" xml:space="preserve">
-    <value>El jugador {0} no tiene fábrica ni unidades: perdería enseguida.</value>
+  <data name="MapCheck_NoUnitAllowed" xml:space="preserve">
+    <value>Se debe permitir al menos una unidad.</value>
+  </data>
+  <data name="MapCheck_NoUnitsAndNoWayToMakeThem" xml:space="preserve">
+    <value>El jugador {0} no tiene unidades ni forma de producirlas: perdería enseguida.</value>
+    <comment>{0} = player number</comment>
+  </data>
+  <data name="MapCheck_NoneCanCapture" xml:space="preserve">
+    <value>Ninguna unidad permitida puede capturar: quizá no se pueda ganar en este mapa.</value>
+  </data>
+  <data name="MapCheck_BuildingMakesNothing" xml:space="preserve">
+    <value>{0}: no se permite nada de lo que produce.</value>
+    <comment>{0} = building name, such as Factory</comment>
+  </data>
+  <data name="MapCheck_PlacedNotAllowed" xml:space="preserve">
+    <value>{0}: está en el mapa, pero no se permite; no se podrán comprar más.</value>
+    <comment>{0} = unit name</comment>
   </data>
   <data name="MapError_EntityOutside" xml:space="preserve">
     <value>Hay un elemento fuera del mapa: {0}</value>

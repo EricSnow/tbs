@@ -391,6 +391,10 @@ or contains characters that can't be used in a file name.</value>
   <data name="EditorMenu_Players" xml:space="preserve">
     <value>Players</value>
   </data>
+  <data name="EditorMenu_AllowedUnits" xml:space="preserve">
+    <value>Allowed units</value>
+    <comment>Also the title of that screen</comment>
+  </data>
   <data name="EditorMenu_Resize" xml:space="preserve">
     <value>Resize map</value>
   </data>
@@ -539,8 +543,23 @@ or contains characters that can't be used in a file name.</value>
     <value>{0} at column {1}, row {2} has more units aboard than it has room for.</value>
     <comment>{0} = carrier name, {1}, {2} = tile position from 1</comment>
   </data>
-  <data name="MapCheck_NoFactoryNoUnits" xml:space="preserve">
-    <value>Player {0} has no factory and no units, so they would lose at once.</value>
+  <data name="MapCheck_NoUnitAllowed" xml:space="preserve">
+    <value>At least one unit must be allowed.</value>
+  </data>
+  <data name="MapCheck_NoUnitsAndNoWayToMakeThem" xml:space="preserve">
+    <value>Player {0} has no unit and no way to make one: they would lose at once.</value>
+    <comment>{0} = player number</comment>
+  </data>
+  <data name="MapCheck_NoneCanCapture" xml:space="preserve">
+    <value>No allowed unit can capture: this map might not be winnable.</value>
+  </data>
+  <data name="MapCheck_BuildingMakesNothing" xml:space="preserve">
+    <value>{0}: nothing it makes is allowed.</value>
+    <comment>{0} = building name, such as Factory</comment>
+  </data>
+  <data name="MapCheck_PlacedNotAllowed" xml:space="preserve">
+    <value>{0} is on the map but not allowed: players can't buy more.</value>
+    <comment>{0} = unit name</comment>
   </data>
   <data name="MapError_EntityOutside" xml:space="preserve">
     <value>An entity is outside the map: {0}</value>
