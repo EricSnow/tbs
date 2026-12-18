@@ -110,12 +110,13 @@ namespace TBS.Tests.Core
 		public void ShippedMaps_AllLoad()
 		{
 			var files = Directory.GetFiles(TestData.MapsDirectory, "*.txt");
-			Assert.AreEqual(5, files.Length);
+			Assert.AreEqual(6, files.Length);
 			foreach (var file in files)
 			{
 				var map = Parse(File.ReadLines(file));
 				Assert.IsTrue(map.Width > 0 && map.Height > 0, file);
-				Assert.AreEqual(2, map.Players.Length, file);
+				var players = Path.GetFileNameWithoutExtension(file) == "1W2 - Four Corners" ? 4 : 2;
+				Assert.AreEqual(players, map.Players.Length, file);
 			}
 		}
 
