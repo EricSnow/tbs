@@ -1,0 +1,49 @@
+name: Mutation testing
+
+# Makes small changes to the code and checks that a test fails for each (#121). A
+# report only: a low score fails nothing. See "Mutation testing" in INSTALL.md.
+on:
+  schedule:
+    - cron: '0 3 * * 6' # Saturday at 3am
+      timezone: America/Los_Angeles
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  mutate:
+    name: Mutate ${{ matrix.project }}
+    runs-on: windows-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        project: [ TBS.AI, TBS.Core ]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      # Stryker itself runs on .NET 10.
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: |
+            10.0.x
+            11.0.x
+
+      - name: Restore tools
+        run: dotnet tool restore
+
+      - name: Mutate
+        working-directory: Tests
+        run: dotnet stryker --project ${{ matrix.project }}.csproj --output StrykerOutput
+
+      - name: Report
+        if: always() && hashFiles('Tests/StrykerOutput/reports/mutation-report.json') != ''
+        shell: pwsh
+        run: ./.github/scripts/report-mutation.ps1 -ReportFile Tests/StrykerOutput/reports/mutation-report.json -Project ${{ matrix.project }}
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: mutation-${{ matrix.project }}
+          path: Tests/StrykerOutput

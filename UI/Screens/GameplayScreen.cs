@@ -57,16 +57,12 @@ namespace TBS.UI.Screens
 	    private BoardView _view;
 	    private BoardRenderer _renderer;
 		private UnitSheets _unitSheets;
-		private int[,] _availableAttacksOther;
-	    private Unit _attacksShowing;
 		private readonly HoverRanges _hover;
+		private readonly BoardInteraction _board;
 
-		private bool _showContextMenu;
-	    private string _contextMenuContext;
-	    private string[] _contextMenus;      // entry IDs (GameSession.Action* constants or unit types)
-	    private string[] _contextMenuLabels; // localized text shown for each entry
+	    private IReadOnlyList<string> _contextMenuLabels; // localized text shown for each entry
+	    private int[] _contextMenuLabelWidths;
 		private Vector2 _contextMenuAnchor;  // world position the context menu was opened at
-	    private int _contextMaxWidth;
 
 		private readonly DebugOverlay _overlay;
 		private readonly SettingsManager _settingsManager;
@@ -105,8 +101,8 @@ namespace TBS.UI.Screens
 			_aiSettingsProblems = AIRulesFiles.ProblemsMessage(decisions);
 
 			_session = createSession(_terrains, UnitCatalog.Load(), decisions);
-			_availableAttacksOther = new int[_session.Height, _session.Width];
 			_hover = new HoverRanges(_session);
+			_board = new BoardInteraction(_session);
 			_settingsManager = new SettingsManager(logging.CreateLogger<SettingsManager>());
 			var settings = _settingsManager.Load<GeneralSettings>();
 			_overlay = DebugOverlay.FromSettings(settings);
@@ -247,94 +243,49 @@ namespace TBS.UI.Screens
 				if (!_gameOverShown)
 				{
 					_gameOverShown = true;
-					_showContextMenu = false;
+					_board.CloseMenu();
 					ScreenManager.AddScreen(new GameOverScreen(_session.GameOverMessage), ControllingPlayer);
 				}
 				return;
 			}
 
-		    // Context menu
-		    var oldShow = _showContextMenu;
-		    var noSelect = false;
-		    if (_showContextMenu && MouseTracker.Get().Clicked(MouseButton.Left))
-		    {
-				var rect = ContextMenuHitBox();
-			    if (rect.Contains(MouseTracker.Get().Position))
-			    {
-				    var index = (int)Math.Floor((double)(MouseTracker.Get().Y - rect.Y) / 16f);
-					var selected = _contextMenus[index];
-					if ((selected == GameSession.ActionMove || selected == GameSession.ActionMoveDefend || selected == GameSession.ActionDrop) && _contextMenuContext != GameSession.ContextBuild)
-					{
-						// Slide the unit from where it is now to the new tile. It is no
-						// longer selected once it has moved, so it slides on the map.
-						var unit = _session.SelectedUnit;
-						_animations.Start(unit, _gridWidth * unit.Position.ToVector2(), 1000);
-						_isAnimating = true;
-					}
-					var message = _session.Execute(_contextMenuContext, selected, _cursorPos);
-					if (message != null)
-						ScreenManager.AddScreen(new MessageBoxScreen(message, false), ControllingPlayer);
-			    }
-				_showContextMenu = false;
-			    noSelect = true;
-		    }
+			// A click with the context menu open is for the menu only, not for the map too.
+			var mouse = MouseTracker.Get();
+			var leftClicked = mouse.Clicked(MouseButton.Left);
+			if (leftClicked && _board.Menu != null)
+			{
+				leftClicked = false;
+				var entry = LayOutContextMenu().RowAt(mouse.Position);
+				if (entry >= 0)
+					ChooseMenuEntry(entry);
+				else
+					_board.LeftClick(_cursorPos); // beside the menu: closes it
+			}
 
 			// Update cursor position
-	        if (!_showContextMenu)
+			if (_board.Menu == null)
 				UpdateCursor();
 
 			// Right click: show a unit's attack range while held, or deselect
-		    if (_attacksShowing != null && !MouseTracker.Get().Pressed(MouseButton.Right))
-			{
-				_availableAttacksOther = new int[_session.Height, _session.Width];
-				_attacksShowing = null;
-		    }
-		    else if (MouseTracker.Get().Clicked(MouseButton.Right))
-		    {
-			    if (_showContextMenu)
-				    _showContextMenu = false;
-			    else
-				{
-					var unitUnder = _session.UnitAt(_cursorPos);
-					if (unitUnder != null)
-					{
-						_attacksShowing = unitUnder;
-						_availableAttacksOther = _session.ComputeAttacks(unitUnder, false);
-					}
-					else
-						_session.ClearSelection();
-				}
-		    }
+			if (!mouse.Pressed(MouseButton.Right))
+				_board.RightRelease();
+			else if (mouse.Clicked(MouseButton.Right))
+				_board.RightClick(_cursorPos);
 
 			// Possible path to mouse
 			if (_cursorPos != _nullCursor)
 				_session.UpdateMovePath(_cursorPos);
 
-		    // Mouse click
-			if (MouseTracker.Get().Clicked(MouseButton.Left) && _cursorPos != _nullCursor && !noSelect)
-	        {
-				var unitUnder = _session.UnitAt(_cursorPos);
-				var selectedUnit = _session.SelectedUnit;
-		        if (_session.CanSelect(unitUnder))
-			        _session.Select(unitUnder);
-				else if (!oldShow && selectedUnit != null && !selectedUnit.Moved
-					&& (_session.AvailableMoves[_cursorPos.Y, _cursorPos.X] || _session.AvailableAttacks[_cursorPos.Y, _cursorPos.X] == 2))
-				{
-					var menu = _session.MenuForSelectedUnit(_cursorPos);
-					if (menu != null)
-						ShowContextMenu(menu);
-				}
-				else if (!oldShow && !_showContextMenu
-					&& (unitUnder == null || unitUnder.Moved || unitUnder.Player.Number != _session.CurrentPlayerNumber))
-				{
-					var menu = _session.MenuForTile(_cursorPos);
-					if (menu != null)
-						ShowContextMenu(menu);
-				}
-	        }
+			// Left click: select a unit, or open a menu
+			if (leftClicked)
+			{
+				_board.LeftClick(_cursorPos);
+				if (_board.Menu != null)
+					ShowContextMenu();
+			}
 
 			// Move and attack ranges of the unit under the cursor (#94)
-			_hover.Update(_cursorPos, !_showContextMenu && !_isAnimating && _attacksShowing == null);
+			_hover.Update(_cursorPos, _board.Menu == null && !_isAnimating && _board.RangeUnit == null);
         }
 
 
@@ -343,6 +294,19 @@ namespace TBS.UI.Screens
 		{
 			var tile = _view.TileAt(MouseTracker.Get().Position, new Point(_gridWidth, _gridHeight), new Point(_session.Width, _session.Height));
 			_cursorPos = tile ?? _nullCursor;
+		}
+
+		/// <summary>Carries out a context menu entry, then shows its message and slides the unit if it moved.</summary>
+		private void ChooseMenuEntry(int entry)
+		{
+			var (message, slide) = _board.Choose(entry);
+			if (slide is UnitSlide moved)
+			{
+				_animations.Start(moved.Unit, _gridWidth * moved.From.ToVector2(), 1000);
+				_isAnimating = true;
+			}
+			if (message != null)
+				ScreenManager.AddScreen(new MessageBoxScreen(message, false), ControllingPlayer);
 		}
 
 		/// <summary>Slides an AI unit from the tile it started on to where it is now (#22).</summary>
@@ -438,7 +402,7 @@ namespace TBS.UI.Screens
 			// Draw available attacks
 			for (var y = 0; y < _session.Height; ++y)
 				for (var x = 0; x < _session.Width; ++x)
-					if (_attacksShowing != null && _availableAttacksOther[y, x] != 0 && (_session.SelectedUnit != _attacksShowing || _session.SelectedUnit != null && _session.SelectedUnit.Moved || !_session.AvailableMoves[y, x])
+					if (_board.ShowsRange(x, y)
 						|| _session.SelectedUnit != null && _session.AvailableAttacks[y, x] == 2)
 						_attack.Draw(
 							spriteBatch,
@@ -631,19 +595,21 @@ namespace TBS.UI.Screens
 			}
 
 			// Context menu (popup), at screen size next to where it was opened
-	        if (_showContextMenu)
+	        if (_board.Menu != null)
 			{
-				var pos = ContextMenuPosition();
-				for (var i = 0; i < _contextMenus.Length; ++i)
+				var layout = LayOutContextMenu();
+				var rowUnderMouse = layout.RowAt(MouseTracker.Get().Position);
+				for (var i = 0; i < _contextMenuLabels.Count; ++i)
 				{
-					var on = new Rectangle(pos.X + 2, pos.Y + 2 + 16 * i, _contextMaxWidth + 2 + _popupLeft.Width + _popupRight.Width, 16).Contains(MouseTracker.Get().Position);
+					var on = i == rowUnderMouse;
 					var dec = on ? 0.001f : 0;
-					(on ? _popupLeftOn : _popupLeft).Draw(spriteBatch, 0.94f + dec, new Vector2(pos.X, pos.Y + 16 * i));
-					for (var j = 0; j < _contextMaxWidth + 2; ++j)
-						(on ? _popupMidOn : _popupMid).Draw(spriteBatch, 0.94f + dec, new Vector2(pos.X + j + _popupLeft.Width, pos.Y + 16 * i));
-					(on ? _popupRightOn : _popupRight).Draw(spriteBatch, 0.94f + dec, new Vector2(pos.X + _contextMaxWidth + 2 + _popupLeft.Width, pos.Y + 16 * i));
-					spriteBatch.DrawString(_fontPopup, _contextMenuLabels[i], new Vector2(pos.X + 9, pos.Y + 16 * i + 3), Color.Black, 0f, Vector2.Zero, 1.0f, SpriteEffects.None, 0.95f);
-					spriteBatch.DrawString(_fontPopup, _contextMenuLabels[i], new Vector2(pos.X + 8, pos.Y + 16 * i + 2), Color.White, 0f, Vector2.Zero, 1.0f, SpriteEffects.None, 0.96f);
+					var pos = layout.Position.ToVector2() + new Vector2(0, ContextMenuLayout.RowHeight * i);
+					(on ? _popupLeftOn : _popupLeft).Draw(spriteBatch, 0.94f + dec, pos);
+					for (var j = 0; j < layout.MiddleWidth; ++j)
+						(on ? _popupMidOn : _popupMid).Draw(spriteBatch, 0.94f + dec, pos + new Vector2(_popupLeft.Width + j, 0));
+					(on ? _popupRightOn : _popupRight).Draw(spriteBatch, 0.94f + dec, pos + new Vector2(_popupLeft.Width + layout.MiddleWidth, 0));
+					spriteBatch.DrawString(_fontPopup, _contextMenuLabels[i], pos + new Vector2(9, 3), Color.Black, 0f, Vector2.Zero, 1.0f, SpriteEffects.None, 0.95f);
+					spriteBatch.DrawString(_fontPopup, _contextMenuLabels[i], pos + new Vector2(8, 2), Color.White, 0f, Vector2.Zero, 1.0f, SpriteEffects.None, 0.96f);
 				}
 	        }
 
@@ -688,19 +654,13 @@ namespace TBS.UI.Screens
 			return topBar;
 		}
 
-		/// <summary>Top-left of the context menu on screen, kept inside the window.</summary>
-		private Point ContextMenuPosition()
-		{
-			var size = new Point(_contextMaxWidth + 2 + _popupLeft.Width + _popupRight.Width + 2, 16 * _contextMenus.Length + 2);
-			return BoardView.KeepInside(_view.WorldToScreen(_contextMenuAnchor).ToPoint(), size, ScreenManager.GraphicsDevice.Viewport.Bounds);
-		}
-
-		/// <summary>The clickable part of the context menu, one 16-pixel row per entry.</summary>
-		private Rectangle ContextMenuHitBox()
-		{
-			var pos = ContextMenuPosition();
-			return new Rectangle(pos.X + 2, pos.Y + 2, _contextMaxWidth + 2 + _popupLeft.Width + _popupRight.Width, 16 * _contextMenus.Length);
-		}
+		/// <summary>Places the open context menu next to where it was opened, inside the window.</summary>
+		private ContextMenuLayout LayOutContextMenu() =>
+			new ContextMenuLayout(
+				_view.WorldToScreen(_contextMenuAnchor).ToPoint(),
+				_contextMenuLabelWidths,
+				_popupLeft.Width + _popupRight.Width,
+				ScreenManager.GraphicsDevice.Viewport.Bounds);
 
 		private void DrawOverlayText(SpriteBatch spriteBatch, string text, Vector2 position)
 		{
@@ -728,29 +688,12 @@ namespace TBS.UI.Screens
 		    return CreateRectangle(width, height, col, col);
 	    }
 
-		/// <summary>
-		/// Opens a context menu at the mouse position.
-		/// </summary>
-		private void ShowContextMenu(ContextMenuRequest menu)
+		/// <summary>Shows the context menu that has just opened at the mouse position.</summary>
+		private void ShowContextMenu()
 		{
-			_contextMenuContext = menu.Context;
-			_contextMenus = menu.Actions.ToArray();
-			_contextMenuLabels = menu.Prices != null
-				// Build menu: localized unit name and price
-				? menu.Actions.Select(a => a == GameSession.ActionCancel
-					? Strings.Action_Cancel
-					: DisplayNames.Unit(a) + " - " + menu.Prices[a] + " €").ToArray()
-				: menu.Actions.Select(DisplayNames.Action).ToArray();
-			_showContextMenu = true;
+			_contextMenuLabels = ContextMenuLabels.For(_board.Menu);
+			_contextMenuLabelWidths = _contextMenuLabels.Select(l => (int)_fontPopup.MeasureString(l).X).ToArray();
 			_contextMenuAnchor = _view.ScreenToWorld(MouseTracker.Get().Position);
-
-			_contextMaxWidth = 0;
-			foreach (var m in _contextMenuLabels)
-			{
-				var len = (int)_fontPopup.MeasureString(m).X;
-				if (len > _contextMaxWidth)
-					_contextMaxWidth = len;
-			}
 		}
     }
 }

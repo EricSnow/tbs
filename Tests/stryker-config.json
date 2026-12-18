@@ -1,0 +1,8 @@
+{
+  "stryker-config": {
+    "test-runner": "mtp",
+    "test-case-filter": "FullyQualifiedName!~PlayerAIPerformanceTests",
+    "coverage-analysis": "perTest",
+    "reporters": [ "html", "json", "cleartext" ]
+  }
+}
