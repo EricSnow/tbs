@@ -37,10 +37,20 @@ namespace TBS.Core.Saves
 			var terrains = CreateTerrains(saved.Terrain, terrainTypes);
 			var buildings = CreateBuildings(saved.Buildings, players, terrains);
 			var units = CreateUnits(saved, players, terrains, catalog);
-			return new GameSession(players, terrains, buildings, units, catalog, saved.Day, saved.CurrentPlayer)
+			return new GameSession(players, terrains, buildings, units, Limit(catalog, saved.AllowedUnits), saved.Day, saved.CurrentPlayer)
 			{
 				MapName = saved.Map,
 			};
+		}
+
+		/// <summary>The unit types to play with, of which only the allowed ones can be bought; null allows them all.</summary>
+		private static UnitCatalog Limit(UnitCatalog catalog, IReadOnlyList<string> allowed)
+		{
+			if (allowed == null)
+				return catalog;
+			foreach (var type in allowed)
+				Check(catalog.IsKnown(type), $"unknown allowed unit \"{type}\"");
+			return catalog.AllowingOnly(allowed);
 		}
 
 		private static void CheckNothingMissing(SavedGame saved)
@@ -58,9 +68,12 @@ namespace TBS.Core.Saves
 		private static Player CreatePlayer(SavedPlayer saved, int number, DecisionFactory decisions)
 		{
 			Check(saved.Colour >= 1 && saved.Colour <= MapDocument.ColourCount, $"player {number} has an unknown colour");
+			Check(saved.Team == null || Enum.IsDefined(typeof(Team), saved.Team), $"player {number} is on an unknown team \"{saved.Team}\"");
 			var player = saved.IsAI
 				? new PlayerAI(number, saved.Colour, saved.Money, decisions) { BoughtCaptureUnitThisTurn = saved.BoughtCaptureUnit }
 				: new Player(number, saved.Colour, saved.Money);
+			if (saved.Team != null)
+				player.Team = Enum.Parse<Team>(saved.Team);
 			if (saved.DefeatReason != null)
 				player.Defeat(saved.DefeatReason);
 			return player;

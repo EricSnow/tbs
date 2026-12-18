@@ -70,6 +70,7 @@ namespace TBS.Tests.AI
 
 			Assert.AreEqual(new UnitCounts(2, 0, 1), counts);
 			Assert.AreEqual(3, counts.Total);
+			Assert.AreEqual(6, new UnitCounts(1, 2, 3).Total);
 			Assert.AreEqual(0, UnitCounts.None.Total);
 			Assert.AreEqual(2, counts[UnitCategory.Land]);
 			Assert.AreEqual(0, counts[UnitCategory.Sea]);

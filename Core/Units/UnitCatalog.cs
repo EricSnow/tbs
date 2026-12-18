@@ -19,10 +19,14 @@ namespace TBS.Core.Units
 		private readonly Dictionary<string, UnitDefinition> _units;
 		private readonly Dictionary<(string Attacker, string Defender), (int Main, int Secondary)> _damage;
 
-		private UnitCatalog(Dictionary<string, UnitDefinition> units, Dictionary<(string, string), (int, int)> damage)
+		/// <summary>The unit types that can be bought, when a map limits them (#128).</summary>
+		private readonly HashSet<string> _allowed;
+
+		private UnitCatalog(Dictionary<string, UnitDefinition> units, Dictionary<(string, string), (int, int)> damage, IEnumerable<string> allowed)
 		{
 			_units = units;
 			_damage = damage;
+			_allowed = new HashSet<string>(allowed);
 		}
 
 		/// <summary>Loads the units from Content/Units.json and Content/DamageChart.json in the game folder.</summary>
@@ -43,11 +47,34 @@ namespace TBS.Core.Units
 		internal static UnitCatalog Parse(string units, string damageChart)
 		{
 			var definitions = UnitDefinitionReader.ReadAll(units);
-			return new UnitCatalog(definitions, DamageChartReader.Read(damageChart, definitions));
+			return new UnitCatalog(definitions, DamageChartReader.Read(damageChart, definitions), definitions.Keys);
+		}
+
+		/// <summary>
+		/// The same units, of which only <paramref name="types"/> can be bought (#128). The
+		/// others can still be on the map, so they are created and fight as usual.
+		/// </summary>
+		/// <exception cref="ArgumentException">One of the types is unknown.</exception>
+		internal UnitCatalog AllowingOnly(IEnumerable<string> types)
+		{
+			var allowed = types.ToList();
+			var unknown = allowed.FirstOrDefault(t => !IsKnown(t));
+			if (unknown != null)
+				throw new ArgumentException("Unknown unit type: " + unknown, nameof(types));
+			return new UnitCatalog(_units, _damage, allowed);
 		}
 
 		/// <summary>Every unit type in the catalogue.</summary>
 		public IEnumerable<string> Types => _units.Keys;
+
+		/// <summary>The unit types that can be bought, in the catalogue's order: all of them unless the map limits them.</summary>
+		internal IEnumerable<string> AllowedTypes => _units.Keys.Where(IsAllowed);
+
+		/// <summary>Whether every unit type can be bought.</summary>
+		internal bool AllowsEverything => _allowed.Count == _units.Count;
+
+		/// <summary>Whether a unit type can be bought.</summary>
+		internal bool IsAllowed(string type) => _allowed.Contains(type);
 
 		/// <summary>Whether the catalogue has this unit type.</summary>
 		internal bool IsKnown(string type) => type != null && _units.ContainsKey(type);
@@ -58,10 +85,10 @@ namespace TBS.Core.Units
 		/// <summary>The price of a unit type, or -1 for an unknown type.</summary>
 		internal int Price(string type) => IsKnown(type) ? _units[type].Price : -1;
 
-		/// <summary>The unit types a type of building produces, with their prices.</summary>
+		/// <summary>The allowed unit types a type of building produces, with their prices.</summary>
 		internal Dictionary<string, int> GetPrices(BuildingType building) =>
 			_units
-				.Where(u => u.Value.Building == building)
+				.Where(u => u.Value.Building == building && IsAllowed(u.Key))
 				.ToDictionary(u => u.Key, u => u.Value.Price);
 
 		/// <summary>

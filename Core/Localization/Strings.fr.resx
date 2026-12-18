@@ -347,6 +347,10 @@ ou contient des caractères interdits dans un nom de fichier.</value>
   <data name="EditorMenu_Players" xml:space="preserve">
     <value>Joueurs</value>
   </data>
+  <data name="EditorMenu_AllowedUnits" xml:space="preserve">
+    <value>Unités autorisées</value>
+    <comment>Also the title of that screen</comment>
+  </data>
   <data name="EditorMenu_Resize" xml:space="preserve">
     <value>Redimensionner la carte</value>
   </data>
@@ -478,8 +482,23 @@ ou contient des caractères interdits dans un nom de fichier.</value>
     <value>{0} en colonne {1}, ligne {2} : plus d'unités à bord que de place.</value>
     <comment>{0} = carrier name, {1}, {2} = tile position from 1</comment>
   </data>
-  <data name="MapCheck_NoFactoryNoUnits" xml:space="preserve">
-    <value>Le joueur {0} n'a ni usine ni unité : il perdrait immédiatement.</value>
+  <data name="MapCheck_NoUnitAllowed" xml:space="preserve">
+    <value>Au moins une unité doit être autorisée.</value>
+  </data>
+  <data name="MapCheck_NoUnitsAndNoWayToMakeThem" xml:space="preserve">
+    <value>Le joueur {0} n'a ni unité ni moyen d'en produire : il perdrait immédiatement.</value>
+    <comment>{0} = player number</comment>
+  </data>
+  <data name="MapCheck_NoneCanCapture" xml:space="preserve">
+    <value>Aucune unité autorisée ne peut capturer : la carte n'est peut-être pas gagnable.</value>
+  </data>
+  <data name="MapCheck_BuildingMakesNothing" xml:space="preserve">
+    <value>{0} : rien de ce qui y est produit n'est autorisé.</value>
+    <comment>{0} = building name, such as Factory</comment>
+  </data>
+  <data name="MapCheck_PlacedNotAllowed" xml:space="preserve">
+    <value>{0} : présent sur la carte mais non autorisé, impossible d'en acheter d'autres.</value>
+    <comment>{0} = unit name</comment>
   </data>
   <data name="MapError_EntityOutside" xml:space="preserve">
     <value>Un élément est hors de la carte : {0}</value>
@@ -522,6 +541,9 @@ ou contient des caractères interdits dans un nom de fichier.</value>
   </data>
   <data name="Hud_Day" xml:space="preserve">
     <value>Jour {0}</value>
+  </data>
+  <data name="Hud_TeamPlayerMoney" xml:space="preserve">
+    <value>Joueur {0} ({1}) : {2}</value>
   </data>
   <data name="Hud_PlayerMoney" xml:space="preserve">
     <value>Joueur {0} : {1}</value>
@@ -572,6 +594,34 @@ ou contient des caractères interdits dans un nom de fichier.</value>
   </data>
   <data name="GameOver_Win" xml:space="preserve">
     <value>Le joueur {0} gagne au jour {1} !</value>
+  </data>
+  <data name="GameOver_TeamWin" xml:space="preserve">
+    <value>Les {0} gagnent au jour {1} !</value>
+  </data>
+  <data name="Teams_Title" xml:space="preserve">
+    <value>Équipes</value>
+  </data>
+  <data name="Teams_Player" xml:space="preserve">
+    <value>Joueur {0} ({1}) : {2}</value>
+  </data>
+  <data name="Teams_OneSide" xml:space="preserve">
+    <value>Il faut au moins deux camps pour jouer :
+mettez un joueur dans une autre équipe, ou sans équipe.</value>
+  </data>
+  <data name="Team_None" xml:space="preserve">
+    <value>Sans équipe</value>
+  </data>
+  <data name="Team_Eagles" xml:space="preserve">
+    <value>Aigles</value>
+  </data>
+  <data name="Team_Cobras" xml:space="preserve">
+    <value>Cobras</value>
+  </data>
+  <data name="Team_Wolves" xml:space="preserve">
+    <value>Loups</value>
+  </data>
+  <data name="Team_Bears" xml:space="preserve">
+    <value>Ours</value>
   </data>
   <data name="GameOver_Draw" xml:space="preserve">
     <value>Match nul au jour {0}.</value>

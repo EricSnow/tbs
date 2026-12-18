@@ -16,7 +16,7 @@ namespace TBS.Core.Players
 	{
 		/// <summary>
 		/// Moves a unit that can capture towards the nearest building its player
-		/// doesn't own (see <see cref="PlanTowardsABuilding"/>), and claims it.
+		/// can capture (see <see cref="PlanTowardsABuilding"/>), and claims it.
 		/// </summary>
 		/// <returns>The building headed for, or null when there is none it can walk to.</returns>
 		internal static Building MoveTowardsABuilding(Unit unit, Terrain[,] terrain, Building[,] buildings, List<Unit> allUnits,
@@ -29,9 +29,9 @@ namespace TBS.Core.Players
 
 		/// <summary>
 		/// Where a unit that can capture would go this turn: towards the nearest building
-		/// its player doesn't own, by path cost, skipping buildings in
-		/// <paramref name="claimed"/> and those a unit of its player stands on (it is
-		/// capturing them). <c>Stop</c> is as far along the path as it can go and stop,
+		/// its player can capture, by path cost, skipping buildings in
+		/// <paramref name="claimed"/> and those a unit of its player or of an ally stands on
+		/// (it is capturing them). <c>Stop</c> is as far along the path as it can go and stop,
 		/// or null when it can't move closer.
 		/// </summary>
 		/// <returns>The building and where to stop; the building is null when there is none it can walk to.</returns>
@@ -68,7 +68,7 @@ namespace TBS.Core.Players
 		internal static bool Threatened(Unit unit, Point tile, Terrain[,] terrain, Building[,] buildings, IEnumerable<Unit> allUnits) =>
 			allUnits.Any(enemy =>
 			{
-				if (enemy.Player == unit.Player || enemy.Life <= 0 || enemy.Damage(unit, terrain, buildings) <= 0)
+				if (unit.Player.IsFriendOf(enemy.Player) || enemy.Life <= 0 || enemy.Damage(unit, terrain, buildings) <= 0)
 					return false;
 				var distance = Math.Abs(enemy.Position.X - tile.X) + Math.Abs(enemy.Position.Y - tile.Y);
 				return enemy.CanMoveAndAttack()
@@ -101,9 +101,9 @@ namespace TBS.Core.Players
 			List<Unit> allUnits, ISet<Building> claimed)
 		{
 			var start = unit.Position;
-			var own = new HashSet<Point>(allUnits.Where(u => u.Player == unit.Player && u != unit).Select(u => u.Position));
+			var friends = new HashSet<Point>(allUnits.Where(u => unit.Player.IsFriendOf(u.Player) && u != unit).Select(u => u.Position));
 			var candidates = buildings.Cast<Building>()
-				.Where(b => b != null && b.Player != unit.Player && !claimed.Contains(b) && !own.Contains(b.Position)
+				.Where(b => b != null && b.CanBeCapturedBy(unit.Player) && !claimed.Contains(b) && !friends.Contains(b.Position)
 					&& b.Position != unit.Position)
 				.Select(b => (Building: b, Tiles: Math.Abs(b.Position.X - start.X) + Math.Abs(b.Position.Y - start.Y)))
 				.OrderBy(c => c.Tiles)

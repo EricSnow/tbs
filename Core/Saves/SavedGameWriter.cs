@@ -37,7 +37,8 @@ namespace TBS.Core.Saves
 				Rows(session.Terrains, terrainTypes),
 				buildings.Select(Save).ToList(),
 				units.Select(u => Save(u, indexes)).ToList(),
-				session.Units.Select(u => indexes[u]).ToList());
+				session.Units.Select(u => indexes[u]).ToList(),
+				session.Catalog.AllowsEverything ? null : session.Catalog.AllowedTypes.ToList());
 		}
 
 		private static SavedPlayer Save(Player player) => new SavedPlayer(
@@ -45,7 +46,8 @@ namespace TBS.Core.Saves
 			player.Money,
 			player.IsAI,
 			player is PlayerAI ai && ai.BoughtCaptureUnitThisTurn,
-			player.Defeated ? player.DefeatReason : null);
+			player.Defeated ? player.DefeatReason : null,
+			player.Team == Team.None ? null : player.Team.ToString());
 
 		private static SavedBuilding Save(Building building) => new SavedBuilding(
 			building.Type.ToString(),

@@ -505,7 +505,7 @@ namespace TBS.Core.Session
 
 		/// <summary>
 		/// Takes defeated players out of play and decides whether the game is over:
-		/// when only one player is left, or no human player is left.
+		/// when only one side is left (a player, or a team: #127), or no human player is left.
 		/// </summary>
 		/// <returns>True once the game is over.</returns>
 		public bool CheckForGameOver()
@@ -528,10 +528,10 @@ namespace TBS.Core.Session
 
 			var remaining = Players.Where(p => !p.Defeated).ToList();
 			var reasons = string.Join("\n", defeated.Select(p => p.DefeatReason));
-			if (remaining.Count == 1)
-				GameOverMessage = string.Format(Strings.GameOver_Win, remaining[0].Number, Turn) + "\n" + reasons;
-			else if (remaining.Count == 0)
+			if (remaining.Count == 0)
 				GameOverMessage = string.Format(Strings.GameOver_Draw, Turn) + "\n" + reasons;
+			else if (remaining.All(remaining[0].IsFriendOf))
+				GameOverMessage = WinMessage(remaining[0]) + "\n" + reasons;
 			else if (remaining.All(p => p.IsAI))
 				GameOverMessage = string.Format(Strings.GameOver_Defeat, Turn) + "\n" + reasons;
 			else
@@ -540,6 +540,14 @@ namespace TBS.Core.Session
 			IsGameOver = true;
 			ClearSelection();
 			return true;
+		}
+
+		/// <summary>Says that a player has won, or their team when they are on one (#127).</summary>
+		private string WinMessage(Player winner)
+		{
+			return winner.Team == Team.None
+				? string.Format(Strings.GameOver_Win, winner.Number, Turn)
+				: string.Format(Strings.GameOver_TeamWin, DisplayNames.Team(winner.Team), Turn);
 		}
 
 		/// <summary>

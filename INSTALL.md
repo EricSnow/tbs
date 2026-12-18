@@ -65,3 +65,22 @@ To see coverage locally:
 dotnet test --project Tests/TBS.Tests.csproj --coverage --coverage-output-format cobertura --coverage-output coverage.cobertura.xml --results-directory TestResults
 ```
 Then open `TestResults/coverage.cobertura.xml` in a coverage viewer (for example [ReportGenerator](https://github.com/danielpalme/ReportGenerator)), or run `./.github/scripts/report-coverage.ps1 -ResultsDirectory TestResults` in PowerShell for the same summary CI prints.
+
+## Mutation testing
+Coverage shows which lines the tests run, not whether a test would notice a mistake in them. [Stryker.NET](https://stryker-mutator.io/docs/stryker-net/introduction/) checks that: it makes small changes to the code (such as `<=` to `<`) and looks for a test that fails.
+
+* The **Mutation testing** workflow runs it on `TBS.AI` and `TBS.Core` every Saturday at 3am Pacific. To run it by hand, use **Run workflow** on its page in GitHub's Actions tab. A low score fails nothing.
+* Each run's summary gives the score and the changes no test noticed. The full HTML report is in the run's artifacts.
+* `TBS.UI` is left out, because its screens have no tests.
+
+To run it locally (about 2 minutes for `TBS.AI` and 15 for `TBS.Core` on CI; Stryker also needs the .NET 10 runtime):
+```
+dotnet tool restore
+cd Tests
+dotnet stryker --project TBS.AI.csproj
+```
+The report is written to `Tests/StrykerOutput`. The settings are in `Tests/stryker-config.json`.
+
+When reading the report:
+* **Survived** means no test failed. Decide whether the change matters: some make no difference to the game, or only change a log message.
+* Changes to static values (such as `PurchaseGrouping.Air`) can survive even when a test checks them, because they are set once, before Stryker makes its change. The run's summary leaves them out; the HTML report doesn't.

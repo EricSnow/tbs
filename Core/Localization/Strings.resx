@@ -391,6 +391,10 @@ or contains characters that can't be used in a file name.</value>
   <data name="EditorMenu_Players" xml:space="preserve">
     <value>Players</value>
   </data>
+  <data name="EditorMenu_AllowedUnits" xml:space="preserve">
+    <value>Allowed units</value>
+    <comment>Also the title of that screen</comment>
+  </data>
   <data name="EditorMenu_Resize" xml:space="preserve">
     <value>Resize map</value>
   </data>
@@ -539,8 +543,23 @@ or contains characters that can't be used in a file name.</value>
     <value>{0} at column {1}, row {2} has more units aboard than it has room for.</value>
     <comment>{0} = carrier name, {1}, {2} = tile position from 1</comment>
   </data>
-  <data name="MapCheck_NoFactoryNoUnits" xml:space="preserve">
-    <value>Player {0} has no factory and no units, so they would lose at once.</value>
+  <data name="MapCheck_NoUnitAllowed" xml:space="preserve">
+    <value>At least one unit must be allowed.</value>
+  </data>
+  <data name="MapCheck_NoUnitsAndNoWayToMakeThem" xml:space="preserve">
+    <value>Player {0} has no unit and no way to make one: they would lose at once.</value>
+    <comment>{0} = player number</comment>
+  </data>
+  <data name="MapCheck_NoneCanCapture" xml:space="preserve">
+    <value>No allowed unit can capture: this map might not be winnable.</value>
+  </data>
+  <data name="MapCheck_BuildingMakesNothing" xml:space="preserve">
+    <value>{0}: nothing it makes is allowed.</value>
+    <comment>{0} = building name, such as Factory</comment>
+  </data>
+  <data name="MapCheck_PlacedNotAllowed" xml:space="preserve">
+    <value>{0} is on the map but not allowed: players can't buy more.</value>
+    <comment>{0} = unit name</comment>
   </data>
   <data name="MapError_EntityOutside" xml:space="preserve">
     <value>An entity is outside the map: {0}</value>
@@ -589,6 +608,10 @@ or contains characters that can't be used in a file name.</value>
   <data name="Hud_Day" xml:space="preserve">
     <value>Day {0}</value>
     <comment>{0} = turn number</comment>
+  </data>
+  <data name="Hud_TeamPlayerMoney" xml:space="preserve">
+    <value>Player {0} ({1}): {2}</value>
+    <comment>{0} = player number, {1} = team name (Team_*), {2} = amount of money (the currency symbol is added by the game)</comment>
   </data>
   <data name="Hud_PlayerMoney" xml:space="preserve">
     <value>Player {0}: {1}</value>
@@ -641,6 +664,39 @@ or contains characters that can't be used in a file name.</value>
   <data name="GameOver_Win" xml:space="preserve">
     <value>Player {0} wins on day {1}!</value>
     <comment>{0} = player number, {1} = turn number</comment>
+  </data>
+  <data name="GameOver_TeamWin" xml:space="preserve">
+    <value>The {0} win on day {1}!</value>
+    <comment>{0} = team name (Team_*), {1} = turn number</comment>
+  </data>
+  <data name="Teams_Title" xml:space="preserve">
+    <value>Teams</value>
+    <comment>Title of the screen where each player's team is chosen</comment>
+  </data>
+  <data name="Teams_Player" xml:space="preserve">
+    <value>Player {0} ({1}): {2}</value>
+    <comment>{0} = player number, {1} = colour name, {2} = team name (Team_*)</comment>
+  </data>
+  <data name="Teams_OneSide" xml:space="preserve">
+    <value>At least two sides are needed to play:
+put someone on another team, or on no team.</value>
+    <comment>Shown instead of starting a game with everyone on the same team</comment>
+  </data>
+  <data name="Team_None" xml:space="preserve">
+    <value>No team</value>
+    <comment>Shown for a player on no team</comment>
+  </data>
+  <data name="Team_Eagles" xml:space="preserve">
+    <value>Eagles</value>
+  </data>
+  <data name="Team_Cobras" xml:space="preserve">
+    <value>Cobras</value>
+  </data>
+  <data name="Team_Wolves" xml:space="preserve">
+    <value>Wolves</value>
+  </data>
+  <data name="Team_Bears" xml:space="preserve">
+    <value>Bears</value>
   </data>
   <data name="GameOver_Draw" xml:space="preserve">
     <value>Draw on day {0}.</value>

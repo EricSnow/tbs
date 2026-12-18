@@ -3,6 +3,7 @@ using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Microsoft.Xna.Framework;
 using TBS.Core.Maps;
 using TBS.Core.Players;
+using TBS.Core.Units;
 
 namespace TBS.Tests.Core
 {
@@ -171,6 +172,22 @@ namespace TBS.Tests.Core
 			Think();
 
 			Assert.AreEqual(new Point(3, 0), tank.Position);
+			Assert.IsTrue(tank.Defending);
+		}
+
+		[TestMethod]
+		[DataRow(90, true)]
+		[DataRow(91, false)]
+		public void Think_StaysToHeal_OnlyAt90LifeOrLess(int life, bool stays)
+		{
+			var tank = _board.AddUnit("Tank", _ai, 4, 4);
+			_board.AddBuilding(BuildingType.City, _ai, 4, 4);
+			_board.AddBuilding(BuildingType.Headquarter, _human, 8, 8);
+			tank.Life = life;
+
+			Think();
+
+			Assert.AreEqual(stays, tank.Position == new Point(4, 4));
 		}
 
 		// ----- Healing only where the game heals the unit (#111)
@@ -242,6 +259,60 @@ namespace TBS.Tests.Core
 			var distance = System.Math.Abs(tank.Position.X - 8) + System.Math.Abs(tank.Position.Y - 8);
 			Assert.AreEqual(10f, distance, "6 tiles closer than 16");
 			Assert.IsTrue(tank.Moved);
+			Assert.IsTrue(tank.Defending);
+		}
+
+		/// <summary>
+		/// A one-tile corridor along the top row, the rest sea, with the enemy
+		/// headquarters at its far end and an enemy Fighter on it, which a Tank can't hit.
+		/// </summary>
+		private Unit CorridorWithAFighterAt(int fighterX)
+		{
+			for (var y = 1; y < 9; y++)
+				for (var x = 0; x < 9; x++)
+					_board.Set(x, y, "Sea");
+			_board.AddBuilding(BuildingType.Headquarter, _human, 8, 0);
+			return _board.AddUnit("Fighter", _human, fighterX, 0);
+		}
+
+		[TestMethod]
+		public void Think_AnEnemyInTheWay_StopsBeforeIt()
+		{
+			CorridorWithAFighterAt(3);
+			var tank = _board.AddUnit("Tank", _ai, 0, 0);
+
+			Think();
+
+			Assert.AreEqual(new Point(2, 0), tank.Position, "it can't walk through the Fighter (#136)");
+			Assert.IsTrue(tank.Defending);
+		}
+
+		[TestMethod]
+		public void Think_AlreadyNextToAnEnemyInTheWay_StaysPut()
+		{
+			CorridorWithAFighterAt(3);
+			var tank = _board.AddUnit("Tank", _ai, 2, 0);
+
+			Think();
+
+			Assert.AreEqual(new Point(2, 0), tank.Position, "#136");
+			Assert.IsTrue(tank.Defending);
+		}
+
+		[TestMethod]
+		public void Think_AMountainRangeInTheWay_TheTankGoesRoundIt()
+		{
+			// A wall of mountains down column 4, open only at the bottom row; the
+			// enemy headquarters is behind it, on the top row.
+			for (var y = 0; y < 8; y++)
+				_board.Set(4, y, "Mountain");
+			_board.AddBuilding(BuildingType.Headquarter, _human, 8, 0);
+			var tank = _board.AddUnit("Tank", _ai, 3, 0);
+
+			Think();
+
+			Assert.AreEqual(new Point(3, 6), tank.Position, "6 tiles down towards the gap, not across the mountains");
+			Assert.IsTrue(tank.Defending);
 		}
 
 		[TestMethod]
@@ -254,6 +325,7 @@ namespace TBS.Tests.Core
 			Think();
 
 			Assert.IsTrue(tank.Position.X < 8, "moved towards its own headquarters");
+			Assert.IsTrue(tank.Defending);
 		}
 
 		[TestMethod]

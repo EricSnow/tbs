@@ -7,6 +7,10 @@ The code, how to build and run it, and the license are in the [repository](https
 ## Update notes
 Every moderate or major change gets its own page, newest first:
 
+* 2026-12-18: [The AI no longer walks through enemies](Update-2026%E2%80%9012%E2%80%9018-The-AI-no-longer-walks-through-enemies)
+* 2026-12-18: [Choose which units a map allows](Update-2026%E2%80%9012%E2%80%9018-Choose-which-units-a-map-allows)
+* 2026-12-18: [Choose teams](Update-2026%E2%80%9012%E2%80%9018-Choose-teams)
+* 2026-12-17: [A four-player map](Update-2026%E2%80%9012%E2%80%9017-A-four-player-map)
 * 2026-12-17: [Units slide before attacking and capturing](Update-2026%E2%80%9012%E2%80%9017-Units-slide-before-attacking-and-capturing)
 * 2026-12-17: [Unit colours that match the buildings](Update-2026%E2%80%9012%E2%80%9017-Unit-colours-that-match-the-buildings)
 * 2026-12-16: [Spanish translation](Update-2026%E2%80%9012%E2%80%9016-Spanish-translation)

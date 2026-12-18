@@ -1,8 +1,13 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using Microsoft.Extensions.Logging;
+using Microsoft.Xna.Framework;
 using TBS.Core.Localization;
 using TBS.Core.Maps;
+using TBS.Core.Players;
+using TBS.Core.Units;
 using TBS.UI.ScreenManagement;
 
 namespace TBS.UI.Screens
@@ -51,19 +56,42 @@ namespace TBS.UI.Screens
 			if (_maps.Length == 0)
 				return;
 
-			GameplayScreen gameplay;
+			var players = LoadOrExplain(LoadPlayers, e.PlayerIndex);
+			if (players == null)
+				return;
+
+			if (TeamChoices.AreOffered(players.Length))
+				ScreenManager.AddScreen(new TeamsScreen(players, Start), e.PlayerIndex);
+			else
+				Start(players.Select(p => p.Team).ToList(), e.PlayerIndex);
+		}
+
+		/// <summary>The players of the chosen map, to know how many there are and their colours.</summary>
+		private Player[] LoadPlayers() =>
+			new MapStore(_logging.CreateLogger<MapStore>()).Load(_maps[_currentMap], GameData.CreateTerrains(), UnitCatalog.Load(),
+				(index, version) => new Player(index + 1, version)).Players;
+
+		/// <summary>Starts the game on the chosen map with each player's team.</summary>
+		private void Start(IReadOnlyList<Team> teams, PlayerIndex playerIndex)
+		{
+			var gameplay = LoadOrExplain(() => GameplayScreen.ForMap(_logging, _maps[_currentMap], teams), playerIndex);
+			if (gameplay != null)
+				LoadingScreen.Load(ScreenManager, true, playerIndex, gameplay);
+		}
+
+		/// <summary>Loads something from the chosen map, or shows why it can't and returns null.</summary>
+		private T LoadOrExplain<T>(Func<T> load, PlayerIndex playerIndex) where T : class
+		{
 			try
 			{
-				gameplay = GameplayScreen.ForMap(_logging, _maps[_currentMap]);
+				return load();
 			}
 			catch (Exception ex) when (ex is IOException || ex is InvalidDataException || ex is UnauthorizedAccessException)
 			{
 				_logging.CreateLogger<GameSelectScreen>().LogWarning(ex, "The map {Map} couldn't be loaded to play", _maps[_currentMap]);
-				ScreenManager.AddScreen(new MessageBoxScreen(string.Format(Strings.Error_LoadMap, ex.Message)), e.PlayerIndex);
-				return;
+				ScreenManager.AddScreen(new MessageBoxScreen(string.Format(Strings.Error_LoadMap, ex.Message)), playerIndex);
+				return null;
 			}
-
-			LoadingScreen.Load(ScreenManager, true, e.PlayerIndex, gameplay);
 		}
 
 		void SetMenuEntryText()

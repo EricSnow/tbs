@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Text.Json.Nodes;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Microsoft.Xna.Framework;
 using TBS.AI;
@@ -28,14 +29,14 @@ namespace TBS.Tests.Core.Saves
 
 		/// <summary>
 		/// A game in the middle of player 1's turn with something of everything: cargo,
-		/// damaged, defending and moved units, a neutral mark, a taken headquarters and a
-		/// player who is out.
+		/// damaged, defending and moved units, a neutral mark, a taken headquarters, teams
+		/// and a player who is out.
 		/// </summary>
 		private static GameSession GameWithEverything()
 		{
-			var red = new Player(1, 4, 12300);
-			var blue = new PlayerAI(2, 2, 4500);
-			var green = new PlayerAI(3, 1, 700);
+			var red = new Player(1, 4, 12300) { Team = Team.Eagles };
+			var blue = new PlayerAI(2, 2, 4500) { Team = Team.Wolves };
+			var green = new PlayerAI(3, 1, 700) { Team = Team.Wolves };
 			var board = new Board(8, 6, red, blue, green).Set(0, 5, "Sea").Set(1, 5, "Reef").Set(2, 5, "Beach").Set(7, 0, "Mountain");
 			board.AddBuilding(BuildingType.Headquarter, red, 0, 0);
 			board.AddBuilding(BuildingType.Headquarter, blue, 7, 5);
@@ -86,6 +87,7 @@ namespace TBS.Tests.Core.Saves
 			Assert.IsTrue(session.Units.Any(u => u.Life < Unit.MaxLife));
 			Assert.IsTrue(session.Units.Any(u => u.Ammo != u.Definition.Ammo));
 			Assert.IsTrue(session.Players[2].Defeated);
+			CollectionAssert.AreEqual(new[] { Team.Eagles, Team.Wolves, Team.Wolves }, session.Players.Select(p => p.Team).ToArray());
 			Assert.AreSame(session.Players[1], session.Players[1].Headquarter.HomePlayer);
 			Assert.AreSame(session.Players[0], session.Players[2].Headquarter.Player);
 			Assert.AreSame(session.Players[0], session.Buildings[3, 3].NeutralizedBy);
@@ -120,6 +122,7 @@ namespace TBS.Tests.Core.Saves
 		[DataRow("1C2 - Gunfighter!")]
 		[DataRow("1C3 - Air ace!")]
 		[DataRow("1W1 - Spann Island")]
+		[DataRow("1W2 - Four Corners")]
 		public void ALoadedGame_GoesOnLikeTheOriginal(string mapName)
 		{
 			var map = Map.Parse(mapName, File.ReadLines(Path.Combine(TestData.MapsDirectory, mapName + ".txt")), TerrainTypes, TestData.Catalog(),
@@ -226,6 +229,30 @@ namespace TBS.Tests.Core.Saves
 			Assert.IsFalse(session.Units[1].Cargo.Single().Moved);
 		}
 
+		[TestMethod]
+		public void AGameOnAMapThatLimitsUnits_KeepsTheLimit()
+		{
+			var red = new Player(1, 1);
+			var board = new Board(5, 5, red, new Player(2, 2)) { Catalog = TestData.Catalog().AllowingOnly(new[] { "Infantry", "Tank" }) };
+			board.AddBuilding(BuildingType.Factory, red, 1, 1);
+			var session = board.Session();
+
+			var loaded = Load(Save(session));
+
+			Assert.AreEqual(GameDescription.Of(session), GameDescription.Of(loaded));
+			CollectionAssert.AreEqual(new[] { "Infantry", "Tank", GameSession.ActionCancel }, loaded.MenuForTile(new Point(1, 1)).Actions.ToArray());
+		}
+
+		[TestMethod]
+		public void Loading_AVersion1File_AllowsEveryUnit()
+		{
+			var json = JsonNode.Parse(SavedGameJson.Write(SmallSave())).AsObject();
+			json["version"] = 1;
+			Assert.IsTrue(json.Remove("allowedUnits"), "version 1 didn't have it");
+
+			Assert.IsTrue(Load(json.ToJsonString()).Catalog.AllowsEverything);
+		}
+
 		private static IEnumerable<object[]> InvalidSaves()
 		{
 			static object[] Case(string problem, Func<SavedGame, SavedGame> change) => new object[] { problem, change };
@@ -255,6 +282,9 @@ namespace TBS.Tests.Core.Saves
 			yield return Case("player 2 has an unknown colour", s => WithPlayer(s, 1, p => p with { Colour = 0 }));
 			yield return Case("player 2 has an unknown colour", s => WithPlayer(s, 1, p => p with { Colour = 6 }));
 
+			yield return Case("player 1 is on an unknown team \"Foxes\"", s => WithPlayer(s, 0, p => p with { Team = "Foxes" }));
+			yield return Case("player 2 is on an unknown team \"1\"", s => WithPlayer(s, 1, p => p with { Team = "1" }));
+
 			yield return Case("the map is empty", s => s with { Terrain = Array.Empty<string>() });
 			yield return Case("the map is empty", s => s with { Terrain = new[] { "", "" } });
 			yield return Case("must all be as long", s => s with { Terrain = new[] { "600", "00" } });
@@ -274,6 +304,9 @@ namespace TBS.Tests.Core.Saves
 			yield return Case("2, 2 is outside the map", s => WithUnit(s, 2, u => u with { Y = 2 }));
 			yield return Case("life from 1 to 100", s => WithUnit(s, 2, u => u with { Life = 0 }));
 			yield return Case("life from 1 to 100", s => WithUnit(s, 2, u => u with { Life = 101 }));
+
+			yield return Case("unknown allowed unit \"Dragon\"", s => s with { AllowedUnits = new[] { "Infantry", "Dragon" } });
+			yield return Case("unknown allowed unit", s => s with { AllowedUnits = new string[] { null } });
 
 			yield return Case("once on the map or aboard", s => s with { UnitsOnMap = new[] { 0 } });
 			yield return Case("once on the map or aboard", s => s with { UnitsOnMap = new[] { 0, 1, 2 } });

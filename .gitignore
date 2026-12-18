@@ -437,3 +437,6 @@ FodyWeavers.xsd
 
 # JetBrains Rider
 .idea/
+
+# Mutation testing reports
+StrykerOutput/

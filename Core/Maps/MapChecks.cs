@@ -17,7 +17,10 @@ namespace TBS.Core.Maps
 	/// doesn't carry its type, a carrier with more aboard than it has room for.
 	/// (Only empty units can be aboard, as the document can't put units aboard
 	/// units that are aboard.)
-	/// Warnings: a player with no factory and no units, who would lose at once.
+	/// And, with the units the map allows (#128): no unit allowed, a player with no unit
+	/// and no building that makes an allowed one, who would lose at once.
+	/// Warnings: no allowed unit can capture, a type of building on the map that makes
+	/// nothing allowed, a unit on the map whose type isn't allowed.
 	/// </remarks>
 	public static class MapChecks
 	{
@@ -53,15 +56,40 @@ namespace TBS.Core.Maps
 			foreach (var carrier in document.Units.OrderBy(u => u.Key.Y).ThenBy(u => u.Key.X))
 				problems.AddRange(CheckCargo(document.Catalog, carrier.Key, carrier.Value, document.CargoAt(carrier.Key)));
 
+			problems.AddRange(CheckAllowedUnits(document));
+
+			return problems;
+		}
+
+		/// <summary>Reports what can't work with the units the map allows (#128), errors first.</summary>
+		private static IEnumerable<MapProblem> CheckAllowedUnits(MapDocument document)
+		{
+			// Everything below would follow from this, so it is enough to say.
+			if (!document.AllowsAnyUnit)
+			{
+				yield return Error(Strings.MapCheck_NoUnitAllowed);
+				yield break;
+			}
+
+			var catalog = document.Catalog;
 			for (var player = 1; player <= document.PlayerCount; ++player)
 			{
 				var owner = player;
-				if (!document.Buildings.Values.Any(b => b.Type == BuildingType.Factory && b.Owner == owner)
-					&& !document.Units.Values.Any(u => u.Owner == owner))
-					problems.Add(Warning(string.Format(Strings.MapCheck_NoFactoryNoUnits, player)));
+				if (!document.Units.Values.Any(u => u.Owner == owner)
+					&& !document.Buildings.Values.Any(b => b.Owner == owner && catalog.GetPrices(b.Type).Count > 0))
+					yield return Error(string.Format(Strings.MapCheck_NoUnitsAndNoWayToMakeThem, player));
 			}
 
-			return problems;
+			if (!catalog.AllowedTypes.Any(t => catalog.Definition(t).CanCapture))
+				yield return Warning(Strings.MapCheck_NoneCanCapture);
+
+			foreach (var building in document.Buildings.Values.Select(b => b.Type).Distinct().OrderBy(b => b))
+				if (catalog.GetPrices(building).Count == 0 && catalog.Types.Any(t => catalog.Definition(t).Building == building))
+					yield return Warning(string.Format(Strings.MapCheck_BuildingMakesNothing, DisplayNames.Building(building)));
+
+			var placed = document.Units.SelectMany(u => document.CargoAt(u.Key).Prepend(u.Value)).Select(u => u.Type).ToHashSet();
+			foreach (var type in document.UnitTypes.Where(t => placed.Contains(t) && !document.IsAllowed(t)))
+				yield return Warning(string.Format(Strings.MapCheck_PlacedNotAllowed, DisplayNames.Unit(type)));
 		}
 
 		/// <summary>Boards the units aboard a carrier one by one, with the game's own rule, and reports what doesn't fit.</summary>
