@@ -300,6 +300,22 @@ namespace TBS.Tests.Core
 		}
 
 		[TestMethod]
+		public void Think_AMountainRangeInTheWay_TheTankGoesRoundIt()
+		{
+			// A wall of mountains down column 4, open only at the bottom row; the
+			// enemy headquarters is behind it, on the top row.
+			for (var y = 0; y < 8; y++)
+				_board.Set(4, y, "Mountain");
+			_board.AddBuilding(BuildingType.Headquarter, _human, 8, 0);
+			var tank = _board.AddUnit("Tank", _ai, 3, 0);
+
+			Think();
+
+			Assert.AreEqual(new Point(3, 6), tank.Position, "6 tiles down towards the gap, not across the mountains");
+			Assert.IsTrue(tank.Defending);
+		}
+
+		[TestMethod]
 		public void Think_OnTheEnemyHeadquarters_HeadsBackHome()
 		{
 			var tank = _board.AddUnit("Tank", _ai, 8, 8);
