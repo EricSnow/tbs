@@ -18,7 +18,7 @@ Guidance for Claude sessions working on **TBS**, a turn-based strategy game. Sha
     - `Layout/`: `BoardView`, `HudLayout`, `EditorPalette`, `ContextMenuLayout`, `MenuPointer`, `MessageBoxLayout`.
     - `Rendering/`: `Sprite`, `TerrainSprites`, `UnitAnimations`, `UnitColours`, `UnitSheets`, `UnitSpriteFiles`.
     - `Input/`: `MouseTracker`, `KeyboardTracker`, `IInputDevices`, `IGameActivity`.
-    - In the root: `BoardInteraction` (what clicks on the battle map do), `ContextMenuLabels`, `DebugOverlay`, `DisplayResolutions`, `DisplayChoice`, `DisplayChangeCountdown`, `Cycle`.
+    - In the root: `BoardInteraction` (what clicks on the battle map do), `ContextMenuLabels`, `DebugOverlay`, `DisplayResolutions`, `DisplayChoice`, `DisplayChangeCountdown`, `TeamChoices`, `MoneyLabel`, `Cycle`.
     - Only code that touches the GPU or content pipeline is excluded from coverage.
   - **Drawing and input wiring only:** `UI/Screens/` and `UI/ScreenManagement/`. No rules here; move logic out so it can be tested.
 - **Game rules never use graphics, content, raw input or the UI:** `TBS.Core` has no `Microsoft.Xna.Framework.Graphics`, `.Content` or `.Input` types and nothing from `TBS.UI`. MonoGame's maths types (`Point`, `Rectangle`) are fine, and tile positions are `Point`, never `Vector2`: the screens convert them to draw. `ArchitectureTests` enforces this; for example, a terrain's sprite lives in `TerrainSprites`, not on `Terrain`.

@@ -590,6 +590,10 @@ or contains characters that can't be used in a file name.</value>
     <value>Day {0}</value>
     <comment>{0} = turn number</comment>
   </data>
+  <data name="Hud_TeamPlayerMoney" xml:space="preserve">
+    <value>Player {0} ({1}): {2}</value>
+    <comment>{0} = player number, {1} = team name (Team_*), {2} = amount of money (the currency symbol is added by the game)</comment>
+  </data>
   <data name="Hud_PlayerMoney" xml:space="preserve">
     <value>Player {0}: {1}</value>
     <comment>{0} = player number, {1} = amount of money (the currency symbol is added by the game)</comment>

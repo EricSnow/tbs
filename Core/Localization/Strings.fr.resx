@@ -523,6 +523,9 @@ ou contient des caractères interdits dans un nom de fichier.</value>
   <data name="Hud_Day" xml:space="preserve">
     <value>Jour {0}</value>
   </data>
+  <data name="Hud_TeamPlayerMoney" xml:space="preserve">
+    <value>Joueur {0} ({1}) : {2}</value>
+  </data>
   <data name="Hud_PlayerMoney" xml:space="preserve">
     <value>Joueur {0} : {1}</value>
   </data>

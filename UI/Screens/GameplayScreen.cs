@@ -581,7 +581,7 @@ namespace TBS.UI.Screens
 			spriteBatch.DrawString(_font, day, topBar.Day, Color.White, 0f, Vector2.Zero, 1.0f, SpriteEffects.None, 0.91f);
 			for (var i = 0; i < _session.Players.Length; ++i)
 			{
-				var money = MoneyText(_session.Players[i]);
+				var money = MoneyLabel.For(_session.Players[i]);
 				spriteBatch.DrawString(_font, money, topBar.Money[i] + Vector2.One, Color.Black, 0f, Vector2.Zero, 1.0f, SpriteEffects.None, 0.90f);
 				spriteBatch.DrawString(_font, money, topBar.Money[i], Color.White, 0f, Vector2.Zero, 1.0f, SpriteEffects.None, 0.91f);
 			}
@@ -638,9 +638,6 @@ namespace TBS.UI.Screens
 				ScreenManager.FadeBackBufferToBlack(MathHelper.Lerp(1f - TransitionAlpha, 1f, _pauseAlpha / 2));
         }
 
-		private static string MoneyText(Player player) =>
-			string.Format(Strings.Hud_PlayerMoney, player.Number, player.Money) + " €";
-
 		/// <summary>
 		/// Lays out the HUD for the current window and fits the map into the space
 		/// left between the bars.
@@ -651,7 +648,7 @@ namespace TBS.UI.Screens
 			var topBar = HudLayout.LayoutTopBar(
 				viewport.Width,
 				_font.MeasureString(string.Format(Strings.Hud_Day, _session.Turn)).X,
-				_session.Players.Select(p => _font.MeasureString(MoneyText(p)).X).ToArray(),
+				_session.Players.Select(p => _font.MeasureString(MoneyLabel.For(p)).X).ToArray(),
 				_font.LineSpacing);
 			_view.Fit(HudLayout.MapArea(viewport.Bounds, topBar.Height, HudLayout.BottomBarHeight));
 			return topBar;
