@@ -131,7 +131,7 @@ namespace TBS.Core.Players
 		{
 			var alive = allUnits.Where(u => u.Life > 0).ToList();
 			var own = alive.Where(u => u.Player == ai).ToList();
-			var enemies = alive.Where(u => u.Player != ai).ToList();
+			var enemies = alive.Where(u => !ai.IsFriendOf(u.Player)).ToList();
 			// Each enemy player is counted on its own: the AI measures itself against
 			// the strongest, not against all of them added up (#97).
 			var enemyPlayers = enemies
@@ -147,7 +147,7 @@ namespace TBS.Core.Players
 				enemyPlayers,
 				enemies.Any(u => u.CanCapture),
 				captureUnits,
-				buildings.Cast<Building>().Count(b => b != null && b.Player != ai),
+				buildings.Cast<Building>().Count(b => b != null && b.CanBeCapturedBy(ai)),
 				ai.BoughtCaptureUnitRecently,
 				boughtThisTurn);
 		}
