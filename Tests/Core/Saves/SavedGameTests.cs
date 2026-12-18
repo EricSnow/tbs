@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Text.Json.Nodes;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Microsoft.Xna.Framework;
 using TBS.AI;
@@ -226,6 +227,30 @@ namespace TBS.Tests.Core.Saves
 			Assert.IsFalse(session.Units[1].Cargo.Single().Moved);
 		}
 
+		[TestMethod]
+		public void AGameOnAMapThatLimitsUnits_KeepsTheLimit()
+		{
+			var red = new Player(1, 1);
+			var board = new Board(5, 5, red, new Player(2, 2)) { Catalog = TestData.Catalog().AllowingOnly(new[] { "Infantry", "Tank" }) };
+			board.AddBuilding(BuildingType.Factory, red, 1, 1);
+			var session = board.Session();
+
+			var loaded = Load(Save(session));
+
+			Assert.AreEqual(GameDescription.Of(session), GameDescription.Of(loaded));
+			CollectionAssert.AreEqual(new[] { "Infantry", "Tank", GameSession.ActionCancel }, loaded.MenuForTile(new Point(1, 1)).Actions.ToArray());
+		}
+
+		[TestMethod]
+		public void Loading_AVersion1File_AllowsEveryUnit()
+		{
+			var json = JsonNode.Parse(SavedGameJson.Write(SmallSave())).AsObject();
+			json["version"] = 1;
+			Assert.IsTrue(json.Remove("allowedUnits"), "version 1 didn't have it");
+
+			Assert.IsTrue(Load(json.ToJsonString()).Catalog.AllowsEverything);
+		}
+
 		private static IEnumerable<object[]> InvalidSaves()
 		{
 			static object[] Case(string problem, Func<SavedGame, SavedGame> change) => new object[] { problem, change };
@@ -274,6 +299,9 @@ namespace TBS.Tests.Core.Saves
 			yield return Case("2, 2 is outside the map", s => WithUnit(s, 2, u => u with { Y = 2 }));
 			yield return Case("life from 1 to 100", s => WithUnit(s, 2, u => u with { Life = 0 }));
 			yield return Case("life from 1 to 100", s => WithUnit(s, 2, u => u with { Life = 101 }));
+
+			yield return Case("unknown allowed unit \"Dragon\"", s => s with { AllowedUnits = new[] { "Infantry", "Dragon" } });
+			yield return Case("unknown allowed unit", s => s with { AllowedUnits = new string[] { null } });
 
 			yield return Case("once on the map or aboard", s => s with { UnitsOnMap = new[] { 0 } });
 			yield return Case("once on the map or aboard", s => s with { UnitsOnMap = new[] { 0, 1, 2 } });
