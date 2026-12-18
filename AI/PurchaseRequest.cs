@@ -17,7 +17,7 @@ namespace TBS.AI
 		/// <param name="enemyPlayers">Each enemy player's units, one entry per player.</param>
 		/// <param name="enemyCanCapture">Whether any enemy unit can capture buildings (and so the AI's headquarters).</param>
 		/// <param name="captureUnits">How many units the AI has that can capture, those aboard carriers included.</param>
-		/// <param name="capturableBuildings">How many buildings on the map aren't the AI's (neutral or other players').</param>
+		/// <param name="capturableBuildings">How many buildings on the map the AI can capture (neutral or enemy ones).</param>
 		/// <param name="boughtCaptureUnitRecently">Whether the AI bought a unit that can capture this turn or on its previous turn.</param>
 		/// <param name="boughtThisTurn">The units the AI already bought this turn (they are in <paramref name="own"/> too).</param>
 		public PurchaseRequest(int money, IEnumerable<string> freeBuildings, IEnumerable<UnitOption> options,

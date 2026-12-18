@@ -533,6 +533,9 @@ que quedan fuera del nuevo tamaño. ¿Continuar?</value>
   <data name="Hud_Day" xml:space="preserve">
     <value>Día {0}</value>
   </data>
+  <data name="Hud_TeamPlayerMoney" xml:space="preserve">
+    <value>Jugador {0} ({1}): {2}</value>
+  </data>
   <data name="Hud_PlayerMoney" xml:space="preserve">
     <value>Jugador {0}: {1}</value>
   </data>
@@ -584,6 +587,34 @@ y siguen a bordo (quedan {0}).</value>
   </data>
   <data name="GameOver_Win" xml:space="preserve">
     <value>¡El jugador {0} gana el día {1}!</value>
+  </data>
+  <data name="GameOver_TeamWin" xml:space="preserve">
+    <value>¡El equipo {0} gana el día {1}!</value>
+  </data>
+  <data name="Teams_Title" xml:space="preserve">
+    <value>Equipos</value>
+  </data>
+  <data name="Teams_Player" xml:space="preserve">
+    <value>Jugador {0} ({1}): {2}</value>
+  </data>
+  <data name="Teams_OneSide" xml:space="preserve">
+    <value>Se necesitan al menos dos bandos para jugar:
+pon a un jugador en otro equipo, o sin equipo.</value>
+  </data>
+  <data name="Team_None" xml:space="preserve">
+    <value>Sin equipo</value>
+  </data>
+  <data name="Team_Eagles" xml:space="preserve">
+    <value>Águilas</value>
+  </data>
+  <data name="Team_Cobras" xml:space="preserve">
+    <value>Cobras</value>
+  </data>
+  <data name="Team_Wolves" xml:space="preserve">
+    <value>Lobos</value>
+  </data>
+  <data name="Team_Bears" xml:space="preserve">
+    <value>Osos</value>
   </data>
   <data name="GameOver_Draw" xml:space="preserve">
     <value>Empate el día {0}.</value>

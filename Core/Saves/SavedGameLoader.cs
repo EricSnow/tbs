@@ -58,9 +58,12 @@ namespace TBS.Core.Saves
 		private static Player CreatePlayer(SavedPlayer saved, int number, DecisionFactory decisions)
 		{
 			Check(saved.Colour >= 1 && saved.Colour <= MapDocument.ColourCount, $"player {number} has an unknown colour");
+			Check(saved.Team == null || Enum.IsDefined(typeof(Team), saved.Team), $"player {number} is on an unknown team \"{saved.Team}\"");
 			var player = saved.IsAI
 				? new PlayerAI(number, saved.Colour, saved.Money, decisions) { BoughtCaptureUnitThisTurn = saved.BoughtCaptureUnit }
 				: new Player(number, saved.Colour, saved.Money);
+			if (saved.Team != null)
+				player.Team = Enum.Parse<Team>(saved.Team);
 			if (saved.DefeatReason != null)
 				player.Defeat(saved.DefeatReason);
 			return player;
