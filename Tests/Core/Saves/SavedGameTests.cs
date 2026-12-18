@@ -121,6 +121,7 @@ namespace TBS.Tests.Core.Saves
 		[DataRow("1C2 - Gunfighter!")]
 		[DataRow("1C3 - Air ace!")]
 		[DataRow("1W1 - Spann Island")]
+		[DataRow("1W2 - Four Corners")]
 		public void ALoadedGame_GoesOnLikeTheOriginal(string mapName)
 		{
 			var map = Map.Parse(mapName, File.ReadLines(Path.Combine(TestData.MapsDirectory, mapName + ".txt")), TerrainTypes, TestData.Catalog(),
