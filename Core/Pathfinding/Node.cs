@@ -19,7 +19,7 @@ namespace TBS.Core.Pathfinding
 		public float DistanceTraveled;
 		/// <summary>Whether an enemy unit is on this tile.</summary>
 		public bool Occupied;
-		/// <summary>Whether another unit of the moving player is on this tile.</summary>
+		/// <summary>Whether another unit of the moving player or of an ally is on this tile.</summary>
 		public bool Friendly;
 		/// <summary>Unit on this tile: 0 none, 1 one that can still move, 2 one that has moved.</summary>
 		public int Unit;
