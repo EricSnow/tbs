@@ -156,7 +156,7 @@ namespace TBS.UI.Screens
 
 
 		/// <summary>Moves the highlight to an entry.</summary>
-		void SelectEntry(int index)
+		private protected void SelectEntry(int index)
 		{
 			if (index == _selectedEntry)
 				return;

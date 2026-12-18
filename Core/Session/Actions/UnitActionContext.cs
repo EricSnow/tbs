@@ -52,17 +52,20 @@ namespace TBS.Core.Session.Actions
 				return CanCapture ? GameSession.ContextCapture : GameSession.ContextMove;
 			if (UnitUnder == Unit)
 				return CanCapture ? GameSession.ContextCapture : GameSession.ContextWait;
-			if (UnitUnder.Player != Unit.Player)
+			if (!Unit.Player.IsFriendOf(UnitUnder.Player))
 			{
 				if (Unit.CanMoveAndAttack())
 					return GameSession.ContextDirectAttack;
 				return Session.AvailableAttacks[Tile.Y, Tile.X] == 2 ? GameSession.ContextDistanceAttack : null;
 			}
+			// Allies only let each other's units through (#127).
+			if (UnitUnder.Player != Unit.Player)
+				return null;
 			if (UnitUnder.Definition.CanCarryType(Unit.Type))
 				return GameSession.ContextBoard;
 			return Unit.CanMergeInto(UnitUnder) ? GameSession.ContextMerge : null;
 		}
 
-		private bool CanCapture => BuildingUnder != null && BuildingUnder.Player != Unit.Player && Unit.CanCapture;
+		private bool CanCapture => BuildingUnder != null && Unit.CanCapture && BuildingUnder.CanBeCapturedBy(Unit.Player);
 	}
 }

@@ -25,10 +25,12 @@ namespace TBS.Core.Maps
 	/// y,x,player,buildingType       (buildings; player 0 = neutral)
 	/// y,x,player,unitType,life      (units; life from 1 to 10)
 	/// y,x,player,unitType,life,aboard   (a unit aboard the carrier on that tile)
+	/// allowed:unitType;unitType...      (optional: the only units that can be bought)
 	/// </code>
 	/// A tile has at most one building and one unit (besides the units aboard it).
 	/// Units aboard follow their carrier and board it in the order listed; they
 	/// must be of a type it carries, fit in its room and belong to its player.
+	/// Without an "allowed" line, every unit can be bought.
 	/// </remarks>
 	public class Map
 	{
@@ -37,6 +39,12 @@ namespace TBS.Core.Maps
 
 		/// <summary>The last field of a unit line for a unit aboard the carrier on its tile.</summary>
 		internal const string AboardField = "aboard";
+
+		/// <summary>What the line with the units that can be bought starts with (#128).</summary>
+		internal const string AllowedPrefix = "allowed:";
+
+		/// <summary>What separates the unit types on that line.</summary>
+		internal const char AllowedSeparator = ';';
 
 		/// <summary>
 		/// The map's title, read from the file's first line. The map editor keeps it the
@@ -56,7 +64,7 @@ namespace TBS.Core.Maps
 		/// <summary>Every unit on the map.</summary>
 		public List<Unit> Units { get; private set; }
 
-		/// <summary>The unit types the map's units were created from.</summary>
+		/// <summary>The unit types the map is played with, and which of them can be bought.</summary>
 		public UnitCatalog Catalog { get; private set; }
 
 		/// <summary>
@@ -156,6 +164,12 @@ namespace TBS.Core.Maps
 			var aboard = new List<(Unit Unit, string Line)>();
 			foreach (var line in lines.Skip(HeaderLines + map.Height))
 			{
+				if (line.StartsWith(AllowedPrefix, StringComparison.Ordinal))
+				{
+					map.Catalog = ParseAllowed(line, catalog);
+					continue;
+				}
+
 				var data = line.Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries);
 				var isAboard = data.Length == 6 && data[5].Trim() == AboardField;
 				if (data.Length != 4 && data.Length != 5 && !isAboard)
@@ -210,6 +224,16 @@ namespace TBS.Core.Maps
 			}
 
 			return map;
+		}
+
+		private static UnitCatalog ParseAllowed(string line, UnitCatalog catalog)
+		{
+			var types = line.Substring(AllowedPrefix.Length)
+				.Split(AllowedSeparator, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+			var unknown = types.FirstOrDefault(t => !catalog.IsKnown(t));
+			if (unknown != null)
+				throw new InvalidDataException(string.Format(Strings.MapError_UnknownUnit, unknown));
+			return catalog.AllowingOnly(types);
 		}
 
 		private static int ParseInt(string s)

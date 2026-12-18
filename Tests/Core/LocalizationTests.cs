@@ -7,6 +7,7 @@ using System.Xml.Linq;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using TBS.Core.Localization;
 using TBS.Core.Maps;
+using TBS.Core.Players;
 using TBS.Core.Session;
 using TBS.Core.Settings;
 
@@ -99,6 +100,23 @@ namespace TBS.Tests.Core
 
 			Languages.Apply("es");
 			Assert.AreEqual(spanish, DisplayNames.Action(id));
+		}
+
+		[TestMethod]
+		[DataRow(Team.None, "No team", "Sans équipe", "Sin equipo")]
+		[DataRow(Team.Eagles, "Eagles", "Aigles", "Águilas")]
+		[DataRow(Team.Cobras, "Cobras", "Cobras", "Cobras")]
+		[DataRow(Team.Wolves, "Wolves", "Loups", "Lobos")]
+		[DataRow(Team.Bears, "Bears", "Ours", "Osos")]
+		public void DisplayNames_Teams(Team team, string english, string french, string spanish)
+		{
+			Assert.AreEqual(english, DisplayNames.Team(team));
+
+			Languages.Apply("fr");
+			Assert.AreEqual(french, DisplayNames.Team(team));
+
+			Languages.Apply("es");
+			Assert.AreEqual(spanish, DisplayNames.Team(team));
 		}
 
 		[TestMethod]

@@ -161,7 +161,7 @@ namespace TBS.Core.Players
 				// Standing on a building to capture (one it made neutral last turn, say):
 				// capture it where it is.
 				var here = allBuildings[u.Position.Y, u.Position.X];
-				if (here != null && here.Player != this)
+				if (here != null && here.CanBeCapturedBy(this))
 				{
 					u.Capture(here);
 					return;
@@ -173,7 +173,7 @@ namespace TBS.Core.Players
 				for (var y = 0; y < allBuildings.GetLength(0); ++y)
 					for (var x = 0; x < allBuildings.GetLength(1); ++x)
 						if (allBuildings[y, x] != null
-							&& allBuildings[y, x].Player != this
+							&& allBuildings[y, x].CanBeCapturedBy(this)
 							&& reach.CanReach(new Point(x, y))
 							&& u.CanMove(new Point(x, y), terrain, allUnits))
 						{
@@ -213,7 +213,7 @@ namespace TBS.Core.Players
 			Unit foe = null;
 			Point? go = null;
 			var damage = 0;
-			foreach (var v in allUnits.Where(v => v.Player != this && (mayAttack == null || mayAttack(v))))
+			foreach (var v in allUnits.Where(v => !IsFriendOf(v.Player) && (mayAttack == null || mayAttack(v))))
 			{
 				var d = AttackScore(u, v, terrain, allBuildings);
 				if (u.InRange(v) && d > damage && d >= 10)
@@ -285,13 +285,13 @@ namespace TBS.Core.Players
 				return;
 			}
 
-			// Move closer to ennemy base if possible
+			// Move closer to ennemy base if possible; an ally's doesn't count (#127)
 			Building ennemyBase = null;
 			Point? ennemyBasePos = null;
 			for (var y = 0; y < allBuildings.GetLength(0); ++y)
 				for (var x = 0; x < allBuildings.GetLength(1); ++x)
 					if (allBuildings[y, x] != null
-						&& allBuildings[y, x].Player != this
+						&& allBuildings[y, x].CanBeCapturedBy(this)
 						&& allBuildings[y, x].Type == BuildingType.Headquarter)
 					{
 						ennemyBasePos = new Point(x, y);

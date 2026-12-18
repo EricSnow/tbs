@@ -115,14 +115,95 @@ namespace TBS.Tests.Core
 		}
 
 		[TestMethod]
-		public void APlayerWithNoFactoryAndNoUnits_IsAWarning()
+		public void APlayerWithNoUnitsAndNoWayToMakeThem_IsAnError()
 		{
 			var document = ValidDocument();
 			document.Erase(new Point(3, 1)); // player 2's tank
-			Assert.AreEqual(0, Messages(document, MapProblemSeverity.Warning).Length, "player 2 still has a factory");
+			Assert.AreEqual(0, MapChecks.Check(document, TerrainTypes).Count, "player 2 still has a factory");
 
 			document.PlaceBuilding(new Point(2, 0), BuildingType.City, 2); // factory becomes a city
-			CollectionAssert.AreEqual(new[] { "Player 2 has no factory and no units, so they would lose at once." }, Messages(document, MapProblemSeverity.Warning));
+			CollectionAssert.AreEqual(new[] { "Player 2 has no unit and no way to make one: they would lose at once." }, Messages(document, MapProblemSeverity.Error));
+
+			document.PlaceBuilding(new Point(2, 0), BuildingType.Airport, 2);
+			Assert.AreEqual(0, MapChecks.Check(document, TerrainTypes).Count, "an airport will do");
+		}
+
+		// ---- Allowed units (#128) ----
+
+		private static void AllowOnly(MapDocument document, params string[] types)
+		{
+			foreach (var type in document.UnitTypes.ToList())
+				document.SetAllowed(type, types.Contains(type));
+		}
+
+		[TestMethod]
+		public void NoUnitAllowed_IsAnError()
+		{
+			var document = ValidDocument();
+			document.Erase(new Point(3, 1)); // player 2's tank
+			AllowOnly(document);
+
+			var problem = MapChecks.Check(document, TerrainTypes).Single();
+
+			Assert.AreEqual(MapProblemSeverity.Error, problem.Severity);
+			Assert.AreEqual("At least one unit must be allowed.", problem.Message);
+		}
+
+		[TestMethod]
+		public void APlayerWhoseBuildingsMakeNothingAllowed_NeedsAUnit()
+		{
+			var document = ValidDocument();
+			AllowOnly(document, "Infantry", "Tank", "Lander");
+			Assert.AreEqual(0, MapChecks.Check(document, TerrainTypes).Count);
+
+			AllowOnly(document, "Infantry", "Lander");
+			document.Erase(new Point(3, 1)); // player 2's tank
+			Assert.AreEqual(0, MapChecks.Check(document, TerrainTypes).Count, "the factory makes Infantry");
+
+			AllowOnly(document, "Lander");
+			CollectionAssert.AreEqual(new[] { "Player 2 has no unit and no way to make one: they would lose at once." }, Messages(document, MapProblemSeverity.Error));
+		}
+
+		[TestMethod]
+		public void NoAllowedUnitThatCaptures_IsAWarning()
+		{
+			var document = ValidDocument();
+			document.Erase(new Point(0, 1)); // player 1's infantry
+			document.PlaceUnit(new Point(0, 1), "Tank", 1, 10);
+			AllowOnly(document, "Tank");
+
+			CollectionAssert.AreEqual(new[] { "No allowed unit can capture: this map might not be winnable." }, Messages(document, MapProblemSeverity.Warning));
+			Assert.AreEqual(0, Messages(document, MapProblemSeverity.Error).Length);
+		}
+
+		[TestMethod]
+		public void ABuildingThatMakesNothingAllowed_IsAWarningOncePerType()
+		{
+			var document = ValidDocument();
+			document.PlaceBuilding(new Point(1, 1), BuildingType.Airport, 0);
+			document.PlaceBuilding(new Point(2, 1), BuildingType.Airport, 0);
+			AllowOnly(document, "Infantry", "Tank");
+
+			CollectionAssert.AreEqual(new[] { "Airport: nothing it makes is allowed." }, Messages(document, MapProblemSeverity.Warning),
+				"cities and headquarters never make anything");
+		}
+
+		[TestMethod]
+		public void AUnitOnTheMapOrAboardThatIsntAllowed_IsAWarningOncePerType()
+		{
+			var document = ValidDocument(); // an Infantry and a Tank
+			document.PlaceUnit(new Point(1, 1), "Rig", 1, 10);
+			document.LoadUnit(new Point(1, 1), "Mech", 10);
+			document.LoadUnit(new Point(1, 1), "Mech", 10);
+			AllowOnly(document, "Infantry", "Rig");
+
+			CollectionAssert.AreEqual(
+				new[]
+				{
+					"Mech is on the map but not allowed: players can't buy more.",
+					"Tank is on the map but not allowed: players can't buy more.",
+				},
+				Messages(document, MapProblemSeverity.Warning));
 			Assert.AreEqual(0, Messages(document, MapProblemSeverity.Error).Length);
 		}
 	}
