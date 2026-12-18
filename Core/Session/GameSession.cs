@@ -145,7 +145,7 @@ namespace TBS.Core.Session
 		public List<Node> MovePath { get; private set; }
 
 		/// <summary>Whether a tile position is on the map.</summary>
-		internal bool IsOnMap(Point tile)
+		public bool IsOnMap(Point tile)
 		{
 			return tile.X >= 0 && tile.Y >= 0 && tile.X < Width && tile.Y < Height;
 		}

@@ -1,4 +1,6 @@
 ﻿using System;
+using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Microsoft.Xna.Framework;
@@ -9,8 +11,30 @@ namespace TBS.Tests.UI.Rendering
 	[TestClass]
 	public class UnitColoursTests
 	{
-		private static readonly Color Red = new Color(214, 72, 40);
-		private static readonly Color DarkRed = new Color(90, 30, 20);
+		private static readonly Color Red = new Color(192, 72, 56);
+
+		/// <summary>The team's red shades in the original art, lightest first.</summary>
+		private static readonly Color[] TeamReds =
+		{
+			new Color(232, 184, 152), new Color(240, 144, 96), new Color(208, 96, 72), new Color(192, 72, 56),
+			new Color(168, 48, 32), new Color(128, 48, 32), new Color(80, 40, 32)
+		};
+
+		/// <summary>Shades in the red rows of the unit art that aren't team colour.</summary>
+		private static readonly Color[] KeptShades =
+		{
+			// Whites and greys: metal, tyres, weapons.
+			new Color(240, 240, 240), new Color(232, 232, 238), new Color(200, 184, 168), new Color(168, 168, 182),
+			new Color(144, 136, 128), new Color(104, 88, 96), new Color(40, 36, 44),
+			// Skin.
+			new Color(248, 216, 128), new Color(216, 128, 80), new Color(136, 56, 48),
+			// Glass, rotors and spray.
+			new Color(168, 216, 224),
+			// Flames.
+			new Color(255, 236, 120), new Color(255, 160, 48), new Color(232, 72, 24),
+			// A few stray pixels.
+			new Color(136, 176, 120)
+		};
 
 		[TestMethod]
 		public void Colours1And2_ComeFromTheSheet()
@@ -24,7 +48,7 @@ namespace TBS.Tests.UI.Rendering
 		{
 			var c = UnitColours.Recolour(Red, 3);
 
-			Assert.IsTrue(c.R > 200 && c.G > 150 && c.B < 100, c.ToString());
+			Assert.IsTrue(c.R > 180 && c.G > 150 && c.B < 100, c.ToString());
 		}
 
 		[TestMethod]
@@ -45,39 +69,57 @@ namespace TBS.Tests.UI.Rendering
 		}
 
 		[TestMethod]
-		public void Outlines_ShiftToo_AndKeepTheirDarkness()
+		[DataRow(3)]
+		[DataRow(4)]
+		[DataRow(5)]
+		public void TeamShades_GetDarkerInTheSameOrder(int colour)
 		{
-			var c = UnitColours.Recolour(DarkRed, 4);
+			var brightness = TeamReds.Select(red => UnitColours.Recolour(red, colour)).Select(c => c.R + c.G + c.B).ToArray();
 
-			Assert.IsTrue(c.G > c.R, c.ToString());
-			Assert.IsTrue(c.G <= 100, c.ToString());
+			for (var i = 1; i < brightness.Length; ++i)
+				Assert.IsTrue(brightness[i] < brightness[i - 1], $"shade {i}: {string.Join(", ", brightness)}");
 		}
 
 		[TestMethod]
-		public void GreysWhitesAndTransparentPixels_AreKept()
+		public void ShadesThatArentTeamColour_AreKept()
 		{
-			Assert.AreEqual(Color.White, UnitColours.Recolour(Color.White, 4));
-			Assert.AreEqual(new Color(128, 128, 128), UnitColours.Recolour(new Color(128, 128, 128), 3));
-			Assert.AreEqual(Color.Black, UnitColours.Recolour(Color.Black, 3));
-			Assert.AreEqual(Color.Transparent, UnitColours.Recolour(Color.Transparent, 5));
+			foreach (var shade in KeptShades.Append(Color.Transparent))
+				for (var colour = 1; colour <= UnitColours.Count; ++colour)
+					Assert.AreEqual(shade, UnitColours.Recolour(shade, colour), "colour " + colour);
 		}
 
 		[TestMethod]
-		public void Alpha_IsKept()
+		public void EveryShadeInTheUnitSheets_IsSwappedOrKnownNotToBeTeamColour()
 		{
-			Assert.AreEqual(100, UnitColours.Recolour(new Color(214, 72, 40, 100), 4).A);
+			// Otherwise players 3 to 5 would have units with red patches.
+			var unknown = new SortedSet<string>();
+			foreach (var folder in new[] { "Big", "Small", "Preview" })
+				foreach (var file in UnitSpriteFiles.Names.Values.Distinct())
+				{
+					var (width, height) = PngSize(Path.Combine(ContentUnits, folder, file + ".png"));
+					var colours = UnitColours.ColoursIn(width, height, folder == "Preview" ? 1 : 3, 3);
+					var red = BuiltPixels(Path.Combine("Units", folder, file), width, height).Take(width * height / colours);
+					foreach (var shade in red.Distinct())
+						if (shade != Color.Transparent && !KeptShades.Contains(shade) && UnitColours.Recolour(shade, 4) == shade)
+							unknown.Add($"{shade} in {folder}/{file}");
+				}
+
+			Assert.AreEqual(0, unknown.Count, "Add these to the palette, or to KeptShades: " + string.Join("; ", unknown));
 		}
 
 		[TestMethod]
-		public void EveryHue_ConvertsBackAndForth()
+		[DataRow(3)]
+		[DataRow(4)]
+		[DataRow(5)]
+		public void TheLighterTeamShades_AreTheBuildings(int colour)
 		{
-			// Colour 3 only rotates the hue, so hues across the wheel exercise every branch.
-			foreach (var c in new[] { new Color(255, 0, 0), new Color(255, 255, 0), new Color(0, 255, 0), new Color(0, 255, 255), new Color(0, 0, 255), new Color(255, 0, 255), new Color(200, 50, 120) })
-			{
-				var shifted = UnitColours.Recolour(c, 3);
-				Assert.AreNotEqual(c, shifted, c.ToString());
-				Assert.AreEqual(255, shifted.A);
-			}
+			const int width = 96, height = 240, colourHeight = 40; // neutral, then the five colours
+			var building = new[] { "Airport", "City", "Factory", "Headquarter", "Port" }
+				.SelectMany(file => BuiltPixels(Path.Combine("Buildings", file), width, height).Skip(colour * colourHeight * width).Take(colourHeight * width))
+				.ToHashSet();
+
+			foreach (var red in TeamReds.Take(5))
+				Assert.IsTrue(building.Contains(UnitColours.Recolour(red, colour)), $"{red} becomes {UnitColours.Recolour(red, colour)}");
 		}
 
 		[TestMethod]
@@ -104,7 +146,7 @@ namespace TBS.Tests.UI.Rendering
 		public void ExtendSheet_KeepsSeveralRowsPerColourTogether()
 		{
 			// 1 pixel wide; 2 colours x 3 rows (side, front, back) of 1 pixel.
-			var pixels = new[] { new Color(200, 0, 0), new Color(150, 0, 0), new Color(100, 0, 0), Color.Blue, Color.Blue, Color.Blue };
+			var pixels = new[] { TeamReds[1], TeamReds[2], TeamReds[3], Color.Blue, Color.Blue, Color.Blue };
 
 			var extended = UnitColours.ExtendSheet(pixels, 1, 6, 3);
 
@@ -173,19 +215,33 @@ namespace TBS.Tests.UI.Rendering
 			foreach (var folder in new[] { ("Big", 3), ("Small", 3), ("Preview", 1) })
 				foreach (var file in UnitSpriteFiles.Names.Values.Distinct())
 				{
-					var (width, height) = PngSize(System.IO.Path.Combine(ContentUnits, folder.Item1, file + ".png"));
+					var (width, height) = PngSize(Path.Combine(ContentUnits, folder.Item1, file + ".png"));
 					var colours = UnitColours.ColoursIn(width, height, folder.Item2, 3);
 					Assert.IsTrue(colours >= UnitColours.SheetColours, $"{folder.Item1}/{file}");
 				}
 		}
 
-		private static readonly string ContentUnits = System.IO.Path.Combine(AppContext.BaseDirectory, "TestData", "Units");
+		private static readonly string ContentUnits = Path.Combine(AppContext.BaseDirectory, "TestData", "Units");
+
+		/// <summary>
+		/// A texture's pixels as the game loads them, from the built content: the
+		/// content is neither compressed nor mipmapped, so an .xnb file ends with them.
+		/// </summary>
+		private static Color[] BuiltPixels(string asset, int width, int height)
+		{
+			var bytes = File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "Content", asset + ".xnb"));
+			var start = bytes.Length - width * height * 4;
+			return Enumerable.Range(0, width * height)
+				.Select(i => start + i * 4)
+				.Select(i => new Color(bytes[i], bytes[i + 1], bytes[i + 2], bytes[i + 3]))
+				.ToArray();
+		}
 
 		/// <summary>A PNG's size, from its header (width and height are bytes 16 to 23, big-endian).</summary>
 		private static (int Width, int Height) PngSize(string path)
 		{
 			var header = new byte[24];
-			using (var file = System.IO.File.OpenRead(path))
+			using (var file = File.OpenRead(path))
 				file.ReadExactly(header);
 			return (header[16] << 24 | header[17] << 16 | header[18] << 8 | header[19],
 				header[20] << 24 | header[21] << 16 | header[22] << 8 | header[23]);

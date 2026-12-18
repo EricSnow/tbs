@@ -15,10 +15,10 @@ Guidance for Claude sessions working on **TBS**, a turn-based strategy game. Sha
   - **Game rules** (`TBS.Core`): `Units/` (`Unit`, `UnitDefinition`, `UnitCatalog`), `Maps/` (`Map`, `MapStore`, `MapDocument`, `MapChecks`, `Terrain`, `Building`, `GameData`), `Players/` (`Player`, `PlayerAI`, `AIPurchasing`, `AITransport`), `Session/` (`GameSession`, and one `IUnitAction` class per unit menu action in `Session/Actions/`), `Saves/` (`SaveStore`, `SavedGame`), `Editor/` (`EditorTools`), `Pathfinding/` (`AStar`), plus `IO/`, `Settings/` and `Localization/`. Must be testable without a window.
   - **AI decisions** (`TBS.AI`): each `IDecision<TRequest, TResponse>` turns a plain-data request into a response; `DecisionFactory` creates them by name; a `DecisionHandler<TResponse>` (template method) carries responses out in the game (for example `AIPurchasing` / `PurchaseHandler`). Keep game types out of `TBS.AI`.
   - **UI logic** (`TBS.UI`, unit-tested):
-    - `Layout/`: `BoardView`, `HudLayout`, `EditorPalette`, `MenuPointer`, `MessageBoxLayout`.
+    - `Layout/`: `BoardView`, `HudLayout`, `EditorPalette`, `ContextMenuLayout`, `MenuPointer`, `MessageBoxLayout`.
     - `Rendering/`: `Sprite`, `TerrainSprites`, `UnitAnimations`, `UnitColours`, `UnitSheets`, `UnitSpriteFiles`.
     - `Input/`: `MouseTracker`, `KeyboardTracker`, `IInputDevices`, `IGameActivity`.
-    - In the root: `DebugOverlay`, `DisplayResolutions`, `DisplayChoice`, `DisplayChangeCountdown`, `Cycle`.
+    - In the root: `BoardInteraction` (what clicks on the battle map do), `ContextMenuLabels`, `DebugOverlay`, `DisplayResolutions`, `DisplayChoice`, `DisplayChangeCountdown`, `Cycle`.
     - Only code that touches the GPU or content pipeline is excluded from coverage.
   - **Drawing and input wiring only:** `UI/Screens/` and `UI/ScreenManagement/`. No rules here; move logic out so it can be tested.
 - **Game rules never use graphics, content, raw input or the UI:** `TBS.Core` has no `Microsoft.Xna.Framework.Graphics`, `.Content` or `.Input` types and nothing from `TBS.UI`. MonoGame's maths types (`Point`, `Rectangle`) are fine, and tile positions are `Point`, never `Vector2`: the screens convert them to draw. `ArchitectureTests` enforces this; for example, a terrain's sprite lives in `TerrainSprites`, not on `Terrain`.

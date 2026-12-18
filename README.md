@@ -10,7 +10,9 @@ A fan made Advance Wars style turn based strategy game using MonoGame and C#. It
 * Eric Snow (forked update)
 
 ## License
-The game is licensed under the [Apache License 2.0](http://www.apache.org/licenses/LICENSE-2.0).
+The game's code is licensed under the [Apache License 2.0](http://www.apache.org/licenses/LICENSE-2.0).
+
+The license doesn't cover the art: some of it comes from, or looks like it comes from, the Advance Wars games, which belong to Nintendo. [`ASSETS.md`](ASSETS.md) lists where each piece comes from, as far as it is known.
 
 ## Contributing
 Contributions are welcome, from people and from AI tools and agents alike. Please follow the [code of conduct](CODE_OF_CONDUCT.md). Agents (and people) can find how work is planned, tested and reviewed in [`CLAUDE.md`](CLAUDE.md).
@@ -60,4 +62,4 @@ Unit prices, movement, weapons and so on are in `Content/Units.json` in the game
 The [TBS wiki](https://github.com/EricSnow/tbs/wiki) has a page for every moderate or major update: what changed for players and in the code, newest first.
 
 ---
-Last update: 2026-12-16, [Spanish translation](https://github.com/EricSnow/tbs/wiki/Update-2026%E2%80%9012%E2%80%9016-Spanish-translation)
+Last update: 2026-12-17, [Units slide before attacking and capturing](https://github.com/EricSnow/tbs/wiki/Update-2026%E2%80%9012%E2%80%9017-Units-slide-before-attacking-and-capturing)

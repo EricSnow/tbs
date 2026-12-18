@@ -79,7 +79,7 @@ namespace TBS.UI
 			}
 
 			var slide = 0;
-			if (Slides(step))
+			if (new UnitSlide(step.Unit, step.From).IsVisible(_session))
 			{
 				slide = SlideMilliseconds;
 				_slide(step, slide);
@@ -93,9 +93,5 @@ namespace TBS.UI
 			_session.FinishAITurns();
 			_waitMilliseconds = 0;
 		}
-
-		/// <summary>Whether a step's unit moved and is still on the map to be seen sliding.</summary>
-		private bool Slides(AIStep step) =>
-			step.Unit.Position != step.From && _session.Units.Contains(step.Unit);
 	}
 }
