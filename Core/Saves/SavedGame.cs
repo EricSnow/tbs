@@ -27,6 +27,6 @@ namespace TBS.Core.Saves
 		IReadOnlyList<int> UnitsOnMap)
 	{
 		/// <summary>The version of the format this version of the game writes. Raise it when the format changes.</summary>
-		internal const int CurrentVersion = 1;
+		internal const int CurrentVersion = 2;
 	}
 }

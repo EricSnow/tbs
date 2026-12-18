@@ -8,13 +8,13 @@ Unit statistics are not in it: units are saved by type, so a loaded game uses th
 
 ```json
 {
-  "version": 1,
+  "version": 2,
   "map": "1W1 - Spann Island",
   "day": 3,
   "currentPlayer": 1,
   "players": [
-    { "colour": 1, "money": 1000, "isAI": false, "boughtCaptureUnit": false, "defeatReason": null },
-    { "colour": 2, "money": 2000, "isAI": true, "boughtCaptureUnit": false, "defeatReason": null }
+    { "colour": 1, "money": 1000, "isAI": false, "boughtCaptureUnit": false, "defeatReason": null, "team": "Eagles" },
+    { "colour": 2, "money": 2000, "isAI": true, "boughtCaptureUnit": false, "defeatReason": null, "team": null }
   ],
   "terrain": [ "600", "000" ],
   "buildings": [
@@ -31,11 +31,11 @@ Unit statistics are not in it: units are saved by type, so a loaded game uses th
 
 ## Fields
 
-Every field is required. Player numbers start at 1; columns (`x`), rows (`y`) and indexes start at 0.
+Every field is required, except `team`. Player numbers start at 1; columns (`x`), rows (`y`) and indexes start at 0.
 
 | Field | Meaning |
 | --- | --- |
-| `version` | Version of this format, now 1. |
+| `version` | Version of this format, now 2. Version 1 had no `team`. |
 | `map` | The title of the map the game started from, used to suggest a name when it is saved again. The map itself is in the fields below. |
 | `day` | The day, from 1. |
 | `currentPlayer` | Whose turn it is: always a human player who is still in the game. |
@@ -54,6 +54,7 @@ Every field is required. Player numbers start at 1; columns (`x`), rows (`y`) an
 | `isAI` | Whether the computer plays it. |
 | `boughtCaptureUnit` | For the computer: whether it bought a unit that can capture on its last turn. It then waits a turn before buying another. |
 | `defeatReason` | Why the player is out, in the language the game was played in, or `null` while they are in. |
+| `team` | `Eagles`, `Cobras`, `Wolves` or `Bears`. `null`, or left out, when the player is on no team. |
 
 **Buildings**
 
