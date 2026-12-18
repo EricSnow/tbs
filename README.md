@@ -62,4 +62,4 @@ Unit prices, movement, weapons and so on are in `Content/Units.json` in the game
 The [TBS wiki](https://github.com/EricSnow/tbs/wiki) has a page for every moderate or major update: what changed for players and in the code, newest first.
 
 ---
-Last update: 2026-12-17, [Unit colours that match the buildings](https://github.com/EricSnow/tbs/wiki/Update-2026%E2%80%9012%E2%80%9017-Unit-colours-that-match-the-buildings)
+Last update: 2026-12-17, [A four-player map](https://github.com/EricSnow/tbs/wiki/Update-2026%E2%80%9012%E2%80%9017-A-four-player-map)
