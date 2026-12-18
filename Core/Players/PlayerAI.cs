@@ -308,10 +308,13 @@ namespace TBS.Core.Players
 				if (ennemyBase != null && dist > 1)
 				{
 					var pf = new AStar(terrain, allUnits, u);
+					// The search may go through enemies, so the AI still knows which way
+					// to head when they block the way; but the unit itself stops before
+					// the first one, as a player's unit must (#136).
 					var nodes = pf.FindPath(
 						u.Position,
 						ennemyBasePos.Value,
-						0, true, true);
+						0, true, true)?.TakeWhile(n => !n.Occupied).ToList();
 					while (nodes != null && nodes.Any()
 						   && (nodes.Last().DistanceTraveled > u.MovingDistance
 							   || !u.CanMove(nodes.Last().Position, terrain, allUnits)
