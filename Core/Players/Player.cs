@@ -15,6 +15,8 @@ namespace TBS.Core.Players
 		internal bool IsAI { get; private protected set; }
 		/// <summary>Colour, starting at 1, which picks the unit and building sprites.</summary>
 		public int Version { get; private protected set; }
+		/// <summary>The team the player is on (#127); <see cref="Team.None"/> unless one was chosen.</summary>
+		internal Team Team { get; set; }
 		/// <summary>Money to spend on units.</summary>
 		public int Money { get; set; }
 		internal Building Headquarter { get; set; }
@@ -44,6 +46,14 @@ namespace TBS.Core.Players
 			Buildings = new List<Building>();
 			Units = new List<Unit>();
 		}
+
+		/// <summary>
+		/// Whether another player is on this player's side (#127): the player themselves, or
+		/// one on the same team. Everyone else is an enemy. Nobody (null, the owner of a
+		/// neutral building) is on no side.
+		/// </summary>
+		internal bool IsFriendOf(Player other) =>
+			other == this || other != null && Team != Team.None && other.Team == Team;
 
 		/// <summary>
 		/// Money earned at the start of each of the player's turns.

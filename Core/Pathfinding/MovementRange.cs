@@ -98,11 +98,11 @@ namespace TBS.Core.Pathfinding
 			}
 		}
 
-		/// <summary>Whether a unit of another player is on a tile, reachable or not.</summary>
+		/// <summary>Whether an enemy unit is on a tile, reachable or not; an ally's (#127) isn't one.</summary>
 		internal bool IsEnemy(Point tile)
 		{
 			var under = _units.At(tile);
-			return under != null && under.Player != _player;
+			return under != null && !_player.IsFriendOf(under.Player);
 		}
 	}
 }
