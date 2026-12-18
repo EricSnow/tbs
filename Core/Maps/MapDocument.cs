@@ -34,7 +34,7 @@ namespace TBS.Core.Maps
 
 		private int[,] _terrain;
 		private readonly int _terrainTypeCount;
-		private readonly UnitCatalog _catalog;
+		private UnitCatalog _catalog;
 		private readonly List<int> _colours;
 		private readonly Dictionary<Point, PlacedBuilding> _buildings = new Dictionary<Point, PlacedBuilding>();
 		private readonly Dictionary<Point, PlacedUnit> _units = new Dictionary<Point, PlacedUnit>();
@@ -54,8 +54,12 @@ namespace TBS.Core.Maps
 		/// this name, so it is also the file name (see <see cref="Rename"/>).
 		/// </summary>
 		public string Name { get; private set; }
-		/// <summary>The unit types that can be placed: those the map was loaded with.</summary>
+		/// <summary>The unit types that can be placed (those the map was loaded with), and which of them can be bought.</summary>
 		internal UnitCatalog Catalog => _catalog;
+		/// <summary>Every unit type in the game, allowed on this map or not.</summary>
+		public IEnumerable<string> UnitTypes => _catalog.Types;
+		/// <summary>Whether at least one unit type can be bought on this map.</summary>
+		public bool AllowsAnyUnit => _catalog.AllowedTypes.Any();
 		/// <summary>Width in tiles.</summary>
 		public int Width => _terrain.GetLength(1);
 		/// <summary>Height in tiles.</summary>
@@ -387,6 +391,24 @@ namespace TBS.Core.Maps
 			return Changed();
 		}
 
+		/// <summary>Whether players can buy units of this type on this map (#128).</summary>
+		public bool IsAllowed(string type) => _catalog.IsAllowed(type);
+
+		/// <summary>
+		/// Sets whether players can buy units of this type. Units already placed stay; leaving
+		/// none to buy is left to <see cref="MapChecks"/>.
+		/// </summary>
+		/// <returns>Whether anything changed.</returns>
+		public bool SetAllowed(string type, bool allowed)
+		{
+			if (!_catalog.IsKnown(type))
+				throw new ArgumentException("Unknown unit type: " + type, nameof(type));
+			if (IsAllowed(type) == allowed)
+				return false;
+			_catalog = _catalog.AllowingOnly(UnitTypes.Where(t => t == type ? allowed : IsAllowed(t)));
+			return Changed();
+		}
+
 		/// <summary>
 		/// A playable <see cref="Map"/> with the document's contents, for drawing it
 		/// in the editor. Unlike reading back <see cref="ToLines"/>, this works whatever
@@ -474,6 +496,15 @@ namespace TBS.Core.Maps
 			{
 				lines.Add(UnitLine(u.Key, u.Value));
 				lines.AddRange(CargoAt(u.Key).Select(aboard => UnitLine(u.Key, aboard) + "," + Map.AboardField));
+			}
+
+			// Left out when everything is allowed, so units added to the game later are too.
+			if (!_catalog.AllowsEverything)
+			{
+				lines.Add("");
+				lines.Add("# The only units that can be bought");
+				lines.Add("");
+				lines.Add(Map.AllowedPrefix + string.Join(Map.AllowedSeparator, _catalog.AllowedTypes));
 			}
 			return lines;
 		}
