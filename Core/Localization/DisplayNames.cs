@@ -1,5 +1,6 @@
 ﻿using System.Linq;
 using TBS.Core.Maps;
+using TBS.Core.Players;
 using TBS.Core.Session;
 using TBS.Core.Session.Actions;
 using TBS.Core.Settings;
@@ -36,6 +37,12 @@ namespace TBS.Core.Localization
 		public static string AISpeed(AISpeed speed)
 		{
 			return Lookup("AISpeed_", speed.ToString());
+		}
+
+		/// <summary>Name of a team such as "Eagles" (key Team_Eagles).</summary>
+		internal static string Team(Team team)
+		{
+			return Lookup("Team_", team.ToString());
 		}
 
 		/// <summary>Text of a menu entry, from its ID: one of the GameSession.Action* constants.</summary>

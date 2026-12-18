@@ -573,6 +573,24 @@ ou contient des caractères interdits dans un nom de fichier.</value>
   <data name="GameOver_Win" xml:space="preserve">
     <value>Le joueur {0} gagne au jour {1} !</value>
   </data>
+  <data name="GameOver_TeamWin" xml:space="preserve">
+    <value>Les {0} gagnent au jour {1} !</value>
+  </data>
+  <data name="Team_None" xml:space="preserve">
+    <value>Sans équipe</value>
+  </data>
+  <data name="Team_Eagles" xml:space="preserve">
+    <value>Aigles</value>
+  </data>
+  <data name="Team_Cobras" xml:space="preserve">
+    <value>Cobras</value>
+  </data>
+  <data name="Team_Wolves" xml:space="preserve">
+    <value>Loups</value>
+  </data>
+  <data name="Team_Bears" xml:space="preserve">
+    <value>Ours</value>
+  </data>
   <data name="GameOver_Draw" xml:space="preserve">
     <value>Match nul au jour {0}.</value>
   </data>
