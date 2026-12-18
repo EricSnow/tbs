@@ -1,4 +1,6 @@
-﻿using System.Collections.Generic;
+﻿using System;
+using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using TBS.Core.Session;
@@ -21,10 +23,11 @@ namespace TBS.Tests.Core.Simulation
 		/// <summary>Long enough for most games to end.</summary>
 		private const int LastDay = 30;
 
-		private static readonly string[] Maps =
-		{
-			"0 - Testmap", "1C1 - It's war!", "1C2 - Gunfighter!", "1C3 - Air ace!", "1W1 - Spann Island"
-		};
+		/// <summary>Read from the folder, so that a new map is played too.</summary>
+		private static readonly string[] Maps = Directory.GetFiles(TestData.MapsDirectory, "*.txt")
+			.Select(Path.GetFileNameWithoutExtension)
+			.Order(StringComparer.Ordinal)
+			.ToArray();
 
 		private static IEnumerable<object[]> EveryMap => Maps.Select(m => new object[] { m });
 
