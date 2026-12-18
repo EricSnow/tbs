@@ -588,6 +588,16 @@ y siguen a bordo (quedan {0}).</value>
   <data name="GameOver_TeamWin" xml:space="preserve">
     <value>¡El equipo {0} gana el día {1}!</value>
   </data>
+  <data name="Teams_Title" xml:space="preserve">
+    <value>Equipos</value>
+  </data>
+  <data name="Teams_Player" xml:space="preserve">
+    <value>Jugador {0} ({1}): {2}</value>
+  </data>
+  <data name="Teams_OneSide" xml:space="preserve">
+    <value>Se necesitan al menos dos bandos para jugar:
+pon a un jugador en otro equipo, o sin equipo.</value>
+  </data>
   <data name="Team_None" xml:space="preserve">
     <value>Sin equipo</value>
   </data>

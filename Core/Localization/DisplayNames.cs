@@ -40,7 +40,7 @@ namespace TBS.Core.Localization
 		}
 
 		/// <summary>Name of a team such as "Eagles" (key Team_Eagles).</summary>
-		internal static string Team(Team team)
+		public static string Team(Team team)
 		{
 			return Lookup("Team_", team.ToString());
 		}

@@ -16,7 +16,7 @@ namespace TBS.Core.Players
 		/// <summary>Colour, starting at 1, which picks the unit and building sprites.</summary>
 		public int Version { get; private protected set; }
 		/// <summary>The team the player is on (#127); <see cref="Team.None"/> unless one was chosen.</summary>
-		internal Team Team { get; set; }
+		public Team Team { get; set; }
 		/// <summary>Money to spend on units.</summary>
 		public int Money { get; set; }
 		internal Building Headquarter { get; set; }

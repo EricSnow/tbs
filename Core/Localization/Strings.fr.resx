@@ -576,6 +576,16 @@ ou contient des caractères interdits dans un nom de fichier.</value>
   <data name="GameOver_TeamWin" xml:space="preserve">
     <value>Les {0} gagnent au jour {1} !</value>
   </data>
+  <data name="Teams_Title" xml:space="preserve">
+    <value>Équipes</value>
+  </data>
+  <data name="Teams_Player" xml:space="preserve">
+    <value>Joueur {0} ({1}) : {2}</value>
+  </data>
+  <data name="Teams_OneSide" xml:space="preserve">
+    <value>Il faut au moins deux camps pour jouer :
+mettez un joueur dans une autre équipe, ou sans équipe.</value>
+  </data>
   <data name="Team_None" xml:space="preserve">
     <value>Sans équipe</value>
   </data>

@@ -71,11 +71,14 @@ namespace TBS.UI.Screens
 		private readonly Dictionary<Color, Texture2D> _colors = new Dictionary<Color, Texture2D>();
 
 		/// <summary>Starts a new game on a map. Player 1 is human, the others are AI.</summary>
-		public static GameplayScreen ForMap(ILoggerFactory logging, string mapName) =>
+		/// <param name="logging">Where to get loggers.</param>
+		/// <param name="mapName">The map to play on.</param>
+		/// <param name="teams">Each player's team (#127), in turn order.</param>
+		public static GameplayScreen ForMap(ILoggerFactory logging, string mapName, IReadOnlyList<Team> teams) =>
 			new GameplayScreen(logging, (terrains, catalog, decisions) => new GameSession(
 				new MapStore(logging.CreateLogger<MapStore>()).Load(mapName, terrains, catalog, (index, version) => index == 0
-					? new Player(index + 1, version)
-					: new PlayerAI(index + 1, version, 0, decisions))));
+					? new Player(index + 1, version) { Team = teams[index] }
+					: new PlayerAI(index + 1, version, 0, decisions) { Team = teams[index] })));
 
 		/// <summary>Goes on with a saved game (#95).</summary>
 		public static GameplayScreen ForSavedGame(ILoggerFactory logging, SaveStore store, string name) =>
