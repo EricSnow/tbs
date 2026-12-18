@@ -609,6 +609,10 @@ or contains characters that can't be used in a file name.</value>
     <value>Day {0}</value>
     <comment>{0} = turn number</comment>
   </data>
+  <data name="Hud_TeamPlayerMoney" xml:space="preserve">
+    <value>Player {0} ({1}): {2}</value>
+    <comment>{0} = player number, {1} = team name (Team_*), {2} = amount of money (the currency symbol is added by the game)</comment>
+  </data>
   <data name="Hud_PlayerMoney" xml:space="preserve">
     <value>Player {0}: {1}</value>
     <comment>{0} = player number, {1} = amount of money (the currency symbol is added by the game)</comment>
@@ -660,6 +664,39 @@ or contains characters that can't be used in a file name.</value>
   <data name="GameOver_Win" xml:space="preserve">
     <value>Player {0} wins on day {1}!</value>
     <comment>{0} = player number, {1} = turn number</comment>
+  </data>
+  <data name="GameOver_TeamWin" xml:space="preserve">
+    <value>The {0} win on day {1}!</value>
+    <comment>{0} = team name (Team_*), {1} = turn number</comment>
+  </data>
+  <data name="Teams_Title" xml:space="preserve">
+    <value>Teams</value>
+    <comment>Title of the screen where each player's team is chosen</comment>
+  </data>
+  <data name="Teams_Player" xml:space="preserve">
+    <value>Player {0} ({1}): {2}</value>
+    <comment>{0} = player number, {1} = colour name, {2} = team name (Team_*)</comment>
+  </data>
+  <data name="Teams_OneSide" xml:space="preserve">
+    <value>At least two sides are needed to play:
+put someone on another team, or on no team.</value>
+    <comment>Shown instead of starting a game with everyone on the same team</comment>
+  </data>
+  <data name="Team_None" xml:space="preserve">
+    <value>No team</value>
+    <comment>Shown for a player on no team</comment>
+  </data>
+  <data name="Team_Eagles" xml:space="preserve">
+    <value>Eagles</value>
+  </data>
+  <data name="Team_Cobras" xml:space="preserve">
+    <value>Cobras</value>
+  </data>
+  <data name="Team_Wolves" xml:space="preserve">
+    <value>Wolves</value>
+  </data>
+  <data name="Team_Bears" xml:space="preserve">
+    <value>Bears</value>
   </data>
   <data name="GameOver_Draw" xml:space="preserve">
     <value>Draw on day {0}.</value>

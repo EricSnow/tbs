@@ -80,15 +80,28 @@ namespace TBS.Core.Maps
 		}
 
 		/// <summary>
+		/// Whether a player's units can capture the building: not one of their own side's
+		/// (#127), nor the neutral headquarters of an ally who is still playing, since taking
+		/// it would defeat them. Only its home player can win that one back.
+		/// </summary>
+		internal bool CanBeCapturedBy(Player player)
+		{
+			if (Player != null)
+				return !player.IsFriendOf(Player);
+			return HomePlayer == null || HomePlayer == player || HomePlayer.Defeated || !player.IsFriendOf(HomePlayer);
+		}
+
+		/// <summary>
 		/// A unit captures the building (#77). An enemy's building becomes neutral, and
 		/// is marked <see cref="Neutralized"/>. A neutral building becomes the unit's
 		/// player's, and when it is another player's headquarters, that player is
-		/// defeated. A player can take their own neutral headquarters back.
+		/// defeated. A player can take their own neutral headquarters back. Does nothing
+		/// when it isn't theirs to capture (see <see cref="CanBeCapturedBy"/>).
 		/// </summary>
 		internal void Capture(Unit capturing)
 		{
 			var player = capturing.Player;
-			if (Player == player)
+			if (!CanBeCapturedBy(player))
 				return;
 			if (Player != null)
 			{

@@ -156,12 +156,12 @@ namespace TBS.Core.Players
 			return bought;
 		}
 
-		/// <summary>Buildings a player doesn't own yet.</summary>
+		/// <summary>Buildings a player can capture.</summary>
 		private static IEnumerable<Building> Targets(Player player, Building[,] buildings)
 		{
 			for (var y = 0; y < buildings.GetLength(0); ++y)
 				for (var x = 0; x < buildings.GetLength(1); ++x)
-					if (buildings[y, x] != null && buildings[y, x].Player != player)
+					if (buildings[y, x] != null && buildings[y, x].CanBeCapturedBy(player))
 						yield return buildings[y, x];
 		}
 

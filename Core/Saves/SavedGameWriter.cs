@@ -46,7 +46,8 @@ namespace TBS.Core.Saves
 			player.Money,
 			player.IsAI,
 			player is PlayerAI ai && ai.BoughtCaptureUnitThisTurn,
-			player.Defeated ? player.DefeatReason : null);
+			player.Defeated ? player.DefeatReason : null,
+			player.Team == Team.None ? null : player.Team.ToString());
 
 		private static SavedBuilding Save(Building building) => new SavedBuilding(
 			building.Type.ToString(),

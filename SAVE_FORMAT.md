@@ -13,8 +13,8 @@ Unit statistics are not in it: units are saved by type, so a loaded game uses th
   "day": 3,
   "currentPlayer": 1,
   "players": [
-    { "colour": 1, "money": 1000, "isAI": false, "boughtCaptureUnit": false, "defeatReason": null },
-    { "colour": 2, "money": 2000, "isAI": true, "boughtCaptureUnit": false, "defeatReason": null }
+    { "colour": 1, "money": 1000, "isAI": false, "boughtCaptureUnit": false, "defeatReason": null, "team": "Eagles" },
+    { "colour": 2, "money": 2000, "isAI": true, "boughtCaptureUnit": false, "defeatReason": null, "team": null }
   ],
   "terrain": [ "600", "000" ],
   "buildings": [
@@ -56,6 +56,7 @@ Every field is required, except `allowedUnits`. Player numbers start at 1; colum
 | `isAI` | Whether the computer plays it. |
 | `boughtCaptureUnit` | For the computer: whether it bought a unit that can capture on its last turn. It then waits a turn before buying another. |
 | `defeatReason` | Why the player is out, in the language the game was played in, or `null` while they are in. |
+| `team` | `Eagles`, `Cobras`, `Wolves` or `Bears`. `null`, or left out, when the player is on no team. |
 
 **Buildings**
 

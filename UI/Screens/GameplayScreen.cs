@@ -71,11 +71,14 @@ namespace TBS.UI.Screens
 		private readonly Dictionary<Color, Texture2D> _colors = new Dictionary<Color, Texture2D>();
 
 		/// <summary>Starts a new game on a map. Player 1 is human, the others are AI.</summary>
-		public static GameplayScreen ForMap(ILoggerFactory logging, string mapName) =>
+		/// <param name="logging">Where to get loggers.</param>
+		/// <param name="mapName">The map to play on.</param>
+		/// <param name="teams">Each player's team (#127), in turn order.</param>
+		public static GameplayScreen ForMap(ILoggerFactory logging, string mapName, IReadOnlyList<Team> teams) =>
 			new GameplayScreen(logging, (terrains, catalog, decisions) => new GameSession(
 				new MapStore(logging.CreateLogger<MapStore>()).Load(mapName, terrains, catalog, (index, version) => index == 0
-					? new Player(index + 1, version)
-					: new PlayerAI(index + 1, version, 0, decisions))));
+					? new Player(index + 1, version) { Team = teams[index] }
+					: new PlayerAI(index + 1, version, 0, decisions) { Team = teams[index] })));
 
 		/// <summary>Goes on with a saved game (#95).</summary>
 		public static GameplayScreen ForSavedGame(ILoggerFactory logging, SaveStore store, string name) =>
@@ -578,7 +581,7 @@ namespace TBS.UI.Screens
 			spriteBatch.DrawString(_font, day, topBar.Day, Color.White, 0f, Vector2.Zero, 1.0f, SpriteEffects.None, 0.91f);
 			for (var i = 0; i < _session.Players.Length; ++i)
 			{
-				var money = MoneyText(_session.Players[i]);
+				var money = MoneyLabel.For(_session.Players[i]);
 				spriteBatch.DrawString(_font, money, topBar.Money[i] + Vector2.One, Color.Black, 0f, Vector2.Zero, 1.0f, SpriteEffects.None, 0.90f);
 				spriteBatch.DrawString(_font, money, topBar.Money[i], Color.White, 0f, Vector2.Zero, 1.0f, SpriteEffects.None, 0.91f);
 			}
@@ -635,9 +638,6 @@ namespace TBS.UI.Screens
 				ScreenManager.FadeBackBufferToBlack(MathHelper.Lerp(1f - TransitionAlpha, 1f, _pauseAlpha / 2));
         }
 
-		private static string MoneyText(Player player) =>
-			string.Format(Strings.Hud_PlayerMoney, player.Number, player.Money) + " €";
-
 		/// <summary>
 		/// Lays out the HUD for the current window and fits the map into the space
 		/// left between the bars.
@@ -648,7 +648,7 @@ namespace TBS.UI.Screens
 			var topBar = HudLayout.LayoutTopBar(
 				viewport.Width,
 				_font.MeasureString(string.Format(Strings.Hud_Day, _session.Turn)).X,
-				_session.Players.Select(p => _font.MeasureString(MoneyText(p)).X).ToArray(),
+				_session.Players.Select(p => _font.MeasureString(MoneyLabel.For(p)).X).ToArray(),
 				_font.LineSpacing);
 			_view.Fit(HudLayout.MapArea(viewport.Bounds, topBar.Height, HudLayout.BottomBarHeight));
 			return topBar;

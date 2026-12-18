@@ -10,7 +10,7 @@ namespace TBS.Core.Pathfinding
 	/// The cheapest move cost from a unit's tile to every tile within a budget, found
 	/// with one Dijkstra flood fill instead of one A* search per tile (#12). The rules
 	/// match <see cref="AStar.FindPath"/>: impassable tiles are skipped, a move can pass
-	/// through units of its own player, and it can end on an enemy but not pass through one.
+	/// through units of its own side (allies included, #127), and it can end on an enemy but not pass through one.
 	/// </summary>
 	internal sealed class MovementRange
 	{
@@ -98,11 +98,11 @@ namespace TBS.Core.Pathfinding
 			}
 		}
 
-		/// <summary>Whether a unit of another player is on a tile, reachable or not.</summary>
+		/// <summary>Whether an enemy unit is on a tile, reachable or not; an ally's (#127) isn't one.</summary>
 		internal bool IsEnemy(Point tile)
 		{
 			var under = _units.At(tile);
-			return under != null && under.Player != _player;
+			return under != null && !_player.IsFriendOf(under.Player);
 		}
 	}
 }

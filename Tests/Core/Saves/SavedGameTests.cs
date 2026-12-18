@@ -29,14 +29,14 @@ namespace TBS.Tests.Core.Saves
 
 		/// <summary>
 		/// A game in the middle of player 1's turn with something of everything: cargo,
-		/// damaged, defending and moved units, a neutral mark, a taken headquarters and a
-		/// player who is out.
+		/// damaged, defending and moved units, a neutral mark, a taken headquarters, teams
+		/// and a player who is out.
 		/// </summary>
 		private static GameSession GameWithEverything()
 		{
-			var red = new Player(1, 4, 12300);
-			var blue = new PlayerAI(2, 2, 4500);
-			var green = new PlayerAI(3, 1, 700);
+			var red = new Player(1, 4, 12300) { Team = Team.Eagles };
+			var blue = new PlayerAI(2, 2, 4500) { Team = Team.Wolves };
+			var green = new PlayerAI(3, 1, 700) { Team = Team.Wolves };
 			var board = new Board(8, 6, red, blue, green).Set(0, 5, "Sea").Set(1, 5, "Reef").Set(2, 5, "Beach").Set(7, 0, "Mountain");
 			board.AddBuilding(BuildingType.Headquarter, red, 0, 0);
 			board.AddBuilding(BuildingType.Headquarter, blue, 7, 5);
@@ -87,6 +87,7 @@ namespace TBS.Tests.Core.Saves
 			Assert.IsTrue(session.Units.Any(u => u.Life < Unit.MaxLife));
 			Assert.IsTrue(session.Units.Any(u => u.Ammo != u.Definition.Ammo));
 			Assert.IsTrue(session.Players[2].Defeated);
+			CollectionAssert.AreEqual(new[] { Team.Eagles, Team.Wolves, Team.Wolves }, session.Players.Select(p => p.Team).ToArray());
 			Assert.AreSame(session.Players[1], session.Players[1].Headquarter.HomePlayer);
 			Assert.AreSame(session.Players[0], session.Players[2].Headquarter.Player);
 			Assert.AreSame(session.Players[0], session.Buildings[3, 3].NeutralizedBy);
@@ -280,6 +281,9 @@ namespace TBS.Tests.Core.Saves
 			yield return Case("must be a human", s => WithPlayer(s, 0, p => p with { DefeatReason = "Lost." }));
 			yield return Case("player 2 has an unknown colour", s => WithPlayer(s, 1, p => p with { Colour = 0 }));
 			yield return Case("player 2 has an unknown colour", s => WithPlayer(s, 1, p => p with { Colour = 6 }));
+
+			yield return Case("player 1 is on an unknown team \"Foxes\"", s => WithPlayer(s, 0, p => p with { Team = "Foxes" }));
+			yield return Case("player 2 is on an unknown team \"1\"", s => WithPlayer(s, 1, p => p with { Team = "1" }));
 
 			yield return Case("the map is empty", s => s with { Terrain = Array.Empty<string>() });
 			yield return Case("the map is empty", s => s with { Terrain = new[] { "", "" } });

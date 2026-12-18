@@ -19,7 +19,7 @@ namespace TBS.Tests.Core.Saves
 			lines.Add("allowed units: " + string.Join(", ", session.Catalog.AllowedTypes));
 			foreach (var p in session.Players)
 			{
-				lines.Add($"player {p.Number}: {p.GetType().Name}, colour {p.Version}, money {p.Money}, AI {p.IsAI}, defeated {p.Defeated} {p.DefeatReason}, HQ {At(p.Headquarter)}, bought {(p as PlayerAI)?.BoughtCaptureUnitThisTurn}");
+				lines.Add($"player {p.Number}: {p.GetType().Name}, colour {p.Version}, team {p.Team}, money {p.Money}, AI {p.IsAI}, defeated {p.Defeated} {p.DefeatReason}, HQ {At(p.Headquarter)}, bought {(p as PlayerAI)?.BoughtCaptureUnitThisTurn}");
 				lines.Add("  buildings: " + string.Join(" ", p.Buildings.Select(At)));
 				lines.AddRange(p.Units.Select(u => "  " + Of(u)));
 			}
