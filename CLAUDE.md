@@ -15,7 +15,7 @@ Guidance for Claude sessions working on **TBS**, a turn-based strategy game. Sha
   - **Game rules** (`TBS.Core`): `Units/` (`Unit`, `UnitDefinition`, `UnitCatalog`), `Maps/` (`Map`, `MapStore`, `MapDocument`, `MapChecks`, `Terrain`, `Building`, `GameData`), `Players/` (`Player`, `PlayerAI`, `AIPurchasing`, `AITransport`), `Session/` (`GameSession`, and one `IUnitAction` class per unit menu action in `Session/Actions/`), `Saves/` (`SaveStore`, `SavedGame`), `Editor/` (`EditorTools`), `Pathfinding/` (`AStar`), plus `IO/`, `Settings/` and `Localization/`. Must be testable without a window.
   - **AI decisions** (`TBS.AI`): each `IDecision<TRequest, TResponse>` turns a plain-data request into a response; `DecisionFactory` creates them by name; a `DecisionHandler<TResponse>` (template method) carries responses out in the game (for example `AIPurchasing` / `PurchaseHandler`). Keep game types out of `TBS.AI`.
   - **UI logic** (`TBS.UI`, unit-tested):
-    - `Layout/`: `BoardView`, `HudLayout`, `EditorPalette`, `ContextMenuLayout`, `MenuPointer`, `MessageBoxLayout`.
+    - `Layout/`: `BoardView`, `HudLayout`, `EditorPalette`, `ContextMenuLayout`, `MenuPointer`, `MessageBoxLayout`, `ChecklistLayout`.
     - `Rendering/`: `Sprite`, `TerrainSprites`, `UnitAnimations`, `UnitColours`, `UnitSheets`, `UnitSpriteFiles`.
     - `Input/`: `MouseTracker`, `KeyboardTracker`, `IInputDevices`, `IGameActivity`.
     - In the root: `BoardInteraction` (what clicks on the battle map do), `ContextMenuLabels`, `DebugOverlay`, `DisplayResolutions`, `DisplayChoice`, `DisplayChangeCountdown`, `Cycle`.
