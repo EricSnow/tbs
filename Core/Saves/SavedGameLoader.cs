@@ -37,10 +37,20 @@ namespace TBS.Core.Saves
 			var terrains = CreateTerrains(saved.Terrain, terrainTypes);
 			var buildings = CreateBuildings(saved.Buildings, players, terrains);
 			var units = CreateUnits(saved, players, terrains, catalog);
-			return new GameSession(players, terrains, buildings, units, catalog, saved.Day, saved.CurrentPlayer)
+			return new GameSession(players, terrains, buildings, units, Limit(catalog, saved.AllowedUnits), saved.Day, saved.CurrentPlayer)
 			{
 				MapName = saved.Map,
 			};
+		}
+
+		/// <summary>The unit types to play with, of which only the allowed ones can be bought; null allows them all.</summary>
+		private static UnitCatalog Limit(UnitCatalog catalog, IReadOnlyList<string> allowed)
+		{
+			if (allowed == null)
+				return catalog;
+			foreach (var type in allowed)
+				Check(catalog.IsKnown(type), $"unknown allowed unit \"{type}\"");
+			return catalog.AllowingOnly(allowed);
 		}
 
 		private static void CheckNothingMissing(SavedGame saved)

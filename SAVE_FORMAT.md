@@ -25,17 +25,18 @@ Unit statistics are not in it: units are saved by type, so a loaded game uses th
     { "type": "Infantry", "owner": 1, "x": 0, "y": 0, "life": 80, "ammo": -1, "gas": 50, "moved": false, "defending": false, "cargo": [] },
     { "type": "Tank", "owner": 2, "x": 2, "y": 1, "life": 60, "ammo": 5, "gas": 50, "moved": false, "defending": true, "cargo": [] }
   ],
-  "unitsOnMap": [ 2, 0 ]
+  "unitsOnMap": [ 2, 0 ],
+  "allowedUnits": [ "Infantry", "Tank" ]
 }
 ```
 
 ## Fields
 
-Every field is required, except `team`. Player numbers start at 1; columns (`x`), rows (`y`) and indexes start at 0.
+Every field is required, except `allowedUnits`. Player numbers start at 1; columns (`x`), rows (`y`) and indexes start at 0.
 
 | Field | Meaning |
 | --- | --- |
-| `version` | Version of this format, now 2. Version 1 had no `team`. |
+| `version` | Version of this format, now 2. Version 1 had no `allowedUnits`. |
 | `map` | The title of the map the game started from, used to suggest a name when it is saved again. The map itself is in the fields below. |
 | `day` | The day, from 1. |
 | `currentPlayer` | Whose turn it is: always a human player who is still in the game. |
@@ -44,6 +45,7 @@ Every field is required, except `team`. Player numbers start at 1; columns (`x`)
 | `buildings` | Each player's buildings in the order they got them, then the neutral ones. |
 | `units` | Each player's units in the order they got them, including those aboard a carrier. |
 | `unitsOnMap` | Indexes in `units` of the units on the map. Every other unit is in one carrier's `cargo`. |
+| `allowedUnits` | The only units that can be bought, by their names in `Units.json`. `null`, or left out, when the map allows them all. |
 
 **Players**
 

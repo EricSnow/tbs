@@ -58,6 +58,12 @@ namespace TBS.UI.Screens
         }
 
 
+        /// <summary>
+        /// Gets or sets the size of the text, for menus with more entries than fit at full size (1).
+        /// </summary>
+        public float Scale { get; set; } = 1;
+
+
         #endregion
 
 		#region Events
@@ -162,7 +168,7 @@ namespace TBS.UI.Screens
             var origin = new Vector2(0, font.LineSpacing / 2f);
 
 			spriteBatch.DrawString(font, _text, _position - new Vector2(GetWidth(screen) * (scale - 1) / 2f, 0), color, 0,
-                                   origin, scale, SpriteEffects.None, 0);
+                                   origin, scale * Scale, SpriteEffects.None, 0);
         }
 
 
@@ -171,7 +177,7 @@ namespace TBS.UI.Screens
         /// </summary>
         public virtual int GetHeight(MenuScreen screen)
         {
-            return screen.ScreenManager.Font.LineSpacing;
+            return (int)(screen.ScreenManager.Font.LineSpacing * Scale);
         }
 
 
@@ -180,7 +186,7 @@ namespace TBS.UI.Screens
         /// </summary>
         public virtual int GetWidth(MenuScreen screen)
         {
-            return (int)screen.ScreenManager.Font.MeasureString(Text).X;
+            return (int)(screen.ScreenManager.Font.MeasureString(Text).X * Scale);
         }
 
 

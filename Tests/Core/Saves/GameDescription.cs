@@ -16,6 +16,7 @@ namespace TBS.Tests.Core.Saves
 		public static string Of(GameSession session)
 		{
 			var lines = new List<string> { $"{session.MapName}, day {session.Turn}, player {session.CurrentPlayerNumber}, over: {session.IsGameOver} {session.GameOverMessage}" };
+			lines.Add("allowed units: " + string.Join(", ", session.Catalog.AllowedTypes));
 			foreach (var p in session.Players)
 			{
 				lines.Add($"player {p.Number}: {p.GetType().Name}, colour {p.Version}, team {p.Team}, money {p.Money}, AI {p.IsAI}, defeated {p.Defeated} {p.DefeatReason}, HQ {At(p.Headquarter)}, bought {(p as PlayerAI)?.BoughtCaptureUnitThisTurn}");
