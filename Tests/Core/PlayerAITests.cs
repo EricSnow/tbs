@@ -319,6 +319,21 @@ namespace TBS.Tests.Core
 			Assert.IsTrue(tank.Defending);
 		}
 
+		[TestMethod]
+		[DataRow(4, 0, 4, 8, true)]
+		[DataRow(0, 4, 8, 4, false)]
+		public void Think_WithTwoEnemyHeadquarters_AdvancesOnTheLowestThenTheLeftmost(int x1, int y1, int x2, int y2, bool second)
+		{
+			var tank = _board.AddUnit("Tank", _ai, 4, 4);
+			_board.AddBuilding(BuildingType.Headquarter, _human, x1, y1);
+			_board.AddBuilding(BuildingType.Headquarter, new Player(3, 3), x2, y2);
+
+			Think();
+
+			var target = second ? new Point(x2, y2) : new Point(x1, y1);
+			Assert.AreEqual(1, System.Math.Abs(tank.Position.X - target.X) + System.Math.Abs(tank.Position.Y - target.Y));
+		}
+
 		/// <summary>
 		/// A one-tile corridor along the top row, the rest sea, with the enemy
 		/// headquarters at its far end and an enemy Fighter on it, which a Tank can't hit.
