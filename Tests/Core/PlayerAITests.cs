@@ -334,6 +334,45 @@ namespace TBS.Tests.Core
 			Assert.AreEqual(1, System.Math.Abs(tank.Position.X - target.X) + System.Math.Abs(tank.Position.Y - target.Y));
 		}
 
+		// ----- Neutral headquarters (#133)
+
+		[TestMethod]
+		public void Think_AdvancesOnAPlayerStillInTheGame_NotOnTheHeadquartersOfOneWhoIsOut()
+		{
+			var tank = _board.AddUnit("Tank", _ai, 4, 4);
+			_board.AddBuilding(BuildingType.Headquarter, _human, 4, 0);
+			var beaten = new Player(3, 3);
+			_board.AddBuilding(BuildingType.Headquarter, beaten, 4, 8).Player = null;
+			beaten.Defeat("out");
+
+			Think();
+
+			Assert.AreEqual(new Point(4, 1), tank.Position);
+		}
+
+		[TestMethod]
+		public void Think_WithOnlyAHeadquartersNobodyStartedWith_StaysAndDefends()
+		{
+			var tank = _board.AddUnit("Tank", _ai, 4, 4);
+			_board.AddBuilding(BuildingType.Headquarter, null, 4, 8);
+
+			Think();
+
+			Assert.AreEqual(new Point(4, 4), tank.Position);
+			Assert.IsTrue(tank.Defending);
+		}
+
+		[TestMethod]
+		public void Think_AHeadquartersMadeNeutral_WhoseOwnerIsStillInTheGame_IsStillAdvancedOn()
+		{
+			var tank = _board.AddUnit("Tank", _ai, 4, 4);
+			_board.AddBuilding(BuildingType.Headquarter, _human, 4, 8).Player = null;
+
+			Think();
+
+			Assert.AreEqual(new Point(4, 7), tank.Position, "taking it still beats its player");
+		}
+
 		/// <summary>
 		/// A one-tile corridor along the top row, the rest sea, with the enemy
 		/// headquarters at its far end and an enemy Fighter on it, which a Tank can't hit.

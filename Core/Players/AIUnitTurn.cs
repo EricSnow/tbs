@@ -196,7 +196,7 @@ namespace TBS.Core.Players
 		{
 			// The lowest one on the map, then the leftmost; an ally's doesn't count (#127).
 			var headquarters = Buildings
-				.Where(b => b.Type == BuildingType.Headquarter && b.CanBeCapturedBy(_unit.Player))
+				.Where(b => b.Type == BuildingType.Headquarter && b.CanBeCapturedBy(_unit.Player) && IsWorthAdvancingOn(b))
 				.OrderByDescending(b => b.Position.Y)
 				.FirstOrDefault();
 			if (headquarters == null)
@@ -205,6 +205,13 @@ namespace TBS.Core.Players
 				? TileTowardsHome()
 				: TileTowards(headquarters.Position));
 		}
+
+		/// <summary>
+		/// Whether somebody still has a headquarters to lose: its owner or, when it was just
+		/// made neutral, the player who started with it, unless they are out of the game.
+		/// </summary>
+		private static bool IsWorthAdvancingOn(Building headquarters) =>
+			headquarters.Player != null || headquarters.HomePlayer?.Defeated == false;
 
 		/// <summary>The furthest tile towards an enemy headquarters that the unit can stop on this turn, or null.</summary>
 		private Point? TileTowards(Point headquarters)
