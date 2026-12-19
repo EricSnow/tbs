@@ -163,6 +163,50 @@ Esc = cancel</value>
   <data name="AISpeed_Normal" xml:space="preserve">
     <value>Normal</value>
   </data>
+  <data name="Options_Skin" xml:space="preserve">
+    <value>Skin: {0}</value>
+    <comment>The player's own pictures for the game (#139). {0} = the skin's name, or Options_SkinDefault</comment>
+  </data>
+  <data name="Options_SkinDefault" xml:space="preserve">
+    <value>Default</value>
+    <comment>The game's own pictures, without a skin</comment>
+  </data>
+  <data name="Options_NewSkin" xml:space="preserve">
+    <value>New skin from default</value>
+    <comment>Makes a skin with a copy of the game's pictures</comment>
+  </data>
+  <data name="Options_OpenSkinsFolder" xml:space="preserve">
+    <value>Open skins folder</value>
+    <comment>Shows the folder in Windows Explorer</comment>
+  </data>
+  <data name="NewSkin_Title" xml:space="preserve">
+    <value>New skin</value>
+  </data>
+  <data name="NewSkin_DefaultName" xml:space="preserve">
+    <value>My skin</value>
+    <comment>Name suggested for a new skin. Must be a valid folder name</comment>
+  </data>
+  <data name="NewSkin_AlreadyExists" xml:space="preserve">
+    <value>You already have a skin named "{0}".</value>
+    <comment>{0} = the skin's name</comment>
+  </data>
+  <data name="NewSkin_Created" xml:space="preserve">
+    <value>The skin "{0}" is ready.
+It has a copy of every picture in the game:
+change those you want and delete the rest,
+then choose the skin in Options.</value>
+    <comment>{0} = the skin's name</comment>
+  </data>
+  <data name="Error_CreateSkin" xml:space="preserve">
+    <value>Could not create the skin:
+{0}</value>
+    <comment>{0} = error details</comment>
+  </data>
+  <data name="Error_OpenSkinsFolder" xml:space="preserve">
+    <value>Could not open the skins folder:
+{0}</value>
+    <comment>{0} = error details</comment>
+  </data>
   <data name="Options_ResetDefaults" xml:space="preserve">
     <value>Reset to defaults</value>
   </data>

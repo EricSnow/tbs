@@ -152,6 +152,41 @@ Esc = cancelar</value>
   <data name="AISpeed_Normal" xml:space="preserve">
     <value>Normal</value>
   </data>
+  <data name="Options_Skin" xml:space="preserve">
+    <value>Aspecto: {0}</value>
+  </data>
+  <data name="Options_SkinDefault" xml:space="preserve">
+    <value>Predeterminado</value>
+  </data>
+  <data name="Options_NewSkin" xml:space="preserve">
+    <value>Nuevo aspecto</value>
+  </data>
+  <data name="Options_OpenSkinsFolder" xml:space="preserve">
+    <value>Abrir la carpeta de aspectos</value>
+  </data>
+  <data name="NewSkin_Title" xml:space="preserve">
+    <value>Nuevo aspecto</value>
+  </data>
+  <data name="NewSkin_DefaultName" xml:space="preserve">
+    <value>Mi aspecto</value>
+  </data>
+  <data name="NewSkin_AlreadyExists" xml:space="preserve">
+    <value>Ya tienes un aspecto llamado «{0}».</value>
+  </data>
+  <data name="NewSkin_Created" xml:space="preserve">
+    <value>El aspecto «{0}» está listo.
+Tiene una copia de cada imagen del juego:
+cambia las que quieras, borra las demás
+y elígelo en las opciones.</value>
+  </data>
+  <data name="Error_CreateSkin" xml:space="preserve">
+    <value>No se pudo crear el aspecto:
+{0}</value>
+  </data>
+  <data name="Error_OpenSkinsFolder" xml:space="preserve">
+    <value>No se pudo abrir la carpeta de aspectos:
+{0}</value>
+  </data>
   <data name="Options_ResetDefaults" xml:space="preserve">
     <value>Restablecer opciones</value>
   </data>

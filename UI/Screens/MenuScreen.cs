@@ -17,6 +17,9 @@ namespace TBS.UI.Screens
     {
         #region Fields
 
+        /// <summary>The middle of the first entry, from the top of the screen.</summary>
+        private protected const int FirstEntryY = 175;
+
         readonly List<MenuEntry> _menuEntries = new List<MenuEntry>();
         int _selectedEntry;
 		readonly string _menuTitle;
@@ -225,8 +228,8 @@ namespace TBS.UI.Screens
             // the movement slow down as it nears the end).
             var transitionOffset = (float)Math.Pow(TransitionPosition, 2);
 
-            // start at Y = 175; each X value is generated per entry
-            var position = new Vector2(0f, 175f);
+            // each X value is generated per entry
+            var position = new Vector2(0f, FirstEntryY);
 
             // update each menu entry's location in turn
             foreach (var menuEntry in _menuEntries)
