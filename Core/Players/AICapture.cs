@@ -70,7 +70,7 @@ namespace TBS.Core.Players
 			{
 				if (unit.Player.IsFriendOf(enemy.Player) || enemy.Life <= 0 || enemy.Damage(unit, terrain, buildings) <= 0)
 					return false;
-				var distance = Math.Abs(enemy.Position.X - tile.X) + Math.Abs(enemy.Position.Y - tile.Y);
+				var distance = TileDistance.Steps(enemy.Position, tile);
 				return enemy.CanMoveAndAttack()
 					? distance <= enemy.MovingDistance + enemy.RangeMax
 					: distance >= enemy.RangeMin && distance <= enemy.RangeMax;
@@ -105,7 +105,7 @@ namespace TBS.Core.Players
 			var candidates = buildings.Cast<Building>()
 				.Where(b => b != null && b.CanBeCapturedBy(unit.Player) && !claimed.Contains(b) && !friends.Contains(b.Position)
 					&& b.Position != unit.Position)
-				.Select(b => (Building: b, Tiles: Math.Abs(b.Position.X - start.X) + Math.Abs(b.Position.Y - start.Y)))
+				.Select(b => (Building: b, Tiles: TileDistance.Steps(b.Position, start)))
 				.OrderBy(c => c.Tiles)
 				.ThenBy(c => c.Building.Position.Y)
 				.ThenBy(c => c.Building.Position.X);

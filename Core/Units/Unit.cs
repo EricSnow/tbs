@@ -349,7 +349,7 @@ namespace TBS.Core.Units
 						tiles.Add(new Point(x, y));
 				}
 			var ordered = tiles
-				.OrderBy(t => Math.Max(Math.Abs(t.X - from.X), Math.Abs(t.Y - from.Y)))
+				.OrderBy(t => TileDistance.Around(t, from))
 				.ThenBy(t => t.Y)
 				.ThenBy(t => t.X)
 				.ToList();
@@ -494,7 +494,7 @@ namespace TBS.Core.Units
 
 		/// <summary>Whether another unit is on one of the four tiles next to this one; diagonals don't count.</summary>
 		private bool IsNextTo(Unit other) =>
-			Math.Abs(Position.X - other.Position.X) + Math.Abs(Position.Y - other.Position.Y) == 1;
+			TileDistance.Steps(Position, other.Position) == 1;
 
 		/// <summary>
 		/// Checks if an unit is in immediate range, meaning that no move is required to attack.
@@ -506,8 +506,7 @@ namespace TBS.Core.Units
 		/// <summary>Whether the unit, standing on one tile, has another tile in its attack range.</summary>
 		private bool InRange(Point from, Point target)
 		{
-			var diff = Math.Abs(from.Y - target.Y)
-					   + Math.Abs(from.X - target.X);
+			var diff = TileDistance.Steps(from, target);
 			return diff >= RangeMin && diff <= RangeMax;
 		}
 
@@ -540,9 +539,9 @@ namespace TBS.Core.Units
 					var tile = new Point(x, y);
 					if (tile != reach.Start && !CanMoveToAttackFrom(tile, reach))
 						continue;
-					var distance = Math.Abs(target.X - x) + Math.Abs(target.Y - y);
+					var distance = TileDistance.Steps(target, tile);
 					if (distance >= RangeMin && distance <= RangeMax)
-						return new Point(x, y);
+						return tile;
 				}
 			return null;
 		}

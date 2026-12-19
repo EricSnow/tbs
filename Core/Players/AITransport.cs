@@ -71,15 +71,15 @@ namespace TBS.Core.Players
 		internal static void MoveLoaded(Unit carrier, Terrain[,] terrain, Building[,] buildings, List<Unit> allUnits)
 		{
 			var target = Targets(carrier.Player, buildings)
-				.OrderBy(b => Distance(b.Position, carrier.Position))
+				.OrderBy(b => TileDistance.Around(b.Position, carrier.Position))
 				.Select(b => (Point?)b.Position)
 				.FirstOrDefault();
 			var tiles = ReachableTiles(carrier, terrain, allUnits);
 			var best = target.HasValue
-				? tiles.OrderBy(t => Distance(t.Tile, target.Value)).ThenBy(t => t.Cost).First().Tile
+				? tiles.OrderBy(t => TileDistance.Around(t.Tile, target.Value)).ThenBy(t => t.Cost).First().Tile
 				: carrier.Position;
 
-			if (!target.HasValue || Distance(best, target.Value) <= Unit.DropDistance + 1)
+			if (!target.HasValue || TileDistance.Around(best, target.Value) <= Unit.DropDistance + 1)
 			{
 				var plan = carrier.PlanDrop(best, terrain, allUnits);
 				if (plan.Count > 0)
@@ -110,12 +110,12 @@ namespace TBS.Core.Players
 					&& carrier.Definition.CanCarryType(u.Type)
 					&& u.Definition.CarrySize <= carrier.Definition.CarryCapacity
 					&& NeedsLift(u, terrain, buildings, allUnits))
-				.OrderBy(u => Distance(u.Position, carrier.Position))
+				.OrderBy(u => TileDistance.Around(u.Position, carrier.Position))
 				.FirstOrDefault();
 			if (waiting == null)
 				return null;
 			return ReachableTiles(carrier, terrain, allUnits)
-				.OrderBy(t => Distance(t.Tile, waiting.Position))
+				.OrderBy(t => TileDistance.Around(t.Tile, waiting.Position))
 				.ThenBy(t => t.Cost)
 				.First().Tile;
 		}
@@ -182,8 +182,5 @@ namespace TBS.Core.Players
 				}
 			return tiles;
 		}
-
-		/// <summary>Distance in tiles, a diagonal step counting as one, as for dropping.</summary>
-		internal static int Distance(Point a, Point b) => Math.Max(Math.Abs(a.X - b.X), Math.Abs(a.Y - b.Y));
 	}
 }

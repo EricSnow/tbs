@@ -246,12 +246,10 @@ namespace TBS.Core.Session
 			for (var y = Math.Max(from.Y - unit.RangeMax, 0); y <= Math.Min(from.Y + unit.RangeMax, Height - 1); ++y)
 				for (var x = Math.Max(from.X - unit.RangeMax, 0); x <= Math.Min(from.X + unit.RangeMax, Width - 1); ++x)
 				{
-					var distance = Math.Abs(from.Y - y) + Math.Abs(from.X - x);
+					var tile = new Point(x, y);
+					var distance = TileDistance.Steps(from, tile);
 					if (distance >= unit.RangeMin && distance <= unit.RangeMax)
-					{
-						var tile = new Point(x, y);
 						attacks[y, x] = reach.IsEnemy(tile) && unit.CanHurt(reach.UnitAt(tile)) ? 2 : 1;
-					}
 				}
 		}
 

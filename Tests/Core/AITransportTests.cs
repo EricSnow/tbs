@@ -155,7 +155,7 @@ namespace TBS.Tests.Core
 
 			Think();
 
-			Assert.AreEqual(6, AITransport.Distance(rig.Position, Point.Zero), "a full move towards the city");
+			Assert.AreEqual(6, TileDistance.Around(rig.Position, Point.Zero), "a full move towards the city");
 			Assert.IsTrue(rig.Position.X > 0);
 			Assert.AreSame(rig, infantry.Carrier);
 			Assert.AreEqual(rig.Position, infantry.Position);
@@ -176,11 +176,11 @@ namespace TBS.Tests.Core
 
 			Think();
 
-			Assert.IsTrue(AITransport.Distance(rig.Position, new Point(9, 0)) <= Unit.DropDistance + 1);
+			Assert.IsTrue(TileDistance.Around(rig.Position, new Point(9, 0)) <= Unit.DropDistance + 1);
 			Assert.AreEqual(0, rig.Cargo.Count);
 			CollectionAssert.IsSubsetOf(new[] { infantry, mech }, _board.Units);
 			Assert.IsTrue(infantry.Moved && mech.Moved, "dropped units are done for the turn");
-			Assert.IsTrue(AITransport.Distance(infantry.Position, rig.Position) <= Unit.DropDistance);
+			Assert.IsTrue(TileDistance.Around(infantry.Position, rig.Position) <= Unit.DropDistance);
 		}
 
 		[TestMethod]
@@ -193,7 +193,7 @@ namespace TBS.Tests.Core
 
 			Think();
 
-			Assert.IsTrue(AITransport.Distance(rig.Position, infantry.Position) < 12);
+			Assert.IsTrue(TileDistance.Around(rig.Position, infantry.Position) < 12);
 			Assert.IsTrue(rig.Defending);
 		}
 

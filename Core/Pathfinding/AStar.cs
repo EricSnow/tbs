@@ -1,5 +1,4 @@
-﻿using System;
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using Microsoft.Xna.Framework;
 using TBS.Core.Maps;
 using TBS.Core.Units;
@@ -18,12 +17,6 @@ namespace TBS.Core.Pathfinding
 			_levelWidth = map.GetLength(1);
 			_levelHeight = map.GetLength(0);
 			InitializeSearchNodes(map, units, unit);
-		}
-
-		private static float Heuristic(Point point1, Point point2)
-		{
-			return Math.Abs(point1.X - point2.X) +
-				   Math.Abs(point1.Y - point2.Y);
 		}
 
 		private void InitializeSearchNodes(Terrain[,] map, List<Unit> units, Unit unit)
@@ -134,7 +127,7 @@ namespace TBS.Core.Pathfinding
 			var endNode = _searchNodes[endPoint.X, endPoint.Y];
 
 			startNode.InOpenList = true;
-			startNode.DistanceToGoal = Heuristic(startPoint, endPoint);
+			startNode.DistanceToGoal = TileDistance.Steps(startPoint, endPoint);
 			startNode.DistanceTraveled = initialDistance;
 			_openList.Add(startNode);
 
@@ -151,7 +144,7 @@ namespace TBS.Core.Pathfinding
 						if (neighbor == null || neighbor.Weight < 0)
 							continue;
 						var distanceTraveled = currentNode.DistanceTraveled + neighbor.Weight;
-						var heuristic = Heuristic(neighbor.Position, endPoint);
+						var heuristic = TileDistance.Steps(neighbor.Position, endPoint);
 						if (neighbor.InOpenList == false && neighbor.InClosedList == false)
 						{
 							neighbor.DistanceTraveled = distanceTraveled;
@@ -185,7 +178,7 @@ namespace TBS.Core.Pathfinding
 			var endNode = _searchNodes[endPoint.X, endPoint.Y];
 
 			startNode.InOpenList = true;
-			startNode.DistanceToGoal = Heuristic(startPoint, endPoint);
+			startNode.DistanceToGoal = TileDistance.Steps(startPoint, endPoint);
 			startNode.DistanceTraveled = initialDistance;
 			_openList.Add(startNode);
 
@@ -202,7 +195,7 @@ namespace TBS.Core.Pathfinding
 						if (neighbor == null || neighbor.Weight < 0)
 							continue;
 						var distanceTraveled = currentNode.DistanceTraveled + neighbor.Weight;
-						var heuristic = Heuristic(neighbor.Position, endPoint);
+						var heuristic = TileDistance.Steps(neighbor.Position, endPoint);
 						if (neighbor.InOpenList == false && neighbor.InClosedList == false)
 						{
 							neighbor.DistanceTraveled = distanceTraveled;
