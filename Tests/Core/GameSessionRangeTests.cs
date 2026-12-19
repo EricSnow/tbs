@@ -77,7 +77,7 @@ namespace TBS.Tests.Core
 		}
 
 		/// <summary>The last tile of the cheapest path to a tile, if the unit can get there this turn.</summary>
-		private static Node Reach(AStar search, Unit unit, int x, int y)
+		private static PathStep Reach(AStar search, Unit unit, int x, int y)
 		{
 			var path = search.FindPath(unit.Position, new Point(x, y));
 			return path != null && path.Last().DistanceTraveled <= unit.MovingDistance ? path.Last() : null;

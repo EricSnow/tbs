@@ -142,7 +142,7 @@ namespace TBS.Core.Session
 		public int[,] AvailableAttacks { get; private set; }
 
 		/// <summary>The path previewed from the selected unit to the cursor, or null.</summary>
-		public List<Node> MovePath { get; private set; }
+		public List<PathStep> MovePath { get; private set; }
 
 		/// <summary>Whether a tile position is on the map.</summary>
 		public bool IsOnMap(Point tile)
@@ -484,22 +484,18 @@ namespace TBS.Core.Session
 		}
 
 		/// <summary>The path to the cheapest tile to attack an enemy from, then onto the enemy's tile.</summary>
-		private List<Node> CheapestPathToAttack(Point target)
+		private List<PathStep> CheapestPathToAttack(Point target)
 		{
 			var unit = SelectedUnit;
-			var path = new List<Node>();
+			var path = new List<PathStep>();
 			if (CheapestTileToAttackFrom(target) is Point from && from != unit.Position)
 				path = new AStar(Terrains, Units, unit).FindPath(unit.Position, from);
 
 			// Made by hand, because the enemy may be on terrain this unit can't enter, such as a
 			// copter over the sea; a path search leaves that out.
-			path.Add(new Node
-			{
-				Position = target,
-				Occupied = true,
-				DistanceTraveled = (path.LastOrDefault()?.DistanceTraveled ?? 0)
-					+ Math.Max(0, unit.WeightFromType(Terrains[target.Y, target.X]))
-			});
+			var cost = (path.LastOrDefault()?.DistanceTraveled ?? 0)
+				+ Math.Max(0, unit.WeightFromType(Terrains[target.Y, target.X]));
+			path.Add(new PathStep(target, cost, Occupied: true, Friendly: false));
 			return path;
 		}
 
