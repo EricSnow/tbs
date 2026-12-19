@@ -11,6 +11,7 @@ using TBS.Core.Maps;
 using TBS.Core.Players;
 using TBS.Core.Session;
 using TBS.Core.Units;
+using TBS.UI.Rendering;
 
 // The UI culture is process-wide, so run tests one at a time.
 [assembly: DoNotParallelize]
@@ -38,6 +39,7 @@ namespace TBS.Tests
 		public static string MapsDirectory => Path.Combine(Directory, "Maps");
 		public static string LocalizationDirectory => Path.Combine(Directory, "Localization");
 		public static string AIDirectory => Path.Combine(Directory, "AI");
+		public static string ArtDirectory => Path.Combine(Directory, "Art");
 		public static string LoggingConfigFile => Path.Combine(Directory, "logging.json");
 
 		/// <summary>The units in Units.json, to look at or to change for a catalogue (see <see cref="CatalogWith"/>).</summary>
@@ -61,6 +63,12 @@ namespace TBS.Tests
 			units[type]["price"] = price;
 			return CatalogWith(units);
 		}
+
+		/// <summary>The list of pictures the game ships with.</summary>
+		public static ArtManifest Art() => ArtManifest.Parse(File.ReadAllText(Path.Combine(Directory, "art.json")));
+
+		/// <summary>One of those pictures' files.</summary>
+		public static string ArtFile(ArtPicture picture) => Path.Combine(ArtDirectory, picture.FileName.Replace('/', Path.DirectorySeparatorChar));
 
 		/// <summary>Unit types defined in Units.json.</summary>
 		public static IReadOnlyList<string> UnitTypes() => UnitsJson().Select(u => u.Key).ToList();

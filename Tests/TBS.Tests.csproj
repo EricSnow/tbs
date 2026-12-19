@@ -21,7 +21,8 @@
     <None Include="..\UI\Content\AI\*.json" Link="TestData\AI\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\UI\Content\logging.json" Link="TestData\logging.json" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\UI\Content\Maps\*.txt" Link="TestData\Maps\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
-    <None Include="..\UI\Content\Units\**\*.png" Link="TestData\Units\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\UI\Content\art.json" Link="TestData\art.json" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\UI\Content\**\*.png;..\UI\Content\**\*.jpg" Link="TestData\Art\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\Core\Localization\*.resx" Link="TestData\Localization\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

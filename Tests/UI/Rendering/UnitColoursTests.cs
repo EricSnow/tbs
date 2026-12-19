@@ -221,7 +221,7 @@ namespace TBS.Tests.UI.Rendering
 				}
 		}
 
-		private static readonly string ContentUnits = Path.Combine(AppContext.BaseDirectory, "TestData", "Units");
+		private static readonly string ContentUnits = Path.Combine(TestData.ArtDirectory, "Units");
 
 		/// <summary>
 		/// A texture's pixels as the game loads them, from the built content: the

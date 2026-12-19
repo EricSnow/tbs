@@ -15,7 +15,8 @@ namespace TBS.Core
 		internal const string MapExtension = ".txt";
 		internal const string SaveExtension = ".json";
 
-		internal static string ContentDirectory { get; } = Path.Combine(AppContext.BaseDirectory, "Content");
+		/// <summary>The data files and pictures that ship with the game.</summary>
+		public static string ContentDirectory { get; } = Path.Combine(AppContext.BaseDirectory, "Content");
 		/// <summary>The maps that ship with the game; the game never writes here.</summary>
 		internal static string MapsDirectory { get; } = Path.Combine(ContentDirectory, "Maps");
 

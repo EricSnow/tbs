@@ -11,14 +11,14 @@ namespace TBS.Core.IO
 	/// by hand, so comments and trailing commas are allowed, and every mistake is
 	/// reported with where it is.
 	/// </summary>
-	internal static class JsonDataFile
+	public static class JsonDataFile
 	{
 		/// <summary>Reads a file's text: <paramref name="read"/> turns its root into data.</summary>
 		/// <param name="json">The file's text.</param>
 		/// <param name="fileName">The file's name, for the message.</param>
 		/// <param name="read">Reads the root, which can't be used after it returns.</param>
 		/// <exception cref="InvalidDataException">The text isn't valid JSON, or <paramref name="read"/> refuses it.</exception>
-		internal static T Read<T>(string json, string fileName, Func<JsonElement, T> read)
+		public static T Read<T>(string json, string fileName, Func<JsonElement, T> read)
 		{
 			JsonDocument document;
 			try
@@ -42,7 +42,7 @@ namespace TBS.Core.IO
 		/// <param name="where">What the object is, for the message, such as "Units.json: unit 'Mech'".</param>
 		/// <param name="allowed">The names it may have; any when null.</param>
 		/// <exception cref="InvalidDataException">It isn't an object, or has a name twice or one that isn't allowed.</exception>
-		internal static IReadOnlyList<KeyValuePair<string, JsonElement>> Properties(JsonElement element, string where, IReadOnlyList<string> allowed = null)
+		public static IReadOnlyList<KeyValuePair<string, JsonElement>> Properties(JsonElement element, string where, IReadOnlyList<string> allowed = null)
 		{
 			if (element.ValueKind != JsonValueKind.Object)
 				throw new InvalidDataException($"{where} must be an object, {{ ... }}, not {element.GetRawText()}.");

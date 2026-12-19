@@ -1253,7 +1253,7 @@
 /processorParam:TextureFormat=Color
 /build:Units/Preview/TransHeli.png
 
-#begin Units/Preview/Wartank.png
+#begin Units/Preview/WarTank.png
 /importer:TextureImporter
 /processor:TextureProcessor
 /processorParam:ColorKeyColor=255,0,255,255
@@ -1263,7 +1263,7 @@
 /processorParam:ResizeToPowerOfTwo=False
 /processorParam:MakeSquare=False
 /processorParam:TextureFormat=Color
-/build:Units/Preview/Wartank.png
+/build:Units/Preview/WarTank.png
 
 #begin Units/Small/AntiAir.png
 /importer:TextureImporter
