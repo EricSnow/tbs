@@ -8,10 +8,15 @@ namespace TBS.Core.IO
 	/// The file operations the game uses. Code that reads or writes files takes an
 	/// <see cref="IFileSystem"/> so that tests can replace the disk with a fake.
 	/// </summary>
-	internal interface IFileSystem
+	public interface IFileSystem
 	{
+		/// <summary>Whether there is a file at a path.</summary>
 		bool FileExists(string path);
+
+		/// <summary>Whether there is a directory at a path.</summary>
 		bool DirectoryExists(string path);
+
+		/// <summary>Creates a directory, and those above it, unless it exists.</summary>
 		void CreateDirectory(string path);
 
 		/// <summary>Full paths of the files in a directory that match a pattern such as "*.txt".</summary>
@@ -20,8 +25,13 @@ namespace TBS.Core.IO
 		/// <summary>When a file was last written, in UTC.</summary>
 		DateTime GetLastWriteTimeUtc(string path);
 
+		/// <summary>The lines of a text file.</summary>
 		IEnumerable<string> ReadLines(string path);
+
+		/// <summary>Creates a text file, or replaces an existing one.</summary>
 		void WriteAllText(string path, string contents);
+
+		/// <summary>Deletes a file, if it exists.</summary>
 		void DeleteFile(string path);
 
 		/// <summary>Moves a file, replacing the destination if <paramref name="overwrite"/> is true.</summary>
