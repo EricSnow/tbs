@@ -7,6 +7,7 @@ The code, how to build and run it, and the license are in the [repository](https
 ## Update notes
 Every moderate or major change gets its own page, newest first:
 
+* 2026-12-19: [Skins with your own pictures](Update-2026%E2%80%9012%E2%80%9019-Skins-with-your-own-pictures)
 * 2026-12-18: [The AI no longer walks through enemies](Update-2026%E2%80%9012%E2%80%9018-The-AI-no-longer-walks-through-enemies)
 * 2026-12-18: [Choose which units a map allows](Update-2026%E2%80%9012%E2%80%9018-Choose-which-units-a-map-allows)
 * 2026-12-18: [Choose teams](Update-2026%E2%80%9012%E2%80%9018-Choose-teams)
