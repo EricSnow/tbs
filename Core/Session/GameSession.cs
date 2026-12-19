@@ -83,8 +83,7 @@ namespace TBS.Core.Session
 			Buildings = buildings;
 			Units = units;
 			Catalog = catalog;
-			Height = terrains.GetLength(0);
-			Width = terrains.GetLength(1);
+			Battlefield = new Battlefield(terrains, buildings, units);
 
 			AvailableMoves = new bool[Height, Width];
 			AvailableAttacks = new int[Height, Width];
@@ -96,9 +95,9 @@ namespace TBS.Core.Session
 		internal string MapName { get; init; } = string.Empty;
 
 		/// <summary>Map width in tiles.</summary>
-		public int Width { get; }
+		public int Width => Battlefield.Width;
 		/// <summary>Map height in tiles.</summary>
-		public int Height { get; }
+		public int Height => Battlefield.Height;
 		/// <summary>The players, in turn order.</summary>
 		public Player[] Players { get; }
 		/// <summary>Terrain of each tile, indexed [y, x].</summary>
@@ -107,6 +106,8 @@ namespace TBS.Core.Session
 		public Building[,] Buildings { get; }
 		/// <summary>Every unit still in the game.</summary>
 		public List<Unit> Units { get; }
+		/// <summary><see cref="Terrains"/>, <see cref="Buildings"/> and <see cref="Units"/> together, as the units and the AI take them.</summary>
+		internal Battlefield Battlefield { get; }
 		/// <summary>The unit types the game is played with.</summary>
 		internal UnitCatalog Catalog { get; }
 
@@ -147,18 +148,18 @@ namespace TBS.Core.Session
 		/// <summary>Whether a tile position is on the map.</summary>
 		public bool IsOnMap(Point tile)
 		{
-			return tile.X >= 0 && tile.Y >= 0 && tile.X < Width && tile.Y < Height;
+			return Battlefield.Contains(tile);
 		}
 
 		/// <summary>The unit on a tile, or null.</summary>
 		public Unit UnitAt(Point tile)
 		{
-			return Units.FirstOrDefault(t => t.Position == tile);
+			return Battlefield.UnitAt(tile);
 		}
 
 		internal Building BuildingAt(Point tile)
 		{
-			return Buildings[tile.Y, tile.X];
+			return Battlefield.BuildingAt(tile);
 		}
 
 		/// <summary>
