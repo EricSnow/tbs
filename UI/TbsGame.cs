@@ -6,6 +6,7 @@ using Microsoft.Xna.Framework.Graphics;
 using TBS.Core.Localization;
 using TBS.Core.Settings;
 using TBS.UI.Input;
+using TBS.UI.Rendering;
 using TBS.UI.ScreenManagement;
 using TBS.UI.Screens;
 
@@ -21,6 +22,11 @@ namespace TBS.UI
 
 		/// <summary>Creates the game's loggers; owned and disposed by <see cref="Program"/>.</summary>
 		public ILoggerFactory Logging { get; }
+
+		private readonly ArtManifest _artManifest = ArtManifest.Load();
+
+		/// <summary>The pictures any screen may use, kept as long as the game runs.</summary>
+		public ArtLibrary SharedArt { get; private set; }
 
 		// By preloading any assets used by UI rendering, we avoid framerate glitches
 		// when they suddenly need to be loaded in the middle of a menu transition.
@@ -87,8 +93,13 @@ namespace TBS.UI
 			if (position.HasValue)
 				Window.Position = position.Value;
 
+			// The screens load their pictures in base.Initialize.
+			SharedArt = CreateArtLibrary();
 			base.Initialize();
 		}
+
+		/// <summary>An art library for one screen, which disposes it when it closes.</summary>
+		public ArtLibrary CreateArtLibrary() => new ArtLibrary(GraphicsDevice, _artManifest);
 
 		/// <summary>
 		/// Switches between windowed mode at the given size and borderless full screen
@@ -157,8 +168,16 @@ namespace TBS.UI
 		{
 			foreach (var asset in PreloadAssets)
 			{
-				Content.Load<object>(asset);
+				SharedArt.Texture(asset);
 			}
+		}
+
+		/// <summary>
+		/// Disposes the shared pictures when the game closes.
+		/// </summary>
+		protected override void UnloadContent()
+		{
+			SharedArt?.Dispose();
 		}
 
 		/// <summary>

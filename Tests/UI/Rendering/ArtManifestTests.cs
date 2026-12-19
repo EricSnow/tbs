@@ -106,12 +106,8 @@ namespace TBS.Tests.UI.Rendering
 		public void EveryTerrainBuildingAndUnit_HasItsPictures()
 		{
 			var art = TestData.Art();
-			foreach (var terrain in TerrainSprites.Files)
-			{
-				var picture = art.For("Terrains/Medium/" + terrain.Value.File);
-				Assert.AreEqual(terrain.Value.Versions, picture.Versions, terrain.Key);
-				Assert.AreEqual(terrain.Value.Frames, picture.Frames, terrain.Key);
-			}
+			foreach (var file in TerrainSprites.Files.Values)
+				Assert.IsNotNull(art.For("Terrains/Medium/" + file), file);
 			foreach (var building in GameData.BuildingTypes)
 				Assert.AreEqual((6, 4), (art.For("Buildings/" + building).Versions, art.For("Buildings/" + building).Frames), building.ToString());
 			foreach (var unit in UnitSpriteFiles.Names.Values)

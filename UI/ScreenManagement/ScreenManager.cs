@@ -93,7 +93,7 @@ namespace TBS.UI.ScreenManagement
 
             _spriteBatch = new SpriteBatch(GraphicsDevice);
             _font = content.Load<SpriteFont>("Fonts/Menu");
-            _blankTexture = content.Load<Texture2D>("Menu/Blank");
+            _blankTexture = ((TbsGame)Game).SharedArt.Texture("Menu/Blank");
 
             // Tell each of the screens to load their content.
             foreach (GameScreen screen in _screens)

@@ -14,8 +14,11 @@ namespace TBS.Tests.UI.Rendering
 		/// <summary>A sprite with no texture: 24 pixels wide, as tall as asked, one row per version.</summary>
 		private static Sprite Fake(int height, int versions = 1) => new Sprite(null, 24, height * versions, versions, 1, 100, 0);
 
+		/// <summary>How art.json cuts a terrain type's sheet.</summary>
+		private static ArtPicture Picture(string type) => TestData.Art().For("Terrains/Medium/" + TerrainSprites.Files[type]);
+
 		private static TerrainSprites Sprites() =>
-			new TerrainSprites(TerrainSprites.Files.ToDictionary(f => f.Key, f => Fake(f.Key == "Mountain" ? 32 : 24, f.Value.Versions)));
+			new TerrainSprites(TerrainSprites.Files.ToDictionary(f => f.Key, f => Fake(f.Key == "Mountain" ? 32 : 24, Picture(f.Key).Versions)));
 
 		[TestMethod]
 		public void EveryTerrainType_HasASpriteFile()
@@ -29,18 +32,18 @@ namespace TBS.Tests.UI.Rendering
 		public void JoiningTerrain_Has16Versions()
 		{
 			foreach (var type in new[] { "Road", "Sea", "River", "BridgeSea", "BridgeRiver" })
-				Assert.AreEqual(16, TerrainSprites.Files[type].Versions, type);
-			Assert.AreEqual(1, TerrainSprites.Files["Plains"].Versions);
-			Assert.AreEqual("Bridge", TerrainSprites.Files["BridgeSea"].File, "both bridges share one sheet");
-			Assert.AreEqual("Bridge", TerrainSprites.Files["BridgeRiver"].File);
+				Assert.AreEqual(16, Picture(type).Versions, type);
+			Assert.AreEqual(1, Picture("Plains").Versions);
+			Assert.AreEqual("Bridge", TerrainSprites.Files["BridgeSea"], "both bridges share one sheet");
+			Assert.AreEqual("Bridge", TerrainSprites.Files["BridgeRiver"]);
 		}
 
 		[TestMethod]
 		public void WaterShoresAndForests_HaveThreeFrames_TheRestOne()
 		{
 			var animated = new[] { "Sea", "Beach", "Reef", "Rough Sea", "Wood" };
-			foreach (var file in TerrainSprites.Files)
-				Assert.AreEqual(animated.Contains(file.Key) ? 3 : 1, file.Value.Frames, file.Key);
+			foreach (var type in TerrainSprites.Files.Keys)
+				Assert.AreEqual(animated.Contains(type) ? 3 : 1, Picture(type).Frames, type);
 		}
 
 		[TestMethod]

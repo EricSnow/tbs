@@ -1,7 +1,4 @@
-﻿using System;
-using System.IO;
-using System.Linq;
-using Microsoft.VisualStudio.TestTools.UnitTesting;
+﻿using Microsoft.VisualStudio.TestTools.UnitTesting;
 using TBS.UI.Rendering;
 
 namespace TBS.Tests.UI.Rendering
@@ -32,23 +29,6 @@ namespace TBS.Tests.UI.Rendering
 		{
 			CollectionAssert.AreEqual(new byte[] { 127, 50, 0, 127 }, Prepared(255, 101, 1, 127));
 			CollectionAssert.AreEqual(new byte[] { 0, 0, 0, 0 }, Prepared(10, 20, 30, 0), "invisible");
-		}
-
-		/// <summary>
-		/// The pictures look the same as through the content pipeline, which still builds
-		/// them: they are neither compressed nor mipmapped, so an .xnb file ends with the pixels.
-		/// </summary>
-		[TestMethod]
-		public void EveryPicture_IsTheSameAsThroughTheContentPipeline()
-		{
-			foreach (var picture in TestData.Art().Pictures)
-			{
-				var loaded = TestData.ArtBytes(picture);
-				var built = File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "Content", picture.Path + ".xnb")).TakeLast(loaded.Length).ToArray();
-				var difference = loaded.Zip(built, (a, b) => Math.Abs(a - b)).Max();
-				// JPEG decoders may round differently.
-				Assert.IsTrue(difference <= (picture.Extension == "jpg" ? 3 : 0), $"{picture.FileName} differs by up to {difference}");
-			}
 		}
 	}
 }
