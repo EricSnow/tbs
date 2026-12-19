@@ -8,21 +8,26 @@ using TBS.Core;
 namespace TBS.UI.Rendering
 {
 	/// <summary>
-	/// Loads the game's pictures from their files (#139), and disposes them with the
-	/// screen that asked for them.
+	/// Loads the game's pictures from their files (#139): the skin's, or the game's own
+	/// where the skin has none. Disposes them with the screen that asked for them.
 	/// </summary>
 	[ExcludeFromCodeCoverage(Justification = "Creates textures, which needs a graphics device.")]
 	internal sealed class ArtLibrary : IDisposable
 	{
 		private readonly GraphicsDevice _device;
 		private readonly ArtManifest _manifest;
+		private readonly SkinResolver _skin;
 		private readonly UnitSheets _unitSheets;
 		private readonly Dictionary<string, Texture2D> _textures = new Dictionary<string, Texture2D>();
 
-		public ArtLibrary(GraphicsDevice device, ArtManifest manifest)
+		/// <param name="device">Where the textures go.</param>
+		/// <param name="manifest">The game's pictures.</param>
+		/// <param name="skin">The skin's files, or null for the game's own art.</param>
+		public ArtLibrary(GraphicsDevice device, ArtManifest manifest, SkinResolver skin)
 		{
 			_device = device;
 			_manifest = manifest;
+			_skin = skin;
 			_unitSheets = new UnitSheets(device);
 		}
 
@@ -31,11 +36,37 @@ namespace TBS.UI.Rendering
 		{
 			if (!_textures.TryGetValue(path, out var texture))
 			{
-				using (var file = File.OpenRead(Path.Combine(GamePaths.ContentDirectory, _manifest.For(path).FileName)))
-					texture = Texture2D.FromStream(_device, file, ArtPixels.Prepare);
+				var picture = _manifest.For(path);
+				texture = FromSkin(picture) ?? FromGame(picture);
 				_textures.Add(path, texture);
 			}
 			return texture;
+		}
+
+		/// <summary>The skin's version of a picture, or null when it has none that can be used.</summary>
+		private Texture2D FromSkin(ArtPicture picture)
+		{
+			var file = _skin?.Load(picture);
+			if (file == null)
+				return null;
+			try
+			{
+				using (var stream = new MemoryStream(file))
+					return Texture2D.FromStream(_device, stream, ArtPixels.Prepare);
+			}
+			catch (Exception)
+			{
+				// The decoder has no exception of its own for a damaged picture, and a
+				// player's file must never stop the game.
+				_skin.ReportUnreadable(picture);
+				return null;
+			}
+		}
+
+		private Texture2D FromGame(ArtPicture picture)
+		{
+			using (var file = File.OpenRead(Path.Combine(GamePaths.ContentDirectory, picture.FileName)))
+				return Texture2D.FromStream(_device, file, ArtPixels.Prepare);
 		}
 
 		/// <summary>

@@ -24,7 +24,6 @@ namespace TBS.UI.ScreenManagement
 
         SpriteBatch _spriteBatch;
         SpriteFont _font;
-        Texture2D _blankTexture;
 
         bool _isInitialized;
         bool _traceEnabled;
@@ -93,7 +92,6 @@ namespace TBS.UI.ScreenManagement
 
             _spriteBatch = new SpriteBatch(GraphicsDevice);
             _font = content.Load<SpriteFont>("Fonts/Menu");
-            _blankTexture = ((TbsGame)Game).SharedArt.Texture("Menu/Blank");
 
             // Tell each of the screens to load their content.
             foreach (GameScreen screen in _screens)
@@ -260,7 +258,7 @@ namespace TBS.UI.ScreenManagement
 
             _spriteBatch.Begin();
 
-            _spriteBatch.Draw(_blankTexture,
+            _spriteBatch.Draw(((TbsGame)Game).SharedArt.Texture("Menu/Blank"),
                              new Rectangle(0, 0, viewport.Width, viewport.Height),
                              Color.Black * alpha);
 

@@ -198,6 +198,27 @@ Entrée = conserver
   <data name="MapSelect_None" xml:space="preserve">
     <value>(aucune)</value>
   </data>
+  <data name="Skin_Problems" xml:space="preserve">
+    <value>Des images de l'habillage « {0} » sont inutilisables,
+les originales sont donc affichées :
+
+{1}</value>
+  </data>
+  <data name="Skin_MoreProblems" xml:space="preserve">
+    <value>... et {0} de plus (voir le fichier journal)</value>
+  </data>
+  <data name="Skin_WrongExtension" xml:space="preserve">
+    <value>{0} : doit être un fichier .{1}</value>
+  </data>
+  <data name="Skin_TooBig" xml:space="preserve">
+    <value>{0} : plus de {1} Mo</value>
+  </data>
+  <data name="Skin_Unreadable" xml:space="preserve">
+    <value>{0} : illisible</value>
+  </data>
+  <data name="Skin_WrongSize" xml:space="preserve">
+    <value>{0} : {1}x{2} au lieu de {3}x{4}</value>
+  </data>
   <data name="Error_AISettings" xml:space="preserve">
     <value>Le fichier de réglages de l'IA n'a pas pu être utilisé, les réglages intégrés sont donc utilisés à la place :
 {0}</value>

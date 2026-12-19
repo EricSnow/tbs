@@ -32,8 +32,16 @@ namespace TBS.UI.Rendering
 			_directory = directory;
 		}
 
-		/// <summary>The files that couldn't be used so far.</summary>
+		/// <summary>The files that couldn't be used since <see cref="TakeProblems"/>.</summary>
 		public IReadOnlyList<SkinProblem> Problems => _problems;
+
+		/// <summary>Returns <see cref="Problems"/> and empties the list.</summary>
+		public IReadOnlyList<SkinProblem> TakeProblems()
+		{
+			var problems = _problems.ToArray();
+			_problems.Clear();
+			return problems;
+		}
 
 		/// <summary>
 		/// The skin's file for a picture, or null to use the original: the skin doesn't

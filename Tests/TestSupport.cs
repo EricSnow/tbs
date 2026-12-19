@@ -79,6 +79,13 @@ namespace TBS.Tests
 			return pixels;
 		}
 
+		/// <summary>The start of a PNG file, which has its size.</summary>
+		public static byte[] PngHeader(int width, int height) => new byte[]
+		{
+			0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0, 0, 0, 13, 0x49, 0x48, 0x44, 0x52,
+			0, 0, (byte)(width >> 8), (byte)width, 0, 0, (byte)(height >> 8), (byte)height
+		};
+
 		/// <summary>Unit types defined in Units.json.</summary>
 		public static IReadOnlyList<string> UnitTypes() => UnitsJson().Select(u => u.Key).ToList();
 

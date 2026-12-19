@@ -198,6 +198,27 @@ Esc = restaurar</value>
   <data name="MapSelect_None" xml:space="preserve">
     <value>(ninguno)</value>
   </data>
+  <data name="Skin_Problems" xml:space="preserve">
+    <value>Algunas imágenes del aspecto «{0}» no sirven,
+así que se muestran las originales:
+
+{1}</value>
+  </data>
+  <data name="Skin_MoreProblems" xml:space="preserve">
+    <value>... y {0} más (consulta el archivo de registro)</value>
+  </data>
+  <data name="Skin_WrongExtension" xml:space="preserve">
+    <value>{0}: debe ser un archivo .{1}</value>
+  </data>
+  <data name="Skin_TooBig" xml:space="preserve">
+    <value>{0}: más de {1} MB</value>
+  </data>
+  <data name="Skin_Unreadable" xml:space="preserve">
+    <value>{0}: no se puede leer</value>
+  </data>
+  <data name="Skin_WrongSize" xml:space="preserve">
+    <value>{0}: {1}x{2} en vez de {3}x{4}</value>
+  </data>
   <data name="Error_AISettings" xml:space="preserve">
     <value>No se pudo usar el archivo de ajustes de la IA,
 así que se usan los ajustes integrados:

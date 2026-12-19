@@ -26,13 +26,6 @@ namespace TBS.Tests.UI.Rendering
 			_skin = new SkinResolver(_files, Folder);
 		}
 
-		/// <summary>The start of a PNG file, which has its size.</summary>
-		private static byte[] Png(int width, int height) => new byte[]
-		{
-			0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0, 0, 0, 13, 0x49, 0x48, 0x44, 0x52,
-			0, 0, (byte)(width >> 8), (byte)width, 0, 0, (byte)(height >> 8), (byte)height
-		};
-
 		private void SkinHas(string file, byte[] contents)
 		{
 			var path = Path.Combine(Folder, file);
@@ -49,7 +42,7 @@ namespace TBS.Tests.UI.Rendering
 		[TestMethod]
 		public void APictureTheSkinReplaces_IsTheSkins()
 		{
-			var file = Png(24, 24);
+			var file = TestData.PngHeader(24, 24);
 			SkinHas(@"Terrains\Medium\Plains.png", file);
 
 			CollectionAssert.AreEqual(file, _skin.Load(Plains));
@@ -68,7 +61,7 @@ namespace TBS.Tests.UI.Rendering
 		[DataRow("jpeg")]
 		public void AnotherKindOfFile_IsRefused(string extension)
 		{
-			SkinHas(@"Terrains\Medium\Plains." + extension, Png(24, 24));
+			SkinHas(@"Terrains\Medium\Plains." + extension, TestData.PngHeader(24, 24));
 
 			AssertRefused(Plains, SkinProblemKind.WrongExtension);
 		}
@@ -76,7 +69,7 @@ namespace TBS.Tests.UI.Rendering
 		[TestMethod]
 		public void AFileThatIsTooBig_IsRefused()
 		{
-			SkinHas(@"Terrains\Medium\Plains.png", Png(24, 24).Concat(new byte[SkinResolver.MaxFileSize]).ToArray());
+			SkinHas(@"Terrains\Medium\Plains.png", TestData.PngHeader(24, 24).Concat(new byte[SkinResolver.MaxFileSize]).ToArray());
 
 			AssertRefused(Plains, SkinProblemKind.TooBig);
 		}
@@ -84,7 +77,7 @@ namespace TBS.Tests.UI.Rendering
 		[TestMethod]
 		public void TheLargestFileAllowed_IsUsed()
 		{
-			var start = Png(24, 24);
+			var start = TestData.PngHeader(24, 24);
 			SkinHas(@"Terrains\Medium\Plains.png", start.Concat(new byte[SkinResolver.MaxFileSize - start.Length]).ToArray());
 
 			Assert.IsNotNull(_skin.Load(Plains));
@@ -113,6 +106,16 @@ namespace TBS.Tests.UI.Rendering
 		}
 
 		[TestMethod]
+		public void TakingTheProblems_EmptiesTheList()
+		{
+			_skin.ReportUnreadable(Plains);
+
+			Assert.AreEqual(1, _skin.TakeProblems().Count);
+			Assert.AreEqual(0, _skin.Problems.Count);
+			Assert.AreEqual(0, _skin.TakeProblems().Count);
+		}
+
+		[TestMethod]
 		public void AFileThatDoesntDecode_CanBeReported()
 		{
 			_skin.ReportUnreadable(Plains);
@@ -127,7 +130,7 @@ namespace TBS.Tests.UI.Rendering
 		[DataRow(24, 60, DisplayName = "only unit sheets may have more colours")]
 		public void APictureOfAnotherSize_IsRefused(int width, int height)
 		{
-			SkinHas(@"Terrains\Medium\Plains.png", Png(width, height));
+			SkinHas(@"Terrains\Medium\Plains.png", TestData.PngHeader(width, height));
 
 			AssertRefused(Plains, SkinProblemKind.WrongSize, new Point(width, height));
 		}
@@ -139,7 +142,7 @@ namespace TBS.Tests.UI.Rendering
 		[DataRow(96, false, DisplayName = "only red")]
 		public void AUnitSheet_HasTwoColoursOrAll(int height, bool used)
 		{
-			SkinHas(@"Units\Big\Tank.png", Png(96, height));
+			SkinHas(@"Units\Big\Tank.png", TestData.PngHeader(96, height));
 
 			Assert.AreEqual(used, _skin.Load(Tank) != null);
 			Assert.AreEqual(used ? 0 : 1, _skin.Problems.Count);
@@ -148,7 +151,7 @@ namespace TBS.Tests.UI.Rendering
 		[TestMethod]
 		public void APreviewSheet_MayHaveAllFiveColours()
 		{
-			SkinHas(@"Units\Preview\Tank.png", Png(72, 120));
+			SkinHas(@"Units\Preview\Tank.png", TestData.PngHeader(72, 120));
 
 			Assert.IsNotNull(_skin.Load(Preview));
 		}

@@ -71,7 +71,8 @@ namespace TBS.Tests.Core
 			Assert.IsFalse(settings.ShowDebugInfo, "debug information is hidden by default");
 			Assert.IsFalse(settings.HasWindowPosition);
 			Assert.AreEqual(AISpeed.Normal, settings.AISpeed, "the AI's turn is shown at normal speed by default");
-			Assert.AreEqual(2, settings.CurrentVersion);
+			Assert.AreEqual("", settings.Skin, "the game's own art is used by default");
+			Assert.AreEqual(3, settings.CurrentVersion);
 		}
 
 		[TestMethod]
@@ -100,7 +101,7 @@ namespace TBS.Tests.Core
 			var original = new GeneralSettings
 			{
 				Fullscreen = true, Width = 1920, Height = 1080, Language = "fr", ShowFps = true, ShowDebugInfo = true,
-				HasWindowPosition = true, WindowX = -1200, WindowY = 40, AISpeed = AISpeed.Fast, Version = 2
+				HasWindowPosition = true, WindowX = -1200, WindowY = 40, AISpeed = AISpeed.Fast, Skin = "Winter", Version = 3
 			};
 
 			var copy = Serializer.Read<GeneralSettings>(new MemoryStream(Xml(original)));
@@ -115,7 +116,8 @@ namespace TBS.Tests.Core
 			Assert.AreEqual(-1200, copy.WindowX);
 			Assert.AreEqual(40, copy.WindowY);
 			Assert.AreEqual(AISpeed.Fast, copy.AISpeed);
-			Assert.AreEqual(2, copy.Version);
+			Assert.AreEqual("Winter", copy.Skin);
+			Assert.AreEqual(3, copy.Version);
 		}
 
 		[TestMethod]
@@ -137,7 +139,7 @@ namespace TBS.Tests.Core
 			var settings = _manager.Load<GeneralSettings>();
 
 			Assert.AreEqual(800, settings.Width);
-			Assert.AreEqual(2, settings.Version);
+			Assert.AreEqual(3, settings.Version);
 			A.CallTo(() => _fileSystem.Create(A<string>._)).MustNotHaveHappened();
 			Assert.AreEqual(0, _log.Entries.Count, "a first run is not a problem");
 		}
@@ -208,13 +210,13 @@ namespace TBS.Tests.Core
 			Assert.AreEqual(1024, settings.Width);
 			Assert.AreEqual("fr", settings.Language);
 			Assert.IsFalse(settings.ShowFps, "fields added later have their defaults");
-			Assert.AreEqual(2, settings.Version, "upgraded to the current version");
+			Assert.AreEqual(3, settings.Version, "upgraded to the current version");
 
 			A.CallTo(() => _fileSystem.CreateDirectory(Folder)).MustHaveHappenedOnceExactly();
 			A.CallTo(() => _fileSystem.MoveFile(TemporaryFile, SettingsFile, true)).MustHaveHappenedOnceExactly();
 			var copy = Read(written);
 			Assert.AreEqual(1024, copy.Width);
-			Assert.AreEqual(2, copy.Version);
+			Assert.AreEqual(3, copy.Version);
 		}
 
 		[TestMethod]
@@ -246,7 +248,7 @@ namespace TBS.Tests.Core
 
 			var settings = _manager.Load<GeneralSettings>();
 
-			Assert.AreEqual(2, settings.Version);
+			Assert.AreEqual(3, settings.Version);
 			Assert.AreEqual(1024, settings.Width);
 		}
 
@@ -260,7 +262,20 @@ namespace TBS.Tests.Core
 
 			Assert.AreEqual(AISpeed.Normal, settings.AISpeed);
 			Assert.AreEqual(1024, settings.Width);
-			Assert.AreEqual(2, settings.Version);
+			Assert.AreEqual(3, settings.Version);
+		}
+
+		[TestMethod]
+		public void Load_AVersion2File_HasNoSkin()
+		{
+			// Written before skins (#139): no Skin element.
+			FileContains(SettingsFile, "<?xml version=\"1.0\"?><GeneralSettings><Version>2</Version><Width>1024</Width><Height>768</Height><AISpeed>Fast</AISpeed></GeneralSettings>");
+
+			var settings = _manager.Load<GeneralSettings>();
+
+			Assert.AreEqual("", settings.Skin);
+			Assert.AreEqual(AISpeed.Fast, settings.AISpeed);
+			Assert.AreEqual(3, settings.Version);
 		}
 
 		[TestMethod]
@@ -283,7 +298,7 @@ namespace TBS.Tests.Core
 				.Then(A.CallTo(() => _fileSystem.MoveFile(TemporaryFile, SettingsFile, true)).MustHaveHappenedOnceExactly());
 			var copy = Read(written);
 			Assert.AreEqual("fr", copy.Language);
-			Assert.AreEqual(2, copy.Version, "the current version is recorded");
+			Assert.AreEqual(3, copy.Version, "the current version is recorded");
 		}
 
 		[TestMethod]

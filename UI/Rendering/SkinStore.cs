@@ -93,9 +93,9 @@ namespace TBS.UI.Rendering
 
 		private void Copy(string source, string destination)
 		{
-			using (var from = _fileSystem.OpenRead(source))
-			using (var to = _fileSystem.Create(destination))
-				from.CopyTo(to);
+			using (var original = _fileSystem.OpenRead(source))
+			using (var copy = _fileSystem.Create(destination))
+				original.CopyTo(copy);
 		}
 
 		private string PathFor(string name) => Path.Combine(Directory, name);
