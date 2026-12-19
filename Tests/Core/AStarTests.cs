@@ -66,6 +66,18 @@ namespace TBS.Tests.Core
 		}
 
 		[TestMethod]
+		public void FindPath_KeepsItsCostsAfterAnotherSearch()
+		{
+			var unit = _board.AddUnit("Infantry", _red, 0, 0);
+			var pf = new AStar(_board.Terrains, _board.Units, unit);
+			var path = pf.FindPath(new Point(0, 0), new Point(3, 0));
+
+			pf.FindPath(new Point(0, 0), new Point(0, 1));
+
+			CollectionAssert.AreEqual(new[] { 1f, 2f, 3f }, path.Select(n => n.DistanceTraveled).ToArray());
+		}
+
+		[TestMethod]
 		public void FindPath_GoesAroundImpassableTerrain()
 		{
 			var unit = _board.AddUnit("Infantry", _red, 0, 1);
