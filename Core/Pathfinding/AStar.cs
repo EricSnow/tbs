@@ -12,7 +12,6 @@ namespace TBS.Core.Pathfinding
 		private readonly int _levelWidth;
 		private readonly int _levelHeight;
 		private readonly List<Node> _openList = new List<Node>();
-		private readonly List<Node> _closedList = new List<Node>();
 
 		public AStar(Terrain[,] map, List<Unit> units, Unit unit)
 		{
@@ -41,8 +40,7 @@ namespace TBS.Core.Pathfinding
 						Position = new Point(x, y),
 						Weight = unit.WeightFromType(map[y, x]),
 						Occupied = under != null && !unit.Player.IsFriendOf(under.Player),
-						Friendly = under != null && unit.Player.IsFriendOf(under.Player) && (x != unit.Position.X || y != unit.Position.Y),
-						Unit = under != null ? (under.Moved ? 2 : 1) : 0
+						Friendly = under != null && unit.Player.IsFriendOf(under.Player) && (x != unit.Position.X || y != unit.Position.Y)
 					};
 					if (node.Weight < 0)
 						continue;
@@ -82,7 +80,6 @@ namespace TBS.Core.Pathfinding
 		private void ResetSearchNodes()
 		{
 			_openList.Clear();
-			_closedList.Clear();
 
 			for (var y = 0; y < _levelHeight; ++y)
 			{
@@ -118,25 +115,16 @@ namespace TBS.Core.Pathfinding
 			return currentTile;
 		}
 
-		private List<Node> FindFinalPath(Node startNode, Node endNode)
+		private static List<PathStep> FindFinalPath(Node startNode, Node endNode)
 		{
-			_closedList.Add(endNode);
-			var parentTile = endNode.Parent;
-
-			while (parentTile != startNode)
-			{
-				_closedList.Add(parentTile);
-				parentTile = parentTile.Parent;
-			}
-
-			var finalPath = new List<Node>();
-			for (var i = _closedList.Count - 1; i >= 0; i--)
-				finalPath.Add(_closedList[i]);
-
+			var finalPath = new List<PathStep>();
+			for (var node = endNode; node != startNode; node = node.Parent)
+				finalPath.Add(new PathStep(node.Position, node.DistanceTraveled, node.Occupied, node.Friendly));
+			finalPath.Reverse();
 			return finalPath;
 		}
 
-		public List<Node> FindPath(Point startPoint, Point endPoint, int initialDistance = 0, bool friendly = true, bool ennemy = false)
+		public List<PathStep> FindPath(Point startPoint, Point endPoint, int initialDistance = 0, bool friendly = true, bool ennemy = false)
 		{
 			if (startPoint == endPoint)
 				return null;
@@ -187,7 +175,7 @@ namespace TBS.Core.Pathfinding
 			return null;
 		}
 
-		public List<Node> FindIntermediatePath(Point startPoint, Point endPoint, int maxDistance, int initialDistance = 0, bool friendly = true)
+		public List<PathStep> FindIntermediatePath(Point startPoint, Point endPoint, int maxDistance, int initialDistance = 0, bool friendly = true)
 		{
 			if (startPoint == endPoint)
 				return null;

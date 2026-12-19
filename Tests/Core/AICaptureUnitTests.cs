@@ -263,6 +263,21 @@ namespace TBS.Tests.Core
 			Assert.IsNotNull(slow);
 		}
 
+		[TestMethod]
+		public void MoveTowardsABuilding_PrefersTheShorterWalk_WhenItIsTriedFirst()
+		{
+			// Both cities are 2 tiles away: 3 to walk to the first one, 4 to the second (#132).
+			var board = new Board(5, 1, _human, _ai);
+			board.Set(1, 0, "Mountain").Set(3, 0, "Mountain").Set(4, 0, "Mountain");
+			var infantry = board.AddUnit("Infantry", _ai, 2, 0);
+			var quick = board.AddBuilding(BuildingType.City, null, 0, 0);
+			board.AddBuilding(BuildingType.City, null, 4, 0);
+
+			var target = AICapture.MoveTowardsABuilding(infantry, board.Terrains, board.Buildings, board.Units, new HashSet<Building>());
+
+			Assert.AreSame(quick, target);
+		}
+
 		// ---- Step 4: when a unit that can capture attacks instead ----
 
 		private bool Threatened(Unit unit, int x, int y) =>

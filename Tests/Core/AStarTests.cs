@@ -66,6 +66,18 @@ namespace TBS.Tests.Core
 		}
 
 		[TestMethod]
+		public void FindPath_KeepsItsCostsAfterAnotherSearch()
+		{
+			var unit = _board.AddUnit("Infantry", _red, 0, 0);
+			var pf = new AStar(_board.Terrains, _board.Units, unit);
+			var path = pf.FindPath(new Point(0, 0), new Point(3, 0));
+
+			pf.FindPath(new Point(0, 0), new Point(0, 1));
+
+			CollectionAssert.AreEqual(new[] { 1f, 2f, 3f }, path.Select(n => n.DistanceTraveled).ToArray());
+		}
+
+		[TestMethod]
 		public void FindPath_GoesAroundImpassableTerrain()
 		{
 			var unit = _board.AddUnit("Infantry", _red, 0, 1);
@@ -108,15 +120,12 @@ namespace TBS.Tests.Core
 		{
 			var board = new Board(5, 1, _red, _blue);
 			var unit = board.AddUnit("Infantry", _red, 0, 0);
-			var friend = board.AddUnit("Tank", _red, 2, 0);
-			friend.Moved = true;
+			board.AddUnit("Tank", _red, 2, 0);
 			var pf = new AStar(board.Terrains, board.Units, unit);
 
 			var path = pf.FindPath(new Point(0, 0), new Point(4, 0));
 			Assert.IsNotNull(path);
-			var friendNode = path.Single(n => n.Position == new Point(2, 0));
-			Assert.IsTrue(friendNode.Friendly);
-			Assert.AreEqual(2, friendNode.Unit, "2 = a unit that has moved");
+			Assert.IsTrue(path.Single(n => n.Position == new Point(2, 0)).Friendly);
 			Assert.IsNull(pf.FindPath(new Point(0, 0), new Point(4, 0), 0, false));
 		}
 
@@ -130,7 +139,7 @@ namespace TBS.Tests.Core
 			var path = pf.FindPath(new Point(0, 0), new Point(4, 0));
 
 			Assert.AreEqual(4f, path.Last().DistanceTraveled);
-			Assert.IsTrue(path.All(n => n.Unit == 0 && !n.Occupied && !n.Friendly));
+			Assert.IsTrue(path.All(n => !n.Occupied && !n.Friendly));
 		}
 
 		[TestMethod]

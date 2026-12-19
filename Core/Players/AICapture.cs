@@ -97,7 +97,7 @@ namespace TBS.Core.Players
 		/// are tried nearest first in tiles; since a step costs at least 1, the search
 		/// stops once the next one is further in tiles than the best path found.
 		/// </summary>
-		private static (Building Target, List<Node> Path) NearestTarget(Unit unit, Terrain[,] terrain, Building[,] buildings,
+		private static (Building Target, List<PathStep> Path) NearestTarget(Unit unit, Terrain[,] terrain, Building[,] buildings,
 			List<Unit> allUnits, ISet<Building> claimed)
 		{
 			var start = unit.Position;
@@ -111,7 +111,7 @@ namespace TBS.Core.Players
 				.ThenBy(c => c.Building.Position.X);
 
 			var pf = new AStar(terrain, allUnits, unit);
-			(Building Target, List<Node> Path) best = (null, null);
+			(Building Target, List<PathStep> Path) best = (null, null);
 			foreach (var (building, tiles) in candidates)
 			{
 				if (best.Path != null && tiles >= best.Path.Last().DistanceTraveled)
