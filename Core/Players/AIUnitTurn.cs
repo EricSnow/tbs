@@ -21,25 +21,19 @@ namespace TBS.Core.Players
 		private const int LifeToHealAt = 90;
 
 		private readonly Unit _unit;
-		private readonly Terrain[,] _terrain;
-		private readonly Building[,] _buildings;
-		private readonly List<Unit> _allUnits;
+		private readonly Battlefield _battlefield;
 		private readonly ISet<Building> _claimedBuildings;
 		private MovementRange _reach;
 		private (Building Target, Point? Stop)? _capturePlan;
 
 		/// <summary>Prepares the turn of a unit that is on the map and hasn't moved.</summary>
 		/// <param name="unit">The unit to play.</param>
-		/// <param name="terrain">The map, indexed [y, x].</param>
-		/// <param name="buildings">The buildings, indexed [y, x].</param>
-		/// <param name="allUnits">The units on the map; those that leave it or come back to it are removed or added.</param>
+		/// <param name="battlefield">The map; units that leave it or come back to it are removed or added.</param>
 		/// <param name="claimedBuildings">Buildings the player's other units are heading for this turn; this one adds its own.</param>
-		internal AIUnitTurn(Unit unit, Terrain[,] terrain, Building[,] buildings, List<Unit> allUnits, ISet<Building> claimedBuildings)
+		internal AIUnitTurn(Unit unit, Battlefield battlefield, ISet<Building> claimedBuildings)
 		{
 			_unit = unit;
-			_terrain = terrain;
-			_buildings = buildings;
-			_allUnits = allUnits;
+			_battlefield = battlefield;
 			_claimedBuildings = claimedBuildings;
 		}
 
@@ -47,18 +41,15 @@ namespace TBS.Core.Players
 		/// Where the unit can get to this turn, worked out once for all the steps (#12).
 		/// Nothing else moves until this unit does.
 		/// </summary>
-		private MovementRange Reach => _reach ??= new MovementRange(_terrain, _allUnits, _unit, _unit.MovingDistance);
+		private MovementRange Reach => _reach ??= new MovementRange(_battlefield.Terrains, _battlefield.Units, _unit, _unit.MovingDistance);
 
 		/// <summary>The building the unit would head for to capture, and where it would stop this turn (#50).</summary>
 		private (Building Target, Point? Stop) CapturePlan => _capturePlan ??= _unit.CanCapture
-			? AICapture.PlanTowardsABuilding(_unit, _terrain, _buildings, _allUnits, _claimedBuildings)
+			? AICapture.PlanTowardsABuilding(_unit, _battlefield, _claimedBuildings)
 			: (null, null);
 
 		/// <summary>The building under the unit, or null.</summary>
-		private Building BuildingHere => _buildings[_unit.Position.Y, _unit.Position.X];
-
-		/// <summary>The buildings on the map, row by row.</summary>
-		private IEnumerable<Building> Buildings => _buildings.Cast<Building>().Where(b => b != null);
+		private Building BuildingHere => _battlefield.BuildingAt(_unit.Position);
 
 		/// <summary>Plays the unit's turn. With nothing better to do, it stays and defends (#51).</summary>
 		internal void Play()
@@ -74,13 +65,13 @@ namespace TBS.Core.Players
 		{
 			if (_unit.Cargo.Count == 0)
 				return false;
-			AITransport.MoveLoaded(_unit, _terrain, _buildings, _allUnits);
+			AITransport.MoveLoaded(_unit, _battlefield);
 			return true;
 		}
 
 		/// <summary>An empty carrier goes to fetch a unit that wants a lift (#47).</summary>
 		private bool FetchPassenger() =>
-			MoveAndDefend(AITransport.PickUpTile(_unit, _terrain, _buildings, _allUnits));
+			MoveAndDefend(AITransport.PickUpTile(_unit, _battlefield));
 
 		/// <summary>
 		/// Captures the building the unit stands on (one it made neutral last turn, say),
@@ -107,12 +98,12 @@ namespace TBS.Core.Players
 		/// <summary>With nothing to capture nearby, boards a carrier in reach (#47).</summary>
 		private bool BoardCarrier()
 		{
-			if (!AITransport.NeedsLift(_unit, _terrain, _buildings, _allUnits))
+			if (!AITransport.NeedsLift(_unit, _battlefield))
 				return false;
-			var carrier = AITransport.CarrierInReach(_unit, Reach, _allUnits);
+			var carrier = AITransport.CarrierInReach(_unit, Reach, _battlefield.Units);
 			if (carrier == null)
 				return false;
-			AITransport.Board(_unit, carrier, _allUnits);
+			AITransport.Board(_unit, carrier, _battlefield.Units);
 			return true;
 		}
 
@@ -124,11 +115,11 @@ namespace TBS.Core.Players
 				return false;
 			if (from.HasValue)
 				_unit.Move(from.Value);
-			_unit.Attack(target, _terrain, _buildings);
+			_unit.Attack(target, _battlefield.Terrains, _battlefield.Buildings);
 			if (target.Life <= 0)
-				_allUnits.Remove(target);
+				_battlefield.Units.Remove(target);
 			if (_unit.Life <= 0)
-				_allUnits.Remove(_unit);
+				_battlefield.Units.Remove(_unit);
 			return true;
 		}
 
@@ -141,13 +132,13 @@ namespace TBS.Core.Players
 		{
 			// A unit that can capture would rather head for a building than fight,
 			// unless it would be attacked there anyway or is a Mech next to a vehicle (#50).
-			var mayAttack = AICapture.Targets(_unit, CapturePlan, _terrain, _buildings, _allUnits);
+			var mayAttack = AICapture.Targets(_unit, CapturePlan, _battlefield);
 
 			(Unit Target, Point? From) best = (null, null);
 			var bestScore = MinAttackScore - 1;
-			foreach (var enemy in _allUnits.Where(u => !_unit.Player.IsFriendOf(u.Player) && (mayAttack == null || mayAttack(u))))
+			foreach (var enemy in _battlefield.Units.Where(u => !_unit.Player.IsFriendOf(u.Player) && (mayAttack == null || mayAttack(u))))
 			{
-				var score = PlayerAI.AttackScore(_unit, enemy, _terrain, _buildings);
+				var score = PlayerAI.AttackScore(_unit, enemy, _battlefield);
 				if (score <= bestScore)
 					continue;
 				if (_unit.InRange(enemy))
@@ -195,7 +186,7 @@ namespace TBS.Core.Players
 		private bool AdvanceOnHeadquarters()
 		{
 			// The lowest one on the map, then the leftmost; an ally's doesn't count (#127).
-			var headquarters = Buildings
+			var headquarters = _battlefield.AllBuildings
 				.Where(b => b.Type == BuildingType.Headquarter && b.CanBeCapturedBy(_unit.Player) && IsWorthAdvancingOn(b))
 				.OrderByDescending(b => b.Position.Y)
 				.FirstOrDefault();
@@ -219,7 +210,7 @@ namespace TBS.Core.Players
 			// The search may go through enemies, so the AI still knows which way to head
 			// when they block the way; but the unit itself stops before the first one, as a
 			// player's unit must (#136).
-			return new AStar(_terrain, _allUnits, _unit)
+			return new AStar(_battlefield.Terrains, _battlefield.Units, _unit)
 				.FindPath(_unit.Position, headquarters, 0, true, true)
 				?.TakeWhile(n => !n.Occupied)
 				.LastOrDefault(n => n.DistanceTraveled <= _unit.MovingDistance
@@ -235,7 +226,7 @@ namespace TBS.Core.Players
 
 			// Not FindPath: it finds nothing when home can't be reached, over the sea for
 			// example, and the unit would never step off the enemy headquarters.
-			return new AStar(_terrain, _allUnits, _unit)
+			return new AStar(_battlefield.Terrains, _battlefield.Units, _unit)
 				.FindIntermediatePath(_unit.Position, _unit.Player.Headquarter.Position, _unit.MovingDistance)
 				?.FirstOrDefault(n => n.DistanceTraveled <= _unit.MovingDistance && CanStopOn(n.Position))
 				?.Position;
@@ -243,10 +234,10 @@ namespace TBS.Core.Players
 
 		/// <summary>The last building, row by row, that fits and that the unit can stop on this turn, or null.</summary>
 		private Building LastInReach(Func<Building, bool> fits) =>
-			Buildings.LastOrDefault(b => fits(b) && Reach.CanReach(b.Position) && CanStopOn(b.Position));
+			_battlefield.AllBuildings.LastOrDefault(b => fits(b) && Reach.CanReach(b.Position) && CanStopOn(b.Position));
 
 		/// <summary>Whether the unit could stand on a tile: terrain it can enter, with no unit on it.</summary>
-		private bool CanStopOn(Point tile) => _unit.CanMove(tile, _terrain, _allUnits);
+		private bool CanStopOn(Point tile) => _unit.CanMove(tile, _battlefield.Terrains, _battlefield.Units);
 
 		/// <summary>Moves the unit to a tile to defend there, if there is one. Returns whether it did.</summary>
 		private bool MoveAndDefend(Point? tile)

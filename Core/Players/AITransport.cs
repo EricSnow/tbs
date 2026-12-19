@@ -23,14 +23,14 @@ namespace TBS.Core.Players
 		/// (or it can't walk to any, for example across water). False when there is
 		/// nothing left to capture.
 		/// </summary>
-		internal static bool NeedsLift(Unit unit, Terrain[,] terrain, Building[,] buildings, List<Unit> allUnits)
+		internal static bool NeedsLift(Unit unit, Battlefield battlefield)
 		{
 			if (!unit.CanCapture || unit.Carrier != null)
 				return false;
-			var targets = Targets(unit.Player, buildings).ToList();
+			var targets = Targets(unit.Player, battlefield).ToList();
 			if (targets.Count == 0 || targets.Any(t => t.Position == unit.Position))
 				return false;
-			var walk = new MovementRange(terrain, allUnits, unit, TurnsBeforeALift * unit.MovingDistance);
+			var walk = new MovementRange(battlefield.Terrains, battlefield.Units, unit, TurnsBeforeALift * unit.MovingDistance);
 			return !targets.Any(t => walk.CanReach(t.Position));
 		}
 
@@ -68,27 +68,27 @@ namespace TBS.Core.Players
 		/// tiles of it, drops its passengers there. Otherwise it gets as close as it can
 		/// and defends.
 		/// </summary>
-		internal static void MoveLoaded(Unit carrier, Terrain[,] terrain, Building[,] buildings, List<Unit> allUnits)
+		internal static void MoveLoaded(Unit carrier, Battlefield battlefield)
 		{
-			var target = Targets(carrier.Player, buildings)
+			var target = Targets(carrier.Player, battlefield)
 				.OrderBy(b => TileDistance.Around(b.Position, carrier.Position))
 				.Select(b => (Point?)b.Position)
 				.FirstOrDefault();
-			var tiles = ReachableTiles(carrier, terrain, allUnits);
+			var tiles = ReachableTiles(carrier, battlefield);
 			var best = target.HasValue
 				? tiles.OrderBy(t => TileDistance.Around(t.Tile, target.Value)).ThenBy(t => t.Cost).First().Tile
 				: carrier.Position;
 
 			if (!target.HasValue || TileDistance.Around(best, target.Value) <= Unit.DropDistance + 1)
 			{
-				var plan = carrier.PlanDrop(best, terrain, allUnits);
+				var plan = carrier.PlanDrop(best, battlefield.Terrains, battlefield.Units);
 				if (plan.Count > 0)
 				{
 					carrier.Move(best);
 					foreach (var (unit, tile) in plan)
 					{
 						unit.DropAt(tile);
-						allUnits.Add(unit);
+						battlefield.Units.Add(unit);
 					}
 					return;
 				}
@@ -101,20 +101,20 @@ namespace TBS.Core.Players
 		/// For an empty carrier: the tile it can reach that is nearest a unit of its
 		/// player waiting for a lift it could carry, or null when nobody is waiting.
 		/// </summary>
-		internal static Point? PickUpTile(Unit carrier, Terrain[,] terrain, Building[,] buildings, List<Unit> allUnits)
+		internal static Point? PickUpTile(Unit carrier, Battlefield battlefield)
 		{
 			if (carrier.Definition.CarryCapacity == 0 || carrier.Cargo.Count > 0)
 				return null;
-			var waiting = allUnits
+			var waiting = battlefield.Units
 				.Where(u => u.Player == carrier.Player && u != carrier
 					&& carrier.Definition.CanCarryType(u.Type)
 					&& u.Definition.CarrySize <= carrier.Definition.CarryCapacity
-					&& NeedsLift(u, terrain, buildings, allUnits))
+					&& NeedsLift(u, battlefield))
 				.OrderBy(u => TileDistance.Around(u.Position, carrier.Position))
 				.FirstOrDefault();
 			if (waiting == null)
 				return null;
-			return ReachableTiles(carrier, terrain, allUnits)
+			return ReachableTiles(carrier, battlefield)
 				.OrderBy(t => TileDistance.Around(t.Tile, waiting.Position))
 				.ThenBy(t => t.Cost)
 				.First().Tile;
@@ -125,18 +125,18 @@ namespace TBS.Core.Players
 		/// can take them: the cheapest one a free production building makes that can
 		/// carry one of them and that the player can afford. Returns it, or null.
 		/// </summary>
-		internal static Unit BuyCarrier(Player ai, Terrain[,] terrain, Building[,] buildings, List<Unit> allUnits, UnitCatalog catalog)
+		internal static Unit BuyCarrier(Player ai, Battlefield battlefield, UnitCatalog catalog)
 		{
-			var waiting = allUnits
-				.Where(u => u.Player == ai && NeedsLift(u, terrain, buildings, allUnits))
+			var waiting = battlefield.Units
+				.Where(u => u.Player == ai && NeedsLift(u, battlefield))
 				.ToList();
 			if (waiting.Count == 0)
 				return null;
-			var carriers = allUnits.Where(c => c.Player == ai && c.Definition.CarryCapacity > 0).ToList();
+			var carriers = battlefield.Units.Where(c => c.Player == ai && c.Definition.CarryCapacity > 0).ToList();
 			if (waiting.Any(u => carriers.Any(c => u.CanBoard(c) == BoardCheck.Allowed)))
 				return null;
 
-			var choice = AIPurchasing.FreeProductionBuildings(ai, buildings, allUnits, catalog)
+			var choice = AIPurchasing.FreeProductionBuildings(ai, battlefield, catalog)
 				.SelectMany(b => catalog.GetPrices(b.Type).Select(p => (Building: b, Type: p.Key, Price: p.Value)))
 				.Where(o => o.Price <= ai.Money)
 				.Where(o =>
@@ -152,29 +152,24 @@ namespace TBS.Core.Players
 
 			var bought = catalog.Create(choice.Type, ai, choice.Building.Position, true);
 			bought.Moved = true;
-			allUnits.Add(bought);
+			battlefield.Units.Add(bought);
 			return bought;
 		}
 
 		/// <summary>Buildings a player can capture.</summary>
-		private static IEnumerable<Building> Targets(Player player, Building[,] buildings)
-		{
-			for (var y = 0; y < buildings.GetLength(0); ++y)
-				for (var x = 0; x < buildings.GetLength(1); ++x)
-					if (buildings[y, x] != null && buildings[y, x].CanBeCapturedBy(player))
-						yield return buildings[y, x];
-		}
+		private static IEnumerable<Building> Targets(Player player, Battlefield battlefield) =>
+			battlefield.AllBuildings.Where(b => b.CanBeCapturedBy(player));
 
 		/// <summary>Tiles a unit can stop on this turn, with their cost, including its own tile.</summary>
-		private static List<(Point Tile, float Cost)> ReachableTiles(Unit unit, Terrain[,] terrain, List<Unit> allUnits)
+		private static List<(Point Tile, float Cost)> ReachableTiles(Unit unit, Battlefield battlefield)
 		{
 			var tiles = new List<(Point, float)> { (unit.Position, 0) };
-			var reach = new MovementRange(terrain, allUnits, unit, unit.MovingDistance);
+			var reach = new MovementRange(battlefield.Terrains, battlefield.Units, unit, unit.MovingDistance);
 			var start = reach.Start;
 
 			// Row by row, so ties between tiles go to the one the AI has always picked.
-			for (var y = Math.Max(start.Y - unit.MovingDistance, 0); y <= Math.Min(start.Y + unit.MovingDistance, terrain.GetLength(0) - 1); ++y)
-				for (var x = Math.Max(start.X - unit.MovingDistance, 0); x <= Math.Min(start.X + unit.MovingDistance, terrain.GetLength(1) - 1); ++x)
+			for (var y = Math.Max(start.Y - unit.MovingDistance, 0); y <= Math.Min(start.Y + unit.MovingDistance, battlefield.Height - 1); ++y)
+				for (var x = Math.Max(start.X - unit.MovingDistance, 0); x <= Math.Min(start.X + unit.MovingDistance, battlefield.Width - 1); ++x)
 				{
 					var tile = new Point(x, y);
 					if (tile != start && reach.UnitAt(tile) == null && reach.TryGetCost(tile, out var cost))

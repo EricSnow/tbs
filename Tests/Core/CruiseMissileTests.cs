@@ -257,7 +257,7 @@ namespace TBS.Tests.Core
 			var tank = _board.AddUnit("Tank", _red, 4, 4);
 			var infantry = _board.AddUnit("Infantry", _blue, 5, 4);
 
-			Assert.AreEqual(tank.Damage(infantry, _board.Terrains, _board.Buildings), PlayerAI.AttackScore(tank, infantry, _board.Terrains, _board.Buildings));
+			Assert.AreEqual(tank.Damage(infantry, _board.Terrains, _board.Buildings), PlayerAI.AttackScore(tank, infantry, _board.Battlefield));
 		}
 
 		[TestMethod]
@@ -267,7 +267,7 @@ namespace TBS.Tests.Core
 			var tank = _board.AddUnit("War Tank", _blue, 5, 4);
 			var damage = missile.Damage(tank, _board.Terrains, _board.Buildings);
 
-			Assert.AreEqual(System.Math.Min(damage, 100) * tank.Price / 100, PlayerAI.AttackScore(missile, tank, _board.Terrains, _board.Buildings));
+			Assert.AreEqual(System.Math.Min(damage, 100) * tank.Price / 100, PlayerAI.AttackScore(missile, tank, _board.Battlefield));
 		}
 
 		[TestMethod]
@@ -275,8 +275,8 @@ namespace TBS.Tests.Core
 		{
 			var missile = _board.AddUnit(Missile, _red, 4, 4);
 
-			Assert.AreEqual(0, PlayerAI.AttackScore(missile, _board.AddUnit("Infantry", _blue, 5, 4), _board.Terrains, _board.Buildings));
-			Assert.AreEqual(0, PlayerAI.AttackScore(missile, _board.AddUnit("Tank", _blue, 3, 4), _board.Terrains, _board.Buildings), "7,000: under half of 14,500");
+			Assert.AreEqual(0, PlayerAI.AttackScore(missile, _board.AddUnit("Infantry", _blue, 5, 4), _board.Battlefield));
+			Assert.AreEqual(0, PlayerAI.AttackScore(missile, _board.AddUnit("Tank", _blue, 3, 4), _board.Battlefield), "7,000: under half of 14,500");
 		}
 
 		[TestMethod]
@@ -288,7 +288,7 @@ namespace TBS.Tests.Core
 			var infantry = board.AddUnit("Infantry", _red, 5, 4);
 			var warTank = board.AddUnit("War Tank", _red, 3, 4);
 
-			ai.Think(board.Terrains, board.Buildings, board.Units, board.Catalog);
+			ai.Think(board.Battlefield, board.Catalog);
 
 			Assert.IsTrue(warTank.Life < 100);
 			Assert.AreEqual(100, infantry.Life);
@@ -304,7 +304,7 @@ namespace TBS.Tests.Core
 			var missile = board.AddUnit(Missile, ai, 4, 4);
 			var infantry = board.AddUnit("Infantry", _red, 5, 4);
 
-			ai.Think(board.Terrains, board.Buildings, board.Units, board.Catalog);
+			ai.Think(board.Battlefield, board.Catalog);
 
 			Assert.AreEqual(100, infantry.Life);
 			CollectionAssert.Contains(ai.Units, missile);

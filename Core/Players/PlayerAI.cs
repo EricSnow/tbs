@@ -56,13 +56,13 @@ namespace TBS.Core.Players
 		/// Plays the AI's turn all at once: moves, attacks and captures with its units,
 		/// then buys new units with its free production buildings.
 		/// </summary>
-		internal void Think(Terrain[,] terrain, Building[,] allBuildings, List<Unit> allUnits, UnitCatalog catalog)
+		internal void Think(Battlefield battlefield, UnitCatalog catalog)
 		{
 			StartTurn();
-			while (PlayNextUnit(terrain, allBuildings, allUnits) != null)
+			while (PlayNextUnit(battlefield) != null)
 			{
 			}
-			FinishTurn(terrain, allBuildings, allUnits, catalog);
+			FinishTurn(battlefield, catalog);
 		}
 
 		/// <summary>
@@ -96,7 +96,7 @@ namespace TBS.Core.Players
 		/// be shown one unit at a time (#22).
 		/// </summary>
 		/// <returns>The unit and where it started, or null once every unit has played.</returns>
-		internal AIStep PlayNextUnit(Terrain[,] terrain, Building[,] allBuildings, List<Unit> allUnits)
+		internal AIStep PlayNextUnit(Battlefield battlefield)
 		{
 			// Taken here rather than in StartTurn, which a game that starts with the AI doesn't call.
 			_turnUnits ??= Units.ToList();
@@ -110,7 +110,7 @@ namespace TBS.Core.Players
 					continue;
 
 				var from = u.Position;
-				new AIUnitTurn(u, terrain, allBuildings, allUnits, _claimedBuildings).Play();
+				new AIUnitTurn(u, battlefield, _claimedBuildings).Play();
 				return new AIStep(u, from);
 			}
 			return null;
@@ -120,15 +120,15 @@ namespace TBS.Core.Players
 		/// Ends the AI's turn once its units have played: buys new units with its free
 		/// production buildings.
 		/// </summary>
-		internal void FinishTurn(Terrain[,] terrain, Building[,] allBuildings, List<Unit> allUnits, UnitCatalog catalog)
+		internal void FinishTurn(Battlefield battlefield, UnitCatalog catalog)
 		{
 			// Buy after moving, so new units wait until next turn and units that
 			// stood on a factory no longer block it. A carrier for units that want a
 			// lift comes first (#47).
-			var carrier = AITransport.BuyCarrier(this, terrain, allBuildings, allUnits, catalog);
+			var carrier = AITransport.BuyCarrier(this, battlefield, catalog);
 			if (carrier != null)
 				RecordPurchase(carrier);
-			AIPurchasing.BuyUnits(this, allBuildings, allUnits, _decisions, catalog);
+			AIPurchasing.BuyUnits(this, battlefield, _decisions, catalog);
 		}
 
 		/// <summary>
@@ -137,9 +137,9 @@ namespace TBS.Core.Players
 		/// worth the value it destroys instead (damage × the target's price), and only
 		/// on a target worth at least half its own price, so it isn't wasted.
 		/// </summary>
-		internal static int AttackScore(Unit attacker, Unit target, Terrain[,] terrain, Building[,] buildings)
+		internal static int AttackScore(Unit attacker, Unit target, Battlefield battlefield)
 		{
-			var damage = attacker.Damage(target, terrain, buildings);
+			var damage = attacker.Damage(target, battlefield.Terrains, battlefield.Buildings);
 			if (!attacker.Definition.DestroyedAfterAttacking)
 				return damage;
 			if (target.Price * 2 < attacker.Price)

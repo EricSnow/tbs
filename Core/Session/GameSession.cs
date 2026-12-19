@@ -573,14 +573,14 @@ namespace TBS.Core.Session
 				return null;
 
 			var ai = (PlayerAI)CurrentPlayer;
-			var step = ai.PlayNextUnit(Terrains, Buildings, Units);
+			var step = ai.PlayNextUnit(Battlefield);
 			if (step != null)
 			{
 				CheckForGameOver();
 				return step;
 			}
 
-			ai.FinishTurn(Terrains, Buildings, Units, Catalog);
+			ai.FinishTurn(Battlefield, Catalog);
 			if (!CheckForGameOver())
 				PassTurn();
 			return null;
