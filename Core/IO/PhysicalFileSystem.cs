@@ -27,6 +27,8 @@ namespace TBS.Core.IO
 		/// <inheritdoc/>
 		public string[] GetFiles(string directory, string searchPattern) => Directory.GetFiles(directory, searchPattern);
 		/// <inheritdoc/>
+		public string[] GetDirectories(string directory) => Directory.GetDirectories(directory);
+		/// <inheritdoc/>
 		public DateTime GetLastWriteTimeUtc(string path) => File.GetLastWriteTimeUtc(path);
 		/// <inheritdoc/>
 		public IEnumerable<string> ReadLines(string path) => File.ReadLines(path);

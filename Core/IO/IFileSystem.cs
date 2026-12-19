@@ -22,6 +22,9 @@ namespace TBS.Core.IO
 		/// <summary>Full paths of the files in a directory that match a pattern such as "*.txt".</summary>
 		string[] GetFiles(string directory, string searchPattern);
 
+		/// <summary>Full paths of the directories directly in a directory.</summary>
+		string[] GetDirectories(string directory);
+
 		/// <summary>When a file was last written, in UTC.</summary>
 		DateTime GetLastWriteTimeUtc(string path);
 

@@ -33,6 +33,9 @@ namespace TBS.Core
 		/// <summary>The player's saved games: <c>%LOCALAPPDATA%\TBS\Saves</c> (#95).</summary>
 		internal static string SavesDirectory { get; } = Path.Combine(SettingsDirectory, "Saves");
 
+		/// <summary>The player's skins (#139), a folder each: <c>%LOCALAPPDATA%\TBS\Skins</c>.</summary>
+		public static string SkinsDirectory { get; } = Path.Combine(SettingsDirectory, "Skins");
+
 		/// <summary>The game's log files: <c>%LOCALAPPDATA%\TBS\logs</c> (#88).</summary>
 		public static string LogsDirectory { get; } = Path.Combine(SettingsDirectory, "logs");
 
