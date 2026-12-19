@@ -26,7 +26,7 @@ namespace TBS.Tests.Core
 		{
 			var unit = _board.AddUnit(type, player, x, y);
 			var target = _board.Catalog.Create("Tank", player == _red ? _blue : _red, new Point(x + unit.RangeMin, y));
-			unit.Attack(target, _board.Terrains, _board.Buildings, false);
+			unit.Attack(target, _board.Battlefield, false);
 			target.Die();
 			Assert.AreEqual(unit.Definition.Ammo - 1, unit.Ammo, type + " used a shot");
 			return unit;

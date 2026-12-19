@@ -95,6 +95,8 @@ namespace TBS.Tests
 		public Terrain[,] Terrains { get; }
 		public Building[,] Buildings { get; }
 		public List<Unit> Units { get; }
+		/// <summary>The board's terrain, buildings and units together, as the rules take them.</summary>
+		public Battlefield Battlefield => new Battlefield(Terrains, Buildings, Units);
 		/// <summary>The unit types the board's units and session use; Units.json unless set.</summary>
 		public UnitCatalog Catalog { get; init; } = TestData.Catalog();
 
