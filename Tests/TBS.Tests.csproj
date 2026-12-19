@@ -13,6 +13,8 @@
     <ProjectReference Include="..\UI\TBS.UI.csproj" />
     <ProjectReference Include="..\AI\TBS.AI.csproj" />
     <PackageReference Include="FakeItEasy" Version="9.0.1" />
+    <!-- Decodes pictures without a graphics device, to check the art. -->
+    <PackageReference Include="StbImageSharp" Version="2.30.15" />
   </ItemGroup>
   <ItemGroup>
     <!-- Real game data used as test fixtures. -->

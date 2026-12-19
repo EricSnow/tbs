@@ -7,6 +7,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Microsoft.Xna.Framework;
+using StbImageSharp;
 using TBS.Core.Maps;
 using TBS.Core.Players;
 using TBS.Core.Session;
@@ -69,6 +70,14 @@ namespace TBS.Tests
 
 		/// <summary>One of those pictures' files.</summary>
 		public static string ArtFile(ArtPicture picture) => Path.Combine(ArtDirectory, picture.FileName.Replace('/', Path.DirectorySeparatorChar));
+
+		/// <summary>One of those pictures as the game loads it: red, green, blue and alpha of each pixel.</summary>
+		public static byte[] ArtBytes(ArtPicture picture)
+		{
+			var pixels = ImageResult.FromMemory(File.ReadAllBytes(ArtFile(picture)), ColorComponents.RedGreenBlueAlpha).Data;
+			ArtPixels.Prepare(pixels);
+			return pixels;
+		}
 
 		/// <summary>Unit types defined in Units.json.</summary>
 		public static IReadOnlyList<string> UnitTypes() => UnitsJson().Select(u => u.Key).ToList();
