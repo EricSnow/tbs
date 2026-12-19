@@ -41,7 +41,7 @@ namespace TBS.Core.Players
 		/// Where the unit can get to this turn, worked out once for all the steps (#12).
 		/// Nothing else moves until this unit does.
 		/// </summary>
-		private MovementRange Reach => _reach ??= new MovementRange(_battlefield.Terrains, _battlefield.Units, _unit, _unit.MovingDistance);
+		private MovementRange Reach => _reach ??= new MovementRange(_battlefield, _unit, _unit.MovingDistance);
 
 		/// <summary>The building the unit would head for to capture, and where it would stop this turn (#50).</summary>
 		private (Building Target, Point? Stop) CapturePlan => _capturePlan ??= _unit.CanCapture
@@ -115,7 +115,7 @@ namespace TBS.Core.Players
 				return false;
 			if (from.HasValue)
 				_unit.Move(from.Value);
-			_unit.Attack(target, _battlefield.Terrains, _battlefield.Buildings);
+			_unit.Attack(target, _battlefield);
 			if (target.Life <= 0)
 				_battlefield.Units.Remove(target);
 			if (_unit.Life <= 0)
@@ -210,7 +210,7 @@ namespace TBS.Core.Players
 			// The search may go through enemies, so the AI still knows which way to head
 			// when they block the way; but the unit itself stops before the first one, as a
 			// player's unit must (#136).
-			return new AStar(_battlefield.Terrains, _battlefield.Units, _unit)
+			return new AStar(_battlefield, _unit)
 				.FindPath(_unit.Position, headquarters, 0, true, true)
 				?.TakeWhile(n => !n.Occupied)
 				.LastOrDefault(n => n.DistanceTraveled <= _unit.MovingDistance
@@ -226,7 +226,7 @@ namespace TBS.Core.Players
 
 			// Not FindPath: it finds nothing when home can't be reached, over the sea for
 			// example, and the unit would never step off the enemy headquarters.
-			return new AStar(_battlefield.Terrains, _battlefield.Units, _unit)
+			return new AStar(_battlefield, _unit)
 				.FindIntermediatePath(_unit.Position, _unit.Player.Headquarter.Position, _unit.MovingDistance)
 				?.FirstOrDefault(n => n.DistanceTraveled <= _unit.MovingDistance && CanStopOn(n.Position))
 				?.Position;
@@ -237,7 +237,7 @@ namespace TBS.Core.Players
 			_battlefield.AllBuildings.LastOrDefault(b => fits(b) && Reach.CanReach(b.Position) && CanStopOn(b.Position));
 
 		/// <summary>Whether the unit could stand on a tile: terrain it can enter, with no unit on it.</summary>
-		private bool CanStopOn(Point tile) => _unit.CanMove(tile, _battlefield.Terrains, _battlefield.Units);
+		private bool CanStopOn(Point tile) => _unit.CanMove(tile, _battlefield);
 
 		/// <summary>Moves the unit to a tile to defend there, if there is one. Returns whether it did.</summary>
 		private bool MoveAndDefend(Point? tile)

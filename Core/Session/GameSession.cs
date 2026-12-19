@@ -213,7 +213,7 @@ namespace TBS.Core.Session
 		/// </summary>
 		private MovementRange ReachOf(Unit unit)
 		{
-			return new MovementRange(Terrains, Units, unit, unit.MovingDistance);
+			return new MovementRange(Battlefield, unit, unit.MovingDistance);
 		}
 
 		/// <summary>
@@ -285,7 +285,7 @@ namespace TBS.Core.Session
 			if (target == null)
 				return null;
 
-			return unit.Forecast(target, TileToAttackFrom(tile), Terrains, Buildings);
+			return unit.Forecast(target, TileToAttackFrom(tile), Battlefield);
 		}
 
 		/// <summary>
@@ -421,7 +421,7 @@ namespace TBS.Core.Session
 
 			if (MovePath != null && MovePath.Any())
 			{
-				var pf = new AStar(Terrains, Units, unit);
+				var pf = new AStar(Battlefield, unit);
 				var nodes = pf.FindPath(MovePath.Last().Position, target, (int)MovePath.Last().DistanceTraveled);
 				while (nodes != null && nodes.Any() && MovePath.Any()
 					&& (nodes.Last().DistanceTraveled > unit.MovingDistance
@@ -469,7 +469,7 @@ namespace TBS.Core.Session
 			}
 			if (MovePath == null || !MovePath.Any())
 			{
-				var pf = new AStar(Terrains, Units, unit);
+				var pf = new AStar(Battlefield, unit);
 				var nodes = pf.FindPath(init, target);
 				if (nodes != null && nodes.Any() &&
 					(nodes.Last().DistanceTraveled <= unit.MovingDistance
@@ -488,7 +488,7 @@ namespace TBS.Core.Session
 			var unit = SelectedUnit;
 			var path = new List<PathStep>();
 			if (CheapestTileToAttackFrom(target) is Point from && from != unit.Position)
-				path = new AStar(Terrains, Units, unit).FindPath(unit.Position, from);
+				path = new AStar(Battlefield, unit).FindPath(unit.Position, from);
 
 			// Made by hand, because the enemy may be on terrain this unit can't enter, such as a
 			// copter over the sea; a path search leaves that out.

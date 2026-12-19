@@ -139,7 +139,7 @@ namespace TBS.Core.Players
 		/// </summary>
 		internal static int AttackScore(Unit attacker, Unit target, Battlefield battlefield)
 		{
-			var damage = attacker.Damage(target, battlefield.Terrains, battlefield.Buildings);
+			var damage = attacker.Damage(target, battlefield);
 			if (!attacker.Definition.DestroyedAfterAttacking)
 				return damage;
 			if (target.Price * 2 < attacker.Price)

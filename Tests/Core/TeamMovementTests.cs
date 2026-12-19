@@ -34,7 +34,7 @@ namespace TBS.Tests.Core
 			var unit = board.AddUnit("Infantry", _red, 0, 0);
 			board.AddUnit("Tank", _blue, 1, 0);
 
-			var range = new MovementRange(board.Terrains, board.Units, unit, 3);
+			var range = new MovementRange(board.Battlefield, unit, 3);
 
 			Assert.IsFalse(range.IsEnemy(new Point(1, 0)));
 			Assert.IsFalse(range.CanStopOn(new Point(1, 0)));
@@ -50,7 +50,7 @@ namespace TBS.Tests.Core
 			var unit = board.AddUnit("Infantry", _red, 0, 0);
 			board.AddUnit("Tank", _blue, 1, 0);
 
-			Assert.IsFalse(new MovementRange(board.Terrains, board.Units, unit, 3).CanReach(new Point(2, 0)));
+			Assert.IsFalse(new MovementRange(board.Battlefield, unit, 3).CanReach(new Point(2, 0)));
 		}
 
 		[TestMethod]
@@ -60,7 +60,7 @@ namespace TBS.Tests.Core
 			var unit = board.AddUnit("Infantry", _red, 0, 0);
 			board.AddUnit("Tank", _blue, 1, 0);
 			board.AddUnit("Tank", _green, 3, 0);
-			var paths = new AStar(board.Terrains, board.Units, unit);
+			var paths = new AStar(board.Battlefield, unit);
 
 			var path = paths.FindPath(unit.Position, new Point(2, 0));
 

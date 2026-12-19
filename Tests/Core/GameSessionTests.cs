@@ -780,7 +780,7 @@ namespace TBS.Tests.Core
 		private static void FireOnce(Board board, Unit unit, Unit target)
 		{
 			var ammo = unit.Ammo;
-			unit.Attack(target, board.Terrains, board.Buildings, false);
+			unit.Attack(target, board.Battlefield, false);
 			target.Life = 100;
 			Assert.AreEqual(ammo - 1, unit.Ammo, "used a shot");
 		}

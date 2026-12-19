@@ -81,7 +81,7 @@ namespace TBS.Tests.Core
 			var missile = _board.AddUnit(Missile, _red, 4, 4);
 			missile.Board(submarine);
 
-			Assert.AreEqual(new Point(3, 3), submarine.PlanDrop(submarine.Position, _board.Terrains, _board.Units).Single().Tile);
+			Assert.AreEqual(new Point(3, 3), submarine.PlanDrop(submarine.Position, _board.Battlefield).Single().Tile);
 		}
 
 		[TestMethod]
@@ -127,9 +127,9 @@ namespace TBS.Tests.Core
 		{
 			var missile = _board.AddUnit(Missile, _red, 4, 4);
 			var tank = _board.AddUnit("Tank", _blue, 5, 4);
-			var expected = _board.AddUnit("Bomber", _red, 0, 0).Damage(tank, _board.Terrains, _board.Buildings);
+			var expected = _board.AddUnit("Bomber", _red, 0, 0).Damage(tank, _board.Battlefield);
 
-			missile.Attack(tank, _board.Terrains, _board.Buildings);
+			missile.Attack(tank, _board.Battlefield);
 
 			Assert.AreEqual(100 - expected, tank.Life);
 			Assert.AreEqual(0, missile.Life);
@@ -142,7 +142,7 @@ namespace TBS.Tests.Core
 			var missile = _board.AddUnit(Missile, _red, 4, 4);
 			var antiAir = _board.AddUnit("Anti-Air", _blue, 5, 4);
 
-			missile.Attack(antiAir, _board.Terrains, _board.Buildings);
+			missile.Attack(antiAir, _board.Battlefield);
 
 			Assert.IsTrue(antiAir.Life < 100);
 			CollectionAssert.DoesNotContain(_red.Units, missile);
@@ -154,7 +154,7 @@ namespace TBS.Tests.Core
 			var missile = _board.AddUnit(Missile, _red, 0, 0);
 			var tank = _board.AddUnit("Tank", _blue, 5, 4);
 
-			missile.Attack(tank, _board.Terrains, _board.Buildings);
+			missile.Attack(tank, _board.Battlefield);
 
 			Assert.AreEqual(100, tank.Life);
 			Assert.AreEqual(100, missile.Life);
@@ -200,7 +200,7 @@ namespace TBS.Tests.Core
 			var missile = _board.AddUnit(Missile, _blue, 4, 4);
 			var unit = _board.AddUnit(attacker, _red, attacker == "Battleship" ? 7 : 5, 4);
 
-			unit.Attack(missile, _board.Terrains, _board.Buildings);
+			unit.Attack(missile, _board.Battlefield);
 
 			Assert.AreEqual(0, missile.Life);
 			CollectionAssert.DoesNotContain(_blue.Units, missile);
@@ -213,7 +213,7 @@ namespace TBS.Tests.Core
 			var missile = _board.AddUnit(Missile, _blue, 4, 4);
 			var copter = _board.AddUnit("Transport Copter", _red, 5, 4);
 
-			copter.Attack(missile, _board.Terrains, _board.Buildings);
+			copter.Attack(missile, _board.Battlefield);
 
 			Assert.AreEqual(100, missile.Life);
 			Assert.AreEqual(100, copter.Life);
@@ -227,8 +227,8 @@ namespace TBS.Tests.Core
 			var missile = _board.AddUnit(Missile, _blue, 4, 4);
 			missile.Life = 60;
 
-			Assert.AreEqual(60, _board.AddUnit("Infantry", _red, 5, 4).Damage(missile, _board.Terrains, _board.Buildings));
-			Assert.AreEqual(0, _board.AddUnit("Transport Copter", _red, 3, 4).Damage(missile, _board.Terrains, _board.Buildings));
+			Assert.AreEqual(60, _board.AddUnit("Infantry", _red, 5, 4).Damage(missile, _board.Battlefield));
+			Assert.AreEqual(0, _board.AddUnit("Transport Copter", _red, 3, 4).Damage(missile, _board.Battlefield));
 		}
 
 		[TestMethod]
@@ -237,7 +237,7 @@ namespace TBS.Tests.Core
 			var red = _board.AddUnit(Missile, _red, 4, 4);
 			var blue = _board.AddUnit(Missile, _blue, 5, 4);
 
-			red.Attack(blue, _board.Terrains, _board.Buildings);
+			red.Attack(blue, _board.Battlefield);
 
 			CollectionAssert.DoesNotContain(_red.Units, red);
 			CollectionAssert.DoesNotContain(_blue.Units, blue);
@@ -257,7 +257,7 @@ namespace TBS.Tests.Core
 			var tank = _board.AddUnit("Tank", _red, 4, 4);
 			var infantry = _board.AddUnit("Infantry", _blue, 5, 4);
 
-			Assert.AreEqual(tank.Damage(infantry, _board.Terrains, _board.Buildings), PlayerAI.AttackScore(tank, infantry, _board.Battlefield));
+			Assert.AreEqual(tank.Damage(infantry, _board.Battlefield), PlayerAI.AttackScore(tank, infantry, _board.Battlefield));
 		}
 
 		[TestMethod]
@@ -265,7 +265,7 @@ namespace TBS.Tests.Core
 		{
 			var missile = _board.AddUnit(Missile, _red, 4, 4);
 			var tank = _board.AddUnit("War Tank", _blue, 5, 4);
-			var damage = missile.Damage(tank, _board.Terrains, _board.Buildings);
+			var damage = missile.Damage(tank, _board.Battlefield);
 
 			Assert.AreEqual(System.Math.Min(damage, 100) * tank.Price / 100, PlayerAI.AttackScore(missile, tank, _board.Battlefield));
 		}

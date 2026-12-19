@@ -25,7 +25,7 @@ namespace TBS.Tests.Core
 		public void FindPath_ToTheSameTile_IsNull()
 		{
 			var unit = _board.AddUnit("Infantry", _red, 1, 1);
-			var pf = new AStar(_board.Terrains, _board.Units, unit);
+			var pf = new AStar(_board.Battlefield, unit);
 
 			Assert.IsNull(pf.FindPath(new Point(1, 1), new Point(1, 1)));
 		}
@@ -34,7 +34,7 @@ namespace TBS.Tests.Core
 		public void FindPath_OnPlains_IsAShortestPathWithoutTheStart()
 		{
 			var unit = _board.AddUnit("Infantry", _red, 0, 0);
-			var pf = new AStar(_board.Terrains, _board.Units, unit);
+			var pf = new AStar(_board.Battlefield, unit);
 
 			var path = pf.FindPath(new Point(0, 0), new Point(2, 1));
 
@@ -50,7 +50,7 @@ namespace TBS.Tests.Core
 		public void FindPath_AddsTheInitialDistance()
 		{
 			var unit = _board.AddUnit("Infantry", _red, 0, 0);
-			var pf = new AStar(_board.Terrains, _board.Units, unit);
+			var pf = new AStar(_board.Battlefield, unit);
 
 			Assert.AreEqual(4f, pf.FindPath(new Point(0, 0), new Point(2, 0), 2).Last().DistanceTraveled);
 		}
@@ -60,7 +60,7 @@ namespace TBS.Tests.Core
 		{
 			var unit = _board.AddUnit("Infantry", _red, 0, 0);
 			_board.Set(1, 0, "Mountain");
-			var pf = new AStar(_board.Terrains, _board.Units, unit);
+			var pf = new AStar(_board.Battlefield, unit);
 
 			Assert.AreEqual(2f, pf.FindPath(new Point(0, 0), new Point(1, 0)).Last().DistanceTraveled, "a mountain costs infantry 2");
 		}
@@ -69,7 +69,7 @@ namespace TBS.Tests.Core
 		public void FindPath_KeepsItsCostsAfterAnotherSearch()
 		{
 			var unit = _board.AddUnit("Infantry", _red, 0, 0);
-			var pf = new AStar(_board.Terrains, _board.Units, unit);
+			var pf = new AStar(_board.Battlefield, unit);
 			var path = pf.FindPath(new Point(0, 0), new Point(3, 0));
 
 			pf.FindPath(new Point(0, 0), new Point(0, 1));
@@ -82,7 +82,7 @@ namespace TBS.Tests.Core
 		{
 			var unit = _board.AddUnit("Infantry", _red, 0, 1);
 			_board.Set(1, 0, "Sea").Set(1, 1, "Sea");
-			var pf = new AStar(_board.Terrains, _board.Units, unit);
+			var pf = new AStar(_board.Battlefield, unit);
 
 			var path = pf.FindPath(new Point(0, 1), new Point(2, 1));
 
@@ -95,7 +95,7 @@ namespace TBS.Tests.Core
 		{
 			var unit = _board.AddUnit("Infantry", _red, 0, 0);
 			_board.Set(5, 4, "Sea").Set(4, 5, "Sea");
-			var pf = new AStar(_board.Terrains, _board.Units, unit);
+			var pf = new AStar(_board.Battlefield, unit);
 
 			Assert.IsNull(pf.FindPath(new Point(0, 0), new Point(5, 5)));
 		}
@@ -107,7 +107,7 @@ namespace TBS.Tests.Core
 			var board = new Board(5, 1, _red, _blue);
 			var unit = board.AddUnit("Infantry", _red, 0, 0);
 			board.AddUnit("Infantry", _blue, 2, 0);
-			var pf = new AStar(board.Terrains, board.Units, unit);
+			var pf = new AStar(board.Battlefield, unit);
 
 			var toEnemy = pf.FindPath(new Point(0, 0), new Point(2, 0));
 			Assert.IsTrue(toEnemy.Last().Occupied);
@@ -121,7 +121,7 @@ namespace TBS.Tests.Core
 			var board = new Board(5, 1, _red, _blue);
 			var unit = board.AddUnit("Infantry", _red, 0, 0);
 			board.AddUnit("Tank", _red, 2, 0);
-			var pf = new AStar(board.Terrains, board.Units, unit);
+			var pf = new AStar(board.Battlefield, unit);
 
 			var path = pf.FindPath(new Point(0, 0), new Point(4, 0));
 			Assert.IsNotNull(path);
@@ -134,7 +134,7 @@ namespace TBS.Tests.Core
 		{
 			var board = new Board(5, 1, _red);
 			var unit = board.AddUnit("Infantry", _red, 0, 0);
-			var pf = new AStar(board.Terrains, null, unit);
+			var pf = new AStar(new Battlefield(board.Terrains, board.Buildings, null), unit);
 
 			var path = pf.FindPath(new Point(0, 0), new Point(4, 0));
 
@@ -150,7 +150,7 @@ namespace TBS.Tests.Core
 			var unit = board.AddUnit("Infantry", _red, 0, 0);
 			board.AddUnit("Lander", _blue, 2, 0);
 			board.AddUnit("Infantry", _red, 2, 0);
-			var pf = new AStar(board.Terrains, board.Units, unit);
+			var pf = new AStar(board.Battlefield, unit);
 
 			Assert.IsTrue(pf.FindPath(new Point(0, 0), new Point(2, 0)).Last().Occupied);
 			Assert.IsNull(pf.FindPath(new Point(0, 0), new Point(4, 0)), "blocked by the enemy carrier");
@@ -161,7 +161,7 @@ namespace TBS.Tests.Core
 		{
 			var board = new Board(8, 1, _red);
 			var unit = board.AddUnit("Infantry", _red, 0, 0);
-			var pf = new AStar(board.Terrains, board.Units, unit);
+			var pf = new AStar(board.Battlefield, unit);
 
 			var path = pf.FindIntermediatePath(new Point(0, 0), new Point(7, 0), 3);
 
@@ -173,7 +173,7 @@ namespace TBS.Tests.Core
 		public void FindIntermediatePath_ReachesCloseTargets()
 		{
 			var unit = _board.AddUnit("Infantry", _red, 0, 0);
-			var pf = new AStar(_board.Terrains, _board.Units, unit);
+			var pf = new AStar(_board.Battlefield, unit);
 
 			Assert.AreEqual(new Point(1, 0), pf.FindIntermediatePath(new Point(0, 0), new Point(1, 0), 3).Last().Position);
 			Assert.IsNull(pf.FindIntermediatePath(new Point(0, 0), new Point(0, 0), 3));
@@ -184,7 +184,7 @@ namespace TBS.Tests.Core
 		{
 			var unit = _board.AddUnit("Infantry", _red, 0, 0);
 			_board.Set(5, 4, "Sea").Set(4, 5, "Sea");
-			var pf = new AStar(_board.Terrains, _board.Units, unit);
+			var pf = new AStar(_board.Battlefield, unit);
 
 			Assert.IsNull(pf.FindIntermediatePath(new Point(0, 0), new Point(5, 5), 20));
 		}

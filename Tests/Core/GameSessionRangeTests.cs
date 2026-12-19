@@ -85,7 +85,7 @@ namespace TBS.Tests.Core
 
 		private bool[,] MovesByPath(Unit unit)
 		{
-			var search = new AStar(_board.Terrains, _board.Units, unit);
+			var search = new AStar(_board.Battlefield, unit);
 			var moves = new bool[Size, Size];
 			for (var y = 0; y < Size; ++y)
 				for (var x = 0; x < Size; ++x)
@@ -95,7 +95,7 @@ namespace TBS.Tests.Core
 
 		private int[,] AttacksByPath(Unit unit, bool real)
 		{
-			var search = new AStar(_board.Terrains, _board.Units, unit);
+			var search = new AStar(_board.Battlefield, unit);
 			var attacks = new int[Size, Size];
 			for (var y = 0; y < Size; ++y)
 				for (var x = 0; x < Size; ++x)

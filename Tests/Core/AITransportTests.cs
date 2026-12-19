@@ -31,7 +31,7 @@ namespace TBS.Tests.Core
 		private bool NeedsLift(Unit unit) => AITransport.NeedsLift(unit, _board.Battlefield);
 
 		private Unit CarrierInReach(Unit unit) => AITransport.CarrierInReach(
-			unit, new MovementRange(_board.Terrains, _board.Units, unit, unit.MovingDistance), _board.Units);
+			unit, new MovementRange(_board.Battlefield, unit, unit.MovingDistance), _board.Units);
 
 		// ----- Who wants a lift
 

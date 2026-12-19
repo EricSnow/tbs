@@ -30,7 +30,7 @@ namespace TBS.Core.Players
 			var targets = Targets(unit.Player, battlefield).ToList();
 			if (targets.Count == 0 || targets.Any(t => t.Position == unit.Position))
 				return false;
-			var walk = new MovementRange(battlefield.Terrains, battlefield.Units, unit, TurnsBeforeALift * unit.MovingDistance);
+			var walk = new MovementRange(battlefield, unit, TurnsBeforeALift * unit.MovingDistance);
 			return !targets.Any(t => walk.CanReach(t.Position));
 		}
 
@@ -81,7 +81,7 @@ namespace TBS.Core.Players
 
 			if (!target.HasValue || TileDistance.Around(best, target.Value) <= Unit.DropDistance + 1)
 			{
-				var plan = carrier.PlanDrop(best, battlefield.Terrains, battlefield.Units);
+				var plan = carrier.PlanDrop(best, battlefield);
 				if (plan.Count > 0)
 				{
 					carrier.Move(best);
@@ -164,7 +164,7 @@ namespace TBS.Core.Players
 		private static List<(Point Tile, float Cost)> ReachableTiles(Unit unit, Battlefield battlefield)
 		{
 			var tiles = new List<(Point, float)> { (unit.Position, 0) };
-			var reach = new MovementRange(battlefield.Terrains, battlefield.Units, unit, unit.MovingDistance);
+			var reach = new MovementRange(battlefield, unit, unit.MovingDistance);
 			var start = reach.Start;
 
 			// Row by row, so ties between tiles go to the one the AI has always picked.

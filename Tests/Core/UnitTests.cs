@@ -61,14 +61,14 @@ namespace TBS.Tests.Core
 			_board.AddUnit("Infantry", _blue, 3, 3);
 			_board.Set(2, 2, "Sea");
 
-			Assert.IsTrue(unit.CanMove(new Point(1, 2), _board.Terrains, _board.Units));
-			Assert.IsFalse(unit.CanMove(new Point(-1, 0), _board.Terrains, _board.Units), "off the left edge");
-			Assert.IsFalse(unit.CanMove(new Point(0, -1), _board.Terrains, _board.Units), "off the top edge");
-			Assert.IsFalse(unit.CanMove(new Point(8, 0), _board.Terrains, _board.Units), "off the right edge");
-			Assert.IsFalse(unit.CanMove(new Point(0, 8), _board.Terrains, _board.Units), "off the bottom edge");
-			Assert.IsFalse(unit.CanMove(new Point(2, 2), _board.Terrains, _board.Units), "infantry can't enter the sea");
-			Assert.IsFalse(unit.CanMove(new Point(3, 3), _board.Terrains, _board.Units), "occupied");
-			Assert.IsFalse(unit.CanMove(new Point(1, 1), _board.Terrains, _board.Units), "its own tile is occupied");
+			Assert.IsTrue(unit.CanMove(new Point(1, 2), _board.Battlefield));
+			Assert.IsFalse(unit.CanMove(new Point(-1, 0), _board.Battlefield), "off the left edge");
+			Assert.IsFalse(unit.CanMove(new Point(0, -1), _board.Battlefield), "off the top edge");
+			Assert.IsFalse(unit.CanMove(new Point(8, 0), _board.Battlefield), "off the right edge");
+			Assert.IsFalse(unit.CanMove(new Point(0, 8), _board.Battlefield), "off the bottom edge");
+			Assert.IsFalse(unit.CanMove(new Point(2, 2), _board.Battlefield), "infantry can't enter the sea");
+			Assert.IsFalse(unit.CanMove(new Point(3, 3), _board.Battlefield), "occupied");
+			Assert.IsFalse(unit.CanMove(new Point(1, 1), _board.Battlefield), "its own tile is occupied");
 		}
 
 		[TestMethod]
@@ -98,10 +98,10 @@ namespace TBS.Tests.Core
 			var defender = _board.AddUnit("Infantry", _blue, 1, 0);
 			_board.Set(1, 0, "Road"); // no defence stars (#85)
 
-			Assert.AreEqual(55, attacker.Damage(defender, _board.Terrains, _board.Buildings));
+			Assert.AreEqual(55, attacker.Damage(defender, _board.Battlefield));
 
 			attacker.Life = 45; // shows as 5 hit points
-			Assert.AreEqual(27, attacker.Damage(defender, _board.Terrains, _board.Buildings));
+			Assert.AreEqual(27, attacker.Damage(defender, _board.Battlefield));
 		}
 
 		[TestMethod]
@@ -112,8 +112,8 @@ namespace TBS.Tests.Core
 			var infantry = _board.AddUnit("Infantry", _blue, 0, 1);
 			_board.Set(1, 0, "Road").Set(0, 1, "Road"); // no defence stars (#85)
 
-			Assert.AreEqual(55, tank.Damage(enemyTank, _board.Terrains, _board.Buildings), "cannon against tanks");
-			Assert.AreEqual(75, tank.Damage(infantry, _board.Terrains, _board.Buildings), "machine gun against infantry");
+			Assert.AreEqual(55, tank.Damage(enemyTank, _board.Battlefield), "cannon against tanks");
+			Assert.AreEqual(75, tank.Damage(infantry, _board.Battlefield), "machine gun against infantry");
 		}
 
 		[TestMethod]
@@ -125,13 +125,13 @@ namespace TBS.Tests.Core
 			for (var shot = 0; shot < 6; ++shot)
 			{
 				enemy.Life = 100;
-				tank.Attack(enemy, _board.Terrains, _board.Buildings, false);
+				tank.Attack(enemy, _board.Battlefield, false);
 			}
 			Assert.AreEqual(0, tank.Ammo, "six shells used up");
 			enemy.Life = 100;
 
-			var forecast = tank.Damage(enemy, _board.Terrains, _board.Buildings);
-			tank.Attack(enemy, _board.Terrains, _board.Buildings, false);
+			var forecast = tank.Damage(enemy, _board.Battlefield);
+			tank.Attack(enemy, _board.Battlefield, false);
 
 			Assert.AreEqual(8, forecast, "machine gun against tanks");
 			Assert.AreEqual(100 - forecast, enemy.Life);
@@ -144,8 +144,8 @@ namespace TBS.Tests.Core
 			var fighter = _board.AddUnit("Fighter", _blue, 1, 0);
 			var rig = _board.AddUnit("Rig", _red, 2, 0);
 
-			Assert.AreEqual(0, infantry.Damage(fighter, _board.Terrains, _board.Buildings));
-			Assert.AreEqual(0, rig.Damage(fighter, _board.Terrains, _board.Buildings));
+			Assert.AreEqual(0, infantry.Damage(fighter, _board.Battlefield));
+			Assert.AreEqual(0, rig.Damage(fighter, _board.Battlefield));
 		}
 
 		[TestMethod]
@@ -178,7 +178,7 @@ namespace TBS.Tests.Core
 			while (unit.Ammo > 0)
 			{
 				target.Life = 100;
-				unit.Attack(target, _board.Terrains, _board.Buildings, false);
+				unit.Attack(target, _board.Battlefield, false);
 			}
 
 			Assert.AreEqual(expected, unit.CanHurt(other));
@@ -191,7 +191,7 @@ namespace TBS.Tests.Core
 			var enemy = _board.AddUnit("Tank", _blue, 1, 0);
 			_board.Set(0, 0, "Road").Set(1, 0, "Road"); // no defence stars (#85)
 
-			tank.Attack(enemy, _board.Terrains, _board.Buildings);
+			tank.Attack(enemy, _board.Battlefield);
 
 			Assert.AreEqual(45, enemy.Life);
 			Assert.AreEqual(5, tank.Ammo);
@@ -205,7 +205,7 @@ namespace TBS.Tests.Core
 			var tank = _board.AddUnit("Tank", _red, 0, 0);
 			var enemy = _board.AddUnit("Tank", _blue, 2, 0);
 
-			tank.Attack(enemy, _board.Terrains, _board.Buildings);
+			tank.Attack(enemy, _board.Battlefield);
 
 			Assert.AreEqual(100, enemy.Life);
 			Assert.AreEqual(100, tank.Life);
@@ -218,7 +218,7 @@ namespace TBS.Tests.Core
 			var enemy = _board.AddUnit("Tank", _blue, 1, 0);
 			tank.Life = 0;
 
-			tank.Attack(enemy, _board.Terrains, _board.Buildings);
+			tank.Attack(enemy, _board.Battlefield);
 
 			Assert.AreEqual(100, enemy.Life);
 		}
@@ -230,7 +230,7 @@ namespace TBS.Tests.Core
 			var artillery = _board.AddUnit("Artillery", _blue, 1, 0);
 			_board.Set(1, 0, "Road"); // no defence stars (#85)
 
-			infantry.Attack(artillery, _board.Terrains, _board.Buildings);
+			infantry.Attack(artillery, _board.Battlefield);
 
 			Assert.AreEqual(90, artillery.Life);
 			Assert.AreEqual(100, infantry.Life);
@@ -243,7 +243,7 @@ namespace TBS.Tests.Core
 			var infantry = _board.AddUnit("Infantry", _blue, 2, 0);
 			infantry.Life = 50;
 
-			artillery.Attack(infantry, _board.Terrains, _board.Buildings);
+			artillery.Attack(infantry, _board.Battlefield);
 
 			Assert.IsTrue(infantry.Life <= 0);
 			Assert.IsFalse(_blue.Units.Contains(infantry));
@@ -327,7 +327,7 @@ namespace TBS.Tests.Core
 		{
 			var tank = _board.AddUnit("Tank", _red, 0, 0);
 			var enemy = _board.AddUnit("Tank", _blue, 1, 0);
-			tank.Attack(enemy, _board.Terrains, _board.Buildings, false);
+			tank.Attack(enemy, _board.Battlefield, false);
 			Assert.AreEqual(5, tank.Ammo);
 
 			tank.Resupply();
@@ -379,11 +379,11 @@ namespace TBS.Tests.Core
 			var near = _board.AddUnit("Infantry", _blue, 3, 0);
 			var far = _board.AddUnit("Infantry", _blue, 7, 7);
 
-			var from = infantry.InExtandedRange(near, _board.Terrains, _board.Units);
+			var from = infantry.InExtandedRange(near, _board.Battlefield);
 
 			Assert.IsTrue(from.HasValue);
 			Assert.AreEqual(1f, Math.Abs(from.Value.X - 3) + Math.Abs(from.Value.Y - 0));
-			Assert.IsNull(infantry.InExtandedRange(far, _board.Terrains, _board.Units));
+			Assert.IsNull(infantry.InExtandedRange(far, _board.Battlefield));
 		}
 
 		[TestMethod]
@@ -393,8 +393,8 @@ namespace TBS.Tests.Core
 			var inRange = _board.AddUnit("Infantry", _blue, 2, 0);
 			var outOfRange = _board.AddUnit("Infantry", _blue, 5, 0);
 
-			Assert.AreEqual(Point.Zero, artillery.InExtandedRange(inRange, _board.Terrains, _board.Units));
-			Assert.IsNull(artillery.InExtandedRange(outOfRange, _board.Terrains, _board.Units));
+			Assert.AreEqual(Point.Zero, artillery.InExtandedRange(inRange, _board.Battlefield));
+			Assert.IsNull(artillery.InExtandedRange(outOfRange, _board.Battlefield));
 		}
 
 		[TestMethod]
@@ -405,7 +405,7 @@ namespace TBS.Tests.Core
 			board.AddUnit("Infantry", _blue, 1, 0);
 			var target = board.AddUnit("Infantry", _blue, 3, 0);
 
-			Assert.IsNull(infantry.InExtandedRange(target, board.Terrains, board.Units), "(2, 0) is behind the enemy at (1, 0)");
+			Assert.IsNull(infantry.InExtandedRange(target, board.Battlefield), "(2, 0) is behind the enemy at (1, 0)");
 		}
 
 		[TestMethod]
@@ -416,10 +416,10 @@ namespace TBS.Tests.Core
 			var friend = board.AddUnit("Tank", _red, 2, 0);
 			var target = board.AddUnit("Infantry", _blue, 3, 0);
 
-			Assert.IsNull(infantry.InExtandedRange(target, board.Terrains, board.Units), "the only tile next to the target is taken");
+			Assert.IsNull(infantry.InExtandedRange(target, board.Battlefield), "the only tile next to the target is taken");
 
 			friend.Moved = true;
-			Assert.IsNull(infantry.InExtandedRange(target, board.Terrains, board.Units), "whether or not the friend has moved (#110)");
+			Assert.IsNull(infantry.InExtandedRange(target, board.Battlefield), "whether or not the friend has moved (#110)");
 		}
 
 		[TestMethod]
@@ -428,7 +428,7 @@ namespace TBS.Tests.Core
 			var infantry = _board.AddUnit("Infantry", _red, 3, 3);
 			var target = _board.AddUnit("Infantry", _blue, 5, 3);
 
-			Assert.AreEqual(new Point(5, 2), infantry.InExtandedRange(target, _board.Terrains, _board.Units));
+			Assert.AreEqual(new Point(5, 2), infantry.InExtandedRange(target, _board.Battlefield));
 		}
 	}
 }

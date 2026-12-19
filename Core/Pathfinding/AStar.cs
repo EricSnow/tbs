@@ -12,28 +12,29 @@ namespace TBS.Core.Pathfinding
 		private readonly int _levelHeight;
 		private readonly List<Node> _openList = new List<Node>();
 
-		public AStar(Terrain[,] map, List<Unit> units, Unit unit)
+		public AStar(Battlefield battlefield, Unit unit)
 		{
-			_levelWidth = map.GetLength(1);
-			_levelHeight = map.GetLength(0);
-			InitializeSearchNodes(map, units, unit);
+			_levelWidth = battlefield.Width;
+			_levelHeight = battlefield.Height;
+			InitializeSearchNodes(battlefield, unit);
 		}
 
-		private void InitializeSearchNodes(Terrain[,] map, List<Unit> units, Unit unit)
+		private void InitializeSearchNodes(Battlefield battlefield, Unit unit)
 		{
 			_searchNodes = new Node[_levelWidth, _levelHeight];
-			var unitsByTile = new UnitsByTile(units);
+			var unitsByTile = new UnitsByTile(battlefield.Units);
 			for (var y = 0; y < _levelHeight; y++)
 			{
 				for (var x = 0; x < _levelWidth; x++)
 				{
-					var under = unitsByTile.At(new Point(x, y));
+					var tile = new Point(x, y);
+					var under = unitsByTile.At(tile);
 					var node = new Node
 					{
-						Position = new Point(x, y),
-						Weight = unit.WeightFromType(map[y, x]),
+						Position = tile,
+						Weight = unit.WeightFromType(battlefield.TerrainAt(tile)),
 						Occupied = under != null && !unit.Player.IsFriendOf(under.Player),
-						Friendly = under != null && unit.Player.IsFriendOf(under.Player) && (x != unit.Position.X || y != unit.Position.Y)
+						Friendly = under != null && unit.Player.IsFriendOf(under.Player) && tile != unit.Position
 					};
 					if (node.Weight < 0)
 						continue;
@@ -58,8 +59,7 @@ namespace TBS.Core.Pathfinding
 					for (var i = 0; i < neighbors.Length; i++)
 					{
 						var position = neighbors[i];
-						if (position.X < 0 || position.X > _levelWidth - 1
-								|| position.Y < 0 || position.Y > _levelHeight - 1)
+						if (!battlefield.Contains(position))
 							continue;
 						var neighbor = _searchNodes[position.X, position.Y];
 						if (neighbor == null || neighbor.Weight < 0)

@@ -40,7 +40,7 @@ namespace TBS.Core.Players
 			if (target == null)
 				return (null, null);
 			var stop = path.LastOrDefault(n => n.DistanceTraveled <= unit.MovingDistance
-				&& unit.CanMove(n.Position, battlefield.Terrains, battlefield.Units));
+				&& unit.CanMove(n.Position, battlefield));
 			return (target, stop?.Position);
 		}
 
@@ -66,7 +66,7 @@ namespace TBS.Core.Players
 		internal static bool Threatened(Unit unit, Point tile, Battlefield battlefield) =>
 			battlefield.Units.Any(enemy =>
 			{
-				if (unit.Player.IsFriendOf(enemy.Player) || enemy.Life <= 0 || enemy.Damage(unit, battlefield.Terrains, battlefield.Buildings) <= 0)
+				if (unit.Player.IsFriendOf(enemy.Player) || enemy.Life <= 0 || enemy.Damage(unit, battlefield) <= 0)
 					return false;
 				var distance = TileDistance.Steps(enemy.Position, tile);
 				return enemy.CanMoveAndAttack()
@@ -106,7 +106,7 @@ namespace TBS.Core.Players
 				.ThenBy(c => c.Building.Position.Y)
 				.ThenBy(c => c.Building.Position.X);
 
-			var pf = new AStar(battlefield.Terrains, battlefield.Units, unit);
+			var pf = new AStar(battlefield, unit);
 			(Building Target, List<PathStep> Path) best = (null, null);
 			foreach (var (building, tiles) in candidates)
 			{

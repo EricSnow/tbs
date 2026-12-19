@@ -25,7 +25,7 @@ namespace TBS.Tests.Core.Simulation
 		public GameRules(GameSession session)
 		{
 			_session = session;
-			_reach = session.Units.ToDictionary(u => u, u => new MovementRange(session.Terrains, session.Units, u, CanAct(u) ? u.MovingDistance : 0));
+			_reach = session.Units.ToDictionary(u => u, u => new MovementRange(session.Battlefield, u, CanAct(u) ? u.MovingDistance : 0));
 		}
 
 		/// <summary>Every rule the game breaks now, one line each; empty when all is well.</summary>
