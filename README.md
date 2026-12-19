@@ -62,4 +62,4 @@ Unit prices, movement, weapons and so on are in `Content/Units.json` in the game
 The [TBS wiki](https://github.com/EricSnow/tbs/wiki) has a page for every moderate or major update: what changed for players and in the code, newest first.
 
 ---
-Last update: 2026-12-18, [The AI no longer walks through enemies](https://github.com/EricSnow/tbs/wiki/Update-2026%E2%80%9012%E2%80%9018-The-AI-no-longer-walks-through-enemies)
+Last update: 2026-12-18, [The AI heads for the nearest building](https://github.com/EricSnow/tbs/wiki/Update-2026%E2%80%9012%E2%80%9018-The-AI-heads-for-the-nearest-building)
