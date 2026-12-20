@@ -101,14 +101,14 @@ namespace TBS.UI
 			var menu = Menu;
 			CloseMenu();
 
-			// The unit isn't selected any more once it has carried out its orders.
+			// The unit isn't selected any more once it has carried out its orders, and its path is gone.
 			var unit = _session.SelectedUnit;
-			var from = unit?.Position ?? _menuTile;
+			var path = unit == null ? null : _session.PathFor(menu, _menuTile);
 			var message = _session.Execute(menu.Context, menu.Actions[entry], _menuTile);
 			if (unit == null)
 				return (message, null);
 
-			var slide = new UnitSlide(unit, from);
+			var slide = new UnitSlide(unit, path);
 			return (message, slide.IsVisible(_session) ? slide : null);
 		}
 

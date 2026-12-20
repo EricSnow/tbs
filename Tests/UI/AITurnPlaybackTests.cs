@@ -17,7 +17,7 @@ namespace TBS.Tests.UI
 		private Player _human;
 		private PlayerAI _ai;
 		private Board _board;
-		private readonly List<(AIStep Step, int Milliseconds)> _slides = new List<(AIStep, int)>();
+		private readonly List<(UnitSlide Slide, int Milliseconds)> _slides = new List<(UnitSlide, int)>();
 
 		[TestInitialize]
 		public void SetUp()
@@ -39,7 +39,7 @@ namespace TBS.Tests.UI
 		}
 
 		private AITurnPlayback Playback(GameSession session, AISpeed speed) =>
-			new AITurnPlayback(session, speed, (step, ms) => _slides.Add((step, ms)));
+			new AITurnPlayback(session, speed, (slide, ms) => _slides.Add((slide, ms)));
 
 		private static void Wait(AITurnPlayback playback, int milliseconds) =>
 			playback.Update(TimeSpan.FromMilliseconds(milliseconds));
@@ -94,8 +94,8 @@ namespace TBS.Tests.UI
 
 			Wait(playback, 16);
 			Assert.AreEqual(1, _slides.Count);
-			Assert.AreSame(first, _slides[0].Step.Unit);
-			Assert.AreEqual(new Point(8, 0), _slides[0].Step.From);
+			Assert.AreSame(first, _slides[0].Slide.Unit);
+			CollectionAssert.AreEqual(new[] { new Point(8, 0), new Point(7, 0), new Point(6, 0) }, _slides[0].Slide.Path.ToArray());
 			Assert.AreEqual(600, _slides[0].Milliseconds);
 			Assert.IsFalse(second.Moved);
 
@@ -105,7 +105,7 @@ namespace TBS.Tests.UI
 			Wait(playback, 1);
 			Assert.IsTrue(second.Moved);
 			Assert.AreEqual(2, _slides.Count);
-			Assert.AreSame(second, _slides[1].Step.Unit);
+			Assert.AreSame(second, _slides[1].Slide.Unit);
 		}
 
 		[TestMethod]

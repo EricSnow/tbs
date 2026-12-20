@@ -362,6 +362,23 @@ namespace TBS.Core.Session
 		}
 
 		/// <summary>
+		/// The tiles the selected unit goes through, its own first, when it carries out a choice
+		/// of its context menu that moves it (#148): along <see cref="MovePath"/>, which the player
+		/// steered, if that leads there. Ask before <see cref="Execute"/>, which clears the path.
+		/// </summary>
+		/// <param name="menu">The menu opened for the selected unit.</param>
+		/// <param name="tile">The tile the menu was opened for.</param>
+		public IReadOnlyList<Point> PathFor(ContextMenuRequest menu, Point tile)
+		{
+			var isAttack = menu.Context is ContextDirectAttack or ContextDistanceAttack;
+			var destination = isAttack ? TileToAttackFrom(tile) : tile;
+			var last = MovePath?.FindIndex(s => s.Position == destination) ?? -1;
+			return last < 0
+				? new MoveRoute(Battlefield, SelectedUnit).To(destination)
+				: MovePath.Take(last + 1).Select(s => s.Position).Prepend(SelectedUnit.Position).ToArray();
+		}
+
+		/// <summary>
 		/// Carries out a context menu choice for a tile.
 		/// </summary>
 		/// <param name="context">The menu's <see cref="ContextMenuRequest.Context"/>.</param>

@@ -1,5 +1,4 @@
 ﻿using System;
-using TBS.Core.Players;
 using TBS.Core.Session;
 using TBS.Core.Settings;
 
@@ -13,16 +12,15 @@ namespace TBS.UI
 	internal sealed class AITurnPlayback
 	{
 		private readonly GameSession _session;
-		private readonly Action<AIStep, int> _slide;
+		private readonly Action<UnitSlide, int> _slide;
 		private double _waitMilliseconds;
 
 		/// <param name="session">The game whose AI turns to play.</param>
 		/// <param name="speed">How fast to show them.</param>
 		/// <param name="slide">
-		/// Starts sliding a step's unit from <see cref="AIStep.From"/> to where it is now,
-		/// over the given number of milliseconds.
+		/// Starts sliding a unit along its path, over the given number of milliseconds.
 		/// </param>
-		public AITurnPlayback(GameSession session, AISpeed speed, Action<AIStep, int> slide)
+		public AITurnPlayback(GameSession session, AISpeed speed, Action<UnitSlide, int> slide)
 		{
 			_session = session ?? throw new ArgumentNullException(nameof(session));
 			_slide = slide ?? throw new ArgumentNullException(nameof(slide));
@@ -78,13 +76,14 @@ namespace TBS.UI
 				return;
 			}
 
-			var slide = 0;
-			if (new UnitSlide(step.Unit, step.From).IsVisible(_session))
+			var slideMilliseconds = 0;
+			var slide = new UnitSlide(step.Unit, step.Path);
+			if (slide.IsVisible(_session))
 			{
-				slide = SlideMilliseconds;
-				_slide(step, slide);
+				slideMilliseconds = SlideMilliseconds;
+				_slide(slide, slideMilliseconds);
 			}
-			_waitMilliseconds = slide + PauseMilliseconds;
+			_waitMilliseconds = slideMilliseconds + PauseMilliseconds;
 		}
 
 		/// <summary>Plays the rest of the AI players' turns at once, up to the human player's turn.</summary>

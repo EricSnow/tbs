@@ -61,11 +61,26 @@ namespace TBS.Tests.UI
 			return Choose(action);
 		}
 
+		/// <summary>Moves the cursor over tiles, which steers the selected unit's path.</summary>
+		private void Hover(params Point[] tiles)
+		{
+			foreach (var tile in tiles)
+				_session.UpdateMovePath(tile);
+		}
+
 		private (string Message, UnitSlide? Slide) Choose(string action)
 		{
 			var entry = _clicks.Menu.Actions.ToList().IndexOf(action);
 			Assert.AreNotEqual(-1, entry, action + " isn't in the menu");
 			return _clicks.Choose(entry);
+		}
+
+		/// <summary>Checks that a unit slides through these tiles.</summary>
+		private static void AssertSlide(UnitSlide? slide, Unit unit, params Point[] path)
+		{
+			Assert.IsNotNull(slide);
+			Assert.AreSame(unit, slide.Value.Unit);
+			CollectionAssert.AreEqual(path, slide.Value.Path.ToArray());
 		}
 
 		private void AssertMenu(string context, params string[] actions)
@@ -363,8 +378,37 @@ namespace TBS.Tests.UI
 			var (message, slide) = Order(tank, 4, 2, action);
 
 			Assert.IsNull(message);
-			Assert.AreEqual(new UnitSlide(tank, new Point(2, 2)), slide);
+			AssertSlide(slide, tank, new Point(2, 2), new Point(3, 2), new Point(4, 2));
 			Assert.AreEqual(new Point(4, 2), tank.Position);
+		}
+
+		[TestMethod]
+		public void Choose_AMove_SlidesAlongThePathThePlayerSteered()
+		{
+			var tank = _board.AddUnit("Tank", _red, 2, 2);
+			Start();
+			LeftClick(2, 2);
+			Hover(new Point(2, 3), new Point(3, 3), new Point(4, 3), new Point(4, 2));
+			LeftClick(4, 2);
+
+			var (_, slide) = Choose(GameSession.ActionMove);
+
+			AssertSlide(slide, tank, new Point(2, 2), new Point(2, 3), new Point(3, 3), new Point(4, 3), new Point(4, 2));
+		}
+
+		[TestMethod]
+		public void Choose_AnAttackAfterMoving_SlidesAlongThePathUpToTheTarget()
+		{
+			var tank = _board.AddUnit("Tank", _red, 0, 0);
+			_board.AddUnit("Infantry", _blue, 2, 1);
+			Start();
+			LeftClick(0, 0);
+			Hover(new Point(0, 1), new Point(1, 1), new Point(2, 1));
+			LeftClick(2, 1);
+
+			var (_, slide) = Choose(GameSession.ActionAttack);
+
+			AssertSlide(slide, tank, new Point(0, 0), new Point(0, 1), new Point(1, 1));
 		}
 
 		[TestMethod]
@@ -376,7 +420,7 @@ namespace TBS.Tests.UI
 
 			var (_, slide) = Order(infantry, 2, 0, GameSession.ActionCapture);
 
-			Assert.AreEqual(new UnitSlide(infantry, new Point(0, 0)), slide);
+			AssertSlide(slide, infantry, new Point(0, 0), new Point(1, 0), new Point(2, 0));
 		}
 
 		[TestMethod]
@@ -401,7 +445,7 @@ namespace TBS.Tests.UI
 			var (_, slide) = Order(tank, 3, 0, GameSession.ActionAttack);
 
 			Assert.AreEqual(new Point(2, 0), tank.Position);
-			Assert.AreEqual(new UnitSlide(tank, new Point(0, 0)), slide);
+			AssertSlide(slide, tank, new Point(0, 0), new Point(1, 0), new Point(2, 0));
 		}
 
 		[TestMethod]
@@ -457,7 +501,7 @@ namespace TBS.Tests.UI
 			var (message, slide) = Order(rig, 2, 0, GameSession.ActionDrop);
 
 			Assert.IsNull(message);
-			Assert.AreEqual(new UnitSlide(rig, new Point(0, 0)), slide);
+			AssertSlide(slide, rig, new Point(0, 0), new Point(1, 0), new Point(2, 0));
 		}
 
 		[TestMethod]
