@@ -1,18 +1,19 @@
-﻿using Microsoft.Xna.Framework;
+﻿using System.Collections.Generic;
+using Microsoft.Xna.Framework;
 using TBS.Core.Units;
 
 namespace TBS.Core.Players
 {
 	/// <summary>
-	/// One unit's part of an AI turn (#22): the unit that played and the tile it
-	/// started from, so the game can show the move before playing the next unit.
+	/// One unit's part of an AI turn (#22): the unit that played and the way it
+	/// went, so the game can show the move before playing the next unit.
 	/// </summary>
 	public sealed class AIStep
 	{
-		internal AIStep(Unit unit, Point from)
+		internal AIStep(Unit unit, IReadOnlyList<Point> path)
 		{
 			Unit = unit;
-			From = from;
+			Path = path;
 		}
 
 		/// <summary>
@@ -21,6 +22,12 @@ namespace TBS.Core.Players
 		public Unit Unit { get; }
 
 		/// <summary>The tile the unit started from.</summary>
-		public Point From { get; }
+		public Point From => Path[0];
+
+		/// <summary>
+		/// The tiles the unit went through (#148), from <see cref="From"/> to where it stopped;
+		/// just <see cref="From"/> if it stayed there.
+		/// </summary>
+		public IReadOnlyList<Point> Path { get; }
 	}
 }

@@ -566,7 +566,7 @@ namespace TBS.Core.Session
 		/// have all played, its purchases, after which the turn passes to the next player.
 		/// Does nothing unless <see cref="IsAITurn"/>; stops as soon as the game is over.
 		/// </summary>
-		/// <returns>The unit that played and where it started, or null when no unit played.</returns>
+		/// <returns>The unit that played and the way it went, or null when no unit played.</returns>
 		public AIStep PlayAIStep()
 		{
 			if (!IsAITurn)
