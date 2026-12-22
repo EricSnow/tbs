@@ -659,6 +659,24 @@ namespace TBS.Tests.Core
 		}
 
 		[TestMethod]
+		public void UpdateMovePath_ToAnEnemyOnlyReachedThroughAFriend_KeepsTheCosts()
+		{
+			// A corridor: no path avoids the friend, so the one through it is kept (#132).
+			var board = new Board(3, 1, _red, _blue);
+			var unit = board.AddUnit("Infantry", _red, 0, 0);
+			board.AddUnit("Tank", _red, 1, 0);
+			board.AddUnit("Infantry", _blue, 2, 0);
+			var session = board.Session();
+			session.Select(unit);
+
+			session.UpdateMovePath(new Point(1, 0));
+			session.UpdateMovePath(new Point(2, 0));
+
+			CollectionAssert.AreEqual(new[] { new Point(1, 0), new Point(2, 0) }, session.MovePath.Select(n => n.Position).ToArray());
+			CollectionAssert.AreEqual(new[] { 1f, 2f }, session.MovePath.Select(n => n.DistanceTraveled).ToArray());
+		}
+
+		[TestMethod]
 		public void UpdateMovePath_WithoutASelection_DoesNothing()
 		{
 			_board.AddUnit("Infantry", _red, 0, 0);
