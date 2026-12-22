@@ -52,7 +52,7 @@ namespace TBS.UI.Screens
 		private SpriteFont _font;
 		private readonly Dictionary<BuildingType, Sprite> _texturesBuildings = new Dictionary<BuildingType, Sprite>();
 		private readonly Dictionary<string, Sprite> _texturesUnitsPreview = new Dictionary<string, Sprite>();
-		private UnitSheets _unitSheets;
+		private ArtLibrary _art;
 		private BoardView _view;
 		private BoardRenderer _renderer;
 		private EditorPalette _palette;
@@ -83,26 +83,25 @@ namespace TBS.UI.Screens
 			if (_content == null)
 				_content = new ContentManager(ScreenManager.Game.Services, "Content");
 
-			_backgroundTexture = _content.Load<Texture2D>("Menu/Background");
-			_cursor = new Sprite(_content.Load<Texture2D>("Terrains/Medium/Cursor"), 1, 2);
-			_capturing = new Sprite(_content.Load<Texture2D>("Capturing"));
+			_art ??= ((TbsGame)ScreenManager.Game).CreateArtLibrary();
+			_backgroundTexture = _art.Texture("Menu/Background");
+			_cursor = _art.Sprite("Terrains/Medium/Cursor");
+			_capturing = _art.Sprite("Capturing");
 			_white = new Texture2D(ScreenManager.GraphicsDevice, 1, 1);
 			_white.SetData(new[] { Color.White });
 
-			_terrainSprites = TerrainSprites.Load(_content);
+			_terrainSprites = TerrainSprites.Load(_art);
 			_gridWidth = _terrainSprites.TileSize.X;
 			_gridHeight = _terrainSprites.TileSize.Y;
 
 			foreach (var type in GameData.BuildingTypes)
-				_texturesBuildings.Add(type, new Sprite(_content.Load<Texture2D>("Buildings/" + type), 6, 4));
+				_texturesBuildings.Add(type, _art.Sprite("Buildings/" + type));
 
-			_unitSheets = new UnitSheets(ScreenManager.GraphicsDevice);
 			foreach (var u in UnitSpriteFiles.Names)
-				// Unit sheets have colours 1 and 2; add the other player colours (see UnitColours).
-				_texturesUnitsPreview.Add(u.Key, new Sprite(_unitSheets.WithAllColours(_content.Load<Texture2D>("Units/Preview/" + u.Value), 1), UnitColours.Count, 3, 400));
+				_texturesUnitsPreview.Add(u.Key, _art.Sprite("Units/Preview/" + u.Value, 400));
 
 			_font = _content.Load<SpriteFont>("Fonts/Popup");
-			_fontLife = new Sprite(_content.Load<Texture2D>("Fonts/Life"), 12);
+			_fontLife = _art.Sprite("Fonts/Life");
 
 			_renderer = new BoardRenderer(ScreenManager.GraphicsDevice);
 			CreateView();
@@ -116,7 +115,7 @@ namespace TBS.UI.Screens
 		public override void UnloadContent()
 		{
 			_renderer?.Dispose();
-			_unitSheets?.Dispose();
+			_art?.Dispose();
 			_white?.Dispose();
 			_content.Unload();
 		}

@@ -79,14 +79,14 @@ namespace TBS.UI.Screens
 
 
         /// <summary>
-        /// Loads graphics content for this screen. This uses the shared ContentManager
-        /// provided by the Game class, so the content will remain loaded forever.
-        /// Whenever a subsequent MessageBoxScreen tries to load this same content,
+        /// Loads graphics content for this screen. This uses the art shared
+        /// by the whole game, so the picture will remain loaded forever.
+        /// Whenever a subsequent MessageBoxScreen tries to load this same picture,
         /// it will just get back another reference to the already loaded data.
         /// </summary>
         public override void LoadContent()
         {
-			_gradientTexture = ScreenManager.Game.Content.Load<Texture2D>("Menu/Gradient");
+			_gradientTexture = ((TbsGame)ScreenManager.Game).SharedArt.Texture("Menu/Gradient");
         }
 
 

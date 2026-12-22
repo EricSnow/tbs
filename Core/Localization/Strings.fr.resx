@@ -152,6 +152,41 @@ Entrée = OK
   <data name="AISpeed_Normal" xml:space="preserve">
     <value>Normale</value>
   </data>
+  <data name="Options_Skin" xml:space="preserve">
+    <value>Habillage : {0}</value>
+  </data>
+  <data name="Options_SkinDefault" xml:space="preserve">
+    <value>Par défaut</value>
+  </data>
+  <data name="Options_NewSkin" xml:space="preserve">
+    <value>Nouvel habillage</value>
+  </data>
+  <data name="Options_OpenSkinsFolder" xml:space="preserve">
+    <value>Ouvrir le dossier des habillages</value>
+  </data>
+  <data name="NewSkin_Title" xml:space="preserve">
+    <value>Nouvel habillage</value>
+  </data>
+  <data name="NewSkin_DefaultName" xml:space="preserve">
+    <value>Mon habillage</value>
+  </data>
+  <data name="NewSkin_AlreadyExists" xml:space="preserve">
+    <value>Vous avez déjà un habillage nommé « {0} ».</value>
+  </data>
+  <data name="NewSkin_Created" xml:space="preserve">
+    <value>L'habillage « {0} » est prêt.
+Il contient une copie de chaque image du jeu :
+modifiez celles que vous voulez, supprimez
+les autres, puis choisissez-le dans les options.</value>
+  </data>
+  <data name="Error_CreateSkin" xml:space="preserve">
+    <value>Impossible de créer l'habillage :
+{0}</value>
+  </data>
+  <data name="Error_OpenSkinsFolder" xml:space="preserve">
+    <value>Impossible d'ouvrir le dossier des habillages :
+{0}</value>
+  </data>
   <data name="Options_ResetDefaults" xml:space="preserve">
     <value>Rétablir les valeurs par défaut</value>
   </data>
@@ -197,6 +232,27 @@ Entrée = conserver
   </data>
   <data name="MapSelect_None" xml:space="preserve">
     <value>(aucune)</value>
+  </data>
+  <data name="Skin_Problems" xml:space="preserve">
+    <value>Des images de l'habillage « {0} » sont inutilisables,
+les originales sont donc affichées :
+
+{1}</value>
+  </data>
+  <data name="Skin_MoreProblems" xml:space="preserve">
+    <value>... et {0} de plus (voir le fichier journal)</value>
+  </data>
+  <data name="Skin_WrongExtension" xml:space="preserve">
+    <value>{0} : doit être un fichier .{1}</value>
+  </data>
+  <data name="Skin_TooBig" xml:space="preserve">
+    <value>{0} : plus de {1} Mo</value>
+  </data>
+  <data name="Skin_Unreadable" xml:space="preserve">
+    <value>{0} : illisible</value>
+  </data>
+  <data name="Skin_WrongSize" xml:space="preserve">
+    <value>{0} : {1}x{2} au lieu de {3}x{4}</value>
   </data>
   <data name="Error_AISettings" xml:space="preserve">
     <value>Le fichier de réglages de l'IA n'a pas pu être utilisé, les réglages intégrés sont donc utilisés à la place :

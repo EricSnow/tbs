@@ -163,6 +163,50 @@ Esc = cancel</value>
   <data name="AISpeed_Normal" xml:space="preserve">
     <value>Normal</value>
   </data>
+  <data name="Options_Skin" xml:space="preserve">
+    <value>Skin: {0}</value>
+    <comment>The player's own pictures for the game (#139). {0} = the skin's name, or Options_SkinDefault</comment>
+  </data>
+  <data name="Options_SkinDefault" xml:space="preserve">
+    <value>Default</value>
+    <comment>The game's own pictures, without a skin</comment>
+  </data>
+  <data name="Options_NewSkin" xml:space="preserve">
+    <value>New skin from default</value>
+    <comment>Makes a skin with a copy of the game's pictures</comment>
+  </data>
+  <data name="Options_OpenSkinsFolder" xml:space="preserve">
+    <value>Open skins folder</value>
+    <comment>Shows the folder in Windows Explorer</comment>
+  </data>
+  <data name="NewSkin_Title" xml:space="preserve">
+    <value>New skin</value>
+  </data>
+  <data name="NewSkin_DefaultName" xml:space="preserve">
+    <value>My skin</value>
+    <comment>Name suggested for a new skin. Must be a valid folder name</comment>
+  </data>
+  <data name="NewSkin_AlreadyExists" xml:space="preserve">
+    <value>You already have a skin named "{0}".</value>
+    <comment>{0} = the skin's name</comment>
+  </data>
+  <data name="NewSkin_Created" xml:space="preserve">
+    <value>The skin "{0}" is ready.
+It has a copy of every picture in the game:
+change those you want and delete the rest,
+then choose the skin in Options.</value>
+    <comment>{0} = the skin's name</comment>
+  </data>
+  <data name="Error_CreateSkin" xml:space="preserve">
+    <value>Could not create the skin:
+{0}</value>
+    <comment>{0} = error details</comment>
+  </data>
+  <data name="Error_OpenSkinsFolder" xml:space="preserve">
+    <value>Could not open the skins folder:
+{0}</value>
+    <comment>{0} = error details</comment>
+  </data>
   <data name="Options_ResetDefaults" xml:space="preserve">
     <value>Reset to defaults</value>
   </data>
@@ -217,6 +261,33 @@ Esc = revert</value>
   <data name="MapSelect_None" xml:space="preserve">
     <value>(none)</value>
     <comment>Shown instead of a map name when there are no maps.</comment>
+  </data>
+  <data name="Skin_Problems" xml:space="preserve">
+    <value>Some pictures of the skin "{0}" can't be used,
+so the originals are shown:
+
+{1}</value>
+    <comment>{0} = the skin's name, {1} = the pictures and what is wrong with each, one per line (Skin_MoreProblems to Skin_WrongSize). Keep all these lines short: the message doesn't wrap</comment>
+  </data>
+  <data name="Skin_MoreProblems" xml:space="preserve">
+    <value>... and {0} more (see the log file)</value>
+    <comment>Last line when there are too many to list. {0} = how many more; the log file has them all</comment>
+  </data>
+  <data name="Skin_WrongExtension" xml:space="preserve">
+    <value>{0}: must be a .{1} file</value>
+    <comment>{0} = the picture, without its extension, {1} = the extension it must have, png or jpg</comment>
+  </data>
+  <data name="Skin_TooBig" xml:space="preserve">
+    <value>{0}: larger than {1} MB</value>
+    <comment>{0} = the picture's file, {1} = a number of megabytes</comment>
+  </data>
+  <data name="Skin_Unreadable" xml:space="preserve">
+    <value>{0}: can't be read</value>
+    <comment>The file is damaged, or isn't a picture. {0} = the picture's file</comment>
+  </data>
+  <data name="Skin_WrongSize" xml:space="preserve">
+    <value>{0}: {1}x{2}, not {3}x{4}</value>
+    <comment>{0} = the picture's file, {1} and {2} = its width and height in pixels, {3} and {4} = what they must be</comment>
   </data>
   <data name="Error_AISettings" xml:space="preserve">
     <value>The AI's settings file couldn't be used, so the built-in settings are used instead:

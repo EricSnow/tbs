@@ -15,7 +15,8 @@ namespace TBS.Core
 		internal const string MapExtension = ".txt";
 		internal const string SaveExtension = ".json";
 
-		internal static string ContentDirectory { get; } = Path.Combine(AppContext.BaseDirectory, "Content");
+		/// <summary>The data files and pictures that ship with the game.</summary>
+		public static string ContentDirectory { get; } = Path.Combine(AppContext.BaseDirectory, "Content");
 		/// <summary>The maps that ship with the game; the game never writes here.</summary>
 		internal static string MapsDirectory { get; } = Path.Combine(ContentDirectory, "Maps");
 
@@ -31,6 +32,9 @@ namespace TBS.Core
 
 		/// <summary>The player's saved games: <c>%LOCALAPPDATA%\TBS\Saves</c> (#95).</summary>
 		internal static string SavesDirectory { get; } = Path.Combine(SettingsDirectory, "Saves");
+
+		/// <summary>The player's skins (#139), a folder each: <c>%LOCALAPPDATA%\TBS\Skins</c>.</summary>
+		public static string SkinsDirectory { get; } = Path.Combine(SettingsDirectory, "Skins");
 
 		/// <summary>The game's log files: <c>%LOCALAPPDATA%\TBS\logs</c> (#88).</summary>
 		public static string LogsDirectory { get; } = Path.Combine(SettingsDirectory, "logs");

@@ -15,8 +15,8 @@ Guidance for Claude sessions working on **TBS**, a turn-based strategy game. Sha
   - **Game rules** (`TBS.Core`): `Units/` (`Unit`, `UnitDefinition`, `UnitCatalog`), `Maps/` (`Map`, `MapStore`, `MapDocument`, `MapChecks`, `Battlefield`, `TileDistance`, `Terrain`, `Building`, `GameData`), `Players/` (`Player`, `PlayerAI`, `AIUnitTurn`, `AIPurchasing`, `AITransport`), `Session/` (`GameSession`, and one `IUnitAction` class per unit menu action in `Session/Actions/`), `Saves/` (`SaveStore`, `SavedGame`), `Editor/` (`EditorTools`), `Pathfinding/` (`AStar`), plus `IO/`, `Settings/` and `Localization/`. Must be testable without a window.
   - **AI decisions** (`TBS.AI`): each `IDecision<TRequest, TResponse>` turns a plain-data request into a response; `DecisionFactory` creates them by name; a `DecisionHandler<TResponse>` (template method) carries responses out in the game (for example `AIPurchasing` / `PurchaseHandler`). Keep game types out of `TBS.AI`.
   - **UI logic** (`TBS.UI`, unit-tested):
-    - `Layout/`: `BoardView`, `HudLayout`, `EditorPalette`, `ContextMenuLayout`, `MenuPointer`, `MessageBoxLayout`, `ChecklistLayout`.
-    - `Rendering/`: `Sprite`, `TerrainSprites`, `UnitAnimations`, `UnitColours`, `UnitSheets`, `UnitSpriteFiles`.
+    - `Layout/`: `BoardView`, `HudLayout`, `EditorPalette`, `ContextMenuLayout`, `MenuPointer`, `MessageBoxLayout`, `ChecklistLayout`, `MenuFit`.
+    - `Rendering/`: `Sprite`, `TerrainSprites`, `UnitAnimations`, `UnitColours`, `UnitSheets`, `UnitSpriteFiles`, `ArtManifest`, `ArtLibrary`, `ImageHeader`, and the skins (`SkinStore`, `SkinResolver`, `ActiveSkin`).
     - `Input/`: `MouseTracker`, `KeyboardTracker`, `IInputDevices`, `IGameActivity`.
     - In the root: `BoardInteraction` (what clicks on the battle map do), `ContextMenuLabels`, `DebugOverlay`, `DisplayResolutions`, `DisplayChoice`, `DisplayChangeCountdown`, `TeamChoices`, `MoneyLabel`, `Cycle`.
     - Only code that touches the GPU or content pipeline is excluded from coverage.
@@ -26,7 +26,7 @@ Guidance for Claude sessions working on **TBS**, a turn-based strategy game. Sha
   - `TBS.Core.IO.IFileSystem` for files.
   - `TBS.UI.Input.IInputDevices` and `IGameActivity` for input.
   - `SettingsManager` for settings, which live in `%LOCALAPPDATA%\TBS\settings.xml`.
-- **Data files:** `UI/Content/Units.json` (price, movement, weapons and so on of each unit) and `UI/Content/DamageChart.json` (damage per attacker: defaults per grouping plus exceptions), each with its format in its header comment, `UI/Content/AI/*.json` (AI settings, documented in `AI_SETTINGS.md`: update it when a setting changes), `UI/Content/Maps/*.txt` (bundled maps, never written; the editor saves to `%LOCALAPPDATA%\TBS\Maps`, see `MapStore`), saved games in `%LOCALAPPDATA%\TBS\Saves` (documented in `SAVE_FORMAT.md`: update it and raise `SavedGame.CurrentVersion` when the format changes); art via MGCB (`UI/Content/Content.mgcb`).
+- **Data files:** `UI/Content/Units.json` (price, movement, weapons and so on of each unit) and `UI/Content/DamageChart.json` (damage per attacker: defaults per grouping plus exceptions), each with its format in its header comment, `UI/Content/AI/*.json` (AI settings, documented in `AI_SETTINGS.md`: update it when a setting changes), `UI/Content/Maps/*.txt` (bundled maps, never written; the editor saves to `%LOCALAPPDATA%\TBS\Maps`, see `MapStore`), saved games in `%LOCALAPPDATA%\TBS\Saves` (documented in `SAVE_FORMAT.md`: update it and raise `SavedGame.CurrentVersion` when the format changes); pictures are the PNG and JPEG files in `UI/Content`, listed with their sheet layouts in `UI/Content/art.json` (update it when you add or change one; a test checks it) and loaded by `ArtLibrary`; players replace them with skins in `%LOCALAPPDATA%\TBS\Skins` (documented in `SKINS.md`: update it when art, its sizes or the checks change); only the fonts go through MGCB (`UI/Content/Content.mgcb`).
 
 ## Build and test
 

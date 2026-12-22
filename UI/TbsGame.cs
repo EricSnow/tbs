@@ -1,11 +1,15 @@
 ﻿using System;
+using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
 using Microsoft.Extensions.Logging;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
+using TBS.Core;
+using TBS.Core.IO;
 using TBS.Core.Localization;
 using TBS.Core.Settings;
 using TBS.UI.Input;
+using TBS.UI.Rendering;
 using TBS.UI.ScreenManagement;
 using TBS.UI.Screens;
 
@@ -21,6 +25,22 @@ namespace TBS.UI
 
 		/// <summary>Creates the game's loggers; owned and disposed by <see cref="Program"/>.</summary>
 		public ILoggerFactory Logging { get; }
+
+		/// <summary>The player's skins (#139).</summary>
+		public SkinStore Skins { get; } = new SkinStore(PhysicalFileSystem.Instance, GamePaths.SkinsDirectory, GamePaths.ContentDirectory);
+
+		/// <summary>Every picture of the game, which a new skin starts with.</summary>
+		public ArtManifest Pictures { get; } = ArtManifest.Load();
+
+		private readonly ActiveSkin _skin;
+		private readonly ScreenManager _screenManager;
+
+		/// <summary>The pictures any screen may use, in the chosen skin. Ask again every time: another skin replaces them.</summary>
+		public ArtLibrary SharedArt { get; private set; }
+
+		// Shared pictures of skins chosen earlier. A screen may still be drawing them, and
+		// they are tiny, so they are kept until the game closes.
+		private readonly List<ArtLibrary> _previousSharedArt = new List<ArtLibrary>();
 
 		// By preloading any assets used by UI rendering, we avoid framerate glitches
 		// when they suddenly need to be loaded in the middle of a menu transition.
@@ -46,6 +66,8 @@ namespace TBS.UI
 
 			_settings = new SettingsManager(logging.CreateLogger<SettingsManager>()).Load<GeneralSettings>();
 			Languages.Apply(_settings.Language);
+			_skin = new ActiveSkin(Skins, logging.CreateLogger<ActiveSkin>());
+			_skin.Choose(_settings.Skin);
 
 			GraphicsDeviceManager = new GraphicsDeviceManager(this)
 			{
@@ -67,12 +89,12 @@ namespace TBS.UI
 			KeyboardTracker.Get().Attach(Window);
 
 			// Create the screen manager component
-			var screenManager = new ScreenManager(this);
-			Components.Add(screenManager);
+			_screenManager = new ScreenManager(this);
+			Components.Add(_screenManager);
 
 			// Activate the first screens.
-			screenManager.AddScreen(new BackgroundScreen(), null);
-			screenManager.AddScreen(new MainMenuScreen(), null);
+			_screenManager.AddScreen(new BackgroundScreen(), null);
+			_screenManager.AddScreen(new MainMenuScreen(), null);
 		}
 
 		protected override void Initialize()
@@ -87,7 +109,37 @@ namespace TBS.UI
 			if (position.HasValue)
 				Window.Position = position.Value;
 
+			// The screens load their pictures in base.Initialize.
+			SharedArt = CreateArtLibrary();
 			base.Initialize();
+		}
+
+		/// <summary>An art library for one screen, which disposes it when it closes.</summary>
+		public ArtLibrary CreateArtLibrary() => new ArtLibrary(GraphicsDevice, Pictures, _skin.Files);
+
+		/// <summary>
+		/// Changes the skin (#139), for the screens opened from now on and the message boxes.
+		/// </summary>
+		/// <param name="name">The skin's name, or <see cref="SkinStore.Default"/>.</param>
+		public void ChooseSkin(string name)
+		{
+			if (!_skin.Choose(name))
+				return;
+			_previousSharedArt.Add(SharedArt);
+			SharedArt = CreateArtLibrary();
+		}
+
+		/// <summary>
+		/// Updates the screens, then tells the player about files of the skin that couldn't
+		/// be used. Screens load their pictures during the update, and the message goes on
+		/// top of whichever did.
+		/// </summary>
+		protected override void Update(GameTime gameTime)
+		{
+			base.Update(gameTime);
+			var problems = _skin.TakeProblemsMessage();
+			if (problems != null)
+				_screenManager.AddScreen(new MessageBoxScreen(problems, false), null);
 		}
 
 		/// <summary>
@@ -157,8 +209,18 @@ namespace TBS.UI
 		{
 			foreach (var asset in PreloadAssets)
 			{
-				Content.Load<object>(asset);
+				SharedArt.Texture(asset);
 			}
+		}
+
+		/// <summary>
+		/// Disposes the shared pictures when the game closes.
+		/// </summary>
+		protected override void UnloadContent()
+		{
+			SharedArt?.Dispose();
+			foreach (var art in _previousSharedArt)
+				art.Dispose();
 		}
 
 		/// <summary>

@@ -7,6 +7,7 @@ The code, how to build and run it, and the license are in the [repository](https
 ## Update notes
 Every moderate or major change gets its own page, newest first:
 
+* 2026-12-19: [Skins with your own pictures](Update-2026%E2%80%9012%E2%80%9019-Skins-with-your-own-pictures)
 * 2026-12-19: [One object for the battlefield](Update-2026%E2%80%9012%E2%80%9019-One-object-for-the-battlefield)
 * 2026-12-19: [The AI leaves beaten headquarters alone](Update-2026%E2%80%9012%E2%80%9019-The-AI-leaves-beaten-headquarters-alone)
 * 2026-12-18: [The AI heads for the nearest building](Update-2026%E2%80%9012%E2%80%9018-The-AI-heads-for-the-nearest-building)
