@@ -20,7 +20,7 @@ namespace TBS.Core.Session.Actions
 		{
 			var session = context.Session;
 			var carrier = context.Unit;
-			var plan = carrier.PlanDrop(context.Tile, session.Terrains, session.Units);
+			var plan = carrier.PlanDrop(context.Tile, session.Battlefield);
 			if (plan.Count == 0)
 				return Strings.Drop_NoRoom;
 

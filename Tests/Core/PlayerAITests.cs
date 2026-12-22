@@ -22,7 +22,7 @@ namespace TBS.Tests.Core
 			_board = new Board(9, 9, _human, _ai);
 		}
 
-		private void Think() => _ai.Think(_board.Terrains, _board.Buildings, _board.Units, _board.Catalog);
+		private void Think() => _ai.Think(_board.Battlefield, _board.Catalog);
 
 		[TestMethod]
 		public void Think_CapturesABuildingInReach()
@@ -37,6 +37,21 @@ namespace TBS.Tests.Core
 		}
 
 		[TestMethod]
+		public void Think_WithSeveralBuildingsInReach_CapturesTheLastRowByRow()
+		{
+			var infantry = _board.AddUnit("Infantry", _ai, 4, 4);
+			var nearest = _board.AddBuilding(BuildingType.City, null, 4, 3);
+			_board.AddBuilding(BuildingType.City, null, 2, 5);
+			var last = _board.AddBuilding(BuildingType.City, null, 5, 5);
+
+			Think();
+
+			Assert.AreEqual(last.Position, infantry.Position);
+			Assert.AreSame(_ai, last.Player);
+			Assert.IsNull(nearest.Player);
+		}
+
+		[TestMethod]
 		public void Think_DoesntCaptureABuildingBehindAnEnemy()
 		{
 			var board = new Board(4, 1, _human, _ai);
@@ -44,7 +59,7 @@ namespace TBS.Tests.Core
 			board.AddUnit("Infantry", _human, 1, 0);
 			var city = board.AddBuilding(BuildingType.City, null, 2, 0);
 
-			_ai.Think(board.Terrains, board.Buildings, board.Units, board.Catalog);
+			_ai.Think(board.Battlefield, board.Catalog);
 
 			Assert.AreEqual(Point.Zero, infantry.Position, "it can't get past the enemy, so it attacks from where it is");
 			Assert.IsNull(city.Player);
@@ -86,7 +101,7 @@ namespace TBS.Tests.Core
 			var friend = _board.AddUnit("Tank", _ai, 5, 2);
 			var enemy = _board.AddUnit("Infantry", _human, 5, 3);
 
-			_ai.PlayNextUnit(_board.Terrains, _board.Buildings, _board.Units);
+			_ai.PlayNextUnit(_board.Battlefield);
 
 			Assert.AreEqual(new Point(5, 2), friend.Position);
 			Assert.AreEqual(new Point(4, 3), tank.Position, "the next free tile beside the enemy (#110)");
@@ -107,6 +122,34 @@ namespace TBS.Tests.Core
 			Assert.AreEqual(100, inWood.Life);
 			Assert.AreEqual(25, onRoad.Life, "75 damage with no defence star");
 			Assert.AreEqual(new Point(4, 4), tank.Position);
+		}
+
+		[TestMethod]
+		[DataRow("Plains", 9, false)]
+		[DataRow("Road", 10, true)]
+		public void Think_AttacksOnlyWithAScoreOf10OrMore(string terrain, int score, bool attacks)
+		{
+			var infantry = _board.AddUnit("Infantry", _ai, 4, 4);
+			var artillery = _board.AddUnit("Artillery", _human, 5, 4);
+			_board.Set(5, 4, terrain);
+			Assert.AreEqual(score, PlayerAI.AttackScore(infantry, artillery, _board.Battlefield));
+
+			Think();
+
+			Assert.AreEqual(attacks, artillery.Life < Unit.MaxLife);
+		}
+
+		[TestMethod]
+		public void Think_BetweenTwoEqualTargets_AttacksTheFirstOne()
+		{
+			_board.AddUnit("Tank", _ai, 4, 4);
+			var first = _board.AddUnit("Infantry", _human, 5, 4);
+			var second = _board.AddUnit("Infantry", _human, 3, 4);
+
+			Think();
+
+			Assert.IsTrue(first.Life < Unit.MaxLife);
+			Assert.AreEqual(Unit.MaxLife, second.Life);
 		}
 
 		[TestMethod]
@@ -173,6 +216,20 @@ namespace TBS.Tests.Core
 
 			Assert.AreEqual(new Point(3, 0), tank.Position);
 			Assert.IsTrue(tank.Defending);
+		}
+
+		[TestMethod]
+		public void Think_WithSeveralBuildingsToHealOn_MovesToTheLastRowByRow()
+		{
+			var tank = _board.AddUnit("Tank", _ai, 4, 4);
+			_board.AddBuilding(BuildingType.City, _ai, 4, 3);
+			_board.AddBuilding(BuildingType.City, _ai, 2, 6);
+			_board.AddBuilding(BuildingType.City, _ai, 6, 6);
+			tank.Life = 50;
+
+			Think();
+
+			Assert.AreEqual(new Point(6, 6), tank.Position);
 		}
 
 		[TestMethod]
@@ -262,6 +319,60 @@ namespace TBS.Tests.Core
 			Assert.IsTrue(tank.Defending);
 		}
 
+		[TestMethod]
+		[DataRow(4, 0, 4, 8, true)]
+		[DataRow(0, 4, 8, 4, false)]
+		public void Think_WithTwoEnemyHeadquarters_AdvancesOnTheLowestThenTheLeftmost(int x1, int y1, int x2, int y2, bool second)
+		{
+			var tank = _board.AddUnit("Tank", _ai, 4, 4);
+			_board.AddBuilding(BuildingType.Headquarter, _human, x1, y1);
+			_board.AddBuilding(BuildingType.Headquarter, new Player(3, 3), x2, y2);
+
+			Think();
+
+			var target = second ? new Point(x2, y2) : new Point(x1, y1);
+			Assert.AreEqual(1, System.Math.Abs(tank.Position.X - target.X) + System.Math.Abs(tank.Position.Y - target.Y));
+		}
+
+		// ----- Neutral headquarters (#133)
+
+		[TestMethod]
+		public void Think_AdvancesOnAPlayerStillInTheGame_NotOnTheHeadquartersOfOneWhoIsOut()
+		{
+			var tank = _board.AddUnit("Tank", _ai, 4, 4);
+			_board.AddBuilding(BuildingType.Headquarter, _human, 4, 0);
+			var beaten = new Player(3, 3);
+			_board.AddBuilding(BuildingType.Headquarter, beaten, 4, 8).Player = null;
+			beaten.Defeat("out");
+
+			Think();
+
+			Assert.AreEqual(new Point(4, 1), tank.Position);
+		}
+
+		[TestMethod]
+		public void Think_WithOnlyAHeadquartersNobodyStartedWith_StaysAndDefends()
+		{
+			var tank = _board.AddUnit("Tank", _ai, 4, 4);
+			_board.AddBuilding(BuildingType.Headquarter, null, 4, 8);
+
+			Think();
+
+			Assert.AreEqual(new Point(4, 4), tank.Position);
+			Assert.IsTrue(tank.Defending);
+		}
+
+		[TestMethod]
+		public void Think_AHeadquartersMadeNeutral_WhoseOwnerIsStillInTheGame_IsStillAdvancedOn()
+		{
+			var tank = _board.AddUnit("Tank", _ai, 4, 4);
+			_board.AddBuilding(BuildingType.Headquarter, _human, 4, 8).Player = null;
+
+			Think();
+
+			Assert.AreEqual(new Point(4, 7), tank.Position, "taking it still beats its player");
+		}
+
 		/// <summary>
 		/// A one-tile corridor along the top row, the rest sea, with the enemy
 		/// headquarters at its far end and an enemy Fighter on it, which a Tank can't hit.
@@ -329,6 +440,22 @@ namespace TBS.Tests.Core
 		}
 
 		[TestMethod]
+		public void Think_OnTheEnemyHeadquarters_CutOffFromHome_StillStepsOffIt()
+		{
+			// Staying would keep the AI's own infantry from capturing it.
+			for (var y = 0; y < 9; y++)
+				_board.Set(1, y, "Sea");
+			var tank = _board.AddUnit("Tank", _ai, 8, 8);
+			_board.AddBuilding(BuildingType.Headquarter, _human, 8, 8);
+			_board.AddBuilding(BuildingType.Headquarter, _ai, 0, 8);
+
+			Think();
+
+			Assert.AreEqual(new Point(7, 8), tank.Position);
+			Assert.IsTrue(tank.Defending);
+		}
+
+		[TestMethod]
 		public void Think_NothingToDo_Waits()
 		{
 			var tank = _board.AddUnit("Tank", _ai, 0, 0);
@@ -341,7 +468,7 @@ namespace TBS.Tests.Core
 
 		// ----- One unit at a time (#22)
 
-		private AIStep PlayNextUnit() => _ai.PlayNextUnit(_board.Terrains, _board.Buildings, _board.Units);
+		private AIStep PlayNextUnit() => _ai.PlayNextUnit(_board.Battlefield);
 
 		[TestMethod]
 		public void PlayNextUnit_PlaysOneUnitPerCall_ThenNull()
@@ -451,9 +578,9 @@ namespace TBS.Tests.Core
 			var board = new Board(9, 9, _human, ai);
 			board.AddBuilding(BuildingType.Factory, ai, 8, 8);
 			ai.StartTurn();
-			Assert.IsNull(ai.PlayNextUnit(board.Terrains, board.Buildings, board.Units));
+			Assert.IsNull(ai.PlayNextUnit(board.Battlefield));
 
-			ai.FinishTurn(board.Terrains, board.Buildings, board.Units, board.Catalog);
+			ai.FinishTurn(board.Battlefield, board.Catalog);
 
 			var bought = board.Units.Single(u => u.Player == ai);
 			Assert.AreEqual(new Point(8, 8), bought.Position);

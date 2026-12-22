@@ -25,7 +25,7 @@ namespace TBS.Tests.Core
 			_board = new Board(9, 9, _human, _ai);
 		}
 
-		private List<Unit> Buy() => AIPurchasing.BuyUnits(_ai, _board.Buildings, _board.Units, DecisionFactory.CreateDefault(), _board.Catalog);
+		private List<Unit> Buy() => AIPurchasing.BuyUnits(_ai, _board.Battlefield, DecisionFactory.CreateDefault(), _board.Catalog);
 
 		/// <summary>
 		/// The AI bought a unit that can capture this turn, so the rule that buys one
@@ -129,7 +129,7 @@ namespace TBS.Tests.Core
 			_board.AddUnit("Lander", _ai, 1, 0);
 			_board.AddUnit("Fighter", _human, 2, 0).Life = 0;
 
-			var result = AIPurchasing.FreeProductionBuildings(_ai, _board.Buildings, _board.Units, _board.Catalog).ToList();
+			var result = AIPurchasing.FreeProductionBuildings(_ai, _board.Battlefield, _board.Catalog).ToList();
 
 			CollectionAssert.AreEqual(new[] { free, deadOnIt }, result);
 			Assert.IsFalse(result.Contains(occupied));
@@ -147,7 +147,7 @@ namespace TBS.Tests.Core
 			_board.AddUnit("Tank", _human, 8, 6).Life = 0;
 			_ai.Money = 12000;
 
-			var request = AIPurchasing.RequestFor(_ai, new[] { factory, port }, _board.Buildings, _board.Units, AIPurchasing.Options(_board.Catalog),
+			var request = AIPurchasing.RequestFor(_ai, new[] { factory, port }, _board.Battlefield, AIPurchasing.Options(_board.Catalog),
 				new UnitCounts(1, 0, 0));
 
 			Assert.AreEqual(12000, request.Money);
@@ -156,7 +156,7 @@ namespace TBS.Tests.Core
 			Assert.AreEqual(new UnitCounts(1, 1, 0), request.Enemies, "dead units don't count");
 			Assert.IsTrue(request.EnemyCanCapture);
 			Assert.AreEqual(new UnitCounts(1, 0, 0), request.BoughtThisTurn);
-			Assert.AreEqual(UnitCounts.None, AIPurchasing.RequestFor(_ai, new[] { factory }, _board.Buildings, _board.Units, AIPurchasing.Options(_board.Catalog)).BoughtThisTurn);
+			Assert.AreEqual(UnitCounts.None, AIPurchasing.RequestFor(_ai, new[] { factory }, _board.Battlefield, AIPurchasing.Options(_board.Catalog)).BoughtThisTurn);
 		}
 
 		[TestMethod]
@@ -170,7 +170,7 @@ namespace TBS.Tests.Core
 			board.AddUnit("Tank", other, 5, 6);
 			board.AddUnit("Lander", other, 5, 7);
 
-			var request = AIPurchasing.RequestFor(_ai, new[] { factory }, board.Buildings, board.Units, AIPurchasing.Options(board.Catalog));
+			var request = AIPurchasing.RequestFor(_ai, new[] { factory }, board.Battlefield, AIPurchasing.Options(board.Catalog));
 
 			Assert.AreEqual(new UnitCounts(2, 1, 0), request.Enemies, "land from the human, sea from the other AI; not 3 land units");
 			Assert.IsFalse(request.EnemyCanCapture);
@@ -318,7 +318,7 @@ namespace TBS.Tests.Core
 			var factory = new DecisionFactory();
 			factory.Register(PurchaseDecision.DecisionName, () => decision);
 
-			var bought = AIPurchasing.BuyUnits(_ai, _board.Buildings, _board.Units, factory, _board.Catalog);
+			var bought = AIPurchasing.BuyUnits(_ai, _board.Battlefield, factory, _board.Catalog);
 
 			Assert.AreEqual("Infantry", bought.Single().Type);
 			A.CallTo(() => decision.Decide(A<PurchaseRequest>.That.Matches(r => r.Money == 50000 && r.FreeBuildings.Single() == "Factory")))
@@ -338,7 +338,7 @@ namespace TBS.Tests.Core
 			var factory = new DecisionFactory();
 			factory.Register(PurchaseDecision.DecisionName, () => decision);
 
-			Assert.AreEqual(0, AIPurchasing.BuyUnits(_ai, _board.Buildings, _board.Units, factory, _board.Catalog).Count);
+			Assert.AreEqual(0, AIPurchasing.BuyUnits(_ai, _board.Battlefield, factory, _board.Catalog).Count);
 			Assert.AreEqual(50000, _ai.Money);
 		}
 
@@ -353,7 +353,7 @@ namespace TBS.Tests.Core
 			var factory = new DecisionFactory();
 			factory.Register(PurchaseDecision.DecisionName, () => decision);
 
-			Assert.AreEqual(0, AIPurchasing.BuyUnits(_ai, _board.Buildings, _board.Units, factory, _board.Catalog).Count, "too expensive");
+			Assert.AreEqual(0, AIPurchasing.BuyUnits(_ai, _board.Battlefield, factory, _board.Catalog).Count, "too expensive");
 			A.CallTo(() => decision.Decide(A<PurchaseRequest>._)).MustHaveHappenedOnceExactly();
 		}
 
@@ -369,7 +369,7 @@ namespace TBS.Tests.Core
 			_board.AddUnit("Infantry", _human, 8, 8); // outnumbered on land, so the AI buys
 			_ai.Money = 1500;
 
-			_ai.Think(_board.Terrains, _board.Buildings, _board.Units, _board.Catalog);
+			_ai.Think(_board.Battlefield, _board.Catalog);
 
 			Assert.AreNotEqual(new Point(4, 4), infantry.Position, "the infantry left the factory");
 			var bought = _board.Units.Single(u => u.Player == _ai && u != infantry);

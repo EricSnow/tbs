@@ -6,6 +6,7 @@ using Microsoft.Xna.Framework;
 using TBS.Core.Maps;
 using TBS.Core.Pathfinding;
 using TBS.Core.Players;
+using TBS.Core.Units;
 
 namespace TBS.Tests.Core
 {
@@ -46,14 +47,17 @@ namespace TBS.Tests.Core
 
 		private static Point FactoryOf(Player player) => player.Buildings.Single(b => b.Type == BuildingType.Factory).Position;
 
+		/// <summary>The map with no units in the way.</summary>
+		private Battlefield EmptyMap => new Battlefield(_map.Terrains, _map.Buildings, new List<Unit>());
+
 		private MovementRange Reach(string unitType, Player player, Point from, int maxCost) =>
-			new MovementRange(_map.Terrains, null, _map.Catalog.Create(unitType, player, from), maxCost);
+			new MovementRange(EmptyMap, _map.Catalog.Create(unitType, player, from), maxCost);
 
 		/// <summary>What a new Infantry can reach from its player's factory in a number of turns on open ground.</summary>
 		private MovementRange InfantryReach(Player player, int turns)
 		{
 			var infantry = _map.Catalog.Create("Infantry", player, FactoryOf(player));
-			return new MovementRange(_map.Terrains, null, infantry, turns * infantry.MovingDistance);
+			return new MovementRange(EmptyMap, infantry, turns * infantry.MovingDistance);
 		}
 
 		[TestMethod]

@@ -28,7 +28,7 @@ namespace TBS.Core.Session.Actions
 			unit.Moved = true;
 			if (target != null)
 			{
-				unit.Attack(target, session.Terrains, session.Buildings);
+				unit.Attack(target, session.Battlefield);
 				if (unit.Life <= 0)
 					session.Units.Remove(unit);
 				if (target.Life <= 0)

@@ -1,5 +1,4 @@
-﻿using System;
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using Microsoft.Xna.Framework;
 using TBS.Core.Maps;
 using TBS.Core.Units;
@@ -12,37 +11,30 @@ namespace TBS.Core.Pathfinding
 		private readonly int _levelWidth;
 		private readonly int _levelHeight;
 		private readonly List<Node> _openList = new List<Node>();
-		private readonly List<Node> _closedList = new List<Node>();
 
-		public AStar(Terrain[,] map, List<Unit> units, Unit unit)
+		public AStar(Battlefield battlefield, Unit unit)
 		{
-			_levelWidth = map.GetLength(1);
-			_levelHeight = map.GetLength(0);
-			InitializeSearchNodes(map, units, unit);
+			_levelWidth = battlefield.Width;
+			_levelHeight = battlefield.Height;
+			InitializeSearchNodes(battlefield, unit);
 		}
 
-		private static float Heuristic(Point point1, Point point2)
-		{
-			return Math.Abs(point1.X - point2.X) +
-				   Math.Abs(point1.Y - point2.Y);
-		}
-
-		private void InitializeSearchNodes(Terrain[,] map, List<Unit> units, Unit unit)
+		private void InitializeSearchNodes(Battlefield battlefield, Unit unit)
 		{
 			_searchNodes = new Node[_levelWidth, _levelHeight];
-			var unitsByTile = new UnitsByTile(units);
+			var unitsByTile = new UnitsByTile(battlefield.Units);
 			for (var y = 0; y < _levelHeight; y++)
 			{
 				for (var x = 0; x < _levelWidth; x++)
 				{
-					var under = unitsByTile.At(new Point(x, y));
+					var tile = new Point(x, y);
+					var under = unitsByTile.At(tile);
 					var node = new Node
 					{
-						Position = new Point(x, y),
-						Weight = unit.WeightFromType(map[y, x]),
+						Position = tile,
+						Weight = unit.WeightFromType(battlefield.TerrainAt(tile)),
 						Occupied = under != null && !unit.Player.IsFriendOf(under.Player),
-						Friendly = under != null && unit.Player.IsFriendOf(under.Player) && (x != unit.Position.X || y != unit.Position.Y),
-						Unit = under != null ? (under.Moved ? 2 : 1) : 0
+						Friendly = under != null && unit.Player.IsFriendOf(under.Player) && tile != unit.Position
 					};
 					if (node.Weight < 0)
 						continue;
@@ -67,8 +59,7 @@ namespace TBS.Core.Pathfinding
 					for (var i = 0; i < neighbors.Length; i++)
 					{
 						var position = neighbors[i];
-						if (position.X < 0 || position.X > _levelWidth - 1
-								|| position.Y < 0 || position.Y > _levelHeight - 1)
+						if (!battlefield.Contains(position))
 							continue;
 						var neighbor = _searchNodes[position.X, position.Y];
 						if (neighbor == null || neighbor.Weight < 0)
@@ -82,7 +73,6 @@ namespace TBS.Core.Pathfinding
 		private void ResetSearchNodes()
 		{
 			_openList.Clear();
-			_closedList.Clear();
 
 			for (var y = 0; y < _levelHeight; ++y)
 			{
@@ -118,25 +108,16 @@ namespace TBS.Core.Pathfinding
 			return currentTile;
 		}
 
-		private List<Node> FindFinalPath(Node startNode, Node endNode)
+		private static List<PathStep> FindFinalPath(Node startNode, Node endNode)
 		{
-			_closedList.Add(endNode);
-			var parentTile = endNode.Parent;
-
-			while (parentTile != startNode)
-			{
-				_closedList.Add(parentTile);
-				parentTile = parentTile.Parent;
-			}
-
-			var finalPath = new List<Node>();
-			for (var i = _closedList.Count - 1; i >= 0; i--)
-				finalPath.Add(_closedList[i]);
-
+			var finalPath = new List<PathStep>();
+			for (var node = endNode; node != startNode; node = node.Parent)
+				finalPath.Add(new PathStep(node.Position, node.DistanceTraveled, node.Occupied, node.Friendly));
+			finalPath.Reverse();
 			return finalPath;
 		}
 
-		public List<Node> FindPath(Point startPoint, Point endPoint, int initialDistance = 0, bool friendly = true, bool ennemy = false)
+		public List<PathStep> FindPath(Point startPoint, Point endPoint, int initialDistance = 0, bool friendly = true, bool ennemy = false)
 		{
 			if (startPoint == endPoint)
 				return null;
@@ -146,7 +127,7 @@ namespace TBS.Core.Pathfinding
 			var endNode = _searchNodes[endPoint.X, endPoint.Y];
 
 			startNode.InOpenList = true;
-			startNode.DistanceToGoal = Heuristic(startPoint, endPoint);
+			startNode.DistanceToGoal = TileDistance.Steps(startPoint, endPoint);
 			startNode.DistanceTraveled = initialDistance;
 			_openList.Add(startNode);
 
@@ -163,7 +144,7 @@ namespace TBS.Core.Pathfinding
 						if (neighbor == null || neighbor.Weight < 0)
 							continue;
 						var distanceTraveled = currentNode.DistanceTraveled + neighbor.Weight;
-						var heuristic = Heuristic(neighbor.Position, endPoint);
+						var heuristic = TileDistance.Steps(neighbor.Position, endPoint);
 						if (neighbor.InOpenList == false && neighbor.InClosedList == false)
 						{
 							neighbor.DistanceTraveled = distanceTraveled;
@@ -187,7 +168,7 @@ namespace TBS.Core.Pathfinding
 			return null;
 		}
 
-		public List<Node> FindIntermediatePath(Point startPoint, Point endPoint, int maxDistance, int initialDistance = 0, bool friendly = true)
+		public List<PathStep> FindIntermediatePath(Point startPoint, Point endPoint, int maxDistance, int initialDistance = 0, bool friendly = true)
 		{
 			if (startPoint == endPoint)
 				return null;
@@ -197,7 +178,7 @@ namespace TBS.Core.Pathfinding
 			var endNode = _searchNodes[endPoint.X, endPoint.Y];
 
 			startNode.InOpenList = true;
-			startNode.DistanceToGoal = Heuristic(startPoint, endPoint);
+			startNode.DistanceToGoal = TileDistance.Steps(startPoint, endPoint);
 			startNode.DistanceTraveled = initialDistance;
 			_openList.Add(startNode);
 
@@ -214,7 +195,7 @@ namespace TBS.Core.Pathfinding
 						if (neighbor == null || neighbor.Weight < 0)
 							continue;
 						var distanceTraveled = currentNode.DistanceTraveled + neighbor.Weight;
-						var heuristic = Heuristic(neighbor.Position, endPoint);
+						var heuristic = TileDistance.Steps(neighbor.Position, endPoint);
 						if (neighbor.InOpenList == false && neighbor.InClosedList == false)
 						{
 							neighbor.DistanceTraveled = distanceTraveled;

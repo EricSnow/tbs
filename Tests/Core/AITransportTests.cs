@@ -26,12 +26,12 @@ namespace TBS.Tests.Core
 			_board.AddUnit("Infantry", _red, 23, 4);
 		}
 
-		private void Think() => _ai.Think(_board.Terrains, _board.Buildings, _board.Units, _board.Catalog);
+		private void Think() => _ai.Think(_board.Battlefield, _board.Catalog);
 
-		private bool NeedsLift(Unit unit) => AITransport.NeedsLift(unit, _board.Terrains, _board.Buildings, _board.Units);
+		private bool NeedsLift(Unit unit) => AITransport.NeedsLift(unit, _board.Battlefield);
 
 		private Unit CarrierInReach(Unit unit) => AITransport.CarrierInReach(
-			unit, new MovementRange(_board.Terrains, _board.Units, unit, unit.MovingDistance), _board.Units);
+			unit, new MovementRange(_board.Battlefield, unit, unit.MovingDistance), _board.Units);
 
 		// ----- Who wants a lift
 
@@ -155,7 +155,7 @@ namespace TBS.Tests.Core
 
 			Think();
 
-			Assert.AreEqual(6, AITransport.Distance(rig.Position, Point.Zero), "a full move towards the city");
+			Assert.AreEqual(6, TileDistance.Around(rig.Position, Point.Zero), "a full move towards the city");
 			Assert.IsTrue(rig.Position.X > 0);
 			Assert.AreSame(rig, infantry.Carrier);
 			Assert.AreEqual(rig.Position, infantry.Position);
@@ -176,11 +176,11 @@ namespace TBS.Tests.Core
 
 			Think();
 
-			Assert.IsTrue(AITransport.Distance(rig.Position, new Point(9, 0)) <= Unit.DropDistance + 1);
+			Assert.IsTrue(TileDistance.Around(rig.Position, new Point(9, 0)) <= Unit.DropDistance + 1);
 			Assert.AreEqual(0, rig.Cargo.Count);
 			CollectionAssert.IsSubsetOf(new[] { infantry, mech }, _board.Units);
 			Assert.IsTrue(infantry.Moved && mech.Moved, "dropped units are done for the turn");
-			Assert.IsTrue(AITransport.Distance(infantry.Position, rig.Position) <= Unit.DropDistance);
+			Assert.IsTrue(TileDistance.Around(infantry.Position, rig.Position) <= Unit.DropDistance);
 		}
 
 		[TestMethod]
@@ -193,7 +193,7 @@ namespace TBS.Tests.Core
 
 			Think();
 
-			Assert.IsTrue(AITransport.Distance(rig.Position, infantry.Position) < 12);
+			Assert.IsTrue(TileDistance.Around(rig.Position, infantry.Position) < 12);
 			Assert.IsTrue(rig.Defending);
 		}
 
@@ -225,7 +225,7 @@ namespace TBS.Tests.Core
 			_board.AddUnit("Infantry", _ai, 0, 0);
 			_ai.Money = 3999;
 
-			Assert.IsNull(AITransport.BuyCarrier(_ai, _board.Terrains, _board.Buildings, _board.Units, _board.Catalog));
+			Assert.IsNull(AITransport.BuyCarrier(_ai, _board.Battlefield, _board.Catalog));
 		}
 
 		[TestMethod]
@@ -237,7 +237,7 @@ namespace TBS.Tests.Core
 			board.AddUnit("Infantry", _ai, 0, 0);
 			_ai.Money = 3999;
 
-			var bought = AITransport.BuyCarrier(_ai, board.Terrains, board.Buildings, board.Units, board.Catalog);
+			var bought = AITransport.BuyCarrier(_ai, board.Battlefield, board.Catalog);
 
 			Assert.AreEqual("Rig", bought?.Type);
 			Assert.AreEqual(999, _ai.Money);
@@ -252,7 +252,7 @@ namespace TBS.Tests.Core
 			_board.AddUnit("Rig", _ai, 10, 4);
 			_ai.Money = 50000;
 
-			Assert.IsNull(AITransport.BuyCarrier(_ai, _board.Terrains, _board.Buildings, _board.Units, _board.Catalog));
+			Assert.IsNull(AITransport.BuyCarrier(_ai, _board.Battlefield, _board.Catalog));
 		}
 
 		[TestMethod]
@@ -263,7 +263,7 @@ namespace TBS.Tests.Core
 			_board.AddUnit("Infantry", _ai, 0, 0);
 			_ai.Money = 50000;
 
-			Assert.IsNull(AITransport.BuyCarrier(_ai, _board.Terrains, _board.Buildings, _board.Units, _board.Catalog));
+			Assert.IsNull(AITransport.BuyCarrier(_ai, _board.Battlefield, _board.Catalog));
 		}
 
 		// ----- Defending (#51)

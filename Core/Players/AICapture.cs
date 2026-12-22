@@ -19,10 +19,9 @@ namespace TBS.Core.Players
 		/// can capture (see <see cref="PlanTowardsABuilding"/>), and claims it.
 		/// </summary>
 		/// <returns>The building headed for, or null when there is none it can walk to.</returns>
-		internal static Building MoveTowardsABuilding(Unit unit, Terrain[,] terrain, Building[,] buildings, List<Unit> allUnits,
-			ISet<Building> claimed)
+		internal static Building MoveTowardsABuilding(Unit unit, Battlefield battlefield, ISet<Building> claimed)
 		{
-			var plan = PlanTowardsABuilding(unit, terrain, buildings, allUnits, claimed);
+			var plan = PlanTowardsABuilding(unit, battlefield, claimed);
 			Follow(unit, plan, claimed);
 			return plan.Target;
 		}
@@ -35,14 +34,13 @@ namespace TBS.Core.Players
 		/// or null when it can't move closer.
 		/// </summary>
 		/// <returns>The building and where to stop; the building is null when there is none it can walk to.</returns>
-		internal static (Building Target, Point? Stop) PlanTowardsABuilding(Unit unit, Terrain[,] terrain, Building[,] buildings,
-			List<Unit> allUnits, ISet<Building> claimed)
+		internal static (Building Target, Point? Stop) PlanTowardsABuilding(Unit unit, Battlefield battlefield, ISet<Building> claimed)
 		{
-			var (target, path) = NearestTarget(unit, terrain, buildings, allUnits, claimed);
+			var (target, path) = NearestTarget(unit, battlefield, claimed);
 			if (target == null)
 				return (null, null);
 			var stop = path.LastOrDefault(n => n.DistanceTraveled <= unit.MovingDistance
-				&& unit.CanMove(n.Position, terrain, allUnits));
+				&& unit.CanMove(n.Position, battlefield));
 			return (target, stop?.Position);
 		}
 
@@ -65,12 +63,12 @@ namespace TBS.Core.Players
 		/// move plus its range (units that move and attack), or within its range where it
 		/// stands (units that fire from afar). Terrain costs are left out: a rough guess.
 		/// </summary>
-		internal static bool Threatened(Unit unit, Point tile, Terrain[,] terrain, Building[,] buildings, IEnumerable<Unit> allUnits) =>
-			allUnits.Any(enemy =>
+		internal static bool Threatened(Unit unit, Point tile, Battlefield battlefield) =>
+			battlefield.Units.Any(enemy =>
 			{
-				if (unit.Player.IsFriendOf(enemy.Player) || enemy.Life <= 0 || enemy.Damage(unit, terrain, buildings) <= 0)
+				if (unit.Player.IsFriendOf(enemy.Player) || enemy.Life <= 0 || enemy.Damage(unit, battlefield) <= 0)
 					return false;
-				var distance = Math.Abs(enemy.Position.X - tile.X) + Math.Abs(enemy.Position.Y - tile.Y);
+				var distance = TileDistance.Steps(enemy.Position, tile);
 				return enemy.CanMoveAndAttack()
 					? distance <= enemy.MovingDistance + enemy.RangeMax
 					: distance >= enemy.RangeMin && distance <= enemy.RangeMax;
@@ -82,10 +80,9 @@ namespace TBS.Core.Players
 		/// where it would stop, it fights back; otherwise a Mech still attacks vehicles,
 		/// and the others leave every enemy alone.
 		/// </summary>
-		internal static Func<Unit, bool> Targets(Unit unit, (Building Target, Point? Stop) plan, Terrain[,] terrain,
-			Building[,] buildings, IEnumerable<Unit> allUnits)
+		internal static Func<Unit, bool> Targets(Unit unit, (Building Target, Point? Stop) plan, Battlefield battlefield)
 		{
-			if (plan.Target == null || Threatened(unit, plan.Stop ?? unit.Position, terrain, buildings, allUnits))
+			if (plan.Target == null || Threatened(unit, plan.Stop ?? unit.Position, battlefield))
 				return null;
 			if (unit.Type == "Mech")
 				return enemy => enemy.UType == UnitType.Vehicle;
@@ -97,21 +94,20 @@ namespace TBS.Core.Players
 		/// are tried nearest first in tiles; since a step costs at least 1, the search
 		/// stops once the next one is further in tiles than the best path found.
 		/// </summary>
-		private static (Building Target, List<Node> Path) NearestTarget(Unit unit, Terrain[,] terrain, Building[,] buildings,
-			List<Unit> allUnits, ISet<Building> claimed)
+		private static (Building Target, List<PathStep> Path) NearestTarget(Unit unit, Battlefield battlefield, ISet<Building> claimed)
 		{
 			var start = unit.Position;
-			var friends = new HashSet<Point>(allUnits.Where(u => unit.Player.IsFriendOf(u.Player) && u != unit).Select(u => u.Position));
-			var candidates = buildings.Cast<Building>()
-				.Where(b => b != null && b.CanBeCapturedBy(unit.Player) && !claimed.Contains(b) && !friends.Contains(b.Position)
+			var friends = new HashSet<Point>(battlefield.Units.Where(u => unit.Player.IsFriendOf(u.Player) && u != unit).Select(u => u.Position));
+			var candidates = battlefield.AllBuildings
+				.Where(b => b.CanBeCapturedBy(unit.Player) && !claimed.Contains(b) && !friends.Contains(b.Position)
 					&& b.Position != unit.Position)
-				.Select(b => (Building: b, Tiles: Math.Abs(b.Position.X - start.X) + Math.Abs(b.Position.Y - start.Y)))
+				.Select(b => (Building: b, Tiles: TileDistance.Steps(b.Position, start)))
 				.OrderBy(c => c.Tiles)
 				.ThenBy(c => c.Building.Position.Y)
 				.ThenBy(c => c.Building.Position.X);
 
-			var pf = new AStar(terrain, allUnits, unit);
-			(Building Target, List<Node> Path) best = (null, null);
+			var pf = new AStar(battlefield, unit);
+			(Building Target, List<PathStep> Path) best = (null, null);
 			foreach (var (building, tiles) in candidates)
 			{
 				if (best.Path != null && tiles >= best.Path.Last().DistanceTraveled)
