@@ -72,7 +72,7 @@ namespace TBS.Tests.Core
 			_board.AddUnit("Infantry", _human, 0, 0);
 			_ai.Money = 1500;
 
-			AIPurchasing.BuyUnits(_ai, _board.Buildings, _board.Units, DecisionFactory.CreateDefault(), _board.Catalog);
+			AIPurchasing.BuyUnits(_ai, _board.Battlefield, DecisionFactory.CreateDefault(), _board.Catalog);
 
 			Assert.IsTrue(_ai.BoughtCaptureUnitRecently, "it bought infantry");
 		}
@@ -112,14 +112,14 @@ namespace TBS.Tests.Core
 			_board.AddUnit("Infantry", _ai, 7, 8).Life = 0;
 			_board.AddUnit("Infantry", _human, 8, 8);
 
-			var request = AIPurchasing.RequestFor(_ai, new[] { factory }, _board.Buildings, _board.Units, AIPurchasing.Options(_board.Catalog));
+			var request = AIPurchasing.RequestFor(_ai, new[] { factory }, _board.Battlefield, AIPurchasing.Options(_board.Catalog));
 
 			Assert.AreEqual(3, request.CaptureUnits, "the infantry, the recon and the mech aboard it; not the dead one");
 			Assert.AreEqual(3, request.CapturableBuildings, "the neutral city and the enemy's HQ and city");
 			Assert.IsFalse(request.BoughtCaptureUnitRecently);
 
 			_ai.RecordPurchase(_board.Catalog.Create("Bike", _ai, Point.Zero));
-			Assert.IsTrue(AIPurchasing.RequestFor(_ai, new[] { factory }, _board.Buildings, _board.Units, AIPurchasing.Options(_board.Catalog))
+			Assert.IsTrue(AIPurchasing.RequestFor(_ai, new[] { factory }, _board.Battlefield, AIPurchasing.Options(_board.Catalog))
 				.BoughtCaptureUnitRecently);
 		}
 
@@ -135,7 +135,7 @@ namespace TBS.Tests.Core
 			_board.AddUnit("Infantry", _human, 8, 6);
 			_ai.Money = 9000;
 
-			var bought = AIPurchasing.BuyUnits(_ai, _board.Buildings, _board.Units, DecisionFactory.CreateDefault(), _board.Catalog);
+			var bought = AIPurchasing.BuyUnits(_ai, _board.Battlefield, DecisionFactory.CreateDefault(), _board.Catalog);
 
 			// No units that can capture: a Recon (4000). Then 0 against 3 on land at the
 			// start of the turn, so the AI aims for 4: 5000 shared between the 2 free
@@ -153,17 +153,17 @@ namespace TBS.Tests.Core
 			_ai.RecordPurchase(_board.Catalog.Create("Infantry", new Player(0, 1), Point.Zero));
 			_ai.StartTurn();
 
-			var bought = AIPurchasing.BuyUnits(_ai, _board.Buildings, _board.Units, DecisionFactory.CreateDefault(), _board.Catalog);
+			var bought = AIPurchasing.BuyUnits(_ai, _board.Battlefield, DecisionFactory.CreateDefault(), _board.Catalog);
 
 			Assert.IsFalse(bought.Single().CanCapture, "no units, an enemy can capture: the best land unit");
 		}
 
 		// ---- Step 3: heading for buildings ----
 
-		private void Think() => _ai.Think(_board.Terrains, _board.Buildings, _board.Units, _board.Catalog);
+		private void Think() => _ai.Think(_board.Battlefield, _board.Catalog);
 
 		private Building HeadFor(Unit unit, HashSet<Building> claimed) =>
-			AICapture.MoveTowardsABuilding(unit, _board.Terrains, _board.Buildings, _board.Units, claimed);
+			AICapture.MoveTowardsABuilding(unit, _board.Battlefield, claimed);
 
 		private static float Tiles(Point a, Point b) => System.Math.Abs(a.X - b.X) + System.Math.Abs(a.Y - b.Y);
 
@@ -273,7 +273,7 @@ namespace TBS.Tests.Core
 			var quick = board.AddBuilding(BuildingType.City, null, 0, 0);
 			board.AddBuilding(BuildingType.City, null, 4, 0);
 
-			var target = AICapture.MoveTowardsABuilding(infantry, board.Terrains, board.Buildings, board.Units, new HashSet<Building>());
+			var target = AICapture.MoveTowardsABuilding(infantry, board.Battlefield, new HashSet<Building>());
 
 			Assert.AreSame(quick, target);
 		}
@@ -281,7 +281,7 @@ namespace TBS.Tests.Core
 		// ---- Step 4: when a unit that can capture attacks instead ----
 
 		private bool Threatened(Unit unit, int x, int y) =>
-			AICapture.Threatened(unit, new Point(x, y), _board.Terrains, _board.Buildings, _board.Units);
+			AICapture.Threatened(unit, new Point(x, y), _board.Battlefield);
 
 		[TestMethod]
 		public void Threatened_ByAnEnemyThatCanMoveAndHitIt()

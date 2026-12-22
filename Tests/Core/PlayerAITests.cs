@@ -22,7 +22,7 @@ namespace TBS.Tests.Core
 			_board = new Board(9, 9, _human, _ai);
 		}
 
-		private void Think() => _ai.Think(_board.Terrains, _board.Buildings, _board.Units, _board.Catalog);
+		private void Think() => _ai.Think(_board.Battlefield, _board.Catalog);
 
 		[TestMethod]
 		public void Think_CapturesABuildingInReach()
@@ -59,7 +59,7 @@ namespace TBS.Tests.Core
 			board.AddUnit("Infantry", _human, 1, 0);
 			var city = board.AddBuilding(BuildingType.City, null, 2, 0);
 
-			_ai.Think(board.Terrains, board.Buildings, board.Units, board.Catalog);
+			_ai.Think(board.Battlefield, board.Catalog);
 
 			Assert.AreEqual(Point.Zero, infantry.Position, "it can't get past the enemy, so it attacks from where it is");
 			Assert.IsNull(city.Player);
@@ -101,7 +101,7 @@ namespace TBS.Tests.Core
 			var friend = _board.AddUnit("Tank", _ai, 5, 2);
 			var enemy = _board.AddUnit("Infantry", _human, 5, 3);
 
-			_ai.PlayNextUnit(_board.Terrains, _board.Buildings, _board.Units);
+			_ai.PlayNextUnit(_board.Battlefield);
 
 			Assert.AreEqual(new Point(5, 2), friend.Position);
 			Assert.AreEqual(new Point(4, 3), tank.Position, "the next free tile beside the enemy (#110)");
@@ -132,7 +132,7 @@ namespace TBS.Tests.Core
 			var infantry = _board.AddUnit("Infantry", _ai, 4, 4);
 			var artillery = _board.AddUnit("Artillery", _human, 5, 4);
 			_board.Set(5, 4, terrain);
-			Assert.AreEqual(score, PlayerAI.AttackScore(infantry, artillery, _board.Terrains, _board.Buildings));
+			Assert.AreEqual(score, PlayerAI.AttackScore(infantry, artillery, _board.Battlefield));
 
 			Think();
 
@@ -468,7 +468,7 @@ namespace TBS.Tests.Core
 
 		// ----- One unit at a time (#22)
 
-		private AIStep PlayNextUnit() => _ai.PlayNextUnit(_board.Terrains, _board.Buildings, _board.Units);
+		private AIStep PlayNextUnit() => _ai.PlayNextUnit(_board.Battlefield);
 
 		[TestMethod]
 		public void PlayNextUnit_PlaysOneUnitPerCall_ThenNull()
@@ -578,9 +578,9 @@ namespace TBS.Tests.Core
 			var board = new Board(9, 9, _human, ai);
 			board.AddBuilding(BuildingType.Factory, ai, 8, 8);
 			ai.StartTurn();
-			Assert.IsNull(ai.PlayNextUnit(board.Terrains, board.Buildings, board.Units));
+			Assert.IsNull(ai.PlayNextUnit(board.Battlefield));
 
-			ai.FinishTurn(board.Terrains, board.Buildings, board.Units, board.Catalog);
+			ai.FinishTurn(board.Battlefield, board.Catalog);
 
 			var bought = board.Units.Single(u => u.Player == ai);
 			Assert.AreEqual(new Point(8, 8), bought.Position);

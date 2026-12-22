@@ -124,12 +124,11 @@ namespace TBS.Core.Units
 			Moved = false;
 		}
 
-		internal bool CanMove(Point position, Terrain[,] terrain, List<Unit> allUnits)
+		internal bool CanMove(Point position, Battlefield battlefield)
 		{
-			return !(position.X < 0 || position.Y < 0
-				|| position.X >= terrain.GetLength(1) || position.Y >= terrain.GetLength(0)
-				|| terrain[position.Y, position.X].MoveCosts[MovementType] < 0
-				|| allUnits.Any(u => u.Position == position));
+			return battlefield.Contains(position)
+				&& battlefield.TerrainAt(position).MoveCosts[MovementType] >= 0
+				&& battlefield.UnitAt(position) == null;
 		}
 
 		/// <summary>
@@ -165,17 +164,15 @@ namespace TBS.Core.Units
 		/// Defence stars the unit gets where it stands (#85): its building's, or else its
 		/// terrain's. Air units fly above it and get none.
 		/// </summary>
-		/// <param name="terrain">The map, indexed [y, x].</param>
-		/// <param name="buildings">The buildings, indexed [y, x]; null where there are none.</param>
-		internal int DefenseStars(Terrain[,] terrain, Building[,] buildings) =>
-			DefenseStars(Position, terrain, buildings);
+		internal int DefenseStars(Battlefield battlefield) =>
+			DefenseStars(Position, battlefield);
 
 		/// <summary>The defence stars the unit would get on another tile.</summary>
-		private int DefenseStars(Point tile, Terrain[,] terrain, Building[,] buildings)
+		private int DefenseStars(Point tile, Battlefield battlefield)
 		{
 			if (MovementType == MoveType.Air)
 				return 0;
-			return buildings[tile.Y, tile.X]?.Defense ?? terrain[tile.Y, tile.X].Defense;
+			return battlefield.BuildingAt(tile)?.Defense ?? battlefield.TerrainAt(tile).Defense;
 		}
 
 		/// <summary>
@@ -228,10 +225,9 @@ namespace TBS.Core.Units
 		/// without using any ammo: the same rule as <see cref="Attack"/>, which the AI scores with.
 		/// </summary>
 		/// <param name="other">The target.</param>
-		/// <param name="terrain">The map, indexed [y, x].</param>
-		/// <param name="buildings">The buildings, indexed [y, x].</param>
-		internal int Damage(Unit other, Terrain[,] terrain, Building[,] buildings) =>
-			Shot(Life, other, other.Life, other.DefenseStars(terrain, buildings));
+		/// <param name="battlefield">The map both units are on.</param>
+		internal int Damage(Unit other, Battlefield battlefield) =>
+			Shot(Life, other, other.Life, other.DefenseStars(battlefield));
 
 		/// <summary>
 		/// What <see cref="Attack"/> would do to both units if this one attacked from a tile,
@@ -239,9 +235,8 @@ namespace TBS.Core.Units
 		/// </summary>
 		/// <param name="other">The target.</param>
 		/// <param name="from">The tile to attack from; this unit may still have to move there.</param>
-		/// <param name="terrain">The map, indexed [y, x].</param>
-		/// <param name="buildings">The buildings, indexed [y, x].</param>
-		internal AttackForecast Forecast(Unit other, Point from, Terrain[,] terrain, Building[,] buildings)
+		/// <param name="battlefield">The map both units are on.</param>
+		internal AttackForecast Forecast(Unit other, Point from, Battlefield battlefield)
 		{
 			if (!InRange(from, other.Position))
 				return new AttackForecast(0, 0);
@@ -249,14 +244,14 @@ namespace TBS.Core.Units
 			var life = Life;
 			var otherLife = other.Life;
 			void OtherFires() =>
-				life = Math.Max(0, life - other.Shot(otherLife, this, life, DefenseStars(from, terrain, buildings)));
+				life = Math.Max(0, life - other.Shot(otherLife, this, life, DefenseStars(from, battlefield)));
 
 			var preempted = other.FiresFirstAt(this, from);
 			if (preempted)
 				OtherFires();
 			if (life > 0)
 			{
-				otherLife = Math.Max(0, otherLife - Shot(life, other, otherLife, other.DefenseStars(terrain, buildings)));
+				otherLife = Math.Max(0, otherLife - Shot(life, other, otherLife, other.DefenseStars(battlefield)));
 				if (Definition.DestroyedAfterAttacking)
 					life = 0;
 				else if (!preempted && otherLife > 0 && !other.Definition.DestroyedWhenAttacked
@@ -280,7 +275,7 @@ namespace TBS.Core.Units
 			return (false, dmg.Item2);
 		}
 
-		internal void Attack(Unit other, Terrain[,] terrain, Building[,] buildings, bool counter = true)
+		internal void Attack(Unit other, Battlefield battlefield, bool counter = true)
 		{
 			// If the enemy is not in range or we're dead, we don't attack
 			if (!InRange(other) || Life <= 0)
@@ -291,7 +286,7 @@ namespace TBS.Core.Units
 			var preempted = counter && other.FiresFirstAt(this);
 			if (preempted)
 			{
-				other.Attack(this, terrain, buildings, false);
+				other.Attack(this, battlefield, false);
 				if (Life <= 0)
 					return;
 			}
@@ -305,7 +300,7 @@ namespace TBS.Core.Units
 					var (main, basedamage) = ChooseWeapon(other);
 					if (main)
 						Ammo--;
-					other.Life -= Hit(basedamage, Life, other, other.Life, other.DefenseStars(terrain, buildings));
+					other.Life -= Hit(basedamage, Life, other, other.Life, other.DefenseStars(battlefield));
 				}
 				if (other.Life <= 0)
 					other.Die();
@@ -321,7 +316,7 @@ namespace TBS.Core.Units
 
 			// Ennemy's counter-attack (if it's not already one)
 			if (counter && !preempted && !other.Definition.DestroyedWhenAttacked)
-				other.Attack(this, terrain, buildings, false);
+				other.Attack(this, battlefield, false);
 		}
 
 		/// <summary>How far, in tiles, units can be dropped from their carrier; a diagonal step counts as one.</summary>
@@ -334,22 +329,20 @@ namespace TBS.Core.Units
 		/// no such tile are left out and stay aboard.
 		/// </summary>
 		/// <param name="from">The tile the carrier drops from; the carrier counts as having left its current tile.</param>
-		/// <param name="terrain">The map, indexed [y, x].</param>
-		/// <param name="unitsOnMap">The units on the map.</param>
-		internal IReadOnlyList<(Unit Unit, Point Tile)> PlanDrop(Point from, Terrain[,] terrain, IEnumerable<Unit> unitsOnMap)
+		/// <param name="battlefield">The map the carrier is on.</param>
+		internal IReadOnlyList<(Unit Unit, Point Tile)> PlanDrop(Point from, Battlefield battlefield)
 		{
-			var taken = new HashSet<Point>(unitsOnMap.Where(u => u != this).Select(u => u.Position)) { from };
+			var taken = new HashSet<Point>(battlefield.Units.Where(u => u != this).Select(u => u.Position)) { from };
 			var tiles = new List<Point>();
 			for (var dy = -DropDistance; dy <= DropDistance; ++dy)
 				for (var dx = -DropDistance; dx <= DropDistance; ++dx)
 				{
-					var x = from.X + dx;
-					var y = from.Y + dy;
-					if (x >= 0 && y >= 0 && x < terrain.GetLength(1) && y < terrain.GetLength(0))
-						tiles.Add(new Point(x, y));
+					var tile = new Point(from.X + dx, from.Y + dy);
+					if (battlefield.Contains(tile))
+						tiles.Add(tile);
 				}
 			var ordered = tiles
-				.OrderBy(t => Math.Max(Math.Abs(t.X - from.X), Math.Abs(t.Y - from.Y)))
+				.OrderBy(t => TileDistance.Around(t, from))
 				.ThenBy(t => t.Y)
 				.ThenBy(t => t.X)
 				.ToList();
@@ -359,7 +352,7 @@ namespace TBS.Core.Units
 			{
 				foreach (var tile in ordered)
 				{
-					if (taken.Contains(tile) || terrain[tile.Y, tile.X].MoveCosts[u.MovementType] < 0)
+					if (taken.Contains(tile) || battlefield.TerrainAt(tile).MoveCosts[u.MovementType] < 0)
 						continue;
 					taken.Add(tile);
 					plan.Add((u, tile));
@@ -494,7 +487,7 @@ namespace TBS.Core.Units
 
 		/// <summary>Whether another unit is on one of the four tiles next to this one; diagonals don't count.</summary>
 		private bool IsNextTo(Unit other) =>
-			Math.Abs(Position.X - other.Position.X) + Math.Abs(Position.Y - other.Position.Y) == 1;
+			TileDistance.Steps(Position, other.Position) == 1;
 
 		/// <summary>
 		/// Checks if an unit is in immediate range, meaning that no move is required to attack.
@@ -506,8 +499,7 @@ namespace TBS.Core.Units
 		/// <summary>Whether the unit, standing on one tile, has another tile in its attack range.</summary>
 		private bool InRange(Point from, Point target)
 		{
-			var diff = Math.Abs(from.Y - target.Y)
-					   + Math.Abs(from.X - target.X);
+			var diff = TileDistance.Steps(from, target);
 			return diff >= RangeMin && diff <= RangeMax;
 		}
 
@@ -516,16 +508,15 @@ namespace TBS.Core.Units
 		/// that can move and attack) a tile it can move to.
 		/// </summary>
 		/// <param name="other">The unit to attack.</param>
-		/// <param name="terrain">The map.</param>
-		/// <param name="units">All units present on the map.</param>
+		/// <param name="battlefield">The map both units are on.</param>
 		/// <returns>The tile to attack from, or null if the other unit is out of reach.</returns>
-		internal Point? InExtandedRange(Unit other, Terrain[,] terrain, List<Unit> units)
+		internal Point? InExtandedRange(Unit other, Battlefield battlefield)
 		{
-			return InExtandedRange(other, new MovementRange(terrain, units, this, MovingDistance));
+			return InExtandedRange(other, new MovementRange(battlefield, this, MovingDistance));
 		}
 
 		/// <summary>
-		/// Same as <see cref="InExtandedRange(Unit, Terrain[,], List{Unit})"/>, with this
+		/// Same as <see cref="InExtandedRange(Unit, Battlefield)"/>, with this
 		/// unit's reach (a budget of <see cref="MovingDistance"/>) worked out once, so
 		/// checking every enemy doesn't search the map again (#12).
 		/// </summary>
@@ -540,9 +531,9 @@ namespace TBS.Core.Units
 					var tile = new Point(x, y);
 					if (tile != reach.Start && !CanMoveToAttackFrom(tile, reach))
 						continue;
-					var distance = Math.Abs(target.X - x) + Math.Abs(target.Y - y);
+					var distance = TileDistance.Steps(target, tile);
 					if (distance >= RangeMin && distance <= RangeMax)
-						return new Point(x, y);
+						return tile;
 				}
 			return null;
 		}

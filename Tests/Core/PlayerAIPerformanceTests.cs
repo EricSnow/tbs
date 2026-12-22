@@ -30,7 +30,7 @@ namespace TBS.Tests.Core
 			var board = LargeBoard.Create(human, ai, 5, UnitTypes);
 
 			var watch = Stopwatch.StartNew();
-			ai.Think(board.Terrains, board.Buildings, board.Units, board.Catalog);
+			ai.Think(board.Battlefield, board.Catalog);
 			watch.Stop();
 
 			Assert.IsTrue(watch.Elapsed < Limit,

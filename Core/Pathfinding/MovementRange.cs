@@ -23,16 +23,15 @@ namespace TBS.Core.Pathfinding
 		private readonly UnitsByTile _units;
 		private readonly Player _player;
 
-		/// <param name="map">Terrain, indexed [y, x].</param>
-		/// <param name="units">Units on the map; null for none.</param>
+		/// <param name="battlefield">The map the unit is on.</param>
 		/// <param name="unit">The unit moving, from where it stands.</param>
 		/// <param name="maxCost">Tiles that cost more than this to reach are left out.</param>
-		internal MovementRange(Terrain[,] map, IEnumerable<Unit> units, Unit unit, int maxCost)
+		internal MovementRange(Battlefield battlefield, Unit unit, int maxCost)
 		{
-			_units = new UnitsByTile(units);
+			_units = new UnitsByTile(battlefield.Units);
 			_player = unit.Player;
 			Start = unit.Position;
-			Fill(map, unit, maxCost);
+			Fill(battlefield, unit, maxCost);
 		}
 
 		/// <summary>The tile the unit starts from, which costs 0.</summary>
@@ -68,10 +67,8 @@ namespace TBS.Core.Pathfinding
 			return _units.At(tile);
 		}
 
-		private void Fill(Terrain[,] map, Unit unit, int maxCost)
+		private void Fill(Battlefield battlefield, Unit unit, int maxCost)
 		{
-			var height = map.GetLength(0);
-			var width = map.GetLength(1);
 			var queue = new PriorityQueue<Point, int>();
 			_costs[Start] = 0;
 			queue.Enqueue(Start, 0);
@@ -84,9 +81,9 @@ namespace TBS.Core.Pathfinding
 				foreach (var direction in Directions)
 				{
 					var next = tile + direction;
-					if (next.X < 0 || next.Y < 0 || next.X >= width || next.Y >= height)
+					if (!battlefield.Contains(next))
 						continue;
-					var weight = unit.WeightFromType(map[next.Y, next.X]);
+					var weight = unit.WeightFromType(battlefield.TerrainAt(next));
 					if (weight < 0)
 						continue;
 					var nextCost = cost + weight;

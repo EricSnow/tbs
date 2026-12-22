@@ -173,7 +173,7 @@ namespace TBS.Tests.Core
 			var tank = _board.AddUnit("War Tank", _blue, 2, 1);
 			rig.Life = 1;
 
-			tank.Attack(rig, _board.Terrains, _board.Buildings);
+			tank.Attack(rig, _board.Battlefield);
 
 			Assert.AreEqual(0, _red.Units.Count);
 		}
@@ -185,7 +185,7 @@ namespace TBS.Tests.Core
 			var first = Aboard("Infantry", lander);
 			var second = Aboard("Mech", lander);
 
-			var plan = lander.PlanDrop(lander.Position, _board.Terrains, _board.Units);
+			var plan = lander.PlanDrop(lander.Position, _board.Battlefield);
 
 			Assert.AreEqual(2, plan.Count);
 			Assert.AreSame(first, plan[0].Unit);
@@ -204,7 +204,7 @@ namespace TBS.Tests.Core
 						_board.AddUnit("Infantry", _blue, x, y);
 			Aboard("Infantry", rig);
 
-			var plan = rig.PlanDrop(rig.Position, _board.Terrains, _board.Units);
+			var plan = rig.PlanDrop(rig.Position, _board.Battlefield);
 
 			Assert.AreEqual(new Point(1, 1), plan.Single().Tile);
 		}
@@ -219,7 +219,7 @@ namespace TBS.Tests.Core
 					if (Math.Max(Math.Abs(x - 3), Math.Abs(y - 3)) is 1 or 2)
 						_board.Set(x, y, "Sea");
 
-			Assert.AreEqual(0, rig.PlanDrop(rig.Position, _board.Terrains, _board.Units).Count);
+			Assert.AreEqual(0, rig.PlanDrop(rig.Position, _board.Battlefield).Count);
 		}
 
 		[TestMethod]
@@ -233,7 +233,7 @@ namespace TBS.Tests.Core
 			var lander = _board.AddUnit("Lander", _red, 3, 3);
 			var tank = Aboard("Tank", lander);
 
-			var plan = lander.PlanDrop(lander.Position, _board.Terrains, _board.Units);
+			var plan = lander.PlanDrop(lander.Position, _board.Battlefield);
 
 			Assert.AreSame(tank, plan.Single().Unit);
 			Assert.AreEqual(new Point(5, 4), plan.Single().Tile);
@@ -250,7 +250,7 @@ namespace TBS.Tests.Core
 			var first = Aboard("Infantry", lander);
 			Aboard("Mech", lander);
 
-			var plan = lander.PlanDrop(lander.Position, _board.Terrains, _board.Units);
+			var plan = lander.PlanDrop(lander.Position, _board.Battlefield);
 
 			Assert.AreSame(first, plan.Single().Unit);
 		}
@@ -266,7 +266,7 @@ namespace TBS.Tests.Core
 						_board.Set(x, y, "Sea");
 			_board.Set(1, 1, "Plains");
 
-			var plan = rig.PlanDrop(new Point(1, 1), _board.Terrains, _board.Units);
+			var plan = rig.PlanDrop(new Point(1, 1), _board.Battlefield);
 
 			Assert.AreEqual(Point.Zero, plan.Single().Tile);
 		}
@@ -277,7 +277,7 @@ namespace TBS.Tests.Core
 			var rig = _board.AddUnit("Rig", _red, 0, 0);
 			Aboard("Infantry", rig);
 
-			Assert.AreEqual(new Point(1, 0), rig.PlanDrop(rig.Position, _board.Terrains, _board.Units).Single().Tile);
+			Assert.AreEqual(new Point(1, 0), rig.PlanDrop(rig.Position, _board.Battlefield).Single().Tile);
 		}
 
 		[TestMethod]
@@ -286,7 +286,7 @@ namespace TBS.Tests.Core
 			var rig = _board.AddUnit("Rig", _red, 3, 3);
 			var infantry = Aboard("Infantry", rig);
 
-			rig.PlanDrop(rig.Position, _board.Terrains, _board.Units);
+			rig.PlanDrop(rig.Position, _board.Battlefield);
 
 			Assert.AreSame(rig, infantry.Carrier);
 			Assert.AreEqual(rig.Position, infantry.Position);

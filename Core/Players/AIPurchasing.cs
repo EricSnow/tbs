@@ -22,21 +22,21 @@ namespace TBS.Core.Players
 		/// turn and units no longer block the buildings they stood on.
 		/// </summary>
 		/// <returns>The units bought.</returns>
-		public static List<Unit> BuyUnits(PlayerAI ai, Building[,] buildings, List<Unit> allUnits, DecisionFactory decisions, UnitCatalog catalog)
+		public static List<Unit> BuyUnits(PlayerAI ai, Battlefield battlefield, DecisionFactory decisions, UnitCatalog catalog)
 		{
 			var decision = decisions.Create<PurchaseRequest, PurchaseResponse>(PurchaseDecision.DecisionName);
 			var options = Options(catalog);
 			var bought = new List<Unit>();
 			while (true)
 			{
-				var free = FreeProductionBuildings(ai, buildings, allUnits, catalog).ToList();
-				var request = RequestFor(ai, free, buildings, allUnits, options,
+				var free = FreeProductionBuildings(ai, battlefield, catalog).ToList();
+				var request = RequestFor(ai, free, battlefield, options,
 					UnitCounts.Of(bought.Select(u => CategoryOf(u.MovementType))));
 				var response = decision.Decide(request);
 				var building = response.Unit == null ? null : free.FirstOrDefault(b => b.Type.ToString() == response.Unit.Building);
 				if (building == null)
 					return bought;
-				var handler = new PurchaseHandler(ai, building, allUnits, catalog);
+				var handler = new PurchaseHandler(ai, building, battlefield.Units, catalog);
 				if (!handler.Handle(response))
 					return bought;
 				bought.Add(handler.Bought);
@@ -110,26 +110,20 @@ namespace TBS.Core.Players
 		/// The AI's buildings that can make units and have no unit on them, in
 		/// reading order (row by row).
 		/// </summary>
-		public static IEnumerable<Building> FreeProductionBuildings(Player ai, Building[,] buildings, IEnumerable<Unit> allUnits, UnitCatalog catalog)
+		public static IEnumerable<Building> FreeProductionBuildings(Player ai, Battlefield battlefield, UnitCatalog catalog)
 		{
-			var occupied = new HashSet<Point>(allUnits.Where(u => u.Life > 0).Select(u => u.Position));
-			for (var y = 0; y < buildings.GetLength(0); ++y)
-				for (var x = 0; x < buildings.GetLength(1); ++x)
-				{
-					var building = buildings[y, x];
-					if (building != null && building.Player == ai
-						&& !occupied.Contains(building.Position)
-						&& catalog.GetPrices(building.Type).Count > 0)
-						yield return building;
-				}
+			var occupied = new HashSet<Point>(battlefield.Units.Where(u => u.Life > 0).Select(u => u.Position));
+			return battlefield.AllBuildings.Where(b => b.Player == ai
+				&& !occupied.Contains(b.Position)
+				&& catalog.GetPrices(b.Type).Count > 0);
 		}
 
 		/// <summary>What the purchase decision needs to know to choose the next purchase.</summary>
 		/// <param name="boughtThisTurn">The units already bought this turn, by category.</param>
 		public static PurchaseRequest RequestFor(PlayerAI ai, IEnumerable<Building> freeBuildings,
-			Building[,] buildings, IEnumerable<Unit> allUnits, IReadOnlyList<UnitOption> options, UnitCounts boughtThisTurn = null)
+			Battlefield battlefield, IReadOnlyList<UnitOption> options, UnitCounts boughtThisTurn = null)
 		{
-			var alive = allUnits.Where(u => u.Life > 0).ToList();
+			var alive = battlefield.Units.Where(u => u.Life > 0).ToList();
 			var own = alive.Where(u => u.Player == ai).ToList();
 			var enemies = alive.Where(u => !ai.IsFriendOf(u.Player)).ToList();
 			// Each enemy player is counted on its own: the AI measures itself against
@@ -147,7 +141,7 @@ namespace TBS.Core.Players
 				enemyPlayers,
 				enemies.Any(u => u.CanCapture),
 				captureUnits,
-				buildings.Cast<Building>().Count(b => b != null && b.CanBeCapturedBy(ai)),
+				battlefield.AllBuildings.Count(b => b.CanBeCapturedBy(ai)),
 				ai.BoughtCaptureUnitRecently,
 				boughtThisTurn);
 		}

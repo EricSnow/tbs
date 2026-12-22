@@ -83,7 +83,7 @@ namespace TBS.Tests.Core
 			board.AddBuilding(BuildingType.Factory, ai, 1, 1);
 			board.AddBuilding(BuildingType.Airport, ai, 2, 2);
 
-			var bought = AIPurchasing.BuyUnits(ai, board.Buildings, board.Units, DecisionFactory.CreateDefault(), board.Catalog);
+			var bought = AIPurchasing.BuyUnits(ai, board.Battlefield, DecisionFactory.CreateDefault(), board.Catalog);
 
 			Assert.AreEqual("Artillery", bought.Single().Type);
 		}

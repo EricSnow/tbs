@@ -27,7 +27,7 @@ namespace TBS.Tests.Core
 			_board = new Board(12, 12, _ally, _ai, _enemy);
 		}
 
-		private void Think() => _ai.Think(_board.Terrains, _board.Buildings, _board.Units, _board.Catalog);
+		private void Think() => _ai.Think(_board.Battlefield, _board.Catalog);
 
 		// ---- Targets ----
 
@@ -69,7 +69,7 @@ namespace TBS.Tests.Core
 		}
 
 		private bool Threatened(Unit unit) =>
-			AICapture.Threatened(unit, unit.Position, _board.Terrains, _board.Buildings, _board.Units);
+			AICapture.Threatened(unit, unit.Position, _board.Battlefield);
 
 		// ---- Captures ----
 
@@ -109,7 +109,7 @@ namespace TBS.Tests.Core
 			_board.AddUnit("Infantry", _ally, 5, 0);
 			var free = _board.AddBuilding(BuildingType.City, null, 0, 8);
 
-			var plan = AICapture.PlanTowardsABuilding(infantry, _board.Terrains, _board.Buildings, _board.Units, new HashSet<Building>());
+			var plan = AICapture.PlanTowardsABuilding(infantry, _board.Battlefield, new HashSet<Building>());
 
 			Assert.AreSame(free, plan.Target);
 		}
@@ -127,7 +127,7 @@ namespace TBS.Tests.Core
 			Assert.IsTrue(NeedsLift(infantry), "the enemy's is too far to walk to");
 		}
 
-		private bool NeedsLift(Unit unit) => AITransport.NeedsLift(unit, _board.Terrains, _board.Buildings, _board.Units);
+		private bool NeedsLift(Unit unit) => AITransport.NeedsLift(unit, _board.Battlefield);
 
 		// ---- The march on a headquarters ----
 
@@ -170,7 +170,7 @@ namespace TBS.Tests.Core
 			_board.AddUnit("Fighter", _ally, 5, 6);
 			_board.AddUnit("Tank", _enemy, 8, 8);
 
-			var request = AIPurchasing.RequestFor(_ai, new[] { factory }, _board.Buildings, _board.Units, AIPurchasing.Options(_board.Catalog));
+			var request = AIPurchasing.RequestFor(_ai, new[] { factory }, _board.Battlefield, AIPurchasing.Options(_board.Catalog));
 
 			Assert.AreEqual(new UnitCounts(1, 0, 0), request.Enemies, "only the enemy's tank");
 			Assert.IsFalse(request.EnemyCanCapture, "the infantry is the ally's");

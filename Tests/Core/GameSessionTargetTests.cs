@@ -43,7 +43,7 @@ namespace TBS.Tests.Core
 			var enemy = _board.AddUnit("Cruiser", _blue, 1, 0);
 			Assert.AreEqual(2, Select(gunboat).AvailableAttacks[0, 1], "a target while it has ammo");
 
-			gunboat.Attack(enemy, _board.Terrains, _board.Buildings, false);
+			gunboat.Attack(enemy, _board.Battlefield, false);
 
 			Assert.AreEqual(0, gunboat.Ammo);
 			AssertCantAttack(Select(gunboat), 1, 0);
@@ -78,7 +78,7 @@ namespace TBS.Tests.Core
 			var tank = _board.AddUnit("War Tank", _blue, 1, 0);
 			infantry.Life = 1;
 
-			Assert.AreEqual(0, infantry.Damage(tank, _board.Terrains, _board.Buildings), "rounded down");
+			Assert.AreEqual(0, infantry.Damage(tank, _board.Battlefield), "rounded down");
 			Assert.AreEqual(2, Select(infantry).AvailableAttacks[0, 1]);
 		}
 
