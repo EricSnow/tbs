@@ -53,7 +53,7 @@ namespace TBS.Tests.Core
 
 			AssertChanges(() => _tank.Life = 42, "life");
 			AssertChanges(() => _tank.Defend(), "defending");
-			AssertChanges(() => _tank.Attack(target, _board.Terrains, _board.Buildings, false), "ammo");
+			AssertChanges(() => _tank.Attack(target, _board.Battlefield, false), "ammo");
 		}
 
 		[TestMethod]

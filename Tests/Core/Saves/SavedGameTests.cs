@@ -58,7 +58,7 @@ namespace TBS.Tests.Core.Saves
 			capturer.Capture(city);
 			second.Capture(greenHeadquarters);
 			second.Capture(greenHeadquarters);
-			board.AddUnit("Artillery", red, 5, 2).Attack(board.Units.Single(u => u.Type == "Tank"), board.Terrains, board.Buildings);
+			board.AddUnit("Artillery", red, 5, 2).Attack(board.Units.Single(u => u.Type == "Tank"), board.Battlefield);
 			lander.Defend();
 			blue.BoughtCaptureUnitThisTurn = true;
 			Assert.IsFalse(session.CheckForGameOver());

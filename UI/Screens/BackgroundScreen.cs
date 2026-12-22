@@ -1,7 +1,7 @@
 using System;
 using Microsoft.Xna.Framework;
-using Microsoft.Xna.Framework.Content;
 using Microsoft.Xna.Framework.Graphics;
+using TBS.UI.Rendering;
 using TBS.UI.ScreenManagement;
 
 namespace TBS.UI.Screens
@@ -15,7 +15,7 @@ namespace TBS.UI.Screens
     {
         #region Fields
 
-        ContentManager _content;
+        ArtLibrary _art;
         Texture2D _backgroundTexture;
 
         #endregion
@@ -35,17 +35,15 @@ namespace TBS.UI.Screens
 
         /// <summary>
         /// Loads graphics content for this screen. The background texture is quite
-        /// big, so we use our own local ContentManager to load it. This allows us
+        /// big, so we use our own art library to load it. This allows us
         /// to unload before going from the menus into the game itself, wheras if we
-        /// used the shared ContentManager provided by the Game class, the content
+        /// used the one shared by the whole game, the picture
         /// would remain loaded forever.
         /// </summary>
         public override void LoadContent()
         {
-            if (_content == null)
-                _content = new ContentManager(ScreenManager.Game.Services, "Content");
-
-            _backgroundTexture = _content.Load<Texture2D>("Menu/Background");
+            _art ??= ((TbsGame)ScreenManager.Game).CreateArtLibrary();
+            _backgroundTexture = _art.Texture("Menu/Background");
         }
 
 
@@ -54,7 +52,7 @@ namespace TBS.UI.Screens
         /// </summary>
         public override void UnloadContent()
         {
-            _content.Unload();
+            _art?.Dispose();
         }
 
 

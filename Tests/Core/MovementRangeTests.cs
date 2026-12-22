@@ -32,7 +32,7 @@ namespace TBS.Tests.Core
 		{
 			var unit = _board.AddUnit("Infantry", _red, 1, 1);
 
-			var range = new MovementRange(_board.Terrains, _board.Units, unit, 10);
+			var range = new MovementRange(_board.Battlefield, unit, 10);
 
 			Assert.AreEqual(new Point(1, 1), range.Start);
 			Assert.AreEqual(0, Cost(range, 1, 1));
@@ -45,7 +45,7 @@ namespace TBS.Tests.Core
 		{
 			var unit = _board.AddUnit("Infantry", _red, 0, 0);
 
-			var range = new MovementRange(_board.Terrains, _board.Units, unit, 3);
+			var range = new MovementRange(_board.Battlefield, unit, 3);
 
 			Assert.IsTrue(range.CanReach(new Point(2, 1)));
 			Assert.IsTrue(range.CanReach(new Point(3, 0)));
@@ -58,7 +58,7 @@ namespace TBS.Tests.Core
 		{
 			var unit = _board.AddUnit("Infantry", _red, 0, 0);
 
-			var range = new MovementRange(_board.Terrains, _board.Units, unit, 1);
+			var range = new MovementRange(_board.Battlefield, unit, 1);
 
 			CollectionAssert.AreEquivalent(new[] { new Point(0, 0), new Point(1, 0), new Point(0, 1) }, range.Tiles.ToList());
 		}
@@ -70,7 +70,7 @@ namespace TBS.Tests.Core
 			_board.AddUnit("Infantry", _red, 1, 0);
 			_board.AddUnit("Infantry", _blue, 5, 5);
 
-			var range = new MovementRange(_board.Terrains, _board.Units, unit, 1);
+			var range = new MovementRange(_board.Battlefield, unit, 1);
 
 			Assert.IsTrue(range.IsEnemy(new Point(5, 5)));
 			Assert.IsFalse(range.IsEnemy(new Point(1, 0)), "a friend");
@@ -83,7 +83,7 @@ namespace TBS.Tests.Core
 			var unit = _board.AddUnit("Infantry", _red, 0, 0);
 			_board.Set(1, 0, "Mountain");
 
-			var range = new MovementRange(_board.Terrains, _board.Units, unit, 10);
+			var range = new MovementRange(_board.Battlefield, unit, 10);
 
 			Assert.AreEqual(2, Cost(range, 1, 0), "a mountain costs infantry 2");
 			Assert.AreEqual(3, Cost(range, 2, 0), "through the mountain: 2 + 1");
@@ -95,7 +95,7 @@ namespace TBS.Tests.Core
 			var unit = _board.AddUnit("Infantry", _red, 0, 1);
 			_board.Set(1, 0, "Sea").Set(1, 1, "Sea").Set(5, 4, "Sea").Set(4, 5, "Sea");
 
-			var range = new MovementRange(_board.Terrains, _board.Units, unit, 20);
+			var range = new MovementRange(_board.Battlefield, unit, 20);
 
 			Assert.IsFalse(range.CanReach(new Point(1, 1)), "sea");
 			Assert.AreEqual(4, Cost(range, 2, 1), "round the sea");
@@ -109,7 +109,7 @@ namespace TBS.Tests.Core
 			var unit = board.AddUnit("Infantry", _red, 0, 0);
 			board.AddUnit("Infantry", _blue, 2, 0);
 
-			var range = new MovementRange(board.Terrains, board.Units, unit, 10);
+			var range = new MovementRange(board.Battlefield, unit, 10);
 
 			Assert.AreEqual(2, Cost(range, 2, 0));
 			Assert.IsFalse(range.CanReach(new Point(3, 0)), "blocked by the enemy");
@@ -122,7 +122,7 @@ namespace TBS.Tests.Core
 			var unit = board.AddUnit("Infantry", _red, 0, 0);
 			var friend = board.AddUnit("Tank", _red, 2, 0);
 
-			var range = new MovementRange(board.Terrains, board.Units, unit, 10);
+			var range = new MovementRange(board.Battlefield, unit, 10);
 
 			Assert.AreEqual(4, Cost(range, 4, 0));
 			Assert.AreSame(friend, range.UnitAt(new Point(2, 0)));
@@ -139,9 +139,9 @@ namespace TBS.Tests.Core
 			board.AddUnit("Infantry", _blue, 3, 4);
 			board.AddUnit("Infantry", _blue, 6, 5);
 			board.AddUnit("Infantry", _red, 1, 5);
-			var astar = new AStar(board.Terrains, board.Units, tank);
+			var astar = new AStar(board.Battlefield, tank);
 
-			var range = new MovementRange(board.Terrains, board.Units, tank, 100);
+			var range = new MovementRange(board.Battlefield, tank, 100);
 
 			for (var y = 0; y < 8; ++y)
 				for (var x = 0; x < 8; ++x)

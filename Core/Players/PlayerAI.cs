@@ -1,10 +1,8 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Linq;
-using Microsoft.Xna.Framework;
 using TBS.AI;
 using TBS.Core.Maps;
-using TBS.Core.Pathfinding;
 using TBS.Core.Units;
 
 namespace TBS.Core.Players
@@ -58,13 +56,13 @@ namespace TBS.Core.Players
 		/// Plays the AI's turn all at once: moves, attacks and captures with its units,
 		/// then buys new units with its free production buildings.
 		/// </summary>
-		internal void Think(Terrain[,] terrain, Building[,] allBuildings, List<Unit> allUnits, UnitCatalog catalog)
+		internal void Think(Battlefield battlefield, UnitCatalog catalog)
 		{
 			StartTurn();
-			while (PlayNextUnit(terrain, allBuildings, allUnits) != null)
+			while (PlayNextUnit(battlefield) != null)
 			{
 			}
-			FinishTurn(terrain, allBuildings, allUnits, catalog);
+			FinishTurn(battlefield, catalog);
 		}
 
 		/// <summary>
@@ -98,7 +96,7 @@ namespace TBS.Core.Players
 		/// be shown one unit at a time (#22).
 		/// </summary>
 		/// <returns>The unit and where it started, or null once every unit has played.</returns>
-		internal AIStep PlayNextUnit(Terrain[,] terrain, Building[,] allBuildings, List<Unit> allUnits)
+		internal AIStep PlayNextUnit(Battlefield battlefield)
 		{
 			// Taken here rather than in StartTurn, which a game that starts with the AI doesn't call.
 			_turnUnits ??= Units.ToList();
@@ -112,7 +110,7 @@ namespace TBS.Core.Players
 					continue;
 
 				var from = u.Position;
-				PlayUnit(u, terrain, allBuildings, allUnits);
+				new AIUnitTurn(u, battlefield, _claimedBuildings).Play();
 				return new AIStep(u, from);
 			}
 			return null;
@@ -122,239 +120,15 @@ namespace TBS.Core.Players
 		/// Ends the AI's turn once its units have played: buys new units with its free
 		/// production buildings.
 		/// </summary>
-		internal void FinishTurn(Terrain[,] terrain, Building[,] allBuildings, List<Unit> allUnits, UnitCatalog catalog)
+		internal void FinishTurn(Battlefield battlefield, UnitCatalog catalog)
 		{
 			// Buy after moving, so new units wait until next turn and units that
 			// stood on a factory no longer block it. A carrier for units that want a
 			// lift comes first (#47).
-			var carrier = AITransport.BuyCarrier(this, terrain, allBuildings, allUnits, catalog);
+			var carrier = AITransport.BuyCarrier(this, battlefield, catalog);
 			if (carrier != null)
 				RecordPurchase(carrier);
-			AIPurchasing.BuyUnits(this, allBuildings, allUnits, _decisions, catalog);
-		}
-
-		/// <summary>Plays one unit's turn: it captures, attacks, heals, advances or defends.</summary>
-		private void PlayUnit(Unit u, Terrain[,] terrain, Building[,] allBuildings, List<Unit> allUnits)
-		{
-			// A loaded carrier takes its passengers towards something to capture (#47).
-			if (u.Cargo.Count > 0)
-			{
-				AITransport.MoveLoaded(u, terrain, allBuildings, allUnits);
-				return;
-			}
-
-			// An empty carrier goes to fetch a unit that wants a lift.
-			var pickUp = AITransport.PickUpTile(u, terrain, allBuildings, allUnits);
-			if (pickUp.HasValue)
-			{
-				u.Move(pickUp.Value);
-				u.Defend();
-				return;
-			}
-
-			// Where the unit can get to this turn, worked out once for all the checks
-			// below (#12). Nothing else moves until this unit does.
-			var reach = new MovementRange(terrain, allUnits, u, u.MovingDistance);
-
-			if (u.CanCapture)
-			{
-				// Standing on a building to capture (one it made neutral last turn, say):
-				// capture it where it is.
-				var here = allBuildings[u.Position.Y, u.Position.X];
-				if (here != null && here.CanBeCapturedBy(this))
-				{
-					u.Capture(here);
-					return;
-				}
-
-				// Search for capturable buildings in range
-				Building building = null;
-				Point? bPos = null;
-				for (var y = 0; y < allBuildings.GetLength(0); ++y)
-					for (var x = 0; x < allBuildings.GetLength(1); ++x)
-						if (allBuildings[y, x] != null
-							&& allBuildings[y, x].CanBeCapturedBy(this)
-							&& reach.CanReach(new Point(x, y))
-							&& u.CanMove(new Point(x, y), terrain, allUnits))
-						{
-							bPos = new Point(x, y);
-							building = allBuildings[y, x];
-						}
-				if (building != null)
-				{
-					u.Move(bPos.Value);
-					u.Capture(building);
-					return;
-				}
-
-				// Nothing to capture nearby: board a carrier in reach, if any.
-				if (AITransport.NeedsLift(u, terrain, allBuildings, allUnits))
-				{
-					var carrier = AITransport.CarrierInReach(u, reach, allUnits);
-					if (carrier != null)
-					{
-						AITransport.Board(u, carrier, allUnits);
-						return;
-					}
-				}
-			}
-
-			// A unit that can capture would rather head for a building than fight,
-			// unless it would be attacked there anyway or is a Mech next to a vehicle (#50).
-			(Building Target, Point? Stop) plan = (null, null);
-			Func<Unit, bool> mayAttack = null;
-			if (u.CanCapture)
-			{
-				plan = AICapture.PlanTowardsABuilding(u, terrain, allBuildings, allUnits, _claimedBuildings);
-				mayAttack = AICapture.Targets(u, plan, terrain, allBuildings, allUnits);
-			}
-
-			// Ennemies in range
-			Unit foe = null;
-			Point? go = null;
-			var damage = 0;
-			foreach (var v in allUnits.Where(v => !IsFriendOf(v.Player) && (mayAttack == null || mayAttack(v))))
-			{
-				var d = AttackScore(u, v, terrain, allBuildings);
-				if (u.InRange(v) && d > damage && d >= 10)
-				{
-					foe = v;
-					go = null;
-					damage = d;
-				}
-				else
-				{
-					var ext = u.InExtandedRange(v, reach);
-					if (ext.HasValue && u.CanMoveAndAttack()
-						&& u.CanMove(ext.Value, terrain, allUnits)
-						&& d > damage && d >= 10)
-					{
-						foe = v;
-						go = ext;
-						damage = d;
-					}
-				}
-			}
-
-			// Attack weakest ennemy in range
-			if (foe != null)
-			{
-				if (go.HasValue)
-					u.Move(go.Value);
-				u.Attack(foe, terrain, allBuildings);
-				if (foe.Life <= 0)
-					allUnits.Remove(foe);
-				if (u.Life <= 0)
-					allUnits.Remove(u);
-				return;
-			}
-
-			// Heal itself if possible and necessary
-			if (u.Life <= 90)
-			{
-				// If already on a building that heals it, don't move. Other buildings
-				// don't count: a damaged aircraft would wait on a City forever (#111).
-				if (u.IsServicedBy(allBuildings[u.Position.Y, u.Position.X]))
-				{
-					u.Defend();
-					return;
-				}
-
-				// Search for a building that heals it in range
-				Point? hPos = null;
-				for (var y = 0; y < allBuildings.GetLength(0); ++y)
-					for (var x = 0; x < allBuildings.GetLength(1); ++x)
-						if (u.IsServicedBy(allBuildings[y, x])
-							&& reach.CanReach(new Point(x, y))
-							&& u.CanMove(new Point(x, y), terrain, allUnits))
-							hPos = new Point(x, y);
-				if (hPos.HasValue)
-				{
-					u.Move(hPos.Value);
-					u.Defend();
-					return;
-				}
-			}
-
-			// A unit that can capture heads for the nearest building to capture
-			// instead of the enemy headquarters (#50).
-			if (plan.Target != null)
-			{
-				AICapture.Follow(u, plan, _claimedBuildings);
-				u.Defend();
-				return;
-			}
-
-			// Move closer to ennemy base if possible; an ally's doesn't count (#127)
-			Building ennemyBase = null;
-			Point? ennemyBasePos = null;
-			for (var y = 0; y < allBuildings.GetLength(0); ++y)
-				for (var x = 0; x < allBuildings.GetLength(1); ++x)
-					if (allBuildings[y, x] != null
-						&& allBuildings[y, x].CanBeCapturedBy(this)
-						&& allBuildings[y, x].Type == BuildingType.Headquarter)
-					{
-						ennemyBasePos = new Point(x, y);
-						ennemyBase = allBuildings[y, x];
-						break;
-					}
-
-			// If the ennemy hasn't been beaten yet
-			if (ennemyBase != null)
-			{
-				var dist = Math.Abs(u.Position.X - ennemyBasePos.Value.X) + Math.Abs(u.Position.Y - ennemyBasePos.Value.Y);
-
-				// Move closer but not on the base itself
-				if (ennemyBase != null && dist > 1)
-				{
-					var pf = new AStar(terrain, allUnits, u);
-					// The search may go through enemies, so the AI still knows which way
-					// to head when they block the way; but the unit itself stops before
-					// the first one, as a player's unit must (#136).
-					var nodes = pf.FindPath(
-						u.Position,
-						ennemyBasePos.Value,
-						0, true, true)?.TakeWhile(n => !n.Occupied).ToList();
-					while (nodes != null && nodes.Any()
-						   && (nodes.Last().DistanceTraveled > u.MovingDistance
-							   || !u.CanMove(nodes.Last().Position, terrain, allUnits)
-							   || Math.Abs(nodes.Last().Position.X - ennemyBasePos.Value.X)
-							   + Math.Abs(nodes.Last().Position.Y - ennemyBasePos.Value.Y) == 0))
-					{
-						nodes.RemoveAt(nodes.Count - 1);
-					}
-					if (nodes != null && nodes.Any())
-					{
-						u.Move(nodes.Last().Position);
-						u.Defend();
-						return;
-					}
-				}
-				else if (ennemyBase != null && dist == 0 && Headquarter != null)
-				{
-					var pf = new AStar(terrain, allUnits, u);
-					var nodes = pf.FindIntermediatePath(
-						u.Position,
-						Headquarter.Position,
-						u.MovingDistance);
-					while (nodes != null && nodes.Any()
-						&& nodes.First().DistanceTraveled <= u.MovingDistance
-						&& !u.CanMove(nodes.First().Position, terrain, allUnits))
-					{
-						nodes.RemoveAt(0);
-					}
-					if (nodes != null && nodes.Any() && nodes.First().DistanceTraveled <= u.MovingDistance
-						&& u.CanMove(nodes.First().Position, terrain, allUnits))
-					{
-						u.Move(nodes.First().Position);
-						u.Defend();
-						return;
-					}
-				}
-			}
-
-			// In other cases stay and defend (#51)
-			u.Defend();
+			AIPurchasing.BuyUnits(this, battlefield, _decisions, catalog);
 		}
 
 		/// <summary>
@@ -363,9 +137,9 @@ namespace TBS.Core.Players
 		/// worth the value it destroys instead (damage × the target's price), and only
 		/// on a target worth at least half its own price, so it isn't wasted.
 		/// </summary>
-		internal static int AttackScore(Unit attacker, Unit target, Terrain[,] terrain, Building[,] buildings)
+		internal static int AttackScore(Unit attacker, Unit target, Battlefield battlefield)
 		{
-			var damage = attacker.Damage(target, terrain, buildings);
+			var damage = attacker.Damage(target, battlefield);
 			if (!attacker.Definition.DestroyedAfterAttacking)
 				return damage;
 			if (target.Price * 2 < attacker.Price)

@@ -83,8 +83,7 @@ namespace TBS.Core.Session
 			Buildings = buildings;
 			Units = units;
 			Catalog = catalog;
-			Height = terrains.GetLength(0);
-			Width = terrains.GetLength(1);
+			Battlefield = new Battlefield(terrains, buildings, units);
 
 			AvailableMoves = new bool[Height, Width];
 			AvailableAttacks = new int[Height, Width];
@@ -96,9 +95,9 @@ namespace TBS.Core.Session
 		internal string MapName { get; init; } = string.Empty;
 
 		/// <summary>Map width in tiles.</summary>
-		public int Width { get; }
+		public int Width => Battlefield.Width;
 		/// <summary>Map height in tiles.</summary>
-		public int Height { get; }
+		public int Height => Battlefield.Height;
 		/// <summary>The players, in turn order.</summary>
 		public Player[] Players { get; }
 		/// <summary>Terrain of each tile, indexed [y, x].</summary>
@@ -107,6 +106,8 @@ namespace TBS.Core.Session
 		public Building[,] Buildings { get; }
 		/// <summary>Every unit still in the game.</summary>
 		public List<Unit> Units { get; }
+		/// <summary><see cref="Terrains"/>, <see cref="Buildings"/> and <see cref="Units"/> together, as the units and the AI take them.</summary>
+		internal Battlefield Battlefield { get; }
 		/// <summary>The unit types the game is played with.</summary>
 		internal UnitCatalog Catalog { get; }
 
@@ -142,23 +143,23 @@ namespace TBS.Core.Session
 		public int[,] AvailableAttacks { get; private set; }
 
 		/// <summary>The path previewed from the selected unit to the cursor, or null.</summary>
-		public List<Node> MovePath { get; private set; }
+		public List<PathStep> MovePath { get; private set; }
 
 		/// <summary>Whether a tile position is on the map.</summary>
 		public bool IsOnMap(Point tile)
 		{
-			return tile.X >= 0 && tile.Y >= 0 && tile.X < Width && tile.Y < Height;
+			return Battlefield.Contains(tile);
 		}
 
 		/// <summary>The unit on a tile, or null.</summary>
 		public Unit UnitAt(Point tile)
 		{
-			return Units.FirstOrDefault(t => t.Position == tile);
+			return Battlefield.UnitAt(tile);
 		}
 
 		internal Building BuildingAt(Point tile)
 		{
-			return Buildings[tile.Y, tile.X];
+			return Battlefield.BuildingAt(tile);
 		}
 
 		/// <summary>
@@ -212,7 +213,7 @@ namespace TBS.Core.Session
 		/// </summary>
 		private MovementRange ReachOf(Unit unit)
 		{
-			return new MovementRange(Terrains, Units, unit, unit.MovingDistance);
+			return new MovementRange(Battlefield, unit, unit.MovingDistance);
 		}
 
 		/// <summary>
@@ -246,12 +247,10 @@ namespace TBS.Core.Session
 			for (var y = Math.Max(from.Y - unit.RangeMax, 0); y <= Math.Min(from.Y + unit.RangeMax, Height - 1); ++y)
 				for (var x = Math.Max(from.X - unit.RangeMax, 0); x <= Math.Min(from.X + unit.RangeMax, Width - 1); ++x)
 				{
-					var distance = Math.Abs(from.Y - y) + Math.Abs(from.X - x);
+					var tile = new Point(x, y);
+					var distance = TileDistance.Steps(from, tile);
 					if (distance >= unit.RangeMin && distance <= unit.RangeMax)
-					{
-						var tile = new Point(x, y);
 						attacks[y, x] = reach.IsEnemy(tile) && unit.CanHurt(reach.UnitAt(tile)) ? 2 : 1;
-					}
 				}
 		}
 
@@ -286,7 +285,7 @@ namespace TBS.Core.Session
 			if (target == null)
 				return null;
 
-			return unit.Forecast(target, TileToAttackFrom(tile), Terrains, Buildings);
+			return unit.Forecast(target, TileToAttackFrom(tile), Battlefield);
 		}
 
 		/// <summary>
@@ -422,7 +421,7 @@ namespace TBS.Core.Session
 
 			if (MovePath != null && MovePath.Any())
 			{
-				var pf = new AStar(Terrains, Units, unit);
+				var pf = new AStar(Battlefield, unit);
 				var nodes = pf.FindPath(MovePath.Last().Position, target, (int)MovePath.Last().DistanceTraveled);
 				while (nodes != null && nodes.Any() && MovePath.Any()
 					&& (nodes.Last().DistanceTraveled > unit.MovingDistance
@@ -470,7 +469,7 @@ namespace TBS.Core.Session
 			}
 			if (MovePath == null || !MovePath.Any())
 			{
-				var pf = new AStar(Terrains, Units, unit);
+				var pf = new AStar(Battlefield, unit);
 				var nodes = pf.FindPath(init, target);
 				if (nodes != null && nodes.Any() &&
 					(nodes.Last().DistanceTraveled <= unit.MovingDistance
@@ -484,22 +483,18 @@ namespace TBS.Core.Session
 		}
 
 		/// <summary>The path to the cheapest tile to attack an enemy from, then onto the enemy's tile.</summary>
-		private List<Node> CheapestPathToAttack(Point target)
+		private List<PathStep> CheapestPathToAttack(Point target)
 		{
 			var unit = SelectedUnit;
-			var path = new List<Node>();
+			var path = new List<PathStep>();
 			if (CheapestTileToAttackFrom(target) is Point from && from != unit.Position)
-				path = new AStar(Terrains, Units, unit).FindPath(unit.Position, from);
+				path = new AStar(Battlefield, unit).FindPath(unit.Position, from);
 
 			// Made by hand, because the enemy may be on terrain this unit can't enter, such as a
 			// copter over the sea; a path search leaves that out.
-			path.Add(new Node
-			{
-				Position = target,
-				Occupied = true,
-				DistanceTraveled = (path.LastOrDefault()?.DistanceTraveled ?? 0)
-					+ Math.Max(0, unit.WeightFromType(Terrains[target.Y, target.X]))
-			});
+			var cost = (path.LastOrDefault()?.DistanceTraveled ?? 0)
+				+ Math.Max(0, unit.WeightFromType(Terrains[target.Y, target.X]));
+			path.Add(new PathStep(target, cost, Occupied: true, Friendly: false));
 			return path;
 		}
 
@@ -578,14 +573,14 @@ namespace TBS.Core.Session
 				return null;
 
 			var ai = (PlayerAI)CurrentPlayer;
-			var step = ai.PlayNextUnit(Terrains, Buildings, Units);
+			var step = ai.PlayNextUnit(Battlefield);
 			if (step != null)
 			{
 				CheckForGameOver();
 				return step;
 			}
 
-			ai.FinishTurn(Terrains, Buildings, Units, Catalog);
+			ai.FinishTurn(Battlefield, Catalog);
 			if (!CheckForGameOver())
 				PassTurn();
 			return null;

@@ -152,6 +152,41 @@ Esc = cancelar</value>
   <data name="AISpeed_Normal" xml:space="preserve">
     <value>Normal</value>
   </data>
+  <data name="Options_Skin" xml:space="preserve">
+    <value>Aspecto: {0}</value>
+  </data>
+  <data name="Options_SkinDefault" xml:space="preserve">
+    <value>Predeterminado</value>
+  </data>
+  <data name="Options_NewSkin" xml:space="preserve">
+    <value>Nuevo aspecto</value>
+  </data>
+  <data name="Options_OpenSkinsFolder" xml:space="preserve">
+    <value>Abrir la carpeta de aspectos</value>
+  </data>
+  <data name="NewSkin_Title" xml:space="preserve">
+    <value>Nuevo aspecto</value>
+  </data>
+  <data name="NewSkin_DefaultName" xml:space="preserve">
+    <value>Mi aspecto</value>
+  </data>
+  <data name="NewSkin_AlreadyExists" xml:space="preserve">
+    <value>Ya tienes un aspecto llamado «{0}».</value>
+  </data>
+  <data name="NewSkin_Created" xml:space="preserve">
+    <value>El aspecto «{0}» está listo.
+Tiene una copia de cada imagen del juego:
+cambia las que quieras, borra las demás
+y elígelo en las opciones.</value>
+  </data>
+  <data name="Error_CreateSkin" xml:space="preserve">
+    <value>No se pudo crear el aspecto:
+{0}</value>
+  </data>
+  <data name="Error_OpenSkinsFolder" xml:space="preserve">
+    <value>No se pudo abrir la carpeta de aspectos:
+{0}</value>
+  </data>
   <data name="Options_ResetDefaults" xml:space="preserve">
     <value>Restablecer opciones</value>
   </data>
@@ -197,6 +232,27 @@ Esc = restaurar</value>
   </data>
   <data name="MapSelect_None" xml:space="preserve">
     <value>(ninguno)</value>
+  </data>
+  <data name="Skin_Problems" xml:space="preserve">
+    <value>Algunas imágenes del aspecto «{0}» no sirven,
+así que se muestran las originales:
+
+{1}</value>
+  </data>
+  <data name="Skin_MoreProblems" xml:space="preserve">
+    <value>... y {0} más (consulta el archivo de registro)</value>
+  </data>
+  <data name="Skin_WrongExtension" xml:space="preserve">
+    <value>{0}: debe ser un archivo .{1}</value>
+  </data>
+  <data name="Skin_TooBig" xml:space="preserve">
+    <value>{0}: más de {1} MB</value>
+  </data>
+  <data name="Skin_Unreadable" xml:space="preserve">
+    <value>{0}: no se puede leer</value>
+  </data>
+  <data name="Skin_WrongSize" xml:space="preserve">
+    <value>{0}: {1}x{2} en vez de {3}x{4}</value>
   </data>
   <data name="Error_AISettings" xml:space="preserve">
     <value>No se pudo usar el archivo de ajustes de la IA,

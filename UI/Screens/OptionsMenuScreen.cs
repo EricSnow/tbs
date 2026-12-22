@@ -1,10 +1,14 @@
 using System;
+using System.ComponentModel;
+using System.IO;
 using System.Linq;
 using Microsoft.Extensions.Logging;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using TBS.Core.Localization;
 using TBS.Core.Settings;
+using TBS.UI.Layout;
+using TBS.UI.Rendering;
 using TBS.UI.ScreenManagement;
 
 namespace TBS.UI.Screens
@@ -18,11 +22,13 @@ namespace TBS.UI.Screens
 		private readonly MenuEntry _showFpsMenuEntry;
 		private readonly MenuEntry _showDebugInfoMenuEntry;
 		private readonly MenuEntry _aiSpeedMenuEntry;
+		private readonly MenuEntry _skinMenuEntry;
 
 		private int _currentLanguage;
 		private bool _showFps;
 		private bool _showDebugInfo;
 		private AISpeed _aiSpeed;
+		private string _skin;
 		// Full screen and resolution take effect only when applied and kept (#9).
 		private readonly DisplayChoice _display;
 
@@ -47,6 +53,7 @@ namespace TBS.UI.Screens
 			_showFps = settings.ShowFps;
 			_showDebugInfo = settings.ShowDebugInfo;
 			_aiSpeed = settings.AISpeed;
+			_skin = game.Skins.Exists(settings.Skin) ? settings.Skin : SkinStore.Default;
 			_currentLanguage = IndexOf(Languages.Find(settings.Language));
 
 			var display = GraphicsAdapter.DefaultAdapter.CurrentDisplayMode;
@@ -66,7 +73,10 @@ namespace TBS.UI.Screens
 			_showFpsMenuEntry = new MenuEntry(string.Empty);
 			_showDebugInfoMenuEntry = new MenuEntry(string.Empty);
 			_aiSpeedMenuEntry = new MenuEntry(string.Empty);
+			_skinMenuEntry = new MenuEntry(string.Empty);
 			SetMenuEntryText();
+			var newSkin = new MenuEntry(Strings.Options_NewSkin);
+			var openSkins = new MenuEntry(Strings.Options_OpenSkinsFolder);
 			var reset = new MenuEntry(Strings.Options_ResetDefaults);
 			var back = new MenuEntry(Strings.Common_Back);
 
@@ -78,6 +88,9 @@ namespace TBS.UI.Screens
 			_showFpsMenuEntry.Selected += ShowFpsMenuEntrySelected;
 			_showDebugInfoMenuEntry.Selected += ShowDebugInfoMenuEntrySelected;
 			_aiSpeedMenuEntry.Selected += AISpeedMenuEntrySelected;
+			_skinMenuEntry.Selected += SkinMenuEntrySelected;
+			newSkin.Selected += NewSkinMenuEntrySelected;
+			openSkins.Selected += OpenSkinsMenuEntrySelected;
 			reset.Selected += ResetMenuEntrySelected;
 			back.Selected += OnCancel;
 
@@ -89,8 +102,20 @@ namespace TBS.UI.Screens
 			MenuEntries.Add(_showFpsMenuEntry);
 			MenuEntries.Add(_showDebugInfoMenuEntry);
 			MenuEntries.Add(_aiSpeedMenuEntry);
+			MenuEntries.Add(_skinMenuEntry);
+			MenuEntries.Add(newSkin);
+			MenuEntries.Add(openSkins);
 			MenuEntries.Add(reset);
 			MenuEntries.Add(back);
+		}
+
+		/// <summary>Draws the entries smaller when the window is too low for all of them.</summary>
+		protected override void UpdateMenuEntryLocations()
+		{
+			var scale = MenuFit.Scale(MenuEntries.Count, ScreenManager.Font.LineSpacing, FirstEntryY, ScreenManager.GraphicsDevice.Viewport.Height);
+			foreach (var entry in MenuEntries)
+				entry.Scale = scale;
+			base.UpdateMenuEntryLocations();
 		}
 
 		/// <summary>
@@ -121,7 +146,8 @@ namespace TBS.UI.Screens
 
 		/// <summary>
 		/// Saves the choices on this screen. Display settings are saved only once the
-		/// player has kept them; ones chosen but not applied are dropped.
+		/// player has kept them; ones chosen but not applied are dropped. The skin is
+		/// used from here on, so that going through the skins doesn't load each of them.
 		/// </summary>
 		/// <returns>Null, or why the settings couldn't be saved.</returns>
 		string SaveSettings()
@@ -135,6 +161,8 @@ namespace TBS.UI.Screens
 			settings.ShowFps = _showFps;
 			settings.ShowDebugInfo = _showDebugInfo;
 			settings.AISpeed = _aiSpeed;
+			settings.Skin = _skin;
+			_game.ChooseSkin(_skin);
 			manager.TrySave(settings, out var error);
 			return error;
 		}
@@ -155,6 +183,7 @@ namespace TBS.UI.Screens
 			var defaults = new GeneralSettings();
 			new SettingsManager(_game.Logging.CreateLogger<SettingsManager>()).TrySave(defaults, out var error);
 			Languages.Apply(defaults.Language);
+			_game.ChooseSkin(defaults.Skin);
 			_game.ApplyDisplaySettings(defaults.Fullscreen, defaults.Width, defaults.Height);
 
 			LoadingScreen.Load(ScreenManager, false, null,
@@ -187,7 +216,7 @@ namespace TBS.UI.Screens
 			SetMenuEntryText();
 		}
 
-		/// <summary>Left and Right also change the full screen and resolution choices.</summary>
+		/// <summary>Left and Right also change the full screen, resolution, AI speed and skin choices.</summary>
 		protected override void OnChangeEntry(int entryIndex, int step)
 		{
 			var entry = MenuEntries[entryIndex];
@@ -197,6 +226,8 @@ namespace TBS.UI.Screens
 				_display.StepResolution(step);
 			else if (entry == _aiSpeedMenuEntry)
 				StepAISpeed(step);
+			else if (entry == _skinMenuEntry)
+				_skin = _game.Skins.Next(_skin, step);
 			else
 				return;
 			SetMenuEntryText();
@@ -257,6 +288,32 @@ namespace TBS.UI.Screens
 			_aiSpeed = speeds[Cycle.Step(Array.IndexOf(speeds, _aiSpeed), step, 0, speeds.Length - 1)];
 		}
 
+		/// <summary>The game's own art, then each of the player's skins (#139).</summary>
+		void SkinMenuEntrySelected(object sender, PlayerIndexEventArgs e)
+		{
+			_skin = _game.Skins.Next(_skin, 1);
+			SetMenuEntryText();
+		}
+
+		void NewSkinMenuEntrySelected(object sender, PlayerIndexEventArgs e)
+		{
+			ScreenManager.AddScreen(new NewSkinScreen(_game), e.PlayerIndex);
+		}
+
+		void OpenSkinsMenuEntrySelected(object sender, PlayerIndexEventArgs e)
+		{
+			try
+			{
+				_game.Skins.CreateDirectory();
+				NativeMethods.OpenFolder(_game.Skins.Directory);
+			}
+			catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is Win32Exception)
+			{
+				_game.Logging.CreateLogger<OptionsMenuScreen>().LogWarning(ex, "The skins folder {Directory} couldn't be opened", _game.Skins.Directory);
+				ScreenManager.AddScreen(new MessageBoxScreen(string.Format(Strings.Error_OpenSkinsFolder, ex.Message), false), e.PlayerIndex);
+			}
+		}
+
 		void FullScreenMenuEntrySelected(object sender, PlayerIndexEventArgs e)
 		{
 			_display.ToggleFullScreen();
@@ -277,6 +334,7 @@ namespace TBS.UI.Screens
 			_showFpsMenuEntry.Text = string.Format(Strings.Options_ShowFps, _showFps ? Strings.Common_Yes : Strings.Common_No);
 			_showDebugInfoMenuEntry.Text = string.Format(Strings.Options_ShowDebugInfo, _showDebugInfo ? Strings.Common_Yes : Strings.Common_No);
 			_aiSpeedMenuEntry.Text = string.Format(Strings.Options_AISpeed, DisplayNames.AISpeed(_aiSpeed));
+			_skinMenuEntry.Text = string.Format(Strings.Options_Skin, _skin == SkinStore.Default ? Strings.Options_SkinDefault : _skin);
 		}
 	}
 }

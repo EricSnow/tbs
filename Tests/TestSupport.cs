@@ -7,10 +7,12 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Microsoft.Xna.Framework;
+using StbImageSharp;
 using TBS.Core.Maps;
 using TBS.Core.Players;
 using TBS.Core.Session;
 using TBS.Core.Units;
+using TBS.UI.Rendering;
 
 // The UI culture is process-wide, so run tests one at a time.
 [assembly: DoNotParallelize]
@@ -38,6 +40,7 @@ namespace TBS.Tests
 		public static string MapsDirectory => Path.Combine(Directory, "Maps");
 		public static string LocalizationDirectory => Path.Combine(Directory, "Localization");
 		public static string AIDirectory => Path.Combine(Directory, "AI");
+		public static string ArtDirectory => Path.Combine(Directory, "Art");
 		public static string LoggingConfigFile => Path.Combine(Directory, "logging.json");
 
 		/// <summary>The units in Units.json, to look at or to change for a catalogue (see <see cref="CatalogWith"/>).</summary>
@@ -61,6 +64,27 @@ namespace TBS.Tests
 			units[type]["price"] = price;
 			return CatalogWith(units);
 		}
+
+		/// <summary>The list of pictures the game ships with.</summary>
+		public static ArtManifest Art() => ArtManifest.Parse(File.ReadAllText(Path.Combine(Directory, "art.json")));
+
+		/// <summary>One of those pictures' files.</summary>
+		public static string ArtFile(ArtPicture picture) => Path.Combine(ArtDirectory, picture.FileName.Replace('/', Path.DirectorySeparatorChar));
+
+		/// <summary>One of those pictures as the game loads it: red, green, blue and alpha of each pixel.</summary>
+		public static byte[] ArtBytes(ArtPicture picture)
+		{
+			var pixels = ImageResult.FromMemory(File.ReadAllBytes(ArtFile(picture)), ColorComponents.RedGreenBlueAlpha).Data;
+			ArtPixels.Prepare(pixels);
+			return pixels;
+		}
+
+		/// <summary>The start of a PNG file, which has its size.</summary>
+		public static byte[] PngHeader(int width, int height) => new byte[]
+		{
+			0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0, 0, 0, 13, 0x49, 0x48, 0x44, 0x52,
+			0, 0, (byte)(width >> 8), (byte)width, 0, 0, (byte)(height >> 8), (byte)height
+		};
 
 		/// <summary>Unit types defined in Units.json.</summary>
 		public static IReadOnlyList<string> UnitTypes() => UnitsJson().Select(u => u.Key).ToList();
@@ -95,6 +119,8 @@ namespace TBS.Tests
 		public Terrain[,] Terrains { get; }
 		public Building[,] Buildings { get; }
 		public List<Unit> Units { get; }
+		/// <summary>The board's terrain, buildings and units together, as the rules take them.</summary>
+		public Battlefield Battlefield => new Battlefield(Terrains, Buildings, Units);
 		/// <summary>The unit types the board's units and session use; Units.json unless set.</summary>
 		public UnitCatalog Catalog { get; init; } = TestData.Catalog();
 

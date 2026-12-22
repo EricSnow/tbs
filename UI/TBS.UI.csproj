@@ -44,6 +44,8 @@
     <None Update="Content\Units.json" CopyToOutputDirectory="PreserveNewest" />
     <None Update="Content\DamageChart.json" CopyToOutputDirectory="PreserveNewest" />
     <None Update="Content\AI\*.json" CopyToOutputDirectory="PreserveNewest" />
+    <None Update="Content\**\*.png;Content\**\*.jpg" CopyToOutputDirectory="PreserveNewest" />
+    <None Update="Content\art.json" CopyToOutputDirectory="PreserveNewest" />
     <None Update="Content\logging.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

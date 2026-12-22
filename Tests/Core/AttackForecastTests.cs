@@ -23,7 +23,7 @@ namespace TBS.Tests.Core
 		}
 
 		private AttackForecast Forecast(Unit attacker, Unit target) =>
-			attacker.Forecast(target, attacker.Position, _board.Terrains, _board.Buildings);
+			attacker.Forecast(target, attacker.Position, _board.Battlefield);
 
 		[TestMethod]
 		[DataRow(100, 100, false, DisplayName = "Full life")]
@@ -49,7 +49,7 @@ namespace TBS.Tests.Core
 						Assert.AreEqual(life, attacker.Life, name + ": nothing happens yet");
 						Assert.AreEqual(targetLife, target.Life, name + ": nothing happens yet");
 
-						attacker.Attack(target, _board.Terrains, _board.Buildings);
+						attacker.Attack(target, _board.Battlefield);
 
 						Assert.AreEqual(targetLife - Math.Max(0, target.Life), forecast.Dealt, name + ": dealt");
 						Assert.AreEqual(life - Math.Max(0, attacker.Life), forecast.Taken, name + ": taken");
@@ -72,7 +72,7 @@ namespace TBS.Tests.Core
 			var target = _board.AddUnit("Infantry", _blue, 3, 0);
 			_board.Set(2, 0, "Mountain");
 
-			var forecast = attacker.Forecast(target, new Point(2, 0), _board.Terrains, _board.Buildings);
+			var forecast = attacker.Forecast(target, new Point(2, 0), _board.Battlefield);
 
 			Assert.AreEqual(new AttackForecast(49, 19), forecast, "55 × 0.6 × 0.6 back");
 			Assert.AreEqual(new Point(0, 0), attacker.Position, "it hasn't moved");
@@ -93,7 +93,7 @@ namespace TBS.Tests.Core
 		{
 			var gunboat = _board.AddUnit("Gunboat", _red, 0, 0);
 			var target = _board.AddUnit("Cruiser", _blue, 1, 0);
-			gunboat.Attack(target, _board.Terrains, _board.Buildings, false);
+			gunboat.Attack(target, _board.Battlefield, false);
 			Assert.AreEqual(0, gunboat.Ammo);
 
 			var forecast = Forecast(gunboat, target);
