@@ -88,6 +88,7 @@ A scheduled task works issues labelled `agent-ready` in the background, every 4 
   - `agent-needs-input`: waiting for the requester.
   - `agent-work-done`: the PR is green and ready for review.
 - **Picking an issue:**
+  - Skip issues that are blocked by an open issue (GitHub's "blocked by" dependencies) and parents with open sub-issues: work the sub-issues instead.
   - First, an `agent-needs-input` issue that the requester has answered since the question was asked.
   - Then, an `agent-work-in-progress` issue.
   - Then, the oldest open `agent-ready` issue.
@@ -103,10 +104,25 @@ A scheduled task works issues labelled `agent-ready` in the background, every 4 
 A second scheduled task runs every night at about 2am Pacific. It works no issues and opens no PRs, with one exception:
 
 1. **Master build:** if master's **Build and test** is red, it fixes it on an `audit/fix-build-YYYY-MM-DD` PR, following the PR rules below. It never merges.
-2. **Audit:** it files up to 3 new issues, each with a problem, design, plan, open questions and size. Each day has a focus: Mon security and upgrades, Tue bugs, Wed tests, Thu refactoring, Fri performance, Sat features, Sun CI and docs.
+2. **Audit:** it files up to 3 new issues, each with a problem, design, plan, open questions and size. Each day has a focus: Mon security and upgrades, Tue bugs, Wed tests, Thu refactoring, Fri performance, Sat features (ideas from similar games and projects, respecting their licences and never copying their code), Sun CI and docs.
    - Issues get the `audit` label and a type (Bug or Feature), but no `agent-*` label: the requester decides what to queue.
    - It checks open and closed issues first, so it doesn't file duplicates or reopen rejected ideas.
 3. **Status:** it posts a "Daily audit" comment on #67.
+
+### Daily issue refinement
+
+A third scheduled task runs every morning at about 5:30am Pacific and keeps the open issues tidy. It writes no code for PRs and opens no branches; it may put sample code in issues.
+
+1. **Duplicates:** when open issues overlap, it keeps one (the one with a PR, a plan or work done, otherwise the oldest or most detailed).
+   - **Whole duplicates:** it moves anything missing into the kept issue, labels the duplicate `duplicate`, comments with the link and closes it as a duplicate.
+   - **Partial duplicates:** it moves the overlapping part into the kept issue and edits it out of the other.
+   - **Edits are explained:** every edit or closure gets a comment saying what moved where. GitHub keeps the edit history.
+2. **Decomposition:** an issue too big for one PR becomes a parent with GitHub sub-issues, each with its own plan, and "blocked by" dependencies for their order.
+   - **Labels:** sub-issues copy the parent's type and labels, `agent-ready` included.
+   - **The parent** loses its `agent-*` label and becomes a tracking issue.
+   - **Related issues** get "Related: #N" comments.
+3. **Hands off:** it leaves issues alone while they're being worked on: `agent-work-in-progress`, `agent-needs-input`, or with an open PR. It never touches PRs, and never invents requirements: when unsure, it comments "possible overlap with #N" instead of acting.
+4. **Status:** it posts an "Issue refinement" comment on #67.
 
 ## Pull requests and CI
 
