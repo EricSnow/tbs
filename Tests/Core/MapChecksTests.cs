@@ -65,6 +65,21 @@ namespace TBS.Tests.Core
 			Assert.AreEqual(0, Messages(document, MapProblemSeverity.Error).Length, "ships sail");
 		}
 
+		/// <summary>#173.</summary>
+		[TestMethod]
+		public void ABuildingWhereSomeOfItsUnitsCantStand_IsAWarning()
+		{
+			var document = ValidDocument();
+			document.PlaceBuilding(new Point(1, 1), BuildingType.Port, 1); // plains
+
+			CollectionAssert.AreEqual(new[] { "Port at column 2, row 2: units that cannot stand on Plains can't be built there." },
+				Messages(document, MapProblemSeverity.Warning));
+			Assert.AreEqual(0, Messages(document, MapProblemSeverity.Error).Length, "the map can still be saved");
+
+			document.PlaceBuilding(new Point(1, 1), BuildingType.Airport, 1);
+			Assert.AreEqual(0, Messages(document, MapProblemSeverity.Warning).Length, "aircraft can be anywhere");
+		}
+
 		[TestMethod]
 		public void UnitsAboard_MustBeOfATypeTheCarrierCarries()
 		{

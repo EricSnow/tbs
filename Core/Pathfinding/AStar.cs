@@ -36,7 +36,9 @@ namespace TBS.Core.Pathfinding
 						Occupied = under != null && !unit.Player.IsFriendOf(under.Player),
 						Friendly = under != null && unit.Player.IsFriendOf(under.Player) && tile != unit.Position
 					};
-					if (node.Weight < 0)
+					// The unit's own tile stays, whatever its terrain: a map file can put a unit
+					// where it can't stand, and it can still leave (#173).
+					if (node.Weight < 0 && tile != unit.Position)
 						continue;
 					node.Neighbors = new Node[4];
 					_searchNodes[x, y] = node;
@@ -47,7 +49,7 @@ namespace TBS.Core.Pathfinding
 				for (var x = 0; x < _levelWidth; x++)
 				{
 					var node = _searchNodes[x, y];
-					if (node == null || node.Weight < 0)
+					if (node == null)
 						continue;
 					var neighbors = new[]
 					{

@@ -556,6 +556,9 @@ que quedan fuera del nuevo tamaño. ¿Continuar?</value>
   <data name="MapCheck_NoneCanCapture" xml:space="preserve">
     <value>Ninguna unidad permitida puede capturar: quizá no se pueda ganar en este mapa.</value>
   </data>
+  <data name="MapCheck_BuildingOnBadTerrain" xml:space="preserve">
+    <value>{0} en la columna {1}, fila {2}: las unidades que no pueden estar en {3} no se pueden producir allí.</value>
+  </data>
   <data name="MapCheck_BuildingMakesNothing" xml:space="preserve">
     <value>{0}: no se permite nada de lo que produce.</value>
     <comment>{0} = building name, such as Factory</comment>

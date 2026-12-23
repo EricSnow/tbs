@@ -127,7 +127,7 @@ namespace TBS.Core.Units
 		internal bool CanMove(Point position, Battlefield battlefield)
 		{
 			return battlefield.Contains(position)
-				&& battlefield.TerrainAt(position).MoveCosts[MovementType] >= 0
+				&& Definition.CanStandOn(battlefield.TerrainAt(position))
 				&& battlefield.UnitAt(position) == null;
 		}
 
@@ -352,7 +352,7 @@ namespace TBS.Core.Units
 			{
 				foreach (var tile in ordered)
 				{
-					if (taken.Contains(tile) || battlefield.TerrainAt(tile).MoveCosts[u.MovementType] < 0)
+					if (taken.Contains(tile) || !u.Definition.CanStandOn(battlefield.TerrainAt(tile)))
 						continue;
 					taken.Add(tile);
 					plan.Add((u, tile));

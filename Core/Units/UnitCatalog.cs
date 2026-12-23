@@ -92,6 +92,15 @@ namespace TBS.Core.Units
 				.ToDictionary(u => u.Key, u => u.Value.Price);
 
 		/// <summary>
+		/// The same, for a building on a terrain: only the units that can stand there, since a
+		/// new unit starts on its building. A map maker can put a Port on plains, say (#173).
+		/// </summary>
+		internal Dictionary<string, int> GetPrices(BuildingType building, Terrain terrain) =>
+			GetPrices(building)
+				.Where(p => _units[p.Key].CanStandOn(terrain))
+				.ToDictionary(p => p.Key, p => p.Value);
+
+		/// <summary>
 		/// The base damage the attacker's main and secondary weapons do to the defender
 		/// (as a percentage of the defender's health, at full health); -1 when that weapon can't hit it.
 		/// </summary>

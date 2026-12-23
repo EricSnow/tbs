@@ -20,7 +20,8 @@ namespace TBS.Core.Maps
 	/// And, with the units the map allows (#128): no unit allowed, a player with no unit
 	/// and no building that makes an allowed one, who would lose at once.
 	/// Warnings: no allowed unit can capture, a type of building on the map that makes
-	/// nothing allowed, a unit on the map whose type isn't allowed.
+	/// nothing allowed, a unit on the map whose type isn't allowed, a building on
+	/// terrain that some of the units it makes can't stand on.
 	/// </remarks>
 	public static class MapChecks
 	{
@@ -48,7 +49,7 @@ namespace TBS.Core.Maps
 			foreach (var unit in document.Units.OrderBy(u => u.Key.Y).ThenBy(u => u.Key.X))
 			{
 				var terrain = terrainTypes[document.TerrainAt(unit.Key)];
-				if (!CanStandOn(document.Catalog, unit.Value.Type, terrain))
+				if (!document.Catalog.Definition(unit.Value.Type).CanStandOn(terrain))
 					problems.Add(Error(string.Format(Strings.MapCheck_UnitOnBadTerrain,
 						DisplayNames.Unit(unit.Value.Type), unit.Key.X + 1, unit.Key.Y + 1, DisplayNames.Terrain(terrain.Type))));
 			}
@@ -57,6 +58,7 @@ namespace TBS.Core.Maps
 				problems.AddRange(CheckCargo(document.Catalog, carrier.Key, carrier.Value, document.CargoAt(carrier.Key)));
 
 			problems.AddRange(CheckAllowedUnits(document));
+			problems.AddRange(CheckWhereUnitsAreMade(document, terrainTypes));
 
 			return problems;
 		}
@@ -92,6 +94,19 @@ namespace TBS.Core.Maps
 				yield return Warning(string.Format(Strings.MapCheck_PlacedNotAllowed, DisplayNames.Unit(type)));
 		}
 
+		/// <summary>Warns about buildings on terrain that some of their units can't stand on, so can't be built there (#173).</summary>
+		private static IEnumerable<MapProblem> CheckWhereUnitsAreMade(MapDocument document, Terrain[] terrainTypes)
+		{
+			foreach (var building in document.Buildings.OrderBy(b => b.Key.Y).ThenBy(b => b.Key.X))
+			{
+				var terrain = terrainTypes[document.TerrainAt(building.Key)];
+				var type = building.Value.Type;
+				if (document.Catalog.GetPrices(type, terrain).Count < document.Catalog.GetPrices(type).Count)
+					yield return Warning(string.Format(Strings.MapCheck_BuildingOnBadTerrain,
+						DisplayNames.Building(type), building.Key.X + 1, building.Key.Y + 1, DisplayNames.Terrain(terrain.Type)));
+			}
+		}
+
 		/// <summary>Boards the units aboard a carrier one by one, with the game's own rule, and reports what doesn't fit.</summary>
 		private static IEnumerable<MapProblem> CheckCargo(UnitCatalog catalog, Point tile, PlacedUnit placed, IReadOnlyList<PlacedUnit> cargo)
 		{
@@ -121,14 +136,6 @@ namespace TBS.Core.Maps
 			}
 			if (noRoom)
 				yield return Error(string.Format(Strings.MapCheck_CargoNoRoom, DisplayNames.Unit(placed.Type), tile.X + 1, tile.Y + 1));
-		}
-
-		private static bool CanStandOn(UnitCatalog catalog, string unitType, Terrain terrain)
-		{
-			var unit = catalog.Create(unitType, new Player(1, 1), Point.Zero);
-			return unit == null
-				|| !terrain.MoveCosts.TryGetValue(unit.MovementType, out var cost)
-				|| cost >= 0;
 		}
 
 		private static MapProblem Error(string message) => new MapProblem(MapProblemSeverity.Error, message);

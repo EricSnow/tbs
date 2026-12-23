@@ -108,14 +108,16 @@ namespace TBS.Core.Players
 
 		/// <summary>
 		/// The AI's buildings that can make units and have no unit on them, in
-		/// reading order (row by row).
+		/// reading order (row by row). One on terrain that some of its units can't stand on
+		/// is left out: the purchase decision only knows the types of the buildings (#173).
 		/// </summary>
 		public static IEnumerable<Building> FreeProductionBuildings(Player ai, Battlefield battlefield, UnitCatalog catalog)
 		{
 			var occupied = new HashSet<Point>(battlefield.Units.Where(u => u.Life > 0).Select(u => u.Position));
 			return battlefield.AllBuildings.Where(b => b.Player == ai
 				&& !occupied.Contains(b.Position)
-				&& catalog.GetPrices(b.Type).Count > 0);
+				&& catalog.GetPrices(b.Type).Count is var made && made > 0
+				&& catalog.GetPrices(b.Type, battlefield.TerrainAt(b.Position)).Count == made);
 		}
 
 		/// <summary>What the purchase decision needs to know to choose the next purchase.</summary>

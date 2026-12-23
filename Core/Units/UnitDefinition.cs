@@ -56,5 +56,8 @@ namespace TBS.Core.Units
 
 		/// <summary>Whether units of this type can carry units of another type.</summary>
 		internal bool CanCarryType(string type) => CanCarry.Contains(type);
+
+		/// <summary>Whether units of this type can be on a terrain at all.</summary>
+		internal bool CanStandOn(Terrain terrain) => terrain.MoveCosts[MovementType] >= 0;
 	}
 }
