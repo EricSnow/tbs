@@ -70,7 +70,8 @@ namespace TBS.Tests.Core
 		public void ABuildingWhereSomeOfItsUnitsCantStand_IsAWarning()
 		{
 			var document = ValidDocument();
-			document.PlaceBuilding(new Point(1, 1), BuildingType.Port, 1); // plains
+			document.PaintTerrain(new Point(1, 1), 0); // plains
+			document.PlaceBuilding(new Point(1, 1), BuildingType.Port, 1);
 
 			CollectionAssert.AreEqual(new[] { "Port at column 2, row 2: units that cannot stand on Plains can't be built there." },
 				Messages(document, MapProblemSeverity.Warning));
