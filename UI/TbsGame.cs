@@ -79,6 +79,7 @@ namespace TBS.UI
 				SynchronizeWithVerticalRetrace = false
 			};
 			IsFixedTimeStep = true;
+			InactiveSleepTime = BackgroundSleep.Duration;
 			IsMouseVisible = true;
 
 			// The window can be resized by dragging its edges; the screens re-fit to it.
