@@ -102,6 +102,27 @@ namespace TBS.Tests.UI.Rendering
 				Assert.AreEqual(new Point(picture.Width, picture.Height), ImageHeader.ReadSize(File.ReadAllBytes(TestData.ArtFile(picture))), picture.FileName);
 		}
 
+		/// <summary>An empty one makes what it stands for vanish from the board, as a neutral headquarters did.</summary>
+		[TestMethod]
+		public void EveryFrameOfEveryVersion_ShowsSomething()
+		{
+			var empty = new List<string>();
+			foreach (var picture in TestData.Art().Pictures)
+			{
+				var pixels = TestData.ArtBytes(picture);
+				var shown = new bool[picture.Versions, picture.Frames];
+				for (var i = 0; i < picture.Width * picture.Height; ++i)
+					if (pixels[4 * i + 3] > 0)
+						shown[i / picture.Width * picture.Versions / picture.Height, i % picture.Width * picture.Frames / picture.Width] = true;
+				for (var version = 0; version < picture.Versions; ++version)
+					for (var frame = 0; frame < picture.Frames; ++frame)
+						if (!shown[version, frame])
+							empty.Add($"{picture.FileName}, version {version}, frame {frame}");
+			}
+
+			Assert.AreEqual(0, empty.Count, string.Join("\n", empty));
+		}
+
 		[TestMethod]
 		public void EveryTerrainBuildingAndUnit_HasItsPictures()
 		{

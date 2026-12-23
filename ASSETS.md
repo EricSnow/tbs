@@ -6,7 +6,7 @@ This page records the source of the game's art, as far as it is known. The [Apac
 
 | Files (in `UI/Content`) | Source | Licence |
 |---|---|---|
-| `Buildings/*.png` | In the original game. They match the sprite sheet described below, from _Advance Wars: Days of Ruin_ (Nintendo / Intelligent Systems). | Not ours to license |
+| `Buildings/*.png` | In the original game. They match the sprite sheet described below, from _Advance Wars: Days of Ruin_ (Nintendo / Intelligent Systems). The neutral version of `Headquarter.png` was made from its red one (2026), with the greys of the other neutral buildings. | Not ours to license |
 | `Units/**/*.png`, except `CruiseMissile.png` | In the original game. They look like sprites from the _Advance Wars_ series; not confirmed. | Unknown; assume not ours to license |
 | `Units/*/CruiseMissile.png`, `Shield.png`, `Flag.png` | Placeholders drawn for this project (2026), by Claude | Same as the project |
 | `Terrains/**/*.png` | In the original game. They look like tiles from the _Advance Wars_ series; not confirmed. The extra animation frames of `Medium/Sea`, `Beach`, `Reef`, `RoughSea` and `Wood` were generated from the still tiles (2026). | Unknown; assume not ours to license |
