@@ -1,6 +1,6 @@
 # Code style for TBS. Visual Studio, Rider and VS Code (with the C# extension)
 # apply these settings automatically; `dotnet format` can apply them in bulk.
-# See CLAUDE.md "Code conventions" for the reasons.
+# See AGENTS.md "Code conventions" for the reasons.
 
 root = true
 
