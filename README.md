@@ -65,4 +65,4 @@ You can replace the game's pictures with your own, without touching the game's f
 The [TBS wiki](https://github.com/EricSnow/tbs/wiki) has a page for every moderate or major update: what changed for players and in the code, newest first.
 
 ---
-Last update: 2026-12-19, [Skins with your own pictures](https://github.com/EricSnow/tbs/wiki/Update-2026%E2%80%9012%E2%80%9019-Skins-with-your-own-pictures)
+Last update: 2026-12-19, [Units slide along their route](https://github.com/EricSnow/tbs/wiki/Update-2026%E2%80%9012%E2%80%9019-Units-slide-along-their-route)

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using TBS.AI;
 using TBS.Core.Maps;
+using TBS.Core.Pathfinding;
 using TBS.Core.Units;
 
 namespace TBS.Core.Players
@@ -95,7 +96,7 @@ namespace TBS.Core.Players
 		/// Plays the next of the AI's units that can still act this turn, so the turn can
 		/// be shown one unit at a time (#22).
 		/// </summary>
-		/// <returns>The unit and where it started, or null once every unit has played.</returns>
+		/// <returns>The unit and the way it went, or null once every unit has played.</returns>
 		internal AIStep PlayNextUnit(Battlefield battlefield)
 		{
 			// Taken here rather than in StartTurn, which a game that starts with the AI doesn't call.
@@ -109,9 +110,9 @@ namespace TBS.Core.Players
 				if (!Units.Contains(u) || u.Carrier != null || u.Moved)
 					continue;
 
-				var from = u.Position;
+				var route = new MoveRoute(battlefield, u);
 				new AIUnitTurn(u, battlefield, _claimedBuildings).Play();
-				return new AIStep(u, from);
+				return new AIStep(u, route.To(u.Position));
 			}
 			return null;
 		}

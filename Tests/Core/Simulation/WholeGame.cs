@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using TBS.Core.Maps;
 using TBS.Core.Players;
@@ -34,11 +35,14 @@ namespace TBS.Tests.Core.Simulation
 			{
 				var day = session.Turn;
 				var rules = new GameRules(session);
-				foreach (var action in session.IsAITurn ? PlayAITurn(session) : playHumanTurn(session))
+				AIStep step = null;
+				foreach (var action in session.IsAITurn ? PlayAITurn(session, s => step = s) : playHumanTurn(session))
 				{
 					// The screen checks this after every action too.
 					session.CheckForGameOver();
-					var broken = rules.Broken();
+					var broken = rules.Broken().ToList();
+					if (step != null)
+						broken.AddRange(rules.BrokenBy(step));
 					if (broken.Count > 0)
 						Assert.Fail($"{game}, day {day}, after \"{action}\":\n{string.Join("\n", broken)}");
 					if (session.IsGameOver)
@@ -55,12 +59,15 @@ namespace TBS.Tests.Core.Simulation
 			yield return "player 1 ends their turn";
 		}
 
-		private static IEnumerable<string> PlayAITurn(GameSession session)
+		/// <param name="session">The game.</param>
+		/// <param name="played">Called with each step played: null when no unit played.</param>
+		private static IEnumerable<string> PlayAITurn(GameSession session, Action<AIStep> played)
 		{
 			var player = session.CurrentPlayerNumber;
 			while (session.IsAITurn && session.CurrentPlayerNumber == player)
 			{
 				var step = session.PlayAIStep();
+				played(step);
 				yield return step == null
 					? $"player {player} buys units and ends their turn"
 					: $"player {player} plays {step.Unit.Type} from ({step.From.X}, {step.From.Y})";

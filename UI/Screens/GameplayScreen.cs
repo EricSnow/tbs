@@ -109,7 +109,7 @@ namespace TBS.UI.Screens
 			_settingsManager = new SettingsManager(logging.CreateLogger<SettingsManager>());
 			var settings = _settingsManager.Load<GeneralSettings>();
 			_overlay = DebugOverlay.FromSettings(settings);
-			_aiTurn = new AITurnPlayback(_session, settings.AISpeed, SlideAIUnit);
+			_aiTurn = new AITurnPlayback(_session, settings.AISpeed, StartSlide);
         }
 
         /// <summary>
@@ -304,17 +304,17 @@ namespace TBS.UI.Screens
 			var (message, slide) = _board.Choose(entry);
 			if (slide is UnitSlide moved)
 			{
-				_animations.Start(moved.Unit, _gridWidth * moved.From.ToVector2(), 1000);
+				StartSlide(moved, 1000);
 				_isAnimating = true;
 			}
 			if (message != null)
 				ScreenManager.AddScreen(new MessageBoxScreen(message, false), ControllingPlayer);
 		}
 
-		/// <summary>Slides an AI unit from the tile it started on to where it is now (#22).</summary>
-		private void SlideAIUnit(AIStep step, int milliseconds)
+		/// <summary>Slides a unit along the tiles it goes through (#148), the player's and the AI's alike.</summary>
+		private void StartSlide(UnitSlide slide, int milliseconds)
 		{
-			_animations.Start(step.Unit, _gridWidth * step.From.ToVector2(), milliseconds);
+			_animations.Start(slide.Unit, slide.Path.Select(tile => _gridWidth * tile.ToVector2()).ToList(), milliseconds);
 		}
 
         /// <summary>

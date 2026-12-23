@@ -1,4 +1,5 @@
-﻿using Microsoft.Xna.Framework;
+﻿using System.Collections.Generic;
+using Microsoft.Xna.Framework;
 using TBS.Core.Session;
 using TBS.Core.Units;
 
@@ -6,14 +7,14 @@ namespace TBS.UI
 {
 	/// <summary>A unit sliding on screen from the tile it was on to where it is now.</summary>
 	/// <param name="Unit">The unit, already on its new tile.</param>
-	/// <param name="From">The tile it slides from.</param>
-	internal readonly record struct UnitSlide(Unit Unit, Point From)
+	/// <param name="Path">The tiles it goes through (#148), the one it slides from first.</param>
+	internal readonly record struct UnitSlide(Unit Unit, IReadOnlyList<Point> Path)
 	{
 		/// <summary>
 		/// Whether there is a slide to see: the unit is on another tile, and still on the map.
 		/// It has left the map if it was destroyed, boarded a carrier or merged.
 		/// </summary>
 		public bool IsVisible(GameSession session) =>
-			Unit.Position != From && session.Units.Contains(Unit);
+			Unit.Position != Path[0] && session.Units.Contains(Unit);
 	}
 }

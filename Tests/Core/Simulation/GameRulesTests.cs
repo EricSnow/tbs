@@ -222,6 +222,48 @@ namespace TBS.Tests.Core.Simulation
 			AssertBrokenAfter(BoardTheCopter);
 		}
 
+		[TestMethod]
+		public void AnAIUnitsPath_FromTileToTile_BreaksNothing()
+		{
+			AssertBrokenPath(new Point(1, 2), new[] { new Point(1, 1), new Point(1, 2) });
+			AssertBrokenPath(new Point(1, 2), new[] { new Point(1, 2) });
+		}
+
+		[TestMethod]
+		public void AnAIUnitsPath_WithOtherEnds()
+		{
+			AssertBrokenPath(new Point(1, 3), new[] { new Point(1, 1), new Point(1, 2) },
+				"Infantry of player 1 at (1, 3) went from (1, 1), but its path goes from (1, 1) to (1, 2).");
+		}
+
+		[TestMethod]
+		public void AnAIUnitsPath_WithAGap()
+		{
+			AssertBrokenPath(new Point(1, 3), new[] { new Point(1, 1), new Point(1, 3) },
+				"Infantry of player 1 at (1, 3) jumped from (1, 1) to (1, 3).");
+		}
+
+		[TestMethod]
+		public void AnAIUnitsPath_ThroughAnEnemyOrTerrainItCantEnter()
+		{
+			_board.AddUnit("Tank", _blue, 1, 2);
+			AssertBrokenPath(new Point(0, 2), new[] { new Point(1, 1), new Point(1, 2), new Point(0, 2) },
+				"Infantry of player 1 at (0, 2) could not go through (1, 2).");
+
+			_board.Set(1, 0, "Sea");
+			AssertBrokenPath(new Point(1, 1), new[] { new Point(0, 2), new Point(0, 1), new Point(0, 0), new Point(1, 0), new Point(1, 1) },
+				"Infantry of player 1 at (1, 1) could not go through (1, 0).");
+		}
+
+		/// <summary>Moves the infantry and checks what is wrong with the path it is said to have taken.</summary>
+		private void AssertBrokenPath(Point destination, Point[] path, params string[] problems)
+		{
+			_infantry.Moved = false;
+			var rules = new GameRules(new GameSession(_board.Players, _board.Terrains, _board.Buildings, _board.Units, _board.Catalog, 1, 1));
+			_infantry.Move(destination);
+			CollectionAssert.AreEqual(problems, rules.BrokenBy(new AIStep(_infantry, path)).ToArray());
+		}
+
 		private void BoardTheCopter()
 		{
 			_board.Units.Remove(_infantry);

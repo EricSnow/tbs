@@ -32,6 +32,25 @@ namespace TBS.Tests.Core.Simulation
 		public IReadOnlyList<string> Broken() =>
 			OnTheMap().Concat(Life()).Concat(UnitLists()).Concat(Cargo()).Concat(BuildingLists()).Concat(PlayerStates()).Concat(Moves()).ToList();
 
+		/// <summary>
+		/// What is wrong with the way an AI unit went (#148): it goes from tile to tile next to
+		/// each other, through tiles the unit can reach and not through enemies.
+		/// </summary>
+		public IReadOnlyList<string> BrokenBy(AIStep step)
+		{
+			var reach = _reach[step.Unit];
+			var broken = new List<string>();
+			if (step.From != reach.Start || step.Path[^1] != step.Unit.Position)
+				broken.Add($"{Name(step.Unit)} went from {At(reach.Start)}, but its path goes from {At(step.From)} to {At(step.Path[^1])}.");
+			broken.AddRange(step.Path.Zip(step.Path.Skip(1))
+				.Where(s => TileDistance.Steps(s.First, s.Second) != 1)
+				.Select(s => $"{Name(step.Unit)} jumped from {At(s.First)} to {At(s.Second)}."));
+			broken.AddRange(step.Path
+				.Where(t => !reach.CanReach(t) || reach.IsEnemy(t))
+				.Select(t => $"{Name(step.Unit)} could not go through {At(t)}."));
+			return broken;
+		}
+
 		private bool CanAct(Unit unit) => unit.Player.Number == _session.CurrentPlayerNumber && !unit.Moved;
 
 		private IEnumerable<string> OnTheMap()

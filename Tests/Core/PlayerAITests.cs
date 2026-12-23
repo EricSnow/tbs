@@ -427,6 +427,35 @@ namespace TBS.Tests.Core
 		}
 
 		[TestMethod]
+		public void PlayNextUnit_AMove_HasThePathRoundTheMountains()
+		{
+			// A wall of mountains down column 4, open only at the bottom row, with the
+			// enemy headquarters right behind it.
+			for (var y = 0; y < 8; y++)
+				_board.Set(4, y, "Mountain");
+			_board.AddBuilding(BuildingType.Headquarter, _human, 5, 7);
+			var tank = _board.AddUnit("Tank", _ai, 3, 7);
+
+			var step = _ai.PlayNextUnit(_board.Battlefield);
+
+			Assert.AreSame(tank, step.Unit);
+			Assert.AreEqual(new Point(3, 7), step.From);
+			CollectionAssert.AreEqual(
+				new[] { new Point(3, 7), new Point(3, 8), new Point(4, 8), new Point(5, 8) },
+				step.Path.ToArray());
+		}
+
+		[TestMethod]
+		public void PlayNextUnit_AUnitThatStaysPut_HasOnlyItsTileAsPath()
+		{
+			_board.AddUnit("Tank", _ai, 3, 7);
+
+			var step = _ai.PlayNextUnit(_board.Battlefield);
+
+			CollectionAssert.AreEqual(new[] { new Point(3, 7) }, step.Path.ToArray());
+		}
+
+		[TestMethod]
 		public void Think_OnTheEnemyHeadquarters_HeadsBackHome()
 		{
 			var tank = _board.AddUnit("Tank", _ai, 8, 8);
