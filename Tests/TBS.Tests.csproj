@@ -1,6 +1,6 @@
 <Project Sdk="MSTest.Sdk">
   <!-- Unit tests for the game. MSTest.Sdk's version is pinned in global.json.
-       To run them, see "Running the tests" in the README. -->
+       To run them, see "Running the tests" in INSTALL.md. -->
   <PropertyGroup>
     <TargetFramework>net11.0-windows</TargetFramework>
     <RootNamespace>TBS.Tests</RootNamespace>
