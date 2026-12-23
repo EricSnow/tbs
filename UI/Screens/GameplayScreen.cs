@@ -56,7 +56,7 @@ namespace TBS.UI.Screens
 
 	    private BoardView _view;
 	    private BoardRenderer _renderer;
-		private UnitSheets _unitSheets;
+		private ArtLibrary _art;
 		private readonly HoverRanges _hover;
 		private readonly BoardInteraction _board;
 
@@ -120,42 +120,41 @@ namespace TBS.UI.Screens
             if (_content == null)
 				_content = new ContentManager(ScreenManager.Game.Services, "Content");
 
-			_backgroundTexture = _content.Load<Texture2D>("Menu/Background");
-			_cursor = new Sprite(_content.Load<Texture2D>("Terrains/Medium/Cursor"), 1, 2);
-			_move = new Sprite(_content.Load<Texture2D>("Terrains/Medium/Move"));
-			_attack = new Sprite(_content.Load<Texture2D>("Terrains/Medium/Attack"));
-			_capturing = new Sprite(_content.Load<Texture2D>("Capturing"));
+			_art ??= ((TbsGame)ScreenManager.Game).CreateArtLibrary();
+			_backgroundTexture = _art.Texture("Menu/Background");
+			_cursor = _art.Sprite("Terrains/Medium/Cursor");
+			_move = _art.Sprite("Terrains/Medium/Move");
+			_attack = _art.Sprite("Terrains/Medium/Attack");
+			_capturing = _art.Sprite("Capturing");
 
-			_terrainSprites = TerrainSprites.Load(_content);
+			_terrainSprites = TerrainSprites.Load(_art);
 			_gridWidth = _terrainSprites.TileSize.X;
 			_gridHeight = _terrainSprites.TileSize.Y;
 
 			foreach (var type in GameData.BuildingTypes)
-				_texturesBuildings.Add(type, new Sprite(_content.Load<Texture2D>("Buildings/" + type), 6, 4));
+				_texturesBuildings.Add(type, _art.Sprite("Buildings/" + type));
 
-			_unitSheets = new UnitSheets(ScreenManager.GraphicsDevice);
 			foreach (var u in UnitSpriteFiles.Names)
 			{
-				_texturesUnitsSmall.Add(u.Key, new Sprite(_unitSheets.WithAllColours(_content.Load<Texture2D>("Units/Small/" + u.Value), 3), 3 * UnitColours.Count, 3, 200));
-				// Unit sheets have colours 1 and 2; add the other player colours (see UnitColours).
-				_texturesUnitsPreview.Add(u.Key, new Sprite(_unitSheets.WithAllColours(_content.Load<Texture2D>("Units/Preview/" + u.Value), 1), UnitColours.Count, 3, 400));
-				_texturesUnitsBig.Add(u.Key, new Sprite(_unitSheets.WithAllColours(_content.Load<Texture2D>("Units/Big/" + u.Value), 3), 3 * UnitColours.Count, 3, 200));
+				_texturesUnitsSmall.Add(u.Key, _art.Sprite("Units/Small/" + u.Value, 200));
+				_texturesUnitsPreview.Add(u.Key, _art.Sprite("Units/Preview/" + u.Value, 400));
+				_texturesUnitsBig.Add(u.Key, _art.Sprite("Units/Big/" + u.Value, 200));
 			}
 
 			_font = _content.Load<SpriteFont>("Fonts/Game");
 			_fontDebug = _content.Load<SpriteFont>("Fonts/Debug");
 			_fontPopup = _content.Load<SpriteFont>("Fonts/Popup");
-			_fontLife = new Sprite(_content.Load<Texture2D>("Fonts/Life"), 12);
+			_fontLife = _art.Sprite("Fonts/Life");
 
-			_popupLeft = new Sprite(_content.Load<Texture2D>("Popup/Left"));
-			_popupLeftOn = new Sprite(_content.Load<Texture2D>("Popup/LeftOn"));
-			_popupMid = new Sprite(_content.Load<Texture2D>("Popup/Mid"));
-			_popupMidOn = new Sprite(_content.Load<Texture2D>("Popup/MidOn"));
-			_popupRight = new Sprite(_content.Load<Texture2D>("Popup/Right"));
-			_popupRightOn = new Sprite(_content.Load<Texture2D>("Popup/RightOn"));
-			_star = new Sprite(_content.Load<Texture2D>("Star"), 2);
-			_shield = new Sprite(_content.Load<Texture2D>("Shield"));
-			_flag = new Sprite(_content.Load<Texture2D>("Flag"));
+			_popupLeft = _art.Sprite("Popup/Left");
+			_popupLeftOn = _art.Sprite("Popup/LeftOn");
+			_popupMid = _art.Sprite("Popup/Mid");
+			_popupMidOn = _art.Sprite("Popup/MidOn");
+			_popupRight = _art.Sprite("Popup/Right");
+			_popupRightOn = _art.Sprite("Popup/RightOn");
+			_star = _art.Sprite("Star");
+			_shield = _art.Sprite("Shield");
+			_flag = _art.Sprite("Flag");
 
 			// The map fills the space between the HUD bars (see FitView).
 			_renderer = new BoardRenderer(ScreenManager.GraphicsDevice);
@@ -182,7 +181,7 @@ namespace TBS.UI.Screens
         public override void UnloadContent()
         {
 			_renderer?.Dispose();
-			_unitSheets?.Dispose();
+			_art?.Dispose();
             _content.Unload();
         }
 

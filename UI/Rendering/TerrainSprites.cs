@@ -3,8 +3,6 @@ using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
 using System.Linq;
 using Microsoft.Xna.Framework;
-using Microsoft.Xna.Framework.Content;
-using Microsoft.Xna.Framework.Graphics;
 using TBS.Core.Maps;
 
 namespace TBS.UI.Rendering
@@ -16,29 +14,28 @@ namespace TBS.UI.Rendering
 	internal sealed class TerrainSprites
 	{
 		/// <summary>
-		/// The sprite file (under <c>Content/Terrains/Medium</c>), number of
-		/// versions and number of animation frames for each terrain type. Versions
-		/// (rows) are the joins with neighbouring tiles (roads, rivers, sea coasts),
-		/// numbered by <see cref="BoardRenderer"/>; frames (columns) animate water,
-		/// shores and forests (#44).
+		/// The sprite file (under <c>Content/Terrains/Medium</c>) of each terrain type.
+		/// In art.json, versions (rows) are the joins with neighbouring tiles (roads,
+		/// rivers, sea coasts), numbered by <see cref="BoardRenderer"/>; frames (columns)
+		/// animate water, shores and forests (#44).
 		/// </summary>
-		internal static readonly IReadOnlyDictionary<string, (string File, int Versions, int Frames)> Files =
-			new Dictionary<string, (string, int, int)>
+		internal static readonly IReadOnlyDictionary<string, string> Files =
+			new Dictionary<string, string>
 			{
-				{ "Plains", ("Plains", 1, 1) },
-				{ "Road", ("Road", 16, 1) },
-				{ "Wood", ("Wood", 1, 3) },
-				{ "Mountain", ("Mountain", 1, 1) },
-				{ "Wasteland", ("Wasteland", 1, 1) },
-				{ "Ruins", ("Ruins", 1, 1) },
-				{ "Sea", ("Sea", 16, 3) },
-				{ "BridgeSea", ("Bridge", 16, 1) },
-				{ "BridgeRiver", ("Bridge", 16, 1) },
-				{ "River", ("River", 16, 1) },
-				{ "Beach", ("Beach", 1, 3) },
-				{ "Rough Sea", ("RoughSea", 1, 3) },
-				{ "Mist", ("Mist", 1, 1) },
-				{ "Reef", ("Reef", 1, 3) },
+				{ "Plains", "Plains" },
+				{ "Road", "Road" },
+				{ "Wood", "Wood" },
+				{ "Mountain", "Mountain" },
+				{ "Wasteland", "Wasteland" },
+				{ "Ruins", "Ruins" },
+				{ "Sea", "Sea" },
+				{ "BridgeSea", "Bridge" },
+				{ "BridgeRiver", "Bridge" },
+				{ "River", "River" },
+				{ "Beach", "Beach" },
+				{ "Rough Sea", "RoughSea" },
+				{ "Mist", "Mist" },
+				{ "Reef", "Reef" },
 			};
 
 		/// <summary>Milliseconds each frame of animated terrain stays on screen.</summary>
@@ -52,12 +49,12 @@ namespace TBS.UI.Rendering
 			_sprites = sprites ?? throw new ArgumentNullException(nameof(sprites));
 		}
 
-		/// <summary>Loads every terrain's sprite through the content pipeline.</summary>
-		[ExcludeFromCodeCoverage(Justification = "Loads textures through the content pipeline, which needs a graphics device.")]
-		public static TerrainSprites Load(ContentManager content) =>
+		/// <summary>Loads every terrain's sprite.</summary>
+		[ExcludeFromCodeCoverage(Justification = "Loads textures, which needs a graphics device.")]
+		public static TerrainSprites Load(ArtLibrary art) =>
 			new TerrainSprites(Files.ToDictionary(
 				f => f.Key,
-				f => new Sprite(content.Load<Texture2D>("Terrains/Medium/" + f.Value.File), f.Value.Versions, f.Value.Frames, FrameTime)));
+				f => art.Sprite("Terrains/Medium/" + f.Value, FrameTime)));
 
 		/// <summary>The sprite drawn for a terrain type.</summary>
 		/// <exception cref="KeyNotFoundException">No sprite for that type.</exception>

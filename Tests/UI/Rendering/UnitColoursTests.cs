@@ -1,6 +1,5 @@
 ﻿using System;
 using System.Collections.Generic;
-using System.IO;
 using System.Linq;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Microsoft.Xna.Framework;
@@ -93,16 +92,14 @@ namespace TBS.Tests.UI.Rendering
 		{
 			// Otherwise players 3 to 5 would have units with red patches.
 			var unknown = new SortedSet<string>();
-			foreach (var folder in new[] { "Big", "Small", "Preview" })
-				foreach (var file in UnitSpriteFiles.Names.Values.Distinct())
-				{
-					var (width, height) = PngSize(Path.Combine(ContentUnits, folder, file + ".png"));
-					var colours = UnitColours.ColoursIn(width, height, folder == "Preview" ? 1 : 3, 3);
-					var red = BuiltPixels(Path.Combine("Units", folder, file), width, height).Take(width * height / colours);
-					foreach (var shade in red.Distinct())
-						if (shade != Color.Transparent && !KeptShades.Contains(shade) && UnitColours.Recolour(shade, 4) == shade)
-							unknown.Add($"{shade} in {folder}/{file}");
-				}
+			foreach (var sheet in UnitPictures())
+			{
+				var colours = UnitColours.ColoursIn(sheet.Width, sheet.Height, sheet.RowsPerColour, sheet.Frames);
+				var red = Pixels(sheet).Take(sheet.Width * sheet.Height / colours);
+				foreach (var shade in red.Distinct())
+					if (shade != Color.Transparent && !KeptShades.Contains(shade) && UnitColours.Recolour(shade, 4) == shade)
+						unknown.Add($"{shade} in {sheet.Path}");
+			}
 
 			Assert.AreEqual(0, unknown.Count, "Add these to the palette, or to KeptShades: " + string.Join("; ", unknown));
 		}
@@ -115,7 +112,7 @@ namespace TBS.Tests.UI.Rendering
 		{
 			const int width = 96, height = 240, colourHeight = 40; // neutral, then the five colours
 			var building = new[] { "Airport", "City", "Factory", "Headquarter", "Port" }
-				.SelectMany(file => BuiltPixels(Path.Combine("Buildings", file), width, height).Skip(colour * colourHeight * width).Take(colourHeight * width))
+				.SelectMany(file => Pixels(TestData.Art().For("Buildings/" + file)).Skip(colour * colourHeight * width).Take(colourHeight * width))
 				.ToHashSet();
 
 			foreach (var red in TeamReds.Take(5))
@@ -212,40 +209,16 @@ namespace TBS.Tests.UI.Rendering
 		public void EveryUnitSheet_HasRedAndBlue_SoTheRestCanBeMade()
 		{
 			// The sheets as they are in Content/Units: the game checks the same when it loads them.
-			foreach (var folder in new[] { ("Big", 3), ("Small", 3), ("Preview", 1) })
-				foreach (var file in UnitSpriteFiles.Names.Values.Distinct())
-				{
-					var (width, height) = PngSize(Path.Combine(ContentUnits, folder.Item1, file + ".png"));
-					var colours = UnitColours.ColoursIn(width, height, folder.Item2, 3);
-					Assert.IsTrue(colours >= UnitColours.SheetColours, $"{folder.Item1}/{file}");
-				}
+			Assert.AreEqual(3 * UnitSpriteFiles.Names.Count, UnitPictures().Count(), "big, small and preview");
+			foreach (var sheet in UnitPictures())
+				Assert.IsTrue(UnitColours.ColoursIn(sheet.Width, sheet.Height, sheet.RowsPerColour, sheet.Frames) >= UnitColours.SheetColours, sheet.Path);
 		}
 
-		private static readonly string ContentUnits = Path.Combine(AppContext.BaseDirectory, "TestData", "Units");
+		private static IEnumerable<ArtPicture> UnitPictures() => TestData.Art().Pictures.Where(p => p.RowsPerColour > 0);
 
-		/// <summary>
-		/// A texture's pixels as the game loads them, from the built content: the
-		/// content is neither compressed nor mipmapped, so an .xnb file ends with them.
-		/// </summary>
-		private static Color[] BuiltPixels(string asset, int width, int height)
-		{
-			var bytes = File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "Content", asset + ".xnb"));
-			var start = bytes.Length - width * height * 4;
-			return Enumerable.Range(0, width * height)
-				.Select(i => start + i * 4)
-				.Select(i => new Color(bytes[i], bytes[i + 1], bytes[i + 2], bytes[i + 3]))
-				.ToArray();
-		}
-
-		/// <summary>A PNG's size, from its header (width and height are bytes 16 to 23, big-endian).</summary>
-		private static (int Width, int Height) PngSize(string path)
-		{
-			var header = new byte[24];
-			using (var file = File.OpenRead(path))
-				file.ReadExactly(header);
-			return (header[16] << 24 | header[17] << 16 | header[18] << 8 | header[19],
-				header[20] << 24 | header[21] << 16 | header[22] << 8 | header[23]);
-		}
+		/// <summary>A picture's pixels as the game loads them.</summary>
+		private static Color[] Pixels(ArtPicture picture) =>
+			TestData.ArtBytes(picture).Chunk(4).Select(p => new Color(p[0], p[1], p[2], p[3])).ToArray();
 
 		[TestMethod]
 		public void ExtendSheet_RejectsBadSizes()

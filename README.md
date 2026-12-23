@@ -24,7 +24,7 @@ dotnet tool restore
 dotnet build TBS.sln --configuration Release
 dotnet run --project UI/TBS.UI.csproj
 ```
-Settings, saved games and the maps you create or edit in the map editor are kept per user, in `%LOCALAPPDATA%\TBS` (saved games in its `Saves` folder, described in [`SAVE_FORMAT.md`](SAVE_FORMAT.md), and maps in its `Maps` folder). The maps that come with the game (`UI/Content/Maps`) are never changed: editing one saves your own copy, which the game then uses instead.
+Settings, saved games, skins and the maps you create or edit in the map editor are kept per user, in `%LOCALAPPDATA%\TBS` (saved games in its `Saves` folder, described in [`SAVE_FORMAT.md`](SAVE_FORMAT.md), skins in `Skins`, described in [`SKINS.md`](SKINS.md), and maps in `Maps`). The maps that come with the game (`UI/Content/Maps`) are never changed: editing one saves your own copy, which the game then uses instead.
 
 ### Running the tests
 ```
@@ -57,6 +57,9 @@ How the AI buys units can be tuned without recompiling, in `Content/AI/Purchase.
 
 ## Units and damage
 Unit prices, movement, weapons and so on are in `Content/Units.json` in the game's folder (`UI/Content/Units.json` in the code), and the damage each unit does to every other in `Content/DamageChart.json` next to it. A comment at the top of each file explains its format. The game reads them when a game starts.
+
+## Skins
+You can replace the game's pictures with your own, without touching the game's files. In Options, **New skin from default** makes a skin to start from, and **Skin** chooses the one to use. [`SKINS.md`](SKINS.md) explains how to make and share one, and lists every picture.
 
 ## Update notes
 The [TBS wiki](https://github.com/EricSnow/tbs/wiki) has a page for every moderate or major update: what changed for players and in the code, newest first.

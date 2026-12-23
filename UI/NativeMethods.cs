@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
 using System.Runtime.InteropServices;
 using Microsoft.Extensions.Logging;
@@ -33,6 +34,15 @@ namespace TBS.UI
 		public static void ShowError(string title, string text)
 		{
 			MessageBoxW(IntPtr.Zero, text, title, MessageBoxIconError);
+		}
+
+		/// <summary>Shows a folder in Windows Explorer.</summary>
+		/// <exception cref="System.ComponentModel.Win32Exception">Windows can't open it.</exception>
+		public static void OpenFolder(string path)
+		{
+			using (Process.Start(new ProcessStartInfo(path) { UseShellExecute = true }))
+			{
+			}
 		}
 
 		/// <summary>Whether a desktop point is on any connected monitor; false, logged to <paramref name="log"/>, if Windows can't tell.</summary>
