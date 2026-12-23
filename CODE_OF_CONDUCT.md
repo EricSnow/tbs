@@ -21,12 +21,12 @@ Behaviour that isn't acceptable:
 * Anything else that could reasonably be considered inappropriate in a professional setting.
 
 ## AI and agent contributions
-**Analysis of, and contributions to, this repository by AI tools and agents are welcome.** That includes reviews, issue triage, plans, code, tests and documentation, whether a person is working with an assistant or an agent works on its own. This project already does: some of its work is done by Claude sessions that follow [`CLAUDE.md`](CLAUDE.md).
+**Analysis of, and contributions to, this repository by AI tools and agents are welcome.** That includes reviews, issue triage, plans, code, tests and documentation, whether a person is working with an assistant or an agent works on its own. This project already does: some of its work is done by Claude sessions that follow [`AGENTS.md`](AGENTS.md) (which `CLAUDE.md` imports).
 
 Contributions made with AI follow the same standards as any other, and a few more:
 * **A person is accountable.** Whoever runs an agent or submits AI-assisted work is responsible for it, as if they had written it themselves. That includes its correctness, its licence, and how it treats other people.
 * **Say when AI helped.** Note it in the pull request, or in a commit trailer such as `Co-Authored-By`, so reviewers know what they are looking at.
-* **Follow the project's guidance for agents.** [`CLAUDE.md`](CLAUDE.md) describes how work is planned, tested and reviewed. Agents should follow it too, including asking the maintainer when a decision is theirs to make.
+* **Follow the project's guidance for agents.** [`AGENTS.md`](AGENTS.md) describes how work is planned, tested and reviewed. Agents should follow it too, including asking the maintainer when a decision is theirs to make.
 * **Be honest about what was checked.** Say what was verified (tests, CI) and what wasn't (for example, "not run in the game"). Don't present invented results or data as real.
 * **Respect people's time and the project's resources.** Don't flood the repository with low-value issues, comments or pull requests, and don't run automation against it that the maintainer hasn't agreed to.
 * **Don't feed others' private information to AI tools** without their permission.

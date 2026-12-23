@@ -15,7 +15,7 @@ The game's code is licensed under the [Apache License 2.0](http://www.apache.org
 The license doesn't cover the art: some of it comes from, or looks like it comes from, the Advance Wars games, which belong to Nintendo. [`ASSETS.md`](ASSETS.md) lists where each piece comes from, as far as it is known.
 
 ## Contributing
-Contributions are welcome, from people and from AI tools and agents alike. Please follow the [code of conduct](CODE_OF_CONDUCT.md). Agents (and people) can find how work is planned, tested and reviewed in [`CLAUDE.md`](CLAUDE.md). Scheduled agents also work queued issues, audit the code nightly and tidy the open issues every morning: duplicates are merged and big issues split into sub-issues (see "Unattended runs" in [`CLAUDE.md`](CLAUDE.md)), so check an issue's comments for where its content moved.
+Contributions are welcome, from people and from AI tools and agents alike. Please follow the [code of conduct](CODE_OF_CONDUCT.md). Agents (and people) can find how work is planned, tested and reviewed in [`AGENTS.md`](AGENTS.md). Scheduled agents also work queued issues, audit the code nightly and tidy the open issues every morning: duplicates are merged and big issues split into sub-issues (see "Unattended runs" in [`AGENTS.md`](AGENTS.md)), so check an issue's comments for where its content moved.
 
 ## Building and running
 Needs Windows and the .NET 11 SDK.
