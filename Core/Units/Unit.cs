@@ -493,11 +493,33 @@ namespace TBS.Core.Units
 		/// <summary>
 		/// Whether a building heals and resupplies this unit at the start of its player's
 		/// turn: one its player owns, of the type that produces the unit. Units from a
-		/// factory can use any building.
+		/// factory can use any building, and planes no building makes (the Seaplane) use
+		/// Airports, since they would crash without gas (#151).
 		/// </summary>
 		internal bool IsServicedBy(Building building) =>
 			building != null && building.Player == Player
-			&& (building.Type == Building || Building == BuildingType.Factory);
+			&& (building.Type == (Building ?? ServicingBuildingWhenNoneMakesIt)
+				|| Building == BuildingType.Factory);
+
+		/// <summary>Where a unit no building makes gets serviced: an Airport for planes, nowhere for the others.</summary>
+		private BuildingType? ServicingBuildingWhenNoneMakesIt =>
+			UType == UnitType.Air ? BuildingType.Airport : null;
+
+		/// <summary>
+		/// Uses the gas the unit needs each day (#151), down to none: the start of its player's
+		/// turn calls it for the units on the map, never for those aboard a carrier.
+		/// </summary>
+		internal void UseDailyGas()
+		{
+			Gas = Math.Max(0, Gas - Definition.GasPerDay);
+		}
+
+		/// <summary>
+		/// Whether the unit crashes at the start of its player's turn (#151): a plane on the
+		/// map with no gas left. Copters and every other unit are only stranded: they can't
+		/// move until they are resupplied, but can still fight.
+		/// </summary>
+		internal bool Crashes => UType == UnitType.Air && Gas == 0 && Carrier == null;
 
 		/// <summary>
 		/// Fills ammo and gas up to the unit type's starting amounts (#84). A merged unit
