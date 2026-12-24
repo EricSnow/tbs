@@ -696,7 +696,7 @@ namespace TBS.UI.Screens
 		/// <summary>Shows the context menu that has just opened at the mouse position.</summary>
 		private void ShowContextMenu()
 		{
-			_contextMenuLabels = ContextMenuLabels.For(_board.Menu);
+			_contextMenuLabels = ContextMenuLabels.For(_board.Menu, _session.ReadyUnits.Count);
 			_contextMenuLabelWidths = _contextMenuLabels.Select(l => (int)_fontPopup.MeasureString(l).X).ToArray();
 			_contextMenuAnchor = _view.ScreenToWorld(MouseTracker.Get().Position);
 		}
