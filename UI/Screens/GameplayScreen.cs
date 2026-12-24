@@ -274,6 +274,12 @@ namespace TBS.UI.Screens
 			else if (mouse.Clicked(MouseButton.Right))
 				_board.RightClick(_cursorPos);
 
+			// Tab / Shift+Tab: select the next / previous unit that can still act, and show it (#152)
+			var keyboard = KeyboardTracker.Get();
+			if (keyboard.NewPress(Keys.Tab)
+				&& _board.SelectNextUnit(keyboard.Pressed(Keys.LeftShift) || keyboard.Pressed(Keys.RightShift)) is Unit next)
+				_view.CentreOn(new Vector2((next.Position.X + 0.5f) * _gridWidth, (next.Position.Y + 0.5f) * _gridHeight));
+
 			// Possible path to mouse
 			if (_cursorPos != _nullCursor)
 				_session.UpdateMovePath(_cursorPos);
