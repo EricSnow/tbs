@@ -55,7 +55,7 @@ namespace TBS.Core.Players
 		internal void Play()
 		{
 			if (DeliverPassengers() || FetchPassenger() || Capture() || BoardCarrier()
-				|| Attack() || Heal() || HeadForBuilding() || AdvanceOnHeadquarters())
+				|| Refuel() || Attack() || Heal() || HeadForBuilding() || AdvanceOnHeadquarters())
 				return;
 			_unit.Defend();
 		}
@@ -106,6 +106,42 @@ namespace TBS.Core.Players
 			MoveTo(carrier.Position);
 			AITransport.Board(_unit, carrier, _battlefield.Units);
 			return true;
+		}
+
+		/// <summary>
+		/// An aircraft (#151) heads for the nearest of its player's buildings that refuels it,
+		/// when spending this turn elsewhere could leave it without the gas to get there after
+		/// another day's gas. One that can't get to any keeps fighting.
+		/// </summary>
+		private bool Refuel()
+		{
+			var gasPerDay = _unit.Definition.GasPerDay;
+			if (gasPerDay == 0)
+				return false;
+			var (building, cost) = NearestRefuelling();
+			if (building == null || _unit.Gas - _unit.MoveBudget - gasPerDay >= cost)
+				return false;
+			if (cost == 0)
+			{
+				_unit.Defend();
+				return true;
+			}
+			return MoveAndDefend(Reach.CanReach(building.Position) ? building.Position : TileTowards(building.Position));
+		}
+
+		/// <summary>
+		/// The free building that services the unit and costs it the least gas to get to, with
+		/// that cost, or null when it has too little gas for any.
+		/// </summary>
+		private (Building Building, int Cost) NearestRefuelling()
+		{
+			var tank = new MovementRange(_battlefield, _unit, _unit.Gas);
+			(Building Building, int Cost) nearest = (null, int.MaxValue);
+			foreach (var building in _battlefield.AllBuildings)
+				if (_unit.IsServicedBy(building) && (building.Position == _unit.Position || CanStopOn(building.Position))
+					&& tank.TryGetCost(building.Position, out var cost) && cost < nearest.Cost)
+					nearest = (building, cost);
+			return nearest;
 		}
 
 		/// <summary>Attacks the enemy with the best score, moving next to it first if needed.</summary>
@@ -205,17 +241,17 @@ namespace TBS.Core.Players
 		private static bool IsWorthAdvancingOn(Building headquarters) =>
 			headquarters.Player != null || headquarters.HomePlayer?.Defeated == false;
 
-		/// <summary>The furthest tile towards an enemy headquarters that the unit can stop on this turn, or null.</summary>
-		private Point? TileTowards(Point headquarters)
+		/// <summary>The furthest tile towards a destination (an enemy headquarters, say) that the unit can stop on this turn, or null.</summary>
+		private Point? TileTowards(Point destination)
 		{
 			// The search may go through enemies, so the AI still knows which way to head
 			// when they block the way; but the unit itself stops before the first one, as a
 			// player's unit must (#136).
 			return new AStar(_battlefield, _unit)
-				.FindPath(_unit.Position, headquarters, 0, true, true)
+				.FindPath(_unit.Position, destination, 0, true, true)
 				?.TakeWhile(n => !n.Occupied)
 				.LastOrDefault(n => n.DistanceTraveled <= _unit.MoveBudget
-					&& n.Position != headquarters && CanStopOn(n.Position))
+					&& n.Position != destination && CanStopOn(n.Position))
 				?.Position;
 		}
 
