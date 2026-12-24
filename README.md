@@ -50,4 +50,4 @@ You can replace the game's pictures with your own, without touching the game's f
 The [TBS wiki](https://github.com/EricSnow/tbs/wiki) has a page for every moderate or major update: what changed for players and in the code, newest first.
 
 ---
-Last update: 2026-12-23, [Buildings only make units that can stand there](https://github.com/EricSnow/tbs/wiki/Update-2026%E2%80%9012%E2%80%9023-Buildings-only-make-units-that-can-stand-there)
+Last update: 2026-12-24, [Tab selects the next unit that can still act](https://github.com/EricSnow/tbs/wiki/Update-2026%E2%80%9012%E2%80%9024-Tab-selects-the-next-unit-that-can-still-act)
