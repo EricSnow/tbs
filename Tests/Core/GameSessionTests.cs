@@ -354,6 +354,31 @@ namespace TBS.Tests.Core
 			Assert.AreEqual(1500, menu.Prices["Infantry"]);
 		}
 
+		/// <summary>A unit that can't stand there would be stuck, and used to crash the game (#173).</summary>
+		[TestMethod]
+		[DataRow(BuildingType.Factory, "Mountain", "Infantry,Mech,Cruise Missile")]
+		[DataRow(BuildingType.Port, "Beach", "Lander,Gunboat")]
+		public void MenuForTile_OffersOnlyUnitsThatCanStandThere(BuildingType type, string terrain, string units)
+		{
+			_red.Money = 100000;
+			_board.AddBuilding(type, _red, 2, 2);
+			_board.Set(2, 2, terrain);
+
+			var menu = _board.Session().MenuForTile(new Point(2, 2));
+
+			Assert.AreEqual(GameSession.ContextBuild, menu.Context);
+			CollectionAssert.AreEquivalent(units.Split(',').Append(GameSession.ActionCancel).ToArray(), menu.Actions.ToArray());
+		}
+
+		[TestMethod]
+		public void MenuForTile_APortOnPlains_EndTurn()
+		{
+			_board.AddBuilding(BuildingType.Port, _red, 2, 2);
+			_board.Set(2, 2, "Plains");
+
+			Assert.AreEqual(GameSession.ContextEndTurn, _board.Session().MenuForTile(new Point(2, 2)).Context, "it can't make ships there");
+		}
+
 		[TestMethod]
 		public void MenuForTile_OwnCity_EndTurn()
 		{

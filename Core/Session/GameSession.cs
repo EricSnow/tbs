@@ -348,7 +348,7 @@ namespace TBS.Core.Session
 			if (SelectedUnit == null && buildingUnder != null && unitUnder == null
 				&& buildingUnder.Player != null && buildingUnder.Player.Number == CurrentPlayerNumber)
 			{
-				var prices = Catalog.GetPrices(buildingUnder.Type);
+				var prices = Catalog.GetPrices(buildingUnder.Type, Battlefield.TerrainAt(tile));
 				if (prices.Count > 0)
 					return new ContextMenuRequest(ContextBuild, prices.Keys.Concat(new[] { ActionCancel }).ToList(), prices);
 				return Menu(ContextEndTurn, ActionEndTurn);

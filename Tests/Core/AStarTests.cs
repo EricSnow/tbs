@@ -31,6 +31,17 @@ namespace TBS.Tests.Core
 			Assert.IsNull(pf.FindPath(new Point(1, 1), new Point(1, 1)));
 		}
 
+		/// <summary>A map file can put a unit there (#173).</summary>
+		[TestMethod]
+		public void FindPath_FromTerrainTheUnitCantEnter_LeavesIt()
+		{
+			_board.Set(1, 1, "Sea");
+			var pf = new AStar(_board.Battlefield, _board.AddUnit("Tank", _red, 1, 1));
+
+			Assert.AreEqual(new Point(3, 1), pf.FindPath(new Point(1, 1), new Point(3, 1)).Last().Position);
+			Assert.IsNull(pf.FindPath(new Point(3, 1), new Point(1, 1)), "but it can't come back");
+		}
+
 		[TestMethod]
 		public void FindPath_OnPlains_IsAShortestPathWithoutTheStart()
 		{
