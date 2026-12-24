@@ -71,6 +71,17 @@ namespace TBS.Tests.Core.Simulation
 		}
 
 		[TestMethod]
+		public void NegativeGas_OnTheMapOrAboard()
+		{
+			SetGas(_infantry, -1);
+			SetGas(Aboard(_copter, "Infantry"), -2);
+
+			AssertBroken(
+				"Infantry of player 1 at (1, 1) has -1 gas.",
+				"Infantry of player 1 at (2, 1) has -2 gas.");
+		}
+
+		[TestMethod]
 		public void AUnitMissingFromItsPlayer()
 		{
 			_red.Units.Remove(_infantry);
@@ -171,6 +182,23 @@ namespace TBS.Tests.Core.Simulation
 		{
 			AssertBrokenAfter(() => _infantry.Move(new Point(5, 1), 0),
 				"Infantry of player 1 at (5, 1) could not go there from (1, 1).");
+		}
+
+		[TestMethod]
+		public void AUnitMovedFurtherThanItsGas()
+		{
+			SetGas(_infantry, 1);
+
+			AssertBrokenAfter(() => _infantry.Move(new Point(1, 3), 0),
+				"Infantry of player 1 at (1, 3) could not go there from (1, 1).");
+		}
+
+		[TestMethod]
+		public void AUnitMovedAsFarAsItsGas_BreaksNothing()
+		{
+			SetGas(_infantry, 2);
+
+			AssertBrokenAfter(() => _infantry.Move(new Point(1, 3), 2));
 		}
 
 		[TestMethod]
@@ -288,6 +316,8 @@ namespace TBS.Tests.Core.Simulation
 			unit.BoardAtStart(carrier);
 			return unit;
 		}
+
+		private static void SetGas(Unit unit, int gas) => unit.Restore(unit.Life, unit.Ammo, gas, unit.Moved, unit.Defending);
 
 		/// <summary>The list behind <see cref="Unit.Cargo"/>, to break it.</summary>
 		private static List<Unit> CargoOf(Unit carrier) => (List<Unit>)carrier.Cargo;
