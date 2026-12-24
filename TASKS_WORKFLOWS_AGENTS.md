@@ -1,37 +1,45 @@
-I'll check both kinds: the Claude scheduled tasks on your account, and any GitHub Actions workflows in the repo that run on a schedule.
+# Tasks, workflows and agents
 
-TBS has two Claude scheduled tasks and two GitHub schedules (one Actions workflow and Dependabot). Times are Pacific.
+What runs by itself for TBS: when, and what it does. Times are Pacific. [`AGENTS.md`](AGENTS.md) has the rules the agents follow; update both when one of them changes.
 
-**Claude scheduled tasks** (on your account; both send a push notification to the Claude app when a run finishes):
+| What | When | Where it is set up |
+|---|---|---|
+| [Issue worker](#issue-worker) | every 4 hours, at 20 past (00:20, 04:20...) | Claude scheduled task |
+| [Daily audit](#daily-audit) | every night, about 1:40am | Claude scheduled task |
+| [Issue refinement](#issue-refinement) | every morning, about 5:10am | Claude scheduled task |
+| [Build and test](#github-workflows) | every pull request, and every push to `master` | `.github/workflows/ci.yml` |
+| [Publish the wiki](#github-workflows) | pushes to `master` that change `wiki/` | `.github/workflows/wiki.yml` |
+| [Mutation testing](#github-workflows) | Saturdays at 3am, or by hand | `.github/workflows/mutation.yml` |
+| [Dependabot](#github-workflows) | weekly | `.github/dependabot.yml` |
 
-1. **TBS agent: work agent-ready issues**: every 4 hours at :20 past (00:20, 04:20, 08:20…).
-   - **Picks one issue per run:** first an `agent-needs-input` issue you've answered since its question, then one already `agent-work-in-progress`, then the oldest `agent-ready`.
-   - **Works it in steps:** it posts or adjusts a plan of about 30-minute steps, opens a draft PR, and does up to about four steps per run. After each step it pushes and ticks it off.
-   - **When finished:** it gets CI green, marks the PR ready for review and labels the issue `agent-work-done`.
-   - **When it needs you:** it posts questions, each with a recommended answer, and labels the issue `agent-needs-input`.
-   - **Never** merges, and never touches issues without an `agent-*` label.
-   - **Reports** in a session note on the issue and a status comment on #67.
-   - **Last run:** today at 4:20pm, which succeeded but found nothing to pick. Next: 8:20pm.
+## Claude scheduled tasks
+They run on the maintainer's Claude account, which gets a notification after each run. Each run also posts a comment on [#67 Agent status](https://github.com/EricSnow/tbs/issues/67). None of them ever merges.
 
-2. **TBS agent: daily audit**: every night at 1:41am.
-   - **Fixes a broken master.** If the last "Build and test" run on master is red, it fixes it on an `audit/fix-build-<date>` PR and marks it ready when green. It never merges.
-   - **Files up to 3 new issues** with evidence, a design, a plan, open questions and a size. Each gets the `audit` label and a Bug or Feature type, but no `agent-*` label, so you decide what to queue.
-   - **Has a daily focus:**
+### Issue worker
+Works the issues labelled `agent-ready`, one per run.
+* **Picks** an issue it asked about and has an answer to (`agent-needs-input`), or one it has started (`agent-work-in-progress`), or the oldest `agent-ready` one. It skips issues that are blocked by an open issue, and works sub-issues rather than their parent.
+* **Works in steps** of about 30 minutes, up to about four per run: it posts a plan, opens a draft pull request, and pushes and ticks off each step.
+* **When it is done,** CI is green, the pull request is ready for review, and the issue is labelled `agent-work-done`.
+* **When it needs a decision,** it asks on the issue, with a recommended answer to each question, and labels it `agent-needs-input`. Answer in a comment; the next run goes on from there.
 
-     | Mon | Tue | Wed | Thu | Fri | Sat | Sun |
-     |---|---|---|---|---|---|---|
-     | security and upgrades | bugs | tests | refactoring | performance | features | CI and docs |
+To queue an issue, label it `agent-ready`.
 
-   - **Avoids repeats:** it checks open and closed issues first, so it doesn't file duplicates or re-propose ideas you rejected.
-   - **Reports** in a "Daily audit" comment on #67.
-   - **Last run:** today at 1:41am, succeeded. Next: tonight at 1:41am.
+### Daily audit
+* **Fixes `master`** when its last build is red, in a pull request from an `audit/fix-build-<date>` branch.
+* **Files up to 3 new issues,** each with evidence, a design, a plan, open questions and a size. They get the `audit` label but no `agent-*` label, so a person decides what to queue.
+* **Looks at one thing a day:**
 
-**GitHub schedules** (in the repo itself):
+  | Mon | Tue | Wed | Thu | Fri | Sat | Sun |
+  |---|---|---|---|---|---|---|
+  | security and upgrades | bugs | tests | refactoring | performance | features | CI and docs |
 
-3. **Mutation testing** (`.github/workflows/mutation.yml`, #121): Saturdays at 3am, or by hand.
-   - It makes small changes to the code of `TBS.Core` and `TBS.AI`, checks that a test fails for each, and uploads the reports. It's a report only, so a low score fails nothing.
-   - **Last Saturday (19 December):** the `TBS.AI` part finished in about 11 minutes, but the `TBS.Core` part was cancelled after hitting the 60-minute time limit. So the scheduled run currently gives no Core report. A longer limit or splitting the Core run would fix that.
+### Issue refinement
+* **Merges duplicates:** it moves what is missing into the issue it keeps, and closes the other. A comment says what moved where.
+* **Splits issues that are too big** for one pull request into sub-issues, in order.
+* **Leaves alone** issues that are being worked on, and every pull request.
 
-4. **Dependabot** (`.github/dependabot.yml`, #104): weekly. It checks the GitHub Actions and NuGet packages TBS uses and opens a PR when one has an update; each PR still has to pass "Build and test". It hasn't opened any PRs yet, which suggests nothing needed updating.
-
-Two other workflows run on events rather than a schedule: **CI** ("Build and test", on every PR and every push to master) and **Publish wiki** (on pushes to master that change `wiki/`).
+## GitHub workflows
+* **Build and test** builds everything, runs the tests, and checks the coverage of the game logic and the update notes. See "Code coverage" in [`INSTALL.md`](INSTALL.md).
+* **Publish the wiki** copies `wiki/` to the [wiki](https://github.com/EricSnow/tbs/wiki). Edits made on the wiki website are overwritten.
+* **Mutation testing** makes small changes to `TBS.Core` and `TBS.AI` and checks that a test fails for each. It is a report: a low score fails nothing. See "Mutation testing" in [`INSTALL.md`](INSTALL.md).
+* **Dependabot** opens a pull request when a GitHub Action or NuGet package has an update.
