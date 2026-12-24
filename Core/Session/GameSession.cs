@@ -213,7 +213,7 @@ namespace TBS.Core.Session
 		/// </summary>
 		private MovementRange ReachOf(Unit unit)
 		{
-			return new MovementRange(Battlefield, unit, unit.MovingDistance);
+			return new MovementRange(Battlefield, unit, unit.MoveBudget);
 		}
 
 		/// <summary>
@@ -311,7 +311,7 @@ namespace TBS.Core.Session
 			if (MovePath.Count == 1)
 				return SelectedUnit.Position;
 			var before = MovePath[MovePath.Count - 2];
-			return before.DistanceTraveled <= SelectedUnit.MovingDistance && UnitAt(before.Position) == null
+			return before.DistanceTraveled <= SelectedUnit.MoveBudget && UnitAt(before.Position) == null
 				? before.Position
 				: null;
 		}
@@ -441,7 +441,7 @@ namespace TBS.Core.Session
 				var pf = new AStar(Battlefield, unit);
 				var nodes = pf.FindPath(MovePath.Last().Position, target, (int)MovePath.Last().DistanceTraveled);
 				while (nodes != null && nodes.Any() && MovePath.Any()
-					&& (nodes.Last().DistanceTraveled > unit.MovingDistance
+					&& (nodes.Last().DistanceTraveled > unit.MoveBudget
 					|| nodes.Count > 1 && nodes.Last().Occupied && nodes[nodes.Count - 2].Friendly
 					|| MovePath.Count > 0 && nodes.Last().Occupied && MovePath.Last().Friendly))
 				{
@@ -489,8 +489,8 @@ namespace TBS.Core.Session
 				var pf = new AStar(Battlefield, unit);
 				var nodes = pf.FindPath(init, target);
 				if (nodes != null && nodes.Any() &&
-					(nodes.Last().DistanceTraveled <= unit.MovingDistance
-					|| nodes.Count > 1 && nodes[nodes.Count - 2].DistanceTraveled <= unit.MovingDistance
+					(nodes.Last().DistanceTraveled <= unit.MoveBudget
+					|| nodes.Count > 1 && nodes[nodes.Count - 2].DistanceTraveled <= unit.MoveBudget
 					&& AvailableAttacks[nodes.Last().Position.Y, nodes.Last().Position.X] == 2))
 					MovePath = nodes;
 			}

@@ -97,7 +97,7 @@ namespace TBS.Tests.Core.Simulation
 		[TestMethod]
 		public void AUnitAboardElsewhere()
 		{
-			Aboard(_copter, "Infantry").Move(new Point(3, 1));
+			Aboard(_copter, "Infantry").Move(new Point(3, 1), 0);
 
 			AssertBroken("Infantry of player 1 at (3, 1) is aboard Transport Copter of player 1 at (2, 1), but not at its position.");
 		}
@@ -108,7 +108,7 @@ namespace TBS.Tests.Core.Simulation
 			// The copter forgets its passenger, which is back on the map but still has a carrier.
 			_board.Units.Add(Aboard(_copter, "Infantry"));
 			CargoOf(_copter).Clear();
-			_board.Units.Last().Move(new Point(3, 1));
+			_board.Units.Last().Move(new Point(3, 1), 0);
 
 			AssertBroken("Infantry of player 1 at (3, 1) is on the map and aboard Transport Copter of player 1 at (2, 1).");
 		}
@@ -169,7 +169,7 @@ namespace TBS.Tests.Core.Simulation
 		[TestMethod]
 		public void AUnitMovedTooFar()
 		{
-			AssertBrokenAfter(() => _infantry.Move(new Point(5, 1)),
+			AssertBrokenAfter(() => _infantry.Move(new Point(5, 1), 0),
 				"Infantry of player 1 at (5, 1) could not go there from (1, 1).");
 		}
 
@@ -181,7 +181,7 @@ namespace TBS.Tests.Core.Simulation
 			AssertBrokenAfter(() =>
 				{
 					_infantry.Moved = false;
-					_infantry.Move(new Point(1, 2));
+					_infantry.Move(new Point(1, 2), 0);
 				},
 				"Infantry of player 1 at (1, 2) could not go there from (1, 1).");
 		}
@@ -189,7 +189,7 @@ namespace TBS.Tests.Core.Simulation
 		[TestMethod]
 		public void AnotherPlayersUnitMoved()
 		{
-			AssertBrokenAfter(() => _blue.Units.Single().Move(new Point(7, 2)),
+			AssertBrokenAfter(() => _blue.Units.Single().Move(new Point(7, 2), 0),
 				"Tank of player 2 at (7, 2) could not go there from (7, 3).");
 		}
 
@@ -198,7 +198,7 @@ namespace TBS.Tests.Core.Simulation
 		{
 			AssertBrokenAfter(() =>
 				{
-					_infantry.Move(new Point(5, 1));
+					_infantry.Move(new Point(5, 1), 0);
 					_infantry.Die();
 					_board.Units.Remove(_infantry);
 				},
@@ -208,7 +208,7 @@ namespace TBS.Tests.Core.Simulation
 		[TestMethod]
 		public void AUnitBoardedACarrierOutOfReach()
 		{
-			_copter.Move(new Point(6, 1));
+			_copter.Move(new Point(6, 1), 0);
 
 			AssertBrokenAfter(BoardTheCopter, "Infantry of player 1 at (6, 1) could not go there from (1, 1).");
 		}
@@ -216,9 +216,9 @@ namespace TBS.Tests.Core.Simulation
 		[TestMethod]
 		public void MovingInRangeOrBoarding_BreaksNothing()
 		{
-			AssertBrokenAfter(() => _infantry.Move(new Point(1, 4)));
+			AssertBrokenAfter(() => _infantry.Move(new Point(1, 4), 0));
 			_infantry.Moved = false;
-			_copter.Move(new Point(2, 4));
+			_copter.Move(new Point(2, 4), 0);
 			AssertBrokenAfter(BoardTheCopter);
 		}
 
@@ -260,7 +260,7 @@ namespace TBS.Tests.Core.Simulation
 		{
 			_infantry.Moved = false;
 			var rules = new GameRules(new GameSession(_board.Players, _board.Terrains, _board.Buildings, _board.Units, _board.Catalog, 1, 1));
-			_infantry.Move(destination);
+			_infantry.Move(destination, 0);
 			CollectionAssert.AreEqual(problems, rules.BrokenBy(new AIStep(_infantry, path)).ToArray());
 		}
 
