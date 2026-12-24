@@ -139,8 +139,11 @@ namespace TBS.Tests
 			return unit;
 		}
 
+		/// <summary>Adds a building. A port gets terrain that ships and other units can enter, as on the bundled maps.</summary>
 		public Building AddBuilding(BuildingType type, Player player, int x, int y)
 		{
+			if (type == BuildingType.Port)
+				Set(x, y, "BridgeSea");
 			var building = new Building(type, player, new Point(x, y));
 			Buildings[y, x] = building;
 			return building;

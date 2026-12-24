@@ -624,6 +624,10 @@ or contains characters that can't be used in a file name.</value>
   <data name="MapCheck_NoneCanCapture" xml:space="preserve">
     <value>No allowed unit can capture: this map might not be winnable.</value>
   </data>
+  <data name="MapCheck_BuildingOnBadTerrain" xml:space="preserve">
+    <value>{0} at column {1}, row {2}: units that cannot stand on {3} can't be built there.</value>
+    <comment>{0} = building name, such as Port, {1}, {2} = tile position from 1, {3} = terrain name</comment>
+  </data>
   <data name="MapCheck_BuildingMakesNothing" xml:space="preserve">
     <value>{0}: nothing it makes is allowed.</value>
     <comment>{0} = building name, such as Factory</comment>

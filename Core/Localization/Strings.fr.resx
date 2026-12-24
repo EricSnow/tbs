@@ -548,6 +548,9 @@ ou contient des caractères interdits dans un nom de fichier.</value>
   <data name="MapCheck_NoneCanCapture" xml:space="preserve">
     <value>Aucune unité autorisée ne peut capturer : la carte n'est peut-être pas gagnable.</value>
   </data>
+  <data name="MapCheck_BuildingOnBadTerrain" xml:space="preserve">
+    <value>{0} en colonne {1}, ligne {2} : les unités qui ne peuvent pas se trouver sur {3} ne peuvent pas y être produites.</value>
+  </data>
   <data name="MapCheck_BuildingMakesNothing" xml:space="preserve">
     <value>{0} : rien de ce qui y est produit n'est autorisé.</value>
     <comment>{0} = building name, such as Factory</comment>

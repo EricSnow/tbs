@@ -135,6 +135,20 @@ namespace TBS.Tests.Core
 			Assert.IsFalse(result.Contains(occupied));
 		}
 
+		/// <summary>#173.</summary>
+		[TestMethod]
+		[DataRow(BuildingType.Port, "Plains")]
+		[DataRow(BuildingType.Factory, "Mountain")]
+		public void FreeProductionBuildings_LeavesOutOneWhereSomeOfItsUnitsCantStand(BuildingType type, string terrain)
+		{
+			_ai.Money = 100000;
+			_board.AddBuilding(type, _ai, 0, 0);
+			_board.Set(0, 0, terrain);
+
+			Assert.AreEqual(0, AIPurchasing.FreeProductionBuildings(_ai, _board.Battlefield, _board.Catalog).Count());
+			Assert.AreEqual(0, Buy().Count);
+		}
+
 		[TestMethod]
 		public void RequestFor_DescribesTheSituation()
 		{
