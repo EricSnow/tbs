@@ -106,15 +106,20 @@ namespace TBS.Tests.Core.Simulation
 
 		/// <summary>
 		/// Units that are somewhere they couldn't go. A unit that can't act (not its turn, or it
-		/// already moved) can only stay. One that boarded is on its carrier's tile, where it
-		/// couldn't have stopped otherwise. Units that left the game count too: they moved first.
+		/// already moved) can only stay. One that boarded is on its carrier's tile, and one that
+		/// merged (#151) on the tile of the unit it joined, where neither could have stopped
+		/// otherwise. Units that left the game count too: they moved first.
 		/// </summary>
 		private IEnumerable<string> Moves()
 		{
 			foreach (var (unit, reach) in _reach)
-				if (unit.Carrier != null ? !reach.CanReach(unit.Position) : !reach.CanStopOn(unit.Position))
+				if (Joined(unit) ? !reach.CanReach(unit.Position) : !reach.CanStopOn(unit.Position))
 					yield return $"{Name(unit)} could not go there from {At(reach.Start)}.";
 		}
+
+		/// <summary>Whether a unit boarded a carrier, or merged into another unit and left the game.</summary>
+		private bool Joined(Unit unit) =>
+			unit.Carrier != null || unit.Life > 0 && !unit.Player.Units.Contains(unit) && !unit.Player.Defeated;
 
 		/// <summary>What a list has too few or too many of, counting duplicates.</summary>
 		private static IEnumerable<string> Differences<T>(string list, IEnumerable<T> expected, IEnumerable<T> actual, Func<T, string> name)
