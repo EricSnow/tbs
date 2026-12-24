@@ -104,6 +104,12 @@ namespace TBS.UI.Layout
 			ClampCamera();
 		}
 
+		/// <summary>
+		/// Moves the camera so a world position is in the middle of the view (#152), as far as the
+		/// map's edges allow. A map that fits the view doesn't move.
+		/// </summary>
+		public void CentreOn(Vector2 world) => MoveCameraTo(world - VisibleSize.ToVector2() / 2);
+
 		private void ClampCamera()
 		{
 			_camera.X = MathHelper.Clamp(_camera.X, World.Left, World.Right - VisibleSize.X);
