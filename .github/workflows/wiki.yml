@@ -25,7 +25,23 @@ jobs:
         env:
           TOKEN: ${{ github.token }}
         run: |
-          git clone --depth 1 "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.wiki.git" wiki-repo
+          # GitHub is sometimes briefly unavailable (#160), and nothing runs this
+          # again until the next push that changes wiki/, so retry the network
+          # commands. A failed clone removes its folder, so it can simply rerun.
+          retry() {
+            for wait in 10 30 60 120; do
+              "$@" && return 0
+              echo "Failed; trying again in ${wait}s."
+              sleep "$wait"
+            done
+            "$@"
+          }
+          not_published() {
+            echo "::error title=Wiki not published::Cloning or pushing the wiki still failed after 5 attempts. Use Run workflow on the Wiki workflow's page to publish wiki/."
+            exit 1
+          }
+
+          retry git clone --depth 1 "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.wiki.git" wiki-repo || not_published
           rsync -a --delete --exclude .git wiki/ wiki-repo/
           cd wiki-repo
           git add -A
@@ -35,4 +51,4 @@ jobs:
           fi
           git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
             commit -m "Publish wiki/ from ${GITHUB_SHA::7}"
-          git push
+          retry git push || not_published
