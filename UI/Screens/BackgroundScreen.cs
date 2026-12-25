@@ -56,6 +56,18 @@ namespace TBS.UI.Screens
         }
 
 
+        /// <summary>
+        /// Loads the background in the new skin, then lets go of the old one.
+        /// </summary>
+        public override void ReloadArt()
+        {
+            var old = _art;
+            _art = null;
+            LoadContent();
+            old?.Dispose();
+        }
+
+
         #endregion
 
         #region Update and Draw

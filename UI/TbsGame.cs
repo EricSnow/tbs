@@ -1,5 +1,4 @@
 ﻿using System;
-using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
 using Microsoft.Extensions.Logging;
 using Microsoft.Xna.Framework;
@@ -35,12 +34,11 @@ namespace TBS.UI
 		private readonly ActiveSkin _skin;
 		private readonly ScreenManager _screenManager;
 
-		/// <summary>The pictures any screen may use, in the chosen skin. Ask again every time: another skin replaces them.</summary>
+		/// <summary>
+		/// The pictures any screen may use, in the chosen skin. Another skin replaces them,
+		/// so a screen that keeps one loads it again in <see cref="GameScreen.ReloadArt"/>.
+		/// </summary>
 		public ArtLibrary SharedArt { get; private set; }
-
-		// Shared pictures of skins chosen earlier. A screen may still be drawing them, and
-		// they are tiny, so they are kept until the game closes.
-		private readonly List<ArtLibrary> _previousSharedArt = new List<ArtLibrary>();
 
 		// By preloading any assets used by UI rendering, we avoid framerate glitches
 		// when they suddenly need to be loaded in the middle of a menu transition.
@@ -119,15 +117,18 @@ namespace TBS.UI
 		public ArtLibrary CreateArtLibrary() => new ArtLibrary(GraphicsDevice, Pictures, _skin.Files);
 
 		/// <summary>
-		/// Changes the skin (#139), for the screens opened from now on and the message boxes.
+		/// Changes the skin (#139) of every screen, straight away (#155). Called during an
+		/// update, so the old pictures are no longer drawn once the screens have reloaded.
 		/// </summary>
 		/// <param name="name">The skin's name, or <see cref="SkinStore.Default"/>.</param>
 		public void ChooseSkin(string name)
 		{
 			if (!_skin.Choose(name))
 				return;
-			_previousSharedArt.Add(SharedArt);
+			var previous = SharedArt;
 			SharedArt = CreateArtLibrary();
+			_screenManager.ReloadArt();
+			previous.Dispose();
 		}
 
 		/// <summary>
@@ -220,8 +221,6 @@ namespace TBS.UI
 		protected override void UnloadContent()
 		{
 			SharedArt?.Dispose();
-			foreach (var art in _previousSharedArt)
-				art.Dispose();
 		}
 
 		/// <summary>

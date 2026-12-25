@@ -114,6 +114,19 @@ namespace TBS.UI.ScreenManagement
         }
 
         /// <summary>
+        /// Has every screen, including those still closing, load its pictures again in
+        /// the skin just chosen (#155).
+        /// </summary>
+        public void ReloadArt()
+        {
+            // A copy, in case a screen opens another one meanwhile.
+            foreach (GameScreen screen in _screens.ToArray())
+            {
+                screen.ReloadArt();
+            }
+        }
+
+        /// <summary>
         /// Allows each screen to run logic.
         /// </summary>
         public override void Update(GameTime gameTime)
