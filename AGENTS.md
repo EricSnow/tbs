@@ -118,6 +118,7 @@ Keeps the open issues tidy. It writes no PR code and opens no branches; it may p
 - **Before "Ready for review",** CI must be green.
 - **Never get to green by cheating:** don't lower the coverage threshold, skip or delete tests, or exclude code from coverage. If a gate seems wrong, raise it with the requester.
 - **PR descriptions** say what changed for the player, what changed in code, and what still needs a manual check in the game.
+- **Dependabot** opens update PRs weekly (`.github/dependabot.yml`), with the MonoGame packages and tools in one PR and the Serilog and `Microsoft.Extensions` packages in another. The requester reviews and merges them; agents don't. A MonoGame update needs a run in the game before merging, because CI can't see the screen.
 
 ## How to work with the requester
 
