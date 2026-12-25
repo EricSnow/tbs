@@ -9,7 +9,7 @@ A skin replaces some or all of the game's pictures with your own. You can have s
 3. Delete the pictures you didn't change. The game's own are used for anything a skin leaves out, also when a later version of the game changes them.
 4. Back in **Options**, pick the skin under **Skin**, with Enter, a click, or the left and right arrow keys. **Default** is the game's own art.
 
-The skin is used as soon as you leave Options, everywhere: the main menu's background, the message boxes, and every game and map you open. After editing a picture of the skin you already use, start or load a game again to see it.
+The skin is used as soon as you leave Options, everywhere: on the main menu's background and in every game and map you open. After editing a picture of the skin you already use, start or load a game again to see it.
 
 You can also make the folder yourself. The smallest skin is one picture.
 
