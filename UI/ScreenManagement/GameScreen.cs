@@ -154,6 +154,12 @@ namespace TBS.UI.ScreenManagement
         /// </summary>
         public virtual void UnloadContent() { }
 
+        /// <summary>
+        /// Loads the screen's pictures again after the player chose another skin (#155).
+        /// Called between two frames; a screen that keeps no pictures has nothing to do.
+        /// </summary>
+        public virtual void ReloadArt() { }
+
         #endregion
 
         #region Update and Draw
