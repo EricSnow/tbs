@@ -61,12 +61,11 @@ dotnet run --project UI/TBS.UI.csproj
 1. **Plan on the issue first:** small, ordered steps of about 30 minutes, each with a done-check, posted as one task list (`- [ ]`) and ticked off as they land, so anyone can see where things stand and resume.
 2. **Open a draft PR early** linking the issue (`Fixes #N`, or `Part of #N` when the issue stays open). One issue per PR.
 3. **Commit and push early and often,** so work survives a session ending. At the end of a session, comment on the issue: done, next, open questions.
-4. **Write an update note** for moderate or major changes: what changed for players and in code. CI's **Check update notes** step checks that these agree:
-   - **The page:** `wiki/Update-YYYY‐MM‐DD-<Topic-with-hyphens>.md`. The date uses `‐` (U+2010), not `-`, which the wiki turns into spaces in titles. No colons (Windows file names).
-   - **The list:** the page at the top of the update notes in `wiki/Home.md`.
-   - **The README:** its `Last update:` line points at the page.
+4. **Write an update note** for moderate or major changes: what changed for players and in code, as one page, `wiki/Update-YYYY‐MM‐DD-<Topic-with-hyphens>.md`, whose first line is `_Update YYYY-MM-DD: <Title>_`. CI's **Check update notes** step checks both:
+   - **The name:** the date uses `‐` (U+2010), not `-`, which the wiki turns into spaces in titles. No colons (Windows file names).
+   - **The first line:** the same date, with `-`, and the title the wiki's list shows.
 
-   A workflow publishes `wiki/` when it reaches `master`; edits on the wiki website are overwritten.
+   Don't edit the list in `wiki/Home.md` or the README: the **Wiki** workflow builds the list from the pages when it publishes `wiki/` on `master` (pull requests show it in that workflow's log). Edits on the wiki website are overwritten.
 
 ## Unattended runs
 
