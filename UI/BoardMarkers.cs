@@ -1,4 +1,7 @@
 ﻿using System;
+using System.Collections.Generic;
+using System.Linq;
+using TBS.Core.Pathfinding;
 using TBS.Core.Session;
 
 namespace TBS.UI
@@ -6,7 +9,7 @@ namespace TBS.UI
 	/// <summary>
 	/// What the battle map shows on each tile (#168): the selected unit's moves and the enemies
 	/// it can attack, the range shown by a right click, and the ranges of the unit under the
-	/// cursor. The screen draws what this says.
+	/// cursor, and the path previewed to the cursor. The screen draws what this says.
 	/// </summary>
 	internal sealed class BoardMarkers
 	{
@@ -37,6 +40,26 @@ namespace TBS.UI
 				markers |= TileMarkers.Attack;
 			return markers;
 		}
+
+		/// <summary>
+		/// The steps of the previewed path to label, in order; none when no path is shown. A path
+		/// onto an enemy is shown only for a unit that attacks after moving: the others fire from
+		/// where they stand. Steps the unit can neither move to nor attack are left out.
+		/// </summary>
+		public IReadOnlyList<PathLabel> PathLabels()
+		{
+			var path = _session.MovePath;
+			var unit = _session.SelectedUnit;
+			if (path == null || unit == null || !(path.Any() && !path.Last().Occupied || unit.CanMoveAndAttack()))
+				return [];
+			return path
+				.Where(s => _session.AvailableMoves[s.Position.Y, s.Position.X] || _session.AvailableAttacks[s.Position.Y, s.Position.X] == 2)
+				.Select(s => new PathLabel(s.Position, s.DistanceTraveled, KindOf(s)))
+				.ToList();
+		}
+
+		private static PathLabelKind KindOf(PathStep step) =>
+			step.Friendly ? PathLabelKind.Friend : step.Occupied ? PathLabelKind.Enemy : PathLabelKind.Free;
 
 		/// <summary>A unit that has moved has no moves left to show.</summary>
 		private bool SelectedUnitMovesTo(int x, int y) =>

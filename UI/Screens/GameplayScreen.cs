@@ -392,23 +392,19 @@ namespace TBS.UI.Screens
 						_attack.Draw(spriteBatch, 0.81f, at);
 				}
 
-			// Draw current moving path
-			if (_session.MovePath != null && _session.SelectedUnit != null && (_session.MovePath.Any() && !_session.MovePath.Last().Occupied || _session.SelectedUnit.CanMoveAndAttack()))
-				foreach (var n in _session.MovePath.Where(n => _session.AvailableMoves[n.Position.Y, n.Position.X] || _session.AvailableAttacks[n.Position.Y, n.Position.X] == 2))
+			// The path to the cursor, each step numbered with the distance travelled
+			foreach (var label in _markers.PathLabels())
+			{
+				var at = new Vector2(_gridWidth * label.Position.X, _gridHeight * label.Position.Y);
+				var colour = label.Kind switch
 				{
-					spriteBatch.DrawString(_fontPopup, "" + n.DistanceTraveled,
-						new Vector2(
-							_gridWidth * n.Position.X,
-							_gridHeight * n.Position.Y),
-							n.Friendly ? Color.Green : (n.Occupied ? Color.Black : Color.White),
-							0f, Vector2.Zero, 1.0f, SpriteEffects.None, 1.0f);
-					_attack.Draw(
-						spriteBatch,
-						0.82f,
-						new Vector2(
-							_gridWidth * n.Position.X,
-							_gridHeight * n.Position.Y));
-				}
+					PathLabelKind.Friend => Color.Green,
+					PathLabelKind.Enemy => Color.Black,
+					_ => Color.White,
+				};
+				spriteBatch.DrawString(_fontPopup, "" + label.Distance, at, colour, 0f, Vector2.Zero, 1.0f, SpriteEffects.None, 1.0f);
+				_attack.Draw(spriteBatch, 0.82f, at);
+			}
 
 			BoardRenderer.DrawBuildings(spriteBatch, _session.Buildings, _texturesBuildings, _capturing, _gridWidth, _gridHeight);
 
