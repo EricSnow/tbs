@@ -33,6 +33,22 @@ namespace TBS.Tests.Core
 		private Unit CarrierInReach(Unit unit) => AITransport.CarrierInReach(
 			unit, new MovementRange(_board.Battlefield, unit, unit.MovingDistance), _board.Units);
 
+		/// <summary>Makes whole columns of the board, from x to x, one terrain: Sea unless said otherwise.</summary>
+		private void Columns(int fromX, int toX, string terrain = "Sea")
+		{
+			for (var x = fromX; x <= toX; ++x)
+				for (var y = 0; y < 5; ++y)
+					_board.Set(x, y, terrain);
+		}
+
+		/// <summary>Starts another AI turn: every unit can move again.</summary>
+		private void NextTurn()
+		{
+			foreach (var unit in _board.Units.Concat(_board.Units.SelectMany(u => u.Cargo)).ToList())
+				unit.Moved = false;
+			Think();
+		}
+
 		// ----- Who wants a lift
 
 		[TestMethod]
@@ -264,6 +280,63 @@ namespace TBS.Tests.Core
 			_ai.Money = 50000;
 
 			Assert.IsNull(AITransport.BuyCarrier(_ai, _board.Battlefield, _board.Catalog));
+		}
+
+		// ----- Across water (#165)
+
+		[TestMethod]
+		public void Think_UnitsWaitingAcrossWideWater_BuysACarrierThatCanCrossIt()
+		{
+			// Sea 3 tiles wide with a beach on the far side; a Recon from the Factory
+			// is cheaper but can't cross, a Lander from the Port can.
+			Columns(3, 5);
+			Columns(6, 6, "Beach");
+			_board.AddBuilding(BuildingType.City, null, 9, 0);
+			_board.AddBuilding(BuildingType.Factory, _ai, 1, 4);
+			_board.AddBuilding(BuildingType.Port, _ai, 2, 4);
+			var infantry = _board.AddUnit("Infantry", _ai, 0, 0);
+			infantry.Moved = true;
+			_ai.Money = 10000;
+
+			Think();
+
+			Assert.IsTrue(_ai.Units.Any(u => u.Type == "Lander"), "only a Lander can take the Infantry across");
+			Assert.IsFalse(_ai.Units.Any(u => u.Type == "Recon"), "a Recon can't take it anywhere");
+		}
+
+		[TestMethod]
+		public void Think_ALoadedLandCarrierFacingWideWater_DoesNotDropAndBoardTheSameUnitsAgain()
+		{
+			// The city is 3 tiles from the Recon's shore, close enough to drop, but
+			// across 2 tiles of sea: a drop can only land back on this shore.
+			Columns(3, 4);
+			_board.AddBuilding(BuildingType.City, null, 5, 0);
+			var recon = _board.AddUnit("Recon", _ai, 2, 0);
+			var infantry = _board.AddUnit("Infantry", _ai, 2, 0);
+			AITransport.Board(infantry, recon, _board.Units);
+
+			NextTurn();
+			NextTurn();
+
+			Assert.IsNull(infantry.Carrier, "it got off, or never got back on, a carrier that can't cross");
+		}
+
+		[TestMethod]
+		public void Think_AnEmptyLander_WaitsWhereTheUnitCanBoardIt()
+		{
+			// The only tile on this shore that both the Infantry and the Lander can
+			// enter is the beach at (3, 0); the sea next to the Infantry is nearer.
+			Columns(3, 5);
+			_board.Set(3, 0, "Beach");
+			Columns(6, 6, "Beach");
+			_board.AddBuilding(BuildingType.City, null, 9, 0);
+			var infantry = _board.AddUnit("Infantry", _ai, 2, 2);
+			infantry.Moved = true;
+			var lander = _board.AddUnit("Lander", _ai, 4, 2);
+
+			Think();
+
+			Assert.AreEqual(new Point(3, 0), lander.Position);
 		}
 
 		// ----- Defending (#51)
