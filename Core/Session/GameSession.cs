@@ -173,6 +173,16 @@ namespace TBS.Core.Session
 		}
 
 		/// <summary>
+		/// The current player's units on the map that haven't moved yet (#152), in the order of
+		/// <see cref="Units"/>. Empty during an AI's turn and once the game is over, when the
+		/// player has nothing left to order.
+		/// </summary>
+		public IReadOnlyList<Unit> ReadyUnits =>
+			IsGameOver || IsAITurn
+				? Array.Empty<Unit>()
+				: Units.Where(unit => !unit.Moved && unit.Player.Number == CurrentPlayerNumber).ToList();
+
+		/// <summary>
 		/// Selects a unit and works out where it can move and what it can attack.
 		/// </summary>
 		public void Select(Unit unit)
