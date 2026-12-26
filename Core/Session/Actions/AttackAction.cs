@@ -24,7 +24,7 @@ namespace TBS.Core.Session.Actions
 			var unit = context.Unit;
 			var target = context.UnitUnder;
 			if (context.Menu == GameSession.ContextDirectAttack)
-				unit.Move(session.TileToAttackFrom(context.Tile));
+				unit.MoveTo(session.TileToAttackFrom(context.Tile), session.Battlefield);
 			unit.Moved = true;
 			if (target != null)
 			{

@@ -26,7 +26,7 @@ namespace TBS.Tests.Core
 		{
 			var unit = _board.AddUnit("Infantry", _red, 0, 0);
 
-			unit.Move(new Point(2, 1));
+			unit.Move(new Point(2, 1), 0);
 
 			Assert.AreEqual(new Point(2, 1), unit.Position);
 			Assert.IsTrue(unit.Moved);
@@ -38,7 +38,7 @@ namespace TBS.Tests.Core
 			var unit = _board.AddUnit("Infantry", _red, 0, 0);
 			unit.Moved = true;
 
-			unit.Move(new Point(2, 1));
+			unit.Move(new Point(2, 1), 0);
 
 			Assert.AreEqual(Point.Zero, unit.Position);
 		}

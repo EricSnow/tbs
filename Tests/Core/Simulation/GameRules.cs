@@ -19,18 +19,21 @@ namespace TBS.Tests.Core.Simulation
 	{
 		private readonly GameSession _session;
 
-		/// <summary>Where each unit on the map was before the action, and what it could reach.</summary>
+		/// <summary>
+		/// Where each unit on the map was before the action, and what it could reach with the
+		/// gas it had (#151).
+		/// </summary>
 		private readonly Dictionary<Unit, MovementRange> _reach;
 
 		public GameRules(GameSession session)
 		{
 			_session = session;
-			_reach = session.Units.ToDictionary(u => u, u => new MovementRange(session.Battlefield, u, CanAct(u) ? u.MovingDistance : 0));
+			_reach = session.Units.ToDictionary(u => u, u => new MovementRange(session.Battlefield, u, CanAct(u) ? u.MoveBudget : 0));
 		}
 
 		/// <summary>Every rule the game breaks now, one line each; empty when all is well.</summary>
 		public IReadOnlyList<string> Broken() =>
-			OnTheMap().Concat(Life()).Concat(UnitLists()).Concat(Cargo()).Concat(BuildingLists()).Concat(PlayerStates()).Concat(Moves()).ToList();
+			OnTheMap().Concat(Life()).Concat(Gas()).Concat(UnitLists()).Concat(Cargo()).Concat(BuildingLists()).Concat(PlayerStates()).Concat(Moves()).ToList();
 
 		/// <summary>
 		/// What is wrong with the way an AI unit went (#148): it goes from tile to tile next to
@@ -63,6 +66,10 @@ namespace TBS.Tests.Core.Simulation
 
 		private IEnumerable<string> Life() =>
 			_session.Units.Where(u => u.Life < 1 || u.Life > Unit.MaxLife).Select(u => $"{Name(u)} has {u.Life} life.");
+
+		/// <summary>Gas never goes below 0 (#151), on the map or aboard a carrier.</summary>
+		private IEnumerable<string> Gas() =>
+			_session.Units.Concat(_session.Units.SelectMany(u => u.Cargo)).Where(u => u.Gas < 0).Select(u => $"{Name(u)} has {u.Gas} gas.");
 
 		private IEnumerable<string> UnitLists()
 		{
@@ -106,15 +113,20 @@ namespace TBS.Tests.Core.Simulation
 
 		/// <summary>
 		/// Units that are somewhere they couldn't go. A unit that can't act (not its turn, or it
-		/// already moved) can only stay. One that boarded is on its carrier's tile, where it
-		/// couldn't have stopped otherwise. Units that left the game count too: they moved first.
+		/// already moved) can only stay. One that boarded is on its carrier's tile, and one that
+		/// merged (#151) on the tile of the unit it joined, where neither could have stopped
+		/// otherwise. Units that left the game count too: they moved first.
 		/// </summary>
 		private IEnumerable<string> Moves()
 		{
 			foreach (var (unit, reach) in _reach)
-				if (unit.Carrier != null ? !reach.CanReach(unit.Position) : !reach.CanStopOn(unit.Position))
+				if (Joined(unit) ? !reach.CanReach(unit.Position) : !reach.CanStopOn(unit.Position))
 					yield return $"{Name(unit)} could not go there from {At(reach.Start)}.";
 		}
+
+		/// <summary>Whether a unit boarded a carrier, or merged into another unit and left the game.</summary>
+		private bool Joined(Unit unit) =>
+			unit.Carrier != null || unit.Life > 0 && !unit.Player.Units.Contains(unit) && !unit.Player.Defeated;
 
 		/// <summary>What a list has too few or too many of, counting duplicates.</summary>
 		private static IEnumerable<string> Differences<T>(string list, IEnumerable<T> expected, IEnumerable<T> actual, Func<T, string> name)

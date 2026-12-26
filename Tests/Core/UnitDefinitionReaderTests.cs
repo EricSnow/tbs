@@ -65,6 +65,7 @@ namespace TBS.Tests.Core
 			Assert.IsFalse(mech.DestroyedAfterAttacking);
 			Assert.IsFalse(mech.DestroyedWhenAttacked);
 			Assert.IsFalse(mech.ResuppliesAdjacent);
+			Assert.AreEqual(0, mech.GasPerDay);
 		}
 
 		[TestMethod]
@@ -95,6 +96,12 @@ namespace TBS.Tests.Core
 		public void ReadsResuppliesAdjacent()
 		{
 			Assert.IsTrue(Read(MechWith("resuppliesAdjacent", "true")).ResuppliesAdjacent);
+		}
+
+		[TestMethod]
+		public void ReadsGasPerDay()
+		{
+			Assert.AreEqual(5, Read(MechWith("gasPerDay", "5")).GasPerDay);
 		}
 
 		[TestMethod]
@@ -145,6 +152,7 @@ namespace TBS.Tests.Core
 		[DataRow("carrySize", "0", "1 or more")]
 		[DataRow("carrySize", "\"big\"", "a whole number")]
 		[DataRow("carryCapacity", "-1", "0 or more")]
+		[DataRow("gasPerDay", "-1", "0 or more")]
 		[DataRow("canCarry", "\"Bike\"", "a list of unit names, such as [ \"Infantry\", \"Mech\" ]")]
 		[DataRow("canCarry", "[1]", "a list of unit names, such as [ \"Infantry\", \"Mech\" ]")]
 		public void AWrongValue_IsReportedWithWhatItMustBe(string property, string json, string expected)
@@ -229,6 +237,17 @@ namespace TBS.Tests.Core
 				.ToList();
 
 			CollectionAssert.AreEqual(new[] { "Rig" }, suppliers);
+		}
+
+		[TestMethod]
+		public void BundledUnits_OnlyAircraftUseGasEveryDay()
+		{
+			var units = TestData.UnitsJson()
+				.Where(u => u.Value["gasPerDay"] != null)
+				.ToDictionary(u => u.Key, u => (string)u.Value["unitType"]);
+
+			CollectionAssert.AreEquivalent(new[] { "Battle Copter", "Transport Copter", "Seaplane", "Duster", "Fighter", "Bomber" }, units.Keys);
+			CollectionAssert.AreEquivalent(new[] { "Helicopter", "Air" }, units.Values.Distinct().ToList());
 		}
 
 		[TestMethod]
