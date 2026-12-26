@@ -279,24 +279,21 @@ namespace TBS.UI.Screens
 		/// </summary>
 		internal void Save(PlayerIndex playerIndex)
 		{
-			var problems = MapChecks.Check(_document, _terrains);
-			var errors = problems.Where(p => p.Severity == MapProblemSeverity.Error).Select(p => p.Message).ToList();
-			if (errors.Count > 0)
+			var (outcome, message) = EditorSaving.Check(MapChecks.Check(_document, _terrains));
+			switch (outcome)
 			{
-				ScreenManager.AddScreen(new MessageBoxScreen(Strings.Editor_CannotSave + "\n" + string.Join("\n", errors), false), playerIndex);
-				return;
+				case EditorSaveOutcome.Blocked:
+					ScreenManager.AddScreen(new MessageBoxScreen(message, false), playerIndex);
+					break;
+				case EditorSaveOutcome.Confirm:
+					var confirm = new MessageBoxScreen(message);
+					confirm.Accepted += (sender, e) => WriteMap(e.PlayerIndex);
+					ScreenManager.AddScreen(confirm, playerIndex);
+					break;
+				default:
+					WriteMap(playerIndex);
+					break;
 			}
-
-			var warnings = problems.Where(p => p.Severity == MapProblemSeverity.Warning).Select(p => p.Message).ToList();
-			if (warnings.Count == 0)
-			{
-				WriteMap(playerIndex);
-				return;
-			}
-
-			var confirm = new MessageBoxScreen(string.Join("\n", warnings) + "\n" + Strings.Editor_SaveAnyway);
-			confirm.Accepted += (sender, e) => WriteMap(e.PlayerIndex);
-			ScreenManager.AddScreen(confirm, playerIndex);
 		}
 
 		private void WriteMap(PlayerIndex playerIndex)
