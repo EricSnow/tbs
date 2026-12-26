@@ -76,7 +76,7 @@ namespace TBS.Tests.AI
 		[TestMethod]
 		public void AnAttackThatDoesNothing_IsRefused()
 		{
-			Assert.IsFalse(Decide(On(Tank, dealt: 0)).HasAction, "a score of 0 is under the minimum of 1");
+			Assert.IsFalse(Decide(On(Tank, dealt: 0)).HasAction, "it gains nothing");
 		}
 
 		[TestMethod]
@@ -167,13 +167,14 @@ namespace TBS.Tests.AI
 		}
 
 		[TestMethod]
-		public void MinimumScore()
+		public void MinimumGain()
 		{
-			var attack = On(Tank, dealt: 10);
+			var attack = On(Tank, dealt: 10); // 10% of 7,000: a gain of 700
 
-			Assert.IsFalse(Decide(AttackSettings.BuiltIn with { MinimumScore = 10L * Tank + 1 }, attack).HasAction);
-			Assert.IsTrue(Decide(AttackSettings.BuiltIn with { MinimumScore = 10L * Tank }, attack).HasAction);
-			Assert.IsTrue(Decide(AttackSettings.BuiltIn with { MinimumScore = long.MaxValue },
+			Assert.IsFalse(Decide(AttackSettings.BuiltIn with { MinimumGain = 700 }, attack).HasAction);
+			Assert.IsTrue(Decide(AttackSettings.BuiltIn with { MinimumGain = 699 }, attack).HasAction);
+			Assert.IsTrue(Decide(AttackSettings.BuiltIn with { MinimumGain = -700 }, On(Tank, dealt: 10, taken: 19)).HasAction, "a loss of 630 is allowed");
+			Assert.IsTrue(Decide(AttackSettings.BuiltIn with { MinimumGain = int.MaxValue },
 				new AttackOption(10, 100, 100, Infantry, Tank) { TargetOnOwnHeadquarters = true }).HasAction,
 				"defending the headquarters needs no minimum");
 		}

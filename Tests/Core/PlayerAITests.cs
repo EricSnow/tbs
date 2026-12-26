@@ -243,7 +243,9 @@ namespace TBS.Tests.Core
 			_board.AddUnit("Tank", _human, 1, 0);
 			var victim = _board.AddUnit("Infantry", _human, 3, 3);
 			victim.Life = 10;
-			_board.AddUnit("Artillery", _ai, 3, 1); // 2 tiles from the victim
+			// 2 tiles from the victim, and too far from the tank: 63% of a Tank is worth more
+			// than finishing off 10% of an Infantry (#176).
+			_board.AddUnit("Artillery", _ai, 5, 3);
 
 			Think();
 
@@ -253,9 +255,11 @@ namespace TBS.Tests.Core
 		[TestMethod]
 		public void Think_AttackerKilledByTheCounterattack_IsRemoved()
 		{
+			// A trade this bad is only worth it to keep the enemy off the headquarters (#176).
+			_board.AddBuilding(BuildingType.Headquarter, _ai, 1, 0);
 			var infantry = _board.AddUnit("Infantry", _ai, 0, 0);
 			_board.AddUnit("Infantry", _human, 1, 0);
-			infantry.Life = 30; // deals 16 damage, then takes 49 back
+			infantry.Life = 30; // deals 9 damage, then takes 53 back
 
 			Think();
 

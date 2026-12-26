@@ -14,7 +14,11 @@
 		/// </summary>
 		public int DestroyBonus { get; init; } = 20;
 
-		/// <summary>The lowest score worth attacking for; 1 means any attack that gains more than it costs.</summary>
-		public long MinimumScore { get; init; } = 1;
+		/// <summary>
+		/// What an attack must gain, in money, before the AI makes it: the value it destroys
+		/// less the value it loses must be more than this. 0 means any attack that gains more
+		/// than it costs.
+		/// </summary>
+		public int MinimumGain { get; init; }
 	}
 }

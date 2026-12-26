@@ -13,8 +13,9 @@ namespace TBS.AI
 	/// score leaves out the cost.</item>
 	/// <item>Otherwise the score is the damage done × the target's price, less the damage taken
 	/// × the attacker's price, plus <see cref="AttackSettings.DestroyBonus"/>% of the target's
-	/// price when the attack destroys it. The AI attacks only with a score of
-	/// <see cref="AttackSettings.MinimumScore"/> or more.</item>
+	/// price when the attack destroys it. Life is out of 100, so the score is 100 times the
+	/// money gained. The AI attacks only when it gains more than
+	/// <see cref="AttackSettings.MinimumGain"/>.</item>
 	/// <item>A unit its own attack destroys (the Cruise Missile) keeps its own rule: it scores
 	/// the value it destroys, and attacks only a target worth at least half its own price,
 	/// for a value of at least <see cref="MissileMinimumValue"/>, so it isn't wasted.</item>
@@ -90,6 +91,6 @@ namespace TBS.AI
 		private bool IsWorthIt(AttackOption option, long score) =>
 			option.AttackerDestroyed
 				? option.TargetPrice * 2L >= option.AttackerPrice && score >= MissileMinimumValue
-				: score >= Settings.MinimumScore;
+				: score > Settings.MinimumGain * 100L;
 	}
 }

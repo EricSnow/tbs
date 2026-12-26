@@ -9,9 +9,8 @@ namespace TBS.AI
 	/// <summary>
 	/// Reads <see cref="PurchaseSettings"/> from JSON (#31), such as the game's
 	/// <c>Content/AI/Purchase.json</c>. The format is described in
-	/// <c>AI_SETTINGS.md</c>. People edit these files by hand, so comments and trailing
-	/// commas are allowed, names of categories ignore case, a missing value keeps
-	/// the built-in one, and every mistake is reported with where it is.
+	/// <c>AI_SETTINGS.md</c>. Names of categories ignore case; the rest is as in
+	/// <see cref="SettingsJson"/>.
 	/// </summary>
 	internal static class PurchaseSettingsReader
 	{
@@ -26,58 +25,19 @@ namespace TBS.AI
 		/// <exception cref="InvalidDataException">The text isn't valid JSON or valid settings; the message says why and where.</exception>
 		public static PurchaseSettings Parse(string json)
 		{
-			if (json == null)
-				throw new ArgumentNullException(nameof(json));
-
-			JsonDocument document;
-			try
+			using var document = SettingsJson.Open(json, Properties, "{ \"getAheadBy\": 1 }");
+			var root = document.RootElement;
+			var settings = PurchaseSettings.BuiltIn;
+			return settings with
 			{
-				document = JsonDocument.Parse(json, new JsonDocumentOptions { AllowTrailingCommas = true, CommentHandling = JsonCommentHandling.Skip });
-			}
-			catch (JsonException ex)
-			{
-				throw new InvalidDataException("This isn't valid JSON: " + ex.Message, ex);
-			}
-
-			using (document)
-			{
-				var root = document.RootElement;
-				if (root.ValueKind != JsonValueKind.Object)
-					throw new InvalidDataException("The file must be an object, such as { \"getAheadBy\": 1 }.");
-				foreach (var property in root.EnumerateObject())
-					if (!Properties.Contains(property.Name, StringComparer.Ordinal))
-						throw new InvalidDataException("The file has an unknown setting \"" + property.Name + "\". Use " + List(Properties) + ".");
-
-				var settings = PurchaseSettings.BuiltIn;
-				return settings with
-				{
-					BuyCaptureUnits = ReadBool(root, "buyCaptureUnits", settings.BuyCaptureUnits),
-					BuyMostExpensiveWhenAffordable = ReadBool(root, "buyMostExpensiveWhenAffordable", settings.BuyMostExpensiveWhenAffordable),
-					GetAheadWhenBehindBy = ReadNumber(root, "getAheadWhenBehindBy", 1, settings.GetAheadWhenBehindBy),
-					GetAheadBy = ReadNumber(root, "getAheadBy", 0, settings.GetAheadBy),
-					ShareMoney = ReadBool(root, "shareMoney", settings.ShareMoney),
-					TieOrder = ReadTieOrder(root, settings.TieOrder),
-					Fallback = ReadFallback(root, settings.Fallback),
-				};
-			}
-		}
-
-		private static bool ReadBool(JsonElement root, string name, bool builtIn)
-		{
-			if (!root.TryGetProperty(name, out var value))
-				return builtIn;
-			if (value.ValueKind != JsonValueKind.True && value.ValueKind != JsonValueKind.False)
-				throw new InvalidDataException("\"" + name + "\" must be true or false, not " + value.GetRawText() + ".");
-			return value.GetBoolean();
-		}
-
-		private static int ReadNumber(JsonElement root, string name, int least, int builtIn)
-		{
-			if (!root.TryGetProperty(name, out var value))
-				return builtIn;
-			if (value.ValueKind != JsonValueKind.Number || !value.TryGetInt32(out var number) || number < least || number > Most)
-				throw new InvalidDataException("\"" + name + "\" must be a whole number from " + least + " to " + Most + ", not " + value.GetRawText() + ".");
-			return number;
+				BuyCaptureUnits = SettingsJson.ReadBool(root, "buyCaptureUnits", settings.BuyCaptureUnits),
+				BuyMostExpensiveWhenAffordable = SettingsJson.ReadBool(root, "buyMostExpensiveWhenAffordable", settings.BuyMostExpensiveWhenAffordable),
+				GetAheadWhenBehindBy = SettingsJson.ReadNumber(root, "getAheadWhenBehindBy", 1, Most, settings.GetAheadWhenBehindBy),
+				GetAheadBy = SettingsJson.ReadNumber(root, "getAheadBy", 0, Most, settings.GetAheadBy),
+				ShareMoney = SettingsJson.ReadBool(root, "shareMoney", settings.ShareMoney),
+				TieOrder = ReadTieOrder(root, settings.TieOrder),
+				Fallback = ReadFallback(root, settings.Fallback),
+			};
 		}
 
 		private static IReadOnlyList<UnitCategory> ReadTieOrder(JsonElement root, IReadOnlyList<UnitCategory> builtIn)
@@ -117,12 +77,9 @@ namespace TBS.AI
 				var text = item.ValueKind == JsonValueKind.String ? item.GetString() : null;
 				var match = names.FirstOrDefault(n => string.Equals(n, text, StringComparison.OrdinalIgnoreCase));
 				if (match == null)
-					throw new InvalidDataException("\"" + name + "\", item " + (i + 1) + ": " + item.GetRawText() + " isn't a " + what + ". Use " + List(names) + ".");
+					throw new InvalidDataException("\"" + name + "\", item " + (i + 1) + ": " + item.GetRawText() + " isn't a " + what + ". Use " + SettingsJson.List(names) + ".");
 				return Enum.Parse<T>(match);
 			}).ToList();
 		}
-
-		private static string List(IReadOnlyList<string> names) =>
-			string.Join(", ", names.Take(names.Count - 1)) + " or " + names[names.Count - 1];
 	}
 }

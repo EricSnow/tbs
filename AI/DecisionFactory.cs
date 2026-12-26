@@ -45,7 +45,7 @@ namespace TBS.AI
 		/// </summary>
 		/// <param name="readSettings">
 		/// Gives the text of a decision's settings file from the decision's name (such
-		/// as <see cref="PurchaseDecision.DecisionName"/>), or null when it has none. It
+		/// as <see cref="PurchaseDecision.DecisionName"/> or <see cref="AttackDecision.DecisionName"/>), or null when it has none. It
 		/// may throw <see cref="IOException"/> or <see cref="UnauthorizedAccessException"/>.
 		/// </param>
 		/// <param name="logging">
@@ -58,21 +58,27 @@ namespace TBS.AI
 				throw new ArgumentNullException(nameof(readSettings));
 
 			var factory = CreateDefault(logging);
-			var name = PurchaseDecision.DecisionName;
+			factory.ReadSettings(readSettings, PurchaseDecision.DecisionName, text => factory.RegisterPurchase(PurchaseSettingsReader.Parse(text)));
+			factory.ReadSettings(readSettings, AttackDecision.DecisionName, text => factory.RegisterAttack(AttackSettingsReader.Parse(text)));
+			return factory;
+		}
+
+		/// <summary>
+		/// Registers a decision with the settings in its file, if it has one; a file that can't
+		/// be used goes in <see cref="Problems"/> and the built-in settings stay.
+		/// </summary>
+		private void ReadSettings(Func<string, string> readSettings, string name, Action<string> register)
+		{
 			try
 			{
 				var text = readSettings(name);
 				if (text != null)
-				{
-					var settings = PurchaseSettingsReader.Parse(text);
-					factory.RegisterPurchase(settings);
-				}
+					register(text);
 			}
 			catch (Exception ex) when (ex is InvalidDataException || ex is IOException || ex is UnauthorizedAccessException)
 			{
-				factory._problems.Add(name + ": " + ex.Message + " The built-in settings are used instead.");
+				_problems.Add(name + ": " + ex.Message + " The built-in settings are used instead.");
 			}
-			return factory;
 		}
 
 		/// <summary>
