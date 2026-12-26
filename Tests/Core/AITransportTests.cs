@@ -284,6 +284,70 @@ namespace TBS.Tests.Core
 
 		// ----- Across water (#165)
 
+		private bool CanDeliver(string carrier, int x, int y, Unit passenger) => AITransport.CanDeliver(
+			_board.Catalog.Definition(carrier), new Point(x, y), passenger, _board.Battlefield);
+
+		[TestMethod]
+		public void CanDeliver_ALandCarrierAcrossWideWater_False()
+		{
+			Columns(3, 5);
+			_board.AddBuilding(BuildingType.City, null, 9, 0);
+			var infantry = _board.AddUnit("Infantry", _ai, 0, 0);
+
+			Assert.IsFalse(CanDeliver("Recon", 1, 0, infantry), "it can drop 2 tiles away, onto sea at best");
+		}
+
+		[TestMethod]
+		public void CanDeliver_ALandCarrierOnLand_True()
+		{
+			_board.AddBuilding(BuildingType.City, null, 20, 0);
+			var infantry = _board.AddUnit("Infantry", _ai, 0, 0);
+
+			Assert.IsTrue(CanDeliver("Rig", 1, 0, infantry));
+		}
+
+		[TestMethod]
+		public void CanDeliver_ALanderWithABeachOnEachShore_True()
+		{
+			Columns(2, 2, "Beach");
+			Columns(3, 5);
+			Columns(6, 6, "Beach");
+			_board.AddBuilding(BuildingType.City, null, 9, 0);
+			var infantry = _board.AddUnit("Infantry", _ai, 0, 0);
+
+			Assert.IsTrue(CanDeliver("Lander", 4, 2, infantry));
+		}
+
+		[TestMethod]
+		public void CanDeliver_ALanderWithNowhereTheUnitCanBoardIt_False()
+		{
+			Columns(3, 5);
+			Columns(6, 6, "Beach");
+			_board.AddBuilding(BuildingType.City, null, 9, 0);
+			var infantry = _board.AddUnit("Infantry", _ai, 0, 0);
+
+			Assert.IsFalse(CanDeliver("Lander", 4, 2, infantry), "the Infantry can't enter sea, and there is no beach on its shore");
+		}
+
+		[TestMethod]
+		public void CanDeliver_ATransportCopter_True()
+		{
+			Columns(3, 5);
+			_board.AddBuilding(BuildingType.City, null, 9, 0);
+			var infantry = _board.AddUnit("Infantry", _ai, 0, 0);
+
+			Assert.IsTrue(CanDeliver("Transport Copter", 1, 1, infantry));
+		}
+
+		[TestMethod]
+		public void CanDeliver_AUnitThatCanWalkThere_False()
+		{
+			_board.AddBuilding(BuildingType.City, null, 6, 0);
+			var infantry = _board.AddUnit("Infantry", _ai, 0, 0);
+
+			Assert.IsFalse(CanDeliver("Rig", 1, 0, infantry), "6 tiles: within 2 × 3, no lift needed");
+		}
+
 		[TestMethod]
 		public void Think_UnitsWaitingAcrossWideWater_BuysACarrierThatCanCrossIt()
 		{

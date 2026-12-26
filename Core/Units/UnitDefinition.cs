@@ -59,5 +59,11 @@ namespace TBS.Core.Units
 
 		/// <summary>Whether units of this type can be on a terrain at all.</summary>
 		internal bool CanStandOn(Terrain terrain) => terrain.MoveCosts[MovementType] >= 0;
+
+		/// <summary>
+		/// What entering a terrain costs units of this type, at most their whole move
+		/// (so one tile is always within a turn); negative when they can't enter it.
+		/// </summary>
+		internal int WeightOn(Terrain terrain) => Math.Min(terrain.MoveCosts[MovementType], MovementDistance);
 	}
 }

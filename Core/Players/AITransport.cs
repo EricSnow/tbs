@@ -156,6 +156,33 @@ namespace TBS.Core.Players
 			return bought;
 		}
 
+		/// <summary>
+		/// Whether a carrier of a type can take a unit that wants a lift to where it can walk
+		/// to a building to capture within <see cref="TurnsBeforeALift"/> turns (#165): from
+		/// where it starts, the carrier can get to a tile the unit can walk to, to board it,
+		/// and to a tile from which the unit can be dropped, within <see cref="Unit.DropDistance"/>,
+		/// onto such a place. False for a unit that can already walk to a building. Other
+		/// units are left out, because they move.
+		/// </summary>
+		/// <param name="carrier">The carrier's type; it must be one that can carry the unit.</param>
+		/// <param name="from">Where the carrier is, or the building that would make it.</param>
+		/// <param name="passenger">The unit that wants a lift, on the map.</param>
+		/// <param name="battlefield">The map.</param>
+		internal static bool CanDeliver(UnitDefinition carrier, Point from, Unit passenger, Battlefield battlefield)
+		{
+			var toTargets = TerrainReach.Towards(battlefield, passenger.Definition,
+				Targets(passenger.Player, battlefield).Select(b => b.Position));
+			bool WalksToATarget(Point tile) =>
+				toTargets.TryGetValue(tile, out var cost) && cost <= TurnsBeforeALift * passenger.MovingDistance;
+			if (WalksToATarget(passenger.Position))
+				return false;
+
+			var carrierTiles = TerrainReach.From(battlefield, carrier, from).Keys;
+			var passengerTiles = TerrainReach.From(battlefield, passenger.Definition, passenger.Position);
+			return carrierTiles.Any(passengerTiles.ContainsKey)
+				&& carrierTiles.Any(t => Unit.TilesInDropReach(t, battlefield).Any(WalksToATarget));
+		}
+
 		/// <summary>Buildings a player can capture.</summary>
 		private static IEnumerable<Building> Targets(Player player, Battlefield battlefield) =>
 			battlefield.AllBuildings.Where(b => b.CanBeCapturedBy(player));
