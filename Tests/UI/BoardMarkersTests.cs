@@ -91,10 +91,10 @@ namespace TBS.Tests.UI
 			Start();
 			_session.Select(unit);
 			Assert.AreEqual(2, _session.AvailableAttacks[1, 4], "an enemy it can hurt");
-			Assert.AreEqual(1, _session.AvailableAttacks[0, 4], "in range, but empty");
+			Assert.AreEqual(1, _session.AvailableAttacks[4, 0], "in range, but empty");
 
 			Assert.AreEqual(TileMarkers.Attack, _markers.MarkersAt(4, 1));
-			Assert.AreEqual(TileMarkers.None, _markers.MarkersAt(4, 0));
+			Assert.AreEqual(TileMarkers.None, _markers.MarkersAt(0, 4));
 		}
 
 		[TestMethod]
