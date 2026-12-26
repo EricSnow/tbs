@@ -59,6 +59,7 @@ namespace TBS.UI.Screens
 		private ArtLibrary _art;
 		private readonly HoverRanges _hover;
 		private readonly BoardInteraction _board;
+		private readonly BoardMarkers _markers;
 
 	    private IReadOnlyList<string> _contextMenuLabels; // localized text shown for each entry
 	    private int[] _contextMenuLabelWidths;
@@ -106,6 +107,7 @@ namespace TBS.UI.Screens
 			_session = createSession(_terrains, UnitCatalog.Load(), decisions);
 			_hover = new HoverRanges(_session);
 			_board = new BoardInteraction(_session);
+			_markers = new BoardMarkers(_session, _board, _hover);
 			_settingsManager = new SettingsManager(logging.CreateLogger<SettingsManager>());
 			var settings = _settingsManager.Load<GeneralSettings>();
 			_overlay = DebugOverlay.FromSettings(settings);
@@ -378,40 +380,17 @@ namespace TBS.UI.Screens
 
 			BoardRenderer.DrawTerrain(spriteBatch, _terrainSprites, _session.Terrains, _session.Buildings, _gridWidth, _gridHeight);
 
-	        // Draw available displacements
-			if (_session.SelectedUnit != null && !_session.SelectedUnit.Moved)
-				for (var y = 0; y < _session.Height; ++y)
-					for (var x = 0; x < _session.Width; ++x)
-						if (_session.AvailableMoves[y, x])
-							_move.Draw(
-								spriteBatch,
-								0.80f,
-								new Vector2(
-									_gridWidth * x,
-									_gridHeight * y));
-
-			// Draw the ranges of the unit under the cursor (#94)
+			// The selected unit's moves and targets, the right-click range and the hovered unit's ranges
 			for (var y = 0; y < _session.Height; ++y)
 				for (var x = 0; x < _session.Width; ++x)
 				{
+					var markers = _markers.MarkersAt(x, y);
 					var at = new Vector2(_gridWidth * x, _gridHeight * y);
-					if (_hover.ShowsMove(x, y))
+					if (markers.HasFlag(TileMarkers.Move))
 						_move.Draw(spriteBatch, 0.80f, at);
-					if (_hover.ShowsAttack(x, y))
+					if (markers.HasFlag(TileMarkers.Attack))
 						_attack.Draw(spriteBatch, 0.81f, at);
 				}
-
-			// Draw available attacks
-			for (var y = 0; y < _session.Height; ++y)
-				for (var x = 0; x < _session.Width; ++x)
-					if (_board.ShowsRange(x, y)
-						|| _session.SelectedUnit != null && _session.AvailableAttacks[y, x] == 2)
-						_attack.Draw(
-							spriteBatch,
-							0.81f,
-							new Vector2(
-								_gridWidth * x,
-								_gridHeight * y));
 
 			// Draw current moving path
 			if (_session.MovePath != null && _session.SelectedUnit != null && (_session.MovePath.Any() && !_session.MovePath.Last().Occupied || _session.SelectedUnit.CanMoveAndAttack()))
