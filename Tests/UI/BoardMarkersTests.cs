@@ -279,5 +279,32 @@ namespace TBS.Tests.UI
 				new[] { new Point(4, 2) },
 				_markers.PathLabels().Select(l => l.Position).ToArray());
 		}
+
+		[TestMethod]
+		public void IsGreyed_OnlyTheCurrentPlayersUnitsThatHavePlayed()
+		{
+			var played = _board.AddUnit("Infantry", _red, 0, 0);
+			var ready = _board.AddUnit("Infantry", _red, 1, 0);
+			var enemy = _board.AddUnit("Infantry", _blue, 2, 0);
+			Start();
+			Assert.AreEqual(_red.Number, _session.CurrentPlayerNumber);
+
+			played.Moved = true;
+			enemy.Moved = true;
+
+			Assert.IsTrue(_markers.IsGreyed(played));
+			Assert.IsFalse(_markers.IsGreyed(ready));
+			Assert.IsFalse(_markers.IsGreyed(enemy), "not its turn");
+		}
+
+		[TestMethod]
+		public void IsMirrored_OnlyPlayer1sUnits()
+		{
+			var red = _board.AddUnit("Infantry", _red, 0, 0);
+			var blue = _board.AddUnit("Infantry", _blue, 1, 0);
+
+			Assert.IsTrue(BoardMarkers.IsMirrored(red));
+			Assert.IsFalse(BoardMarkers.IsMirrored(blue));
+		}
 	}
 }

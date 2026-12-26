@@ -3,13 +3,15 @@ using System.Collections.Generic;
 using System.Linq;
 using TBS.Core.Pathfinding;
 using TBS.Core.Session;
+using TBS.Core.Units;
 
 namespace TBS.UI
 {
 	/// <summary>
 	/// What the battle map shows on each tile (#168): the selected unit's moves and the enemies
 	/// it can attack, the range shown by a right click, and the ranges of the unit under the
-	/// cursor, and the path previewed to the cursor. The screen draws what this says.
+	/// cursor, the path previewed to the cursor, and how each unit is drawn. The screen draws
+	/// what this says.
 	/// </summary>
 	internal sealed class BoardMarkers
 	{
@@ -57,6 +59,12 @@ namespace TBS.UI
 				.Select(s => new PathLabel(s.Position, s.DistanceTraveled, KindOf(s)))
 				.ToList();
 		}
+
+		/// <summary>Whether a unit is drawn greyed: one of the current player's that has played this turn.</summary>
+		public bool IsGreyed(Unit unit) => unit.Moved && unit.Player.Number == _session.CurrentPlayerNumber;
+
+		/// <summary>Whether a unit's sprite is drawn mirrored, so that player 1's units face the others.</summary>
+		public static bool IsMirrored(Unit unit) => unit.Player.Number == 1;
 
 		private static PathLabelKind KindOf(PathStep step) =>
 			step.Friendly ? PathLabelKind.Friend : step.Occupied ? PathLabelKind.Enemy : PathLabelKind.Free;

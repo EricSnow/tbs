@@ -413,6 +413,8 @@ namespace TBS.UI.Screens
 	        {
 				// Where the unit is drawn: part way to its tile while it slides there.
 				var at = _animations.DrawPosition(u, _gridWidth * u.Position.ToVector2());
+				var tint = _markers.IsGreyed(u) ? new Color(.6f, .6f, .6f) : Color.White;
+				var flip = BoardMarkers.IsMirrored(u) ? SpriteEffects.FlipHorizontally : SpriteEffects.None;
 		        if (u == _session.SelectedUnit)
 		        {
 			        var texture = _texturesUnitsBig[u.Type];
@@ -424,8 +426,8 @@ namespace TBS.UI.Screens
 						u.Position.Y / 100f + 0.106f,
 						pos,
 				        3 * (u.Player.Version - 1),
-				        u.Moved && u.Player.Number == _session.CurrentPlayerNumber ? new Color(.6f, .6f, .6f) : Color.White,
-				        u.Player.Number == 1 ? SpriteEffects.FlipHorizontally : SpriteEffects.None);
+				        tint,
+				        flip);
 		        }
 		        else
 			        _texturesUnitsPreview[u.Type].Draw(
@@ -433,8 +435,8 @@ namespace TBS.UI.Screens
 				        u.Position.Y / 100f + 0.106f,
 				        at,
 						u.Player.Version - 1,
-				        u.Moved && u.Player.Number == _session.CurrentPlayerNumber ? new Color(.6f, .6f, .6f) : Color.White,
-				        u.Player.Number == 1 ? SpriteEffects.FlipHorizontally : SpriteEffects.None);
+				        tint,
+				        flip);
 				// Always shown, 10 for a new unit (#33).
 				var digits = LifeLabel.Digits(u.ShownLife);
 				for (var d = 0; d < digits.Count; ++d)
