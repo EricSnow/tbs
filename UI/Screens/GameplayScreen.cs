@@ -59,6 +59,7 @@ namespace TBS.UI.Screens
 		private ArtLibrary _art;
 		private readonly HoverRanges _hover;
 		private readonly BoardInteraction _board;
+		private readonly BoardMarkers _markers;
 
 	    private IReadOnlyList<string> _contextMenuLabels; // localized text shown for each entry
 	    private int[] _contextMenuLabelWidths;
@@ -106,6 +107,7 @@ namespace TBS.UI.Screens
 			_session = createSession(_terrains, UnitCatalog.Load(), decisions);
 			_hover = new HoverRanges(_session);
 			_board = new BoardInteraction(_session);
+			_markers = new BoardMarkers(_session, _board, _hover);
 			_settingsManager = new SettingsManager(logging.CreateLogger<SettingsManager>());
 			var settings = _settingsManager.Load<GeneralSettings>();
 			_overlay = DebugOverlay.FromSettings(settings);
@@ -378,58 +380,31 @@ namespace TBS.UI.Screens
 
 			BoardRenderer.DrawTerrain(spriteBatch, _terrainSprites, _session.Terrains, _session.Buildings, _gridWidth, _gridHeight);
 
-	        // Draw available displacements
-			if (_session.SelectedUnit != null && !_session.SelectedUnit.Moved)
-				for (var y = 0; y < _session.Height; ++y)
-					for (var x = 0; x < _session.Width; ++x)
-						if (_session.AvailableMoves[y, x])
-							_move.Draw(
-								spriteBatch,
-								0.80f,
-								new Vector2(
-									_gridWidth * x,
-									_gridHeight * y));
-
-			// Draw the ranges of the unit under the cursor (#94)
+			// The selected unit's moves and targets, the right-click range and the hovered unit's ranges
 			for (var y = 0; y < _session.Height; ++y)
 				for (var x = 0; x < _session.Width; ++x)
 				{
+					var markers = _markers.MarkersAt(x, y);
 					var at = new Vector2(_gridWidth * x, _gridHeight * y);
-					if (_hover.ShowsMove(x, y))
+					if (markers.HasFlag(TileMarkers.Move))
 						_move.Draw(spriteBatch, 0.80f, at);
-					if (_hover.ShowsAttack(x, y))
+					if (markers.HasFlag(TileMarkers.Attack))
 						_attack.Draw(spriteBatch, 0.81f, at);
 				}
 
-			// Draw available attacks
-			for (var y = 0; y < _session.Height; ++y)
-				for (var x = 0; x < _session.Width; ++x)
-					if (_board.ShowsRange(x, y)
-						|| _session.SelectedUnit != null && _session.AvailableAttacks[y, x] == 2)
-						_attack.Draw(
-							spriteBatch,
-							0.81f,
-							new Vector2(
-								_gridWidth * x,
-								_gridHeight * y));
-
-			// Draw current moving path
-			if (_session.MovePath != null && _session.SelectedUnit != null && (_session.MovePath.Any() && !_session.MovePath.Last().Occupied || _session.SelectedUnit.CanMoveAndAttack()))
-				foreach (var n in _session.MovePath.Where(n => _session.AvailableMoves[n.Position.Y, n.Position.X] || _session.AvailableAttacks[n.Position.Y, n.Position.X] == 2))
+			// The path to the cursor, each step numbered with the distance travelled
+			foreach (var label in _markers.PathLabels())
+			{
+				var at = new Vector2(_gridWidth * label.Position.X, _gridHeight * label.Position.Y);
+				var colour = label.Kind switch
 				{
-					spriteBatch.DrawString(_fontPopup, "" + n.DistanceTraveled,
-						new Vector2(
-							_gridWidth * n.Position.X,
-							_gridHeight * n.Position.Y),
-							n.Friendly ? Color.Green : (n.Occupied ? Color.Black : Color.White),
-							0f, Vector2.Zero, 1.0f, SpriteEffects.None, 1.0f);
-					_attack.Draw(
-						spriteBatch,
-						0.82f,
-						new Vector2(
-							_gridWidth * n.Position.X,
-							_gridHeight * n.Position.Y));
-				}
+					PathLabelKind.Friend => Color.Green,
+					PathLabelKind.Enemy => Color.Black,
+					_ => Color.White,
+				};
+				spriteBatch.DrawString(_fontPopup, "" + label.Distance, at, colour, 0f, Vector2.Zero, 1.0f, SpriteEffects.None, 1.0f);
+				_attack.Draw(spriteBatch, 0.82f, at);
+			}
 
 			BoardRenderer.DrawBuildings(spriteBatch, _session.Buildings, _texturesBuildings, _capturing, _gridWidth, _gridHeight);
 
@@ -438,6 +413,8 @@ namespace TBS.UI.Screens
 	        {
 				// Where the unit is drawn: part way to its tile while it slides there.
 				var at = _animations.DrawPosition(u, _gridWidth * u.Position.ToVector2());
+				var tint = _markers.IsGreyed(u) ? new Color(.6f, .6f, .6f) : Color.White;
+				var flip = BoardMarkers.IsMirrored(u) ? SpriteEffects.FlipHorizontally : SpriteEffects.None;
 		        if (u == _session.SelectedUnit)
 		        {
 			        var texture = _texturesUnitsBig[u.Type];
@@ -449,8 +426,8 @@ namespace TBS.UI.Screens
 						u.Position.Y / 100f + 0.106f,
 						pos,
 				        3 * (u.Player.Version - 1),
-				        u.Moved && u.Player.Number == _session.CurrentPlayerNumber ? new Color(.6f, .6f, .6f) : Color.White,
-				        u.Player.Number == 1 ? SpriteEffects.FlipHorizontally : SpriteEffects.None);
+				        tint,
+				        flip);
 		        }
 		        else
 			        _texturesUnitsPreview[u.Type].Draw(
@@ -458,8 +435,8 @@ namespace TBS.UI.Screens
 				        u.Position.Y / 100f + 0.106f,
 				        at,
 						u.Player.Version - 1,
-				        u.Moved && u.Player.Number == _session.CurrentPlayerNumber ? new Color(.6f, .6f, .6f) : Color.White,
-				        u.Player.Number == 1 ? SpriteEffects.FlipHorizontally : SpriteEffects.None);
+				        tint,
+				        flip);
 				// Always shown, 10 for a new unit (#33).
 				var digits = LifeLabel.Digits(u.ShownLife);
 				for (var d = 0; d < digits.Count; ++d)

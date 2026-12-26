@@ -50,4 +50,4 @@ You can replace the game's pictures with your own, without touching the game's f
 The [TBS wiki](https://github.com/EricSnow/tbs/wiki) has a page for every moderate or major update: what changed for players and in the code, newest first.
 
 ---
-Last update: 2026-12-24, [Fuel rules, moving uses gas and planes can crash](https://github.com/EricSnow/tbs/wiki/Update-2026%E2%80%9012%E2%80%9024-Fuel-rules-moving-uses-gas-and-planes-can-crash)
+Last update: 2026-12-26, [The battle map shows what tested code decides](https://github.com/EricSnow/tbs/wiki/Update-2026%E2%80%9012%E2%80%9026-The-battle-map-shows-what-tested-code-decides)
