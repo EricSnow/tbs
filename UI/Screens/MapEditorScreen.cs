@@ -201,9 +201,7 @@ namespace TBS.UI.Screens
 		{
 			get
 			{
-				var owner = Math.Min(_tools.Owner, _document.PlayerCount);
-				if (_tools.Tool == EditorTool.Unit)
-					owner = Math.Max(1, owner);
+				var owner = _tools.OwnerFor(_document.PlayerCount);
 				return string.Format(Strings.Editor_Owner, owner == 0 ? Strings.Editor_Neutral : string.Format(Strings.Editor_Player, owner));
 			}
 		}
@@ -289,10 +287,8 @@ namespace TBS.UI.Screens
 					_tools.NextOwner(_document.PlayerCount);
 					break;
 				case PaletteHit.Life when _tools.Tool == EditorTool.Unit:
-					// Left lowers, right raises; both wrap around.
-					_tools.Life = right
-						? (_tools.Life >= MapDocument.MaxLife ? MapDocument.MinLife : _tools.Life + 1)
-						: (_tools.Life <= MapDocument.MinLife ? MapDocument.MaxLife : _tools.Life - 1);
+					// Left lowers, right raises.
+					_tools.StepLife(right ? 1 : -1);
 					break;
 			}
 		}
@@ -489,7 +485,7 @@ namespace TBS.UI.Screens
 
 		private void DrawItemIcon(SpriteBatch spriteBatch, int index, Rectangle cell)
 		{
-			var owner = Math.Min(_tools.Owner, _document.PlayerCount);
+			var owner = _tools.OwnerFor(_document.PlayerCount);
 			switch (_tools.Tool)
 			{
 				case EditorTool.Terrain:
@@ -512,7 +508,7 @@ namespace TBS.UI.Screens
 				case EditorTool.Unit:
 				{
 					var sprite = _texturesUnitsPreview[_unitTypes[index]];
-					sprite.Draw(spriteBatch, 0.87f, BottomCentre(cell, sprite), _document.PlayerColours[Math.Max(1, owner) - 1] - 1);
+					sprite.Draw(spriteBatch, 0.87f, BottomCentre(cell, sprite), _document.PlayerColours[owner - 1] - 1);
 					break;
 				}
 			}
