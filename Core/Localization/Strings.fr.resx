@@ -598,8 +598,8 @@ ou contient des caractères interdits dans un nom de fichier.</value>
     <value>Le joueur {0} a la couleur {1}, mais les couleurs vont de 1 à {2}.</value>
     <comment>{0} = player number, {1} = colour from the map file, {2} = number of colours</comment>
   </data>
-  <data name="Hud_Day" xml:space="preserve">
-    <value>Jour {0}</value>
+  <data name="Hud_DayAndPlayer" xml:space="preserve">
+    <value>Jour {0}, au tour du joueur {1}</value>
   </data>
   <data name="Hud_TeamPlayerMoney" xml:space="preserve">
     <value>Joueur {0} ({1}) : {2}</value>

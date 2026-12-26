@@ -573,8 +573,8 @@ namespace TBS.UI.Screens
 		        }
 	        }
 
-	        // Day and money (top bar)
-			var day = string.Format(Strings.Hud_Day, _session.Turn);
+	        // Day, whose turn it is (#178) and money (top bar)
+			var day = TurnLabel.For(_session);
 			spriteBatch.DrawString(_font, day, topBar.Day + Vector2.One, Color.Black, 0f, Vector2.Zero, 1.0f, SpriteEffects.None, 0.90f);
 			spriteBatch.DrawString(_font, day, topBar.Day, Color.White, 0f, Vector2.Zero, 1.0f, SpriteEffects.None, 0.91f);
 			for (var i = 0; i < _session.Players.Length; ++i)
@@ -645,7 +645,7 @@ namespace TBS.UI.Screens
 			var viewport = ScreenManager.GraphicsDevice.Viewport;
 			var topBar = HudLayout.LayoutTopBar(
 				viewport.Width,
-				_font.MeasureString(string.Format(Strings.Hud_Day, _session.Turn)).X,
+				_font.MeasureString(TurnLabel.For(_session)).X,
 				_session.Players.Select(p => _font.MeasureString(MoneyLabel.For(p)).X).ToArray(),
 				_font.LineSpacing);
 			_view.Fit(HudLayout.MapArea(viewport.Bounds, topBar.Height, HudLayout.BottomBarHeight));

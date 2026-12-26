@@ -680,9 +680,9 @@ or contains characters that can't be used in a file name.</value>
     <value>Player {0} has colour {1}, but colours go from 1 to {2}.</value>
     <comment>{0} = player number, {1} = colour from the map file, {2} = number of colours</comment>
   </data>
-  <data name="Hud_Day" xml:space="preserve">
-    <value>Day {0}</value>
-    <comment>{0} = turn number</comment>
+  <data name="Hud_DayAndPlayer" xml:space="preserve">
+    <value>Day {0}, Player {1}'s turn</value>
+    <comment>{0} = turn number, {1} = number of the player whose turn it is</comment>
   </data>
   <data name="Hud_TeamPlayerMoney" xml:space="preserve">
     <value>Player {0} ({1}): {2}</value>
