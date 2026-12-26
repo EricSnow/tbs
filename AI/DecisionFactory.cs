@@ -33,6 +33,7 @@ namespace TBS.AI
 		{
 			var factory = new DecisionFactory(logging);
 			factory.RegisterPurchase(PurchaseSettings.BuiltIn);
+			factory.RegisterAttack(AttackSettings.BuiltIn);
 			return factory;
 		}
 
@@ -86,6 +87,10 @@ namespace TBS.AI
 			var log = _logging.CreateLogger<PurchaseDecision>();
 			Register<PurchaseRequest, PurchaseResponse>(PurchaseDecision.DecisionName, () => new PurchaseDecision(settings, log));
 		}
+
+		/// <summary>Registers (or replaces) the attack decision (#176), with these settings.</summary>
+		private void RegisterAttack(AttackSettings settings) =>
+			Register<AttackRequest, AttackResponse>(AttackDecision.DecisionName, () => new AttackDecision(settings));
 
 		/// <summary>Registers (or replaces) how a decision is created.</summary>
 		internal void Register<TRequest, TResponse>(string name, Func<IDecision<TRequest, TResponse>> create)
