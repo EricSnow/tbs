@@ -1,7 +1,5 @@
 ﻿using System;
-using System.Collections.Generic;
 using System.IO;
-using System.Linq;
 using Microsoft.Extensions.Logging;
 using TBS.Core.Localization;
 using TBS.Core.Saves;
@@ -18,9 +16,8 @@ namespace TBS.UI.Screens
 		private readonly ILoggerFactory _logging;
 		private readonly ILogger<LoadGameScreen> _log;
 		private readonly SaveStore _store;
-		private readonly List<string> _games;
+		private readonly ListChoice _games;
 		private readonly MenuEntry _gameEntry;
-		private int _current;
 
 		public LoadGameScreen(ILoggerFactory logging)
 			: base(Strings.LoadGame_Title)
@@ -28,7 +25,7 @@ namespace TBS.UI.Screens
 			_logging = logging;
 			_log = logging.CreateLogger<LoadGameScreen>();
 			_store = new SaveStore(logging.CreateLogger<SaveStore>());
-			_games = _store.GetNames().ToList();
+			_games = new ListChoice(_store.GetNames());
 
 			_gameEntry = new MenuEntry(string.Empty);
 			var load = new MenuEntry(Strings.LoadMap_Load);
@@ -49,18 +46,16 @@ namespace TBS.UI.Screens
 
 		private void ShowNext()
 		{
-			if (_games.Count == 0)
-				return;
-			_current = Cycle.Step(_current, 1, 0, _games.Count - 1);
+			_games.Step(1);
 			SetMenuEntryText();
 		}
 
 		private void LoadEntrySelected(object sender, PlayerIndexEventArgs e)
 		{
-			if (_games.Count == 0)
+			if (_games.IsEmpty)
 				return;
 
-			var name = _games[_current];
+			var name = _games.Current;
 			GameplayScreen gameplay;
 			try
 			{
@@ -80,17 +75,17 @@ namespace TBS.UI.Screens
 
 		private void DeleteEntrySelected(object sender, PlayerIndexEventArgs e)
 		{
-			if (_games.Count == 0)
+			if (_games.IsEmpty)
 				return;
 
-			var confirm = new MessageBoxScreen(string.Format(Strings.LoadGame_ConfirmDelete, _games[_current]));
+			var confirm = new MessageBoxScreen(string.Format(Strings.LoadGame_ConfirmDelete, _games.Current));
 			confirm.Accepted += DeleteConfirmed;
 			ScreenManager.AddScreen(confirm, e.PlayerIndex);
 		}
 
 		private void DeleteConfirmed(object sender, PlayerIndexEventArgs e)
 		{
-			var name = _games[_current];
+			var name = _games.Current;
 			try
 			{
 				_store.Delete(name);
@@ -102,15 +97,13 @@ namespace TBS.UI.Screens
 				return;
 			}
 
-			_games.RemoveAt(_current);
-			if (_current == _games.Count)
-				_current = 0;
+			_games.RemoveCurrent();
 			SetMenuEntryText();
 		}
 
 		private void SetMenuEntryText()
 		{
-			_gameEntry.Text = string.Format(Strings.LoadGame_Game, _games.Count == 0 ? Strings.LoadGame_None : _games[_current]);
+			_gameEntry.Text = string.Format(Strings.LoadGame_Game, _games.Current ?? Strings.LoadGame_None);
 		}
 	}
 }
