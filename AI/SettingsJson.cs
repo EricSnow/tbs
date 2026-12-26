@@ -39,12 +39,12 @@ namespace TBS.AI
 				document.Dispose();
 				throw new InvalidDataException("The file must be an object, such as " + example + ".");
 			}
-			foreach (var property in root.EnumerateObject())
-				if (!properties.Contains(property.Name, StringComparer.Ordinal))
-				{
-					document.Dispose();
-					throw new InvalidDataException("The file has an unknown setting \"" + property.Name + "\". Use " + List(properties) + ".");
-				}
+			var unknown = root.EnumerateObject().Select(p => p.Name).FirstOrDefault(name => !properties.Contains(name, StringComparer.Ordinal));
+			if (unknown != null)
+			{
+				document.Dispose();
+				throw new InvalidDataException("The file has an unknown setting \"" + unknown + "\". Use " + List(properties) + ".");
+			}
 			return document;
 		}
 
