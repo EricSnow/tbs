@@ -260,5 +260,54 @@ namespace TBS.Tests.Core
 			tools.NextOwner(2);
 			Assert.AreEqual(1, tools.Owner, "an owner beyond the players wraps");
 		}
+
+		[TestMethod]
+		public void OwnerFor_AllowsNeutral_ForBuildingsOnly()
+		{
+			var tools = new EditorTools(TestData.Catalog()) { Tool = EditorTool.Building, Owner = 0 };
+			Assert.AreEqual(0, tools.OwnerFor(2));
+
+			tools.Tool = EditorTool.Unit;
+			Assert.AreEqual(1, tools.OwnerFor(2), "units go to player 1");
+		}
+
+		[TestMethod]
+		public void OwnerFor_IsAtMostTheLastPlayer()
+		{
+			var tools = new EditorTools(TestData.Catalog()) { Tool = EditorTool.Building, Owner = 4 };
+			Assert.AreEqual(2, tools.OwnerFor(2));
+			Assert.AreEqual(4, tools.OwnerFor(4));
+
+			tools.Tool = EditorTool.Unit;
+			Assert.AreEqual(2, tools.OwnerFor(2));
+			tools.Owner = 1;
+			Assert.AreEqual(1, tools.OwnerFor(2));
+		}
+
+		[TestMethod]
+		public void OwnerFor_IsWhatAClickPlaces()
+		{
+			var document = MapDocumentTests.TwoPlayerDocument();
+			var tools = new EditorTools(TestData.Catalog()) { Tool = EditorTool.Building, Building = BuildingType.City, Owner = 5 };
+
+			Assert.IsTrue(tools.Apply(document, new Point(1, 1)));
+			Assert.AreEqual(tools.OwnerFor(document.PlayerCount), document.BuildingAt(new Point(1, 1)).Value.Owner);
+		}
+
+		[TestMethod]
+		public void StepLife_WrapsAroundAtBothEnds()
+		{
+			var tools = new EditorTools(TestData.Catalog()) { Life = 10 };
+
+			tools.StepLife(1);
+			Assert.AreEqual(1, tools.Life, "10 raised wraps to 1");
+			tools.StepLife(-1);
+			Assert.AreEqual(10, tools.Life, "1 lowered wraps to 10");
+			tools.StepLife(-1);
+			Assert.AreEqual(9, tools.Life);
+			tools.Life = 4;
+			tools.StepLife(1);
+			Assert.AreEqual(5, tools.Life);
+		}
 	}
 }
