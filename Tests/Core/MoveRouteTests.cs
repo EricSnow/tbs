@@ -78,7 +78,7 @@ namespace TBS.Tests.Core
 			var route = new MoveRoute(_board.Battlefield, _tank);
 
 			_board.Units.Remove(enemy);
-			_tank.Move(new Point(2, 0));
+			_tank.Move(new Point(2, 0), 0);
 
 			CollectionAssert.AreEqual(TheLongWayRound, route.To(_tank.Position).ToArray());
 		}

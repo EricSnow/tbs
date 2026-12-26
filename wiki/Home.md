@@ -7,6 +7,7 @@ The code, how to build and run it, and the license are in the [repository](https
 ## Update notes
 Every moderate or major change gets its own page, newest first:
 
+* 2026-12-24: [Fuel rules, moving uses gas and planes can crash](Update-2026%E2%80%9012%E2%80%9024-Fuel-rules-moving-uses-gas-and-planes-can-crash)
 * 2026-12-23: [Buildings only make units that can stand there](Update-2026%E2%80%9012%E2%80%9023-Buildings-only-make-units-that-can-stand-there)
 * 2026-12-19: [Units slide along their route](Update-2026%E2%80%9012%E2%80%9019-Units-slide-along-their-route)
 * 2026-12-19: [Skins with your own pictures](Update-2026%E2%80%9012%E2%80%9019-Skins-with-your-own-pictures)
