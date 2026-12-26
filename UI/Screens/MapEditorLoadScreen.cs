@@ -44,9 +44,18 @@ namespace TBS.UI.Screens
 			MenuEntries.Add(back);
 		}
 
-		void MapMenuEntrySelected(object sender, PlayerIndexEventArgs e)
+		void MapMenuEntrySelected(object sender, PlayerIndexEventArgs e) => StepMap(1);
+
+		/// <summary>Left and Right browse the maps both ways (#169), as they change values on other menus.</summary>
+		protected override void OnChangeEntry(int entryIndex, int step)
 		{
-			_maps.Step(1);
+			if (MenuEntries[entryIndex] == _mapMenuEntry)
+				StepMap(step);
+		}
+
+		void StepMap(int step)
+		{
+			_maps.Step(step);
 			SetMenuEntryText();
 		}
 

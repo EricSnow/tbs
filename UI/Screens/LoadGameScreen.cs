@@ -32,7 +32,7 @@ namespace TBS.UI.Screens
 			var delete = new MenuEntry(Strings.LoadMap_Delete);
 			var back = new MenuEntry(Strings.Common_Back);
 
-			_gameEntry.Selected += (sender, e) => ShowNext();
+			_gameEntry.Selected += (sender, e) => StepGame(1);
 			load.Selected += LoadEntrySelected;
 			delete.Selected += DeleteEntrySelected;
 			back.Selected += OnCancel;
@@ -44,9 +44,16 @@ namespace TBS.UI.Screens
 			SetMenuEntryText();
 		}
 
-		private void ShowNext()
+		/// <summary>Left and Right browse the saved games both ways (#169), as they change values on other menus.</summary>
+		protected override void OnChangeEntry(int entryIndex, int step)
 		{
-			_games.Step(1);
+			if (MenuEntries[entryIndex] == _gameEntry)
+				StepGame(step);
+		}
+
+		private void StepGame(int step)
+		{
+			_games.Step(step);
 			SetMenuEntryText();
 		}
 
