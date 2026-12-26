@@ -1,6 +1,7 @@
 ﻿using System.Linq;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using TBS.AI;
+using TBS.Core.Localization;
 using TBS.Core.Players;
 using TBS.UI;
 
@@ -112,6 +113,60 @@ namespace TBS.Tests.UI
 
 			Assert.IsNotInstanceOfType<PlayerAI>(player);
 			Assert.AreEqual(2, player.Number);
+		}
+
+		[TestMethod]
+		[DataRow(2, false)]
+		[DataRow(3, true)]
+		public void TeamsAreOffered_WithMoreThanTwoPlayers(int players, bool offered)
+		{
+			Assert.AreEqual(offered, new PlayerChoices(players).TeamsAreOffered);
+		}
+
+		[TestMethod]
+		public void Problem_IsNull_ByDefault()
+		{
+			Assert.IsNull(new PlayerChoices(3).Problem);
+		}
+
+		[TestMethod]
+		public void Problem_SaysAPersonIsNeeded_WhenOnlyComputersPlay()
+		{
+			var choices = new PlayerChoices(3);
+			choices.TogglePerson(0);
+
+			Assert.AreEqual(Strings.GamePlayers_NoPerson, choices.Problem);
+		}
+
+		[TestMethod]
+		public void Problem_SaysTwoSidesAreNeeded_WhenEveryoneIsOnOneTeam()
+		{
+			var choices = new PlayerChoices(3);
+			for (var i = 0; i < 3; ++i)
+				choices.Teams.Change(i, (int)Team.Bears);
+
+			Assert.AreEqual(Strings.Teams_OneSide, choices.Problem);
+		}
+
+		[TestMethod]
+		public void Line_WithTwoPlayers_SaysWhoPlays_WithoutATeam()
+		{
+			var choices = new PlayerChoices(2);
+
+			Assert.AreEqual(string.Format(Strings.GamePlayers_Player, 1, "red", Strings.GamePlayers_Person), choices.Line(0, "red"));
+			Assert.AreEqual(string.Format(Strings.GamePlayers_Player, 2, "blue", Strings.GamePlayers_Computer), choices.Line(1, "blue"));
+		}
+
+		[TestMethod]
+		public void Line_WithMorePlayers_AlsoSaysTheTeam()
+		{
+			var choices = new PlayerChoices(3);
+			choices.TogglePerson(2);
+			choices.Teams.Change(2, (int)Team.Eagles);
+
+			Assert.AreEqual(
+				string.Format(Strings.GamePlayers_PlayerWithTeam, 3, "yellow", Strings.GamePlayers_Person, DisplayNames.Team(Team.Eagles)),
+				choices.Line(2, "yellow"));
 		}
 	}
 }

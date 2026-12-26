@@ -1,6 +1,7 @@
 ﻿using System.Collections.Generic;
 using System.Linq;
 using TBS.AI;
+using TBS.Core.Localization;
 using TBS.Core.Players;
 
 namespace TBS.UI
@@ -33,6 +34,26 @@ namespace TBS.UI
 		/// it ends when no person is left.
 		/// </summary>
 		public bool HasPerson => _people.Any(p => p);
+
+		/// <summary>Whether teams can be chosen: with two players, they can only be enemies.</summary>
+		public bool TeamsAreOffered => TeamChoices.AreOffered(_people.Length);
+
+		/// <summary>Why the game can't start as chosen, to show the player; null when it can.</summary>
+		public string Problem =>
+			!HasPerson ? Strings.GamePlayers_NoPerson
+			: !Teams.HasTwoSides ? Strings.Teams_OneSide
+			: null;
+
+		/// <summary>The menu line for a player: who plays them, and their team when teams are offered.</summary>
+		/// <param name="player">The player's zero-based index.</param>
+		/// <param name="colour">The name of the player's colour.</param>
+		public string Line(int player, string colour)
+		{
+			var who = _people[player] ? Strings.GamePlayers_Person : Strings.GamePlayers_Computer;
+			return TeamsAreOffered
+				? string.Format(Strings.GamePlayers_PlayerWithTeam, player + 1, colour, who, DisplayNames.Team(Teams.Teams[player]))
+				: string.Format(Strings.GamePlayers_Player, player + 1, colour, who);
+		}
 
 		/// <summary>Switches a player between a person and the computer.</summary>
 		/// <param name="player">The player's zero-based index.</param>

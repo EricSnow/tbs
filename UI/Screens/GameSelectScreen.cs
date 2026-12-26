@@ -60,10 +60,7 @@ namespace TBS.UI.Screens
 			if (players == null)
 				return;
 
-			if (TeamChoices.AreOffered(players.Length))
-				ScreenManager.AddScreen(new TeamsScreen(players, Start), e.PlayerIndex);
-			else
-				Start(players.Select(p => p.Team).ToList(), e.PlayerIndex);
+			ScreenManager.AddScreen(new PlayersScreen(players, Start), e.PlayerIndex);
 		}
 
 		/// <summary>The players of the chosen map, to know how many there are and their colours.</summary>
@@ -71,10 +68,10 @@ namespace TBS.UI.Screens
 			new MapStore(_logging.CreateLogger<MapStore>()).Load(_maps[_currentMap], GameData.CreateTerrains(), UnitCatalog.Load(),
 				(index, version) => new Player(index + 1, version)).Players;
 
-		/// <summary>Starts the game on the chosen map with each player's team.</summary>
-		private void Start(IReadOnlyList<Team> teams, PlayerIndex playerIndex)
+		/// <summary>Starts the game on the chosen map with who plays each player, and their team.</summary>
+		private void Start(PlayerChoices choices, PlayerIndex playerIndex)
 		{
-			var gameplay = LoadOrExplain(() => GameplayScreen.ForMap(_logging, _maps[_currentMap], teams), playerIndex);
+			var gameplay = LoadOrExplain(() => GameplayScreen.ForMap(_logging, _maps[_currentMap], choices), playerIndex);
 			if (gameplay != null)
 				LoadingScreen.Load(ScreenManager, true, playerIndex, gameplay);
 		}
