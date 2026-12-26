@@ -1,7 +1,5 @@
 using System;
-using System.Collections.Generic;
 using System.IO;
-using System.Linq;
 using Microsoft.Extensions.Logging;
 using TBS.Core.Localization;
 using TBS.Core.Maps;
@@ -16,8 +14,7 @@ namespace TBS.UI.Screens
 		readonly ILoggerFactory _logging;
 		readonly ILogger<MapEditorLoadScreen> _log;
 		readonly MapStore _store;
-		readonly List<string> _maps;
-		int _currentMap;
+		readonly ListChoice _maps;
 
 		public MapEditorLoadScreen(ILoggerFactory logging)
 			: base(Strings.LoadMap_Title)
@@ -25,7 +22,7 @@ namespace TBS.UI.Screens
 			_logging = logging;
 			_log = logging.CreateLogger<MapEditorLoadScreen>();
 			_store = new MapStore(logging.CreateLogger<MapStore>());
-			_maps = _store.GetMapNames().ToList();
+			_maps = new ListChoice(_store.GetMapNames());
 
 			// Create our menu entries.
 			_mapMenuEntry = new MenuEntry(string.Empty);
@@ -47,27 +44,34 @@ namespace TBS.UI.Screens
 			MenuEntries.Add(back);
 		}
 
-		void MapMenuEntrySelected(object sender, PlayerIndexEventArgs e)
+		void MapMenuEntrySelected(object sender, PlayerIndexEventArgs e) => StepMap(1);
+
+		/// <summary>Left and Right browse the maps both ways (#169), as they change values on other menus.</summary>
+		protected override void OnChangeEntry(int entryIndex, int step)
 		{
-			if (_maps.Count == 0)
-				return;
-			_currentMap = (_currentMap + 1) % _maps.Count;
+			if (MenuEntries[entryIndex] == _mapMenuEntry)
+				StepMap(step);
+		}
+
+		void StepMap(int step)
+		{
+			_maps.Step(step);
 			SetMenuEntryText();
 		}
 
 		void LoadMenuEntrySelected(object sender, PlayerIndexEventArgs e)
 		{
-			if (_maps.Count == 0)
+			if (_maps.IsEmpty)
 				return;
 
 			MapEditorScreen editor;
 			try
 			{
-				editor = new MapEditorScreen(_logging, _maps[_currentMap]);
+				editor = new MapEditorScreen(_logging, _maps.Current);
 			}
 			catch (Exception ex) when (ex is IOException || ex is InvalidDataException || ex is UnauthorizedAccessException)
 			{
-				_log.LogWarning(ex, "The map {Map} couldn't be loaded to edit", _maps[_currentMap]);
+				_log.LogWarning(ex, "The map {Map} couldn't be loaded to edit", _maps.Current);
 				ScreenManager.AddScreen(new MessageBoxScreen(string.Format(Strings.Error_LoadMap, ex.Message)), e.PlayerIndex);
 				return;
 			}
@@ -77,15 +81,15 @@ namespace TBS.UI.Screens
 
 		void SetMenuEntryText()
 		{
-			_mapMenuEntry.Text = string.Format(Strings.MapSelect_Map, _maps.Count == 0 ? Strings.MapSelect_None : _maps[_currentMap]);
+			_mapMenuEntry.Text = string.Format(Strings.MapSelect_Map, _maps.Current ?? Strings.MapSelect_None);
 		}
 
 		protected void DeleteMenuEntrySelected(object sender, PlayerIndexEventArgs e)
 		{
-			if (_maps.Count == 0)
+			if (_maps.IsEmpty)
 				return;
 
-			var mapName = _maps[_currentMap];
+			var mapName = _maps.Current;
 			if (!_store.IsUserMap(mapName))
 			{
 				ScreenManager.AddScreen(new MessageBoxScreen(string.Format(Strings.LoadMap_CannotDeleteBundled, mapName), false), e.PlayerIndex);
@@ -102,7 +106,7 @@ namespace TBS.UI.Screens
 
 		void ConfirmDeleteMessageBoxAccepted(object sender, PlayerIndexEventArgs e)
 		{
-			var mapName = _maps[_currentMap];
+			var mapName = _maps.Current;
 			try
 			{
 				_store.Delete(mapName);
@@ -118,8 +122,7 @@ namespace TBS.UI.Screens
 			if (_store.Exists(mapName))
 				return;
 
-			_maps.RemoveAt(_currentMap);
-			_currentMap = _maps.Count == 0 ? 0 : _currentMap % _maps.Count;
+			_maps.RemoveCurrent();
 			SetMenuEntryText();
 		}
 	}
