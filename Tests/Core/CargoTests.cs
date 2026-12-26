@@ -145,7 +145,7 @@ namespace TBS.Tests.Core
 			var rig = _board.AddUnit("Rig", _red, 1, 1);
 			var infantry = Aboard("Infantry", rig);
 
-			rig.Move(new Point(4, 3));
+			rig.Move(new Point(4, 3), 0);
 
 			Assert.AreEqual(new Point(4, 3), infantry.Position);
 		}

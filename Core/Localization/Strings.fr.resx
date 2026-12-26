@@ -907,6 +907,10 @@ mettez un joueur dans une autre équipe, ou sans équipe.</value>
     <value>Déplacement {0}</value>
     <comment>{0} = tiles the unit can move per turn</comment>
   </data>
+  <data name="UnitInfo_Gas" xml:space="preserve">
+    <value>carburant {0}/{1}</value>
+    <comment>{0} = gas left, {1} = a full tank. After "Move", following UnitInfo_Separator.</comment>
+  </data>
   <data name="UnitInfo_WeaponAmmo" xml:space="preserve">
     <value>{0} ({1})</value>
     <comment>{0} = weapon name, {1} = ammo left</comment>

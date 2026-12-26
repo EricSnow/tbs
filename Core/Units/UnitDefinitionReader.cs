@@ -20,7 +20,7 @@ namespace TBS.Core.Units
 		{
 			"price", "gas", "movementType", "movementDistance", "unitType", "vision", "mainWeapon", "secondaryWeapon", "ammo",
 			"attackRangeMin", "attackRangeMax", "canCapture", "building", "carrySize", "carryCapacity", "canCarry",
-			"destroyedAfterAttacking", "destroyedWhenAttacked", "resuppliesAdjacent",
+			"destroyedAfterAttacking", "destroyedWhenAttacked", "resuppliesAdjacent", "gasPerDay",
 		};
 
 		/// <summary>The unit, for the messages: "Units.json: unit 'Mech'".</summary>
@@ -52,6 +52,7 @@ namespace TBS.Core.Units
 				Name = name,
 				Price = Number("price"),
 				Gas = Number("gas"),
+				GasPerDay = OptionalNumber("gasPerDay", 0, 0),
 				MovementType = Choice<MoveType>("movementType"),
 				MovementDistance = Number("movementDistance"),
 				UnitType = Choice<UnitType>("unitType"),
