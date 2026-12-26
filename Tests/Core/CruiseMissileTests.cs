@@ -252,34 +252,6 @@ namespace TBS.Tests.Core
 		}
 
 		[TestMethod]
-		public void AttackScore_OtherUnits_IsTheirDamage()
-		{
-			var tank = _board.AddUnit("Tank", _red, 4, 4);
-			var infantry = _board.AddUnit("Infantry", _blue, 5, 4);
-
-			Assert.AreEqual(tank.Damage(infantry, _board.Battlefield), PlayerAI.AttackScore(tank, infantry, _board.Battlefield));
-		}
-
-		[TestMethod]
-		public void AttackScore_Missile_IsTheValueItDestroys()
-		{
-			var missile = _board.AddUnit(Missile, _red, 4, 4);
-			var tank = _board.AddUnit("War Tank", _blue, 5, 4);
-			var damage = missile.Damage(tank, _board.Battlefield);
-
-			Assert.AreEqual(System.Math.Min(damage, 100) * tank.Price / 100, PlayerAI.AttackScore(missile, tank, _board.Battlefield));
-		}
-
-		[TestMethod]
-		public void AttackScore_Missile_OnACheapTarget_IsZero()
-		{
-			var missile = _board.AddUnit(Missile, _red, 4, 4);
-
-			Assert.AreEqual(0, PlayerAI.AttackScore(missile, _board.AddUnit("Infantry", _blue, 5, 4), _board.Battlefield));
-			Assert.AreEqual(0, PlayerAI.AttackScore(missile, _board.AddUnit("Tank", _blue, 3, 4), _board.Battlefield), "7,000: under half of 14,500");
-		}
-
-		[TestMethod]
 		public void Think_FiresTheMissileAtTheValuableTarget()
 		{
 			var ai = new PlayerAI(3, 3);

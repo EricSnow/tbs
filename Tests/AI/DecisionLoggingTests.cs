@@ -84,7 +84,7 @@ namespace TBS.Tests.AI
 		public void AFactoryFromFiles_GivesDecisionsItsLogging_WithTheFilesSettings()
 		{
 			var log = new ListLogger<PurchaseDecision>();
-			var factory = DecisionFactory.CreateFromFiles(name => "{ \"buyMostExpensiveWhenAffordable\": false }", LoggingTo(log));
+			var factory = DecisionFactory.CreateFromFiles(name => name == "Purchase" ? "{ \"buyMostExpensiveWhenAffordable\": false }" : null, LoggingTo(log));
 
 			Decide(factory, Request(16000, own: new UnitCounts(1, 0, 0)));
 

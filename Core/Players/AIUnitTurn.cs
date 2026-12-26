@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using Microsoft.Xna.Framework;
+using TBS.AI;
 using TBS.Core.Maps;
 using TBS.Core.Pathfinding;
 using TBS.Core.Units;
@@ -14,15 +15,13 @@ namespace TBS.Core.Players
 	/// </summary>
 	internal sealed class AIUnitTurn
 	{
-		/// <summary>The lowest <see cref="PlayerAI.AttackScore"/> worth attacking for.</summary>
-		private const int MinAttackScore = 10;
-
 		/// <summary>A unit with this much life or less goes to heal.</summary>
 		private const int LifeToHealAt = 90;
 
 		private readonly Unit _unit;
 		private readonly Battlefield _battlefield;
 		private readonly ISet<Building> _claimedBuildings;
+		private readonly IDecision<AttackRequest, AttackResponse> _attack;
 		private MovementRange _reach;
 		private (Building Target, Point? Stop)? _capturePlan;
 
@@ -30,11 +29,13 @@ namespace TBS.Core.Players
 		/// <param name="unit">The unit to play.</param>
 		/// <param name="battlefield">The map; units that leave it or come back to it are removed or added.</param>
 		/// <param name="claimedBuildings">Buildings the player's other units are heading for this turn; this one adds its own.</param>
-		internal AIUnitTurn(Unit unit, Battlefield battlefield, ISet<Building> claimedBuildings)
+		/// <param name="attack">Chooses which attack to make, if any (#176).</param>
+		internal AIUnitTurn(Unit unit, Battlefield battlefield, ISet<Building> claimedBuildings, IDecision<AttackRequest, AttackResponse> attack)
 		{
 			_unit = unit;
 			_battlefield = battlefield;
 			_claimedBuildings = claimedBuildings;
+			_attack = attack;
 		}
 
 		/// <summary>
@@ -161,9 +162,9 @@ namespace TBS.Core.Players
 		}
 
 		/// <summary>
-		/// The enemy in reach with the best score, the first one if several tie, and the tile
-		/// to attack it from, or null to attack from where the unit stands. The enemy is null
-		/// when none is worth attacking.
+		/// The attack <see cref="AttackDecision"/> chooses (#176) among every enemy in reach
+		/// and every tile to attack each from, and that tile, or null to attack from where the
+		/// unit stands. The enemy is null when no attack is worth making.
 		/// </summary>
 		private (Unit Target, Point? From) BestTarget()
 		{
@@ -171,22 +172,39 @@ namespace TBS.Core.Players
 			// unless it would be attacked there anyway or is a Mech next to a vehicle (#50).
 			var mayAttack = AICapture.Targets(_unit, CapturePlan, _battlefield);
 
-			(Unit Target, Point? From) best = (null, null);
-			var bestScore = MinAttackScore - 1;
-			foreach (var enemy in _battlefield.Units.Where(u => !_unit.Player.IsFriendOf(u.Player) && (mayAttack == null || mayAttack(u))))
-			{
-				var score = PlayerAI.AttackScore(_unit, enemy, _battlefield);
-				if (score <= bestScore)
-					continue;
-				if (_unit.InRange(enemy))
-					best = (enemy, null);
-				else if (_unit.CanMoveAndAttack() && _unit.InExtandedRange(enemy, Reach) is Point tile && CanStopOn(tile))
-					best = (enemy, tile);
-				else
-					continue;
-				bestScore = score;
-			}
-			return best;
+			var attacks = new List<(Unit Target, Point? From)>();
+			var options = new List<AttackOption>();
+			foreach (var enemy in _battlefield.Units.Where(u => !_unit.Player.IsFriendOf(u.Player) && _unit.CanHurt(u) && (mayAttack == null || mayAttack(u))))
+				foreach (var from in TilesToAttackFrom(enemy))
+				{
+					var forecast = _unit.Forecast(enemy, from ?? _unit.Position, _battlefield);
+					attacks.Add((enemy, from));
+					options.Add(new AttackOption(forecast.Dealt, forecast.Taken, enemy.Life, enemy.Price, _unit.Price)
+					{
+						AttackerDestroyed = _unit.Definition.DestroyedAfterAttacking,
+						TargetOnOwnHeadquarters = enemy.Position == _unit.Player.Headquarter?.Position,
+					});
+				}
+
+			var choice = _attack.Decide(new AttackRequest(options)).Choice;
+			return choice.HasValue ? attacks[choice.Value] : (null, null);
+		}
+
+		/// <summary>
+		/// Where the unit can attack an enemy from this turn, in the order ties go: null for
+		/// where it stands, if the enemy is in range; then, for a unit that can move and attack,
+		/// each free tile beside the enemy that it can get to, row by row.
+		/// </summary>
+		private IEnumerable<Point?> TilesToAttackFrom(Unit enemy)
+		{
+			if (_unit.InRange(enemy))
+				yield return null;
+			if (!_unit.CanMoveAndAttack())
+				yield break;
+			var (x, y) = (enemy.Position.X, enemy.Position.Y);
+			foreach (var tile in new[] { new Point(x, y - 1), new Point(x - 1, y), new Point(x + 1, y), new Point(x, y + 1) })
+				if (tile != _unit.Position && Reach.CanStopOn(tile) && CanStopOn(tile))
+					yield return tile;
 		}
 
 		/// <summary>
