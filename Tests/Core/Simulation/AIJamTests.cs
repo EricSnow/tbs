@@ -37,6 +37,25 @@ namespace TBS.Tests.Core.Simulation
 				$"{mapName}: no unit moved or was bought from day {game.LastProgressDay + 1} to day {game.Session.Turn - 1}.\n{Armies(game)}");
 		}
 
+		// TEMPORARY (#200): reports what each map does and how long it takes; removed in the next commit.
+		[TestMethod]
+		public void Temporary_ReportEveryMap()
+		{
+			var lines = new List<string>();
+			foreach (var map in EveryMap.Select(m => (string)m[0]))
+			{
+				var watch = System.Diagnostics.Stopwatch.StartNew();
+				var game = AIGame.OnBundledMap(map);
+				game.Play(LastDay, JamDays);
+				watch.Stop();
+				var outcome = !game.Session.IsAITurn ? "game over: " + game.Session.GameOverMessage?.Replace("\n", " / ")
+					: game.IsJammedFor(JamDays) ? $"jammed from day {game.LastProgressDay + 1}"
+					: "still going";
+				lines.Add($"{map}: day {game.Session.Turn}, {outcome}, {watch.Elapsed.TotalSeconds:0.0} s");
+			}
+			Assert.Fail(string.Join(" | ", lines));
+		}
+
 		/// <summary>What each player has, to see where the armies are stuck.</summary>
 		private static string Armies(AIGame game) => string.Join("\n", game.Session.Players.Select(p =>
 			$"player {p.Number}: {p.Units.Count} units, money {p.Money}, " +
