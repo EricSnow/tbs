@@ -456,7 +456,7 @@ namespace TBS.Core.Session
 							MovePath.Any() ? MovePath.Last().Position : init,
 							target,
 							MovePath.Any() ? (int)MovePath.Last().DistanceTraveled : 0,
-							false);
+							new PathRules { ThroughFriends = false });
 						if (n != null)
 							nodes = n;
 					}

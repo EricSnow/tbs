@@ -1,4 +1,5 @@
-﻿using System.Collections.Generic;
+﻿using System;
+using System.Collections.Generic;
 using Microsoft.Xna.Framework;
 using TBS.Core.Maps;
 using TBS.Core.Units;
@@ -119,15 +120,42 @@ namespace TBS.Core.Pathfinding
 			return finalPath;
 		}
 
-		public List<PathStep> FindPath(Point startPoint, Point endPoint, int initialDistance = 0, bool friendly = true, bool ennemy = false)
+		/// <summary>
+		/// The cheapest path from one tile to another, the start left out; null when there is
+		/// none or both are the same tile. It may end on an enemy, but not go through one
+		/// unless <paramref name="rules"/> say so.
+		/// </summary>
+		/// <param name="startPoint">Where the path starts.</param>
+		/// <param name="endPoint">Where it ends.</param>
+		/// <param name="initialDistance">The cost already spent before the start, which every step adds to.</param>
+		/// <param name="rules">Which units the path may go through; <see cref="PathRules.Default"/> if null.</param>
+		public List<PathStep> FindPath(Point startPoint, Point endPoint, int initialDistance = 0, PathRules rules = null)
+		{
+			return Search(startPoint, endPoint, initialDistance, rules ?? PathRules.Default, node => node.Position == endPoint);
+		}
+
+		/// <summary>
+		/// The path towards a tile, cut short once it costs <paramref name="maxDistance"/>: as far
+		/// as the unit gets this turn, even when the tile itself can't be reached in one. Null
+		/// when there is no way, or both are the same tile. It never goes through an enemy.
+		/// </summary>
+		public List<PathStep> FindIntermediatePath(Point startPoint, Point endPoint, int maxDistance)
+		{
+			return Search(startPoint, endPoint, 0, PathRules.Default,
+				node => node.Position == endPoint || node.DistanceTraveled >= maxDistance);
+		}
+
+		/// <summary>
+		/// The A* search both public searches share: it stops at the first tile taken from the
+		/// open list for which <paramref name="isLast"/> is true, and returns the path to it.
+		/// </summary>
+		private List<PathStep> Search(Point startPoint, Point endPoint, int initialDistance, PathRules rules, Func<Node, bool> isLast)
 		{
 			if (startPoint == endPoint)
 				return null;
 			ResetSearchNodes();
 
 			var startNode = _searchNodes[startPoint.X, startPoint.Y];
-			var endNode = _searchNodes[endPoint.X, endPoint.Y];
-
 			startNode.InOpenList = true;
 			startNode.DistanceToGoal = TileDistance.Steps(startPoint, endPoint);
 			startNode.DistanceTraveled = initialDistance;
@@ -136,89 +164,32 @@ namespace TBS.Core.Pathfinding
 			while (_openList.Count > 0)
 			{
 				var currentNode = FindBestNode();
-				if (currentNode == null)
-					break;
-				if (currentNode == endNode)
-					return FindFinalPath(startNode, endNode);
-				if ((!currentNode.Occupied || ennemy) && (!currentNode.Friendly || friendly))
+				if (isLast(currentNode))
+					return FindFinalPath(startNode, currentNode);
+				if (rules.CanGoThrough(currentNode))
 					foreach (var neighbor in currentNode.Neighbors)
-					{
-						if (neighbor == null || neighbor.Weight < 0)
-							continue;
-						var distanceTraveled = currentNode.DistanceTraveled + neighbor.Weight;
-						var heuristic = TileDistance.Steps(neighbor.Position, endPoint);
-						if (neighbor.InOpenList == false && neighbor.InClosedList == false)
-						{
-							neighbor.DistanceTraveled = distanceTraveled;
-							neighbor.DistanceToGoal = distanceTraveled + heuristic;
-							neighbor.Parent = currentNode;
-							neighbor.InOpenList = true;
-							_openList.Add(neighbor);
-						}
-						else if (neighbor.InOpenList || neighbor.InClosedList)
-						{
-							if (!(neighbor.DistanceTraveled > distanceTraveled))
-								continue;
-							neighbor.DistanceTraveled = distanceTraveled;
-							neighbor.DistanceToGoal = distanceTraveled + heuristic;
-							neighbor.Parent = currentNode;
-						}
-					}
+						if (neighbor != null)
+							Relax(currentNode, neighbor, endPoint);
 				_openList.Remove(currentNode);
 				currentNode.InClosedList = true;
 			}
 			return null;
 		}
 
-		public List<PathStep> FindIntermediatePath(Point startPoint, Point endPoint, int maxDistance, int initialDistance = 0, bool friendly = true)
+		/// <summary>Reaches a neighbour from a tile, if that is the cheapest way to it found so far.</summary>
+		private void Relax(Node from, Node neighbor, Point endPoint)
 		{
-			if (startPoint == endPoint)
-				return null;
-			ResetSearchNodes();
-
-			var startNode = _searchNodes[startPoint.X, startPoint.Y];
-			var endNode = _searchNodes[endPoint.X, endPoint.Y];
-
-			startNode.InOpenList = true;
-			startNode.DistanceToGoal = TileDistance.Steps(startPoint, endPoint);
-			startNode.DistanceTraveled = initialDistance;
-			_openList.Add(startNode);
-
-			while (_openList.Count > 0)
-			{
-				var currentNode = FindBestNode();
-				if (currentNode == null)
-					break;
-				if (currentNode == endNode || currentNode.DistanceTraveled >= maxDistance)
-					return FindFinalPath(startNode, currentNode);
-				if (!currentNode.Occupied && (!currentNode.Friendly || friendly))
-					foreach (var neighbor in currentNode.Neighbors)
-					{
-						if (neighbor == null || neighbor.Weight < 0)
-							continue;
-						var distanceTraveled = currentNode.DistanceTraveled + neighbor.Weight;
-						var heuristic = TileDistance.Steps(neighbor.Position, endPoint);
-						if (neighbor.InOpenList == false && neighbor.InClosedList == false)
-						{
-							neighbor.DistanceTraveled = distanceTraveled;
-							neighbor.DistanceToGoal = distanceTraveled + heuristic;
-							neighbor.Parent = currentNode;
-							neighbor.InOpenList = true;
-							_openList.Add(neighbor);
-						}
-						else if (neighbor.InOpenList || neighbor.InClosedList)
-						{
-							if (!(neighbor.DistanceTraveled > distanceTraveled))
-								continue;
-							neighbor.DistanceTraveled = distanceTraveled;
-							neighbor.DistanceToGoal = distanceTraveled + heuristic;
-							neighbor.Parent = currentNode;
-						}
-					}
-				_openList.Remove(currentNode);
-				currentNode.InClosedList = true;
-			}
-			return null;
+			var distanceTraveled = from.DistanceTraveled + neighbor.Weight;
+			var seen = neighbor.InOpenList || neighbor.InClosedList;
+			if (seen && neighbor.DistanceTraveled <= distanceTraveled)
+				return;
+			neighbor.DistanceTraveled = distanceTraveled;
+			neighbor.DistanceToGoal = distanceTraveled + TileDistance.Steps(neighbor.Position, endPoint);
+			neighbor.Parent = from;
+			if (seen)
+				return;
+			neighbor.InOpenList = true;
+			_openList.Add(neighbor);
 		}
 	}
 }
