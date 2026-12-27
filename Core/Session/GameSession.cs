@@ -52,7 +52,7 @@ namespace TBS.Core.Session
 		public const string ContextBuild = "Build";
 		internal const string ContextEndTurn = "End turn";
 
-		private Point? _movePathTarget;
+		private MovePathPreview _preview;
 
 		/// <summary>Starts a game on a loaded map, with player 1 to play.</summary>
 		public GameSession(Map map)
@@ -143,7 +143,7 @@ namespace TBS.Core.Session
 		public int[,] AvailableAttacks { get; private set; }
 
 		/// <summary>The path previewed from the selected unit to the cursor, or null.</summary>
-		public List<PathStep> MovePath { get; private set; }
+		public List<PathStep> MovePath => _preview?.Path;
 
 		/// <summary>Whether a tile position is on the map.</summary>
 		public bool IsOnMap(Point tile)
@@ -181,13 +181,14 @@ namespace TBS.Core.Session
 			var reach = ReachOf(unit);
 			AvailableAttacks = ComputeAttacks(unit, reach, true);
 			AvailableMoves = ComputeMoves(reach);
+			_preview = new MovePathPreview(Battlefield, unit, AvailableAttacks);
 		}
 
 		/// <summary>Deselects the selected unit and clears its path.</summary>
 		public void ClearSelection()
 		{
 			SelectedUnit = null;
-			MovePath = null;
+			_preview = null;
 		}
 
 		/// <summary>
@@ -293,48 +294,7 @@ namespace TBS.Core.Session
 		/// and attack, the free tile its path leads to (#110). Without a usable path, it is the
 		/// cheapest free tile next to the enemy.
 		/// </summary>
-		internal Point TileToAttackFrom(Point target)
-		{
-			if (!SelectedUnit.CanMoveAndAttack())
-				return SelectedUnit.Position;
-			return TileBeforeTarget(target) ?? CheapestTileToAttackFrom(target) ?? SelectedUnit.Position;
-		}
-
-		/// <summary>
-		/// The last tile of the path before the enemy it ends on, or null if the path doesn't
-		/// end there or the selected unit can't stop on that tile.
-		/// </summary>
-		private Point? TileBeforeTarget(Point target)
-		{
-			if (MovePath == null || !MovePath.Any() || MovePath.Last().Position != target)
-				return null;
-			if (MovePath.Count == 1)
-				return SelectedUnit.Position;
-			var before = MovePath[MovePath.Count - 2];
-			return before.DistanceTraveled <= SelectedUnit.MoveBudget && UnitAt(before.Position) == null
-				? before.Position
-				: null;
-		}
-
-		/// <summary>
-		/// The tile next to an enemy that costs the selected unit the least to stop on (the
-		/// first one row by row if several do), or null if there is none.
-		/// </summary>
-		private Point? CheapestTileToAttackFrom(Point target)
-		{
-			var reach = ReachOf(SelectedUnit);
-			Point? cheapest = null;
-			var lowest = int.MaxValue;
-			foreach (var step in new[] { new Point(0, -1), new Point(-1, 0), new Point(1, 0), new Point(0, 1) })
-			{
-				var tile = target + step;
-				if (!reach.CanStopOn(tile) || !reach.TryGetCost(tile, out var cost) || cost >= lowest)
-					continue;
-				cheapest = tile;
-				lowest = cost;
-			}
-			return cheapest;
-		}
+		internal Point TileToAttackFrom(Point target) => _preview.TileToAttackFrom(target);
 
 		/// <summary>
 		/// The menu to show when the current player clicks a tile with no unit of
@@ -371,11 +331,7 @@ namespace TBS.Core.Session
 		public IReadOnlyList<Point> PathFor(ContextMenuRequest menu, Point tile)
 		{
 			var isAttack = menu.Context is ContextDirectAttack or ContextDistanceAttack;
-			var destination = isAttack ? TileToAttackFrom(tile) : tile;
-			var last = MovePath?.FindIndex(s => s.Position == destination) ?? -1;
-			return last < 0
-				? new MoveRoute(Battlefield, SelectedUnit).To(destination)
-				: MovePath.Take(last + 1).Select(s => s.Position).Prepend(SelectedUnit.Position).ToArray();
+			return _preview.PathFor(isAttack ? TileToAttackFrom(tile) : tile);
 		}
 
 		/// <summary>
@@ -423,97 +379,7 @@ namespace TBS.Core.Session
 		/// cursor, extending the current path where possible so the player can steer
 		/// it. Does nothing if no unit is selected or the target hasn't changed.
 		/// </summary>
-		public void UpdateMovePath(Point target)
-		{
-			if (SelectedUnit == null || SelectedUnit.Moved || target == _movePathTarget)
-				return;
-			_movePathTarget = target;
-
-			var unit = SelectedUnit;
-			var init = unit.Position;
-
-			// No path goes on past an enemy, so start again from the unit.
-			if (MovePath != null && MovePath.Any() && MovePath.Last().Occupied)
-				MovePath = null;
-
-			if (MovePath != null && MovePath.Any())
-			{
-				var pf = new AStar(Battlefield, unit);
-				var nodes = pf.FindPath(MovePath.Last().Position, target, (int)MovePath.Last().DistanceTraveled);
-				while (nodes != null && nodes.Any() && MovePath.Any()
-					&& (nodes.Last().DistanceTraveled > unit.MoveBudget
-					|| nodes.Count > 1 && nodes.Last().Occupied && nodes[nodes.Count - 2].Friendly
-					|| MovePath.Count > 0 && nodes.Last().Occupied && MovePath.Last().Friendly))
-				{
-					MovePath.RemoveAt(MovePath.Count - 1);
-					nodes = pf.FindPath(
-						MovePath.Any() ? MovePath.Last().Position : init,
-						target,
-						MovePath.Any() ? (int)MovePath.Last().DistanceTraveled : 0);
-					if (nodes != null && nodes.Count > 1 && nodes.Last().Occupied && nodes[nodes.Count - 2].Friendly)
-					{
-						var n = pf.FindPath(
-							MovePath.Any() ? MovePath.Last().Position : init,
-							target,
-							MovePath.Any() ? (int)MovePath.Last().DistanceTraveled : 0,
-							new PathRules { ThroughFriends = false });
-						if (n != null)
-							nodes = n;
-					}
-				}
-				if (MovePath.Any() && nodes != null)
-				{
-					var movePathNoNodes = MovePath.Select(u => u.Position).ToList();
-					MovePath.AddRange(nodes);
-
-					// Remove duplicates
-					foreach (var n in nodes)
-					{
-						if (n.Position == init)
-						{
-							MovePath.Clear();
-							break;
-						}
-						var index = movePathNoNodes.IndexOf(n.Position);
-						if (index < 0)
-							continue;
-						MovePath.RemoveRange(index + 1, MovePath.Count - index - 1);
-						movePathNoNodes.RemoveRange(index + 1, movePathNoNodes.Count - index - 1);
-					}
-				}
-				else
-					MovePath = nodes;
-			}
-			if (MovePath == null || !MovePath.Any())
-			{
-				var pf = new AStar(Battlefield, unit);
-				var nodes = pf.FindPath(init, target);
-				if (nodes != null && nodes.Any() &&
-					(nodes.Last().DistanceTraveled <= unit.MoveBudget
-					|| nodes.Count > 1 && nodes[nodes.Count - 2].DistanceTraveled <= unit.MoveBudget
-					&& AvailableAttacks[nodes.Last().Position.Y, nodes.Last().Position.X] == 2))
-					MovePath = nodes;
-			}
-
-			if (unit.CanMoveAndAttack() && AvailableAttacks[target.Y, target.X] == 2 && TileBeforeTarget(target) == null)
-				MovePath = CheapestPathToAttack(target);
-		}
-
-		/// <summary>The path to the cheapest tile to attack an enemy from, then onto the enemy's tile.</summary>
-		private List<PathStep> CheapestPathToAttack(Point target)
-		{
-			var unit = SelectedUnit;
-			var path = new List<PathStep>();
-			if (CheapestTileToAttackFrom(target) is Point from && from != unit.Position)
-				path = new AStar(Battlefield, unit).FindPath(unit.Position, from);
-
-			// Made by hand, because the enemy may be on terrain this unit can't enter, such as a
-			// copter over the sea; a path search leaves that out.
-			var cost = (path.LastOrDefault()?.DistanceTraveled ?? 0)
-				+ Math.Max(0, unit.WeightFromType(Terrains[target.Y, target.X]));
-			path.Add(new PathStep(target, cost, Occupied: true, Friendly: false));
-			return path;
-		}
+		public void UpdateMovePath(Point target) => _preview?.Update(target);
 
 		/// <summary>
 		/// Takes defeated players out of play and decides whether the game is over:

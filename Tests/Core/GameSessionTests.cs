@@ -744,6 +744,21 @@ namespace TBS.Tests.Core
 		}
 
 		[TestMethod]
+		public void UpdateMovePath_AfterSelectingAgain_StartsAFreshPreview()
+		{
+			_board.AddUnit("Infantry", _blue, 8, 8);
+			var session = SelectAt("Infantry", 0, 0, out var unit);
+			session.UpdateMovePath(new Point(2, 0));
+
+			session.ClearSelection();
+			Assert.IsNull(session.MovePath);
+			session.Select(unit);
+			session.UpdateMovePath(new Point(2, 0));
+
+			Assert.AreEqual(new Point(2, 0), session.MovePath.Last().Position, "the cursor didn't move, but the selection is new");
+		}
+
+		[TestMethod]
 		public void UpdateMovePath_ThroughAFriend_ToAFreeTile_KeepsGoing()
 		{
 			_board.AddUnit("Tank", _red, 1, 0);
