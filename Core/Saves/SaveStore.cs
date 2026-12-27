@@ -76,9 +76,8 @@ namespace TBS.Core.Saves
 				var game = Read(name);
 				return string.Format(Strings.LoadGame_Autosave, game.Map, game.Day);
 			}
-			catch (Exception e) when (e is IOException || e is UnauthorizedAccessException)
+			catch (Exception e) when (e is IOException || e is InvalidDataException || e is UnauthorizedAccessException)
 			{
-				// InvalidDataException is an IOException.
 				_log.LogWarning(e, "The autosave couldn't be read to show its map and day");
 				return name;
 			}
