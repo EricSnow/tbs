@@ -402,6 +402,12 @@ or contains characters that can't be used in a file name.</value>
 starts with #, is a name Windows reserves (like CON or NUL),
 or contains characters that can't be used in a file name.</value>
   </data>
+  <data name="Autosave_Failed" xml:space="preserve">
+    <value>The game couldn't be saved automatically:
+{0}
+You can still save it from the pause menu.</value>
+    <comment>{0} = error details</comment>
+  </data>
   <data name="Error_SaveGame" xml:space="preserve">
     <value>Could not save the game:
 {0}</value>

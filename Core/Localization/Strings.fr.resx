@@ -351,6 +351,11 @@ ou contient des caractères interdits dans un nom de fichier.</value>
 est un nom réservé par Windows (comme CON ou NUL),
 ou contient des caractères interdits dans un nom de fichier.</value>
   </data>
+  <data name="Autosave_Failed" xml:space="preserve">
+    <value>La partie n'a pas pu être sauvegardée automatiquement :
+{0}
+Vous pouvez toujours la sauvegarder depuis le menu pause.</value>
+  </data>
   <data name="Error_SaveGame" xml:space="preserve">
     <value>Impossible de sauvegarder la partie :
 {0}</value>
