@@ -43,15 +43,16 @@ namespace TBS.Tests.Core.Simulation
 		{
 			var lines = new List<string>();
 			foreach (var map in EveryMap.Select(m => (string)m[0]))
+			foreach (var money in Enumerable.Range(0, 16).Select(i => i * 5000))
 			{
 				var watch = System.Diagnostics.Stopwatch.StartNew();
-				var game = AIGame.OnBundledMap(map);
-				game.Play(LastDay, JamDays);
+				var game = AIGame.OnBundledMap(map, money);
+				game.Play(100, JamDays);
 				watch.Stop();
-				var outcome = !game.Session.IsAITurn ? "game over: " + game.Session.GameOverMessage?.Replace("\n", " / ")
+				var outcome = !game.Session.IsAITurn ? "over"
 					: game.IsJammedFor(JamDays) ? $"jammed from day {game.LastProgressDay + 1}"
 					: "still going";
-				lines.Add($"{map}: day {game.Session.Turn}, {outcome}, {watch.Elapsed.TotalSeconds:0.0} s");
+				lines.Add($"{map} {money}: day {game.Session.Turn}, {outcome}, {watch.Elapsed.TotalSeconds:0.0} s");
 			}
 			Assert.Fail(string.Join(" | ", lines));
 		}

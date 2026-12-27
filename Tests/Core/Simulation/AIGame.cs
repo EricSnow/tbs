@@ -21,12 +21,14 @@ namespace TBS.Tests.Core.Simulation
 		}
 
 		/// <summary>Starts a game on a bundled map, as the game does, with AI players only and the game's AI settings.</summary>
-		public static AIGame OnBundledMap(string mapName)
+		/// <param name="mapName">The map's file name, without ".txt".</param>
+		/// <param name="money">Each player's starting money; the game gives none.</param>
+		public static AIGame OnBundledMap(string mapName, int money = 0)
 		{
 			var decisions = AIRulesFiles.Load(PhysicalFileSystem.Instance, TestData.AIDirectory);
 			return new AIGame(new GameSession(Map.Parse(mapName, File.ReadLines(Path.Combine(TestData.MapsDirectory, mapName + ".txt")),
 				GameData.CreateTerrains(), TestData.Catalog(),
-				(index, version) => new AIStandIn(index + 1, version, decisions))));
+				(index, version) => new AIStandIn(index + 1, version, decisions, money))));
 		}
 
 		public GameSession Session { get; }
