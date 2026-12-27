@@ -104,88 +104,115 @@ namespace TBS.Core.Session
 				return;
 			_target = target;
 
-			var unit = _unit;
-			var init = unit.Position;
-
 			// No path goes on past an enemy, so start again from the unit.
 			if (Path != null && Path.Any() && Path.Last().Occupied)
 				Path = null;
 
 			if (Path != null && Path.Any())
-			{
-				var pf = new AStar(_battlefield, unit);
-				var nodes = pf.FindPath(Path.Last().Position, target, (int)Path.Last().DistanceTraveled);
-				while (nodes != null && nodes.Any() && Path.Any()
-					&& (nodes.Last().DistanceTraveled > unit.MoveBudget
-					|| nodes.Count > 1 && nodes.Last().Occupied && nodes[nodes.Count - 2].Friendly
-					|| Path.Count > 0 && nodes.Last().Occupied && Path.Last().Friendly))
-				{
-					Path.RemoveAt(Path.Count - 1);
-					nodes = pf.FindPath(
-						Path.Any() ? Path.Last().Position : init,
-						target,
-						Path.Any() ? (int)Path.Last().DistanceTraveled : 0);
-					if (nodes != null && nodes.Count > 1 && nodes.Last().Occupied && nodes[nodes.Count - 2].Friendly)
-					{
-						var n = pf.FindPath(
-							Path.Any() ? Path.Last().Position : init,
-							target,
-							Path.Any() ? (int)Path.Last().DistanceTraveled : 0,
-							new PathRules { ThroughFriends = false });
-						if (n != null)
-							nodes = n;
-					}
-				}
-				if (Path.Any() && nodes != null)
-				{
-					var movePathNoNodes = Path.Select(u => u.Position).ToList();
-					Path.AddRange(nodes);
-
-					// Remove duplicates
-					foreach (var n in nodes)
-					{
-						if (n.Position == init)
-						{
-							Path.Clear();
-							break;
-						}
-						var index = movePathNoNodes.IndexOf(n.Position);
-						if (index < 0)
-							continue;
-						Path.RemoveRange(index + 1, Path.Count - index - 1);
-						movePathNoNodes.RemoveRange(index + 1, movePathNoNodes.Count - index - 1);
-					}
-				}
-				else
-					Path = nodes;
-			}
+				Extend(target);
 			if (Path == null || !Path.Any())
-			{
-				var pf = new AStar(_battlefield, unit);
-				var nodes = pf.FindPath(init, target);
-				if (nodes != null && nodes.Any() &&
-					(nodes.Last().DistanceTraveled <= unit.MoveBudget
-					|| nodes.Count > 1 && nodes[nodes.Count - 2].DistanceTraveled <= unit.MoveBudget
-					&& _attacks[nodes.Last().Position.Y, nodes.Last().Position.X] == 2))
-					Path = nodes;
-			}
+				StartAgain(target);
 
-			if (unit.CanMoveAndAttack() && _attacks[target.Y, target.X] == 2 && TileBeforeTarget(target) == null)
+			if (_unit.CanMoveAndAttack() && _attacks[target.Y, target.X] == 2 && TileBeforeTarget(target) == null)
 				Path = CheapestPathToAttack(target);
 		}
+
+		/// <summary>
+		/// Goes on from the end of the path to the target, as the player steers it: drops tiles
+		/// from its end until the rest is affordable, then cuts any loop the new stretch makes.
+		/// </summary>
+		private void Extend(Point target)
+		{
+			var search = new AStar(_battlefield, _unit);
+			var stretch = search.FindPath(Path.Last().Position, target, (int)Path.Last().DistanceTraveled);
+			while (stretch != null && stretch.Any() && Path.Any() && MustShorten(stretch))
+			{
+				Path.RemoveAt(Path.Count - 1);
+				stretch = SearchFromEnd(search, target);
+			}
+			if (Path.Any() && stretch != null)
+				AppendCuttingLoops(stretch);
+			else
+				Path = stretch;
+		}
+
+		/// <summary>
+		/// Whether the path must lose its last tile before a stretch can follow it: the stretch
+		/// costs more than the unit can move, or it ends on an enemy while the tile before that
+		/// enemy, or the path's own last tile, holds a friend.
+		/// </summary>
+		private bool MustShorten(List<PathStep> stretch) =>
+			stretch.Last().DistanceTraveled > _unit.MoveBudget
+			|| EndsOnEnemyPastFriend(stretch)
+			|| stretch.Last().Occupied && Path.Last().Friendly;
+
+		/// <summary>
+		/// The stretch from the end of the path (or the unit, once the path is empty) to the
+		/// target, going round friends when it would otherwise reach an enemy from one's tile.
+		/// </summary>
+		private List<PathStep> SearchFromEnd(AStar search, Point target)
+		{
+			var from = Path.Any() ? Path.Last().Position : _unit.Position;
+			var spent = Path.Any() ? (int)Path.Last().DistanceTraveled : 0;
+			var stretch = search.FindPath(from, target, spent);
+			if (EndsOnEnemyPastFriend(stretch))
+				stretch = search.FindPath(from, target, spent, new PathRules { ThroughFriends = false }) ?? stretch;
+			return stretch;
+		}
+
+		private static bool EndsOnEnemyPastFriend(List<PathStep> stretch) =>
+			stretch != null && stretch.Count > 1 && stretch.Last().Occupied && stretch[stretch.Count - 2].Friendly;
+
+		/// <summary>
+		/// Adds a stretch to the path, cutting it back to any tile the stretch goes through
+		/// again, and to nothing if it comes back to the unit.
+		/// </summary>
+		private void AppendCuttingLoops(List<PathStep> stretch)
+		{
+			var earlier = Path.Select(u => u.Position).ToList();
+			Path.AddRange(stretch);
+			foreach (var step in stretch)
+			{
+				if (step.Position == _unit.Position)
+				{
+					Path.Clear();
+					return;
+				}
+				var index = earlier.IndexOf(step.Position);
+				if (index < 0)
+					continue;
+				Path.RemoveRange(index + 1, Path.Count - index - 1);
+				earlier.RemoveRange(index + 1, earlier.Count - index - 1);
+			}
+		}
+
+		/// <summary>
+		/// Starts the path again from the unit: the cheapest path to the target, kept if the unit
+		/// can move there, or can attack the enemy there from the tile before it.
+		/// </summary>
+		private void StartAgain(Point target)
+		{
+			var path = new AStar(_battlefield, _unit).FindPath(_unit.Position, target);
+			if (path != null && path.Any()
+				&& (path.Last().DistanceTraveled <= _unit.MoveBudget || IsAttackFromTheTileBefore(path)))
+				Path = path;
+		}
+
+		private bool IsAttackFromTheTileBefore(List<PathStep> path) =>
+			path.Count > 1 && path[path.Count - 2].DistanceTraveled <= _unit.MoveBudget
+			&& _attacks[path.Last().Position.Y, path.Last().Position.X] == 2;
 
 		/// <summary>The path to the cheapest tile to attack an enemy from, then onto the enemy's tile.</summary>
 		private List<PathStep> CheapestPathToAttack(Point target)
 		{
-			var unit = _unit;
 			var path = new List<PathStep>();
-			if (CheapestTileToAttackFrom(target) is Point from && from != unit.Position)
-				path = new AStar(_battlefield, unit).FindPath(unit.Position, from);
+			if (CheapestTileToAttackFrom(target) is Point from && from != _unit.Position)
+				path = new AStar(_battlefield, _unit).FindPath(_unit.Position, from);
 
 			// Made by hand, because the enemy may be on terrain this unit can't enter, such as a
 			// copter over the sea; a path search leaves that out.
 			var cost = (path.LastOrDefault()?.DistanceTraveled ?? 0)
-				+ Math.Max(0, unit.WeightFromType(_battlefield.TerrainAt(target)));
+				+ Math.Max(0, _unit.WeightFromType(_battlefield.TerrainAt(target)));
 			path.Add(new PathStep(target, cost, Occupied: true, Friendly: false));
 			return path;
 		}
