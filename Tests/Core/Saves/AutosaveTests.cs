@@ -5,7 +5,6 @@ using FakeItEasy;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Microsoft.Xna.Framework;
 using TBS.AI;
-using TBS.Core;
 using TBS.Core.IO;
 using TBS.Core.Localization;
 using TBS.Core.Maps;
