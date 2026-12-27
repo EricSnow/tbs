@@ -8,7 +8,8 @@ namespace TBS.Tests.Core.Simulation
 {
 	/// <summary>
 	/// AI against AI on every bundled map (#200): the armies must not jam, like they did on
-	/// "Air ace!" (#177), where nothing moved and money piled up from about day 30.
+	/// "Air ace!" (#177), where nothing moved and money piled up. Before the fuel rules (#184)
+	/// this test failed there: nothing moved from day 29.
 	/// </summary>
 	[TestClass]
 	public class AIJamTests
@@ -35,26 +36,6 @@ namespace TBS.Tests.Core.Simulation
 
 			Assert.IsFalse(game.IsJammedFor(JamDays),
 				$"{mapName}: no unit moved or was bought from day {game.LastProgressDay + 1} to day {game.Session.Turn - 1}.\n{Armies(game)}");
-		}
-
-		// TEMPORARY (#200): reports what each map does and how long it takes; removed in the next commit.
-		[TestMethod]
-		public void Temporary_ReportEveryMap()
-		{
-			var lines = new List<string>();
-			foreach (var map in EveryMap.Select(m => (string)m[0]))
-			foreach (var money in Enumerable.Range(0, 16).Select(i => i * 5000))
-			{
-				var watch = System.Diagnostics.Stopwatch.StartNew();
-				var game = AIGame.OnBundledMap(map, money);
-				game.Play(100, JamDays);
-				watch.Stop();
-				var outcome = !game.Session.IsAITurn ? "over"
-					: game.IsJammedFor(JamDays) ? $"jammed from day {game.LastProgressDay + 1}"
-					: "still going";
-				lines.Add($"{map} {money}: day {game.Session.Turn}, {outcome}, {watch.Elapsed.TotalSeconds:0.0} s");
-			}
-			Assert.Fail(string.Join(" | ", lines));
 		}
 
 		/// <summary>What each player has, to see where the armies are stuck.</summary>
