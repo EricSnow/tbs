@@ -2,6 +2,8 @@
 
 A saved game is one JSON file in `%LOCALAPPDATA%\TBS\Saves`, named after the save. It holds the whole game, including the map, so it can be copied to another computer or attached to a bug report by itself.
 
+The game also saves itself at the start of each person's turn, as `Autosave.json` (#179). It is an ordinary saved game in this format, replaced each turn and deleted when the game is over; players can't give their own saves that name.
+
 Unit statistics are not in it: units are saved by type, so a loaded game uses the prices, ranges and damage of the version of TBS that loads it.
 
 ## Example
