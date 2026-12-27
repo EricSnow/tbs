@@ -83,7 +83,7 @@ namespace TBS.UI.Screens
 			if (_games.Count == 0)
 				return;
 
-			var confirm = new MessageBoxScreen(string.Format(Strings.LoadGame_ConfirmDelete, _games[_current]));
+			var confirm = new MessageBoxScreen(string.Format(Strings.LoadGame_ConfirmDelete, _store.DisplayName(_games[_current])));
 			confirm.Accepted += DeleteConfirmed;
 			ScreenManager.AddScreen(confirm, e.PlayerIndex);
 		}
@@ -110,7 +110,7 @@ namespace TBS.UI.Screens
 
 		private void SetMenuEntryText()
 		{
-			_gameEntry.Text = string.Format(Strings.LoadGame_Game, _games.Count == 0 ? Strings.LoadGame_None : _games[_current]);
+			_gameEntry.Text = string.Format(Strings.LoadGame_Game, _games.Count == 0 ? Strings.LoadGame_None : _store.DisplayName(_games[_current]));
 		}
 	}
 }

@@ -356,6 +356,13 @@ ou contient des caractères interdits dans un nom de fichier.</value>
 {0}
 Vous pouvez toujours la sauvegarder depuis le menu pause.</value>
   </data>
+  <data name="LoadGame_Autosave" xml:space="preserve">
+    <value>Sauvegarde auto : {0}, jour {1}</value>
+  </data>
+  <data name="SaveGame_ReservedName" xml:space="preserve">
+    <value>« {0} » est réservé à la sauvegarde automatique.
+Choisissez un autre nom.</value>
+  </data>
   <data name="Error_SaveGame" xml:space="preserve">
     <value>Impossible de sauvegarder la partie :
 {0}</value>

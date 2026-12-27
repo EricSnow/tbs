@@ -408,6 +408,15 @@ or contains characters that can't be used in a file name.</value>
 You can still save it from the pause menu.</value>
     <comment>{0} = error details</comment>
   </data>
+  <data name="LoadGame_Autosave" xml:space="preserve">
+    <value>Autosave: {0}, day {1}</value>
+    <comment>How the automatic save shows in the list of saved games. {0} = map name, {1} = day</comment>
+  </data>
+  <data name="SaveGame_ReservedName" xml:space="preserve">
+    <value>"{0}" is kept for the automatic save.
+Choose another name.</value>
+    <comment>{0} = the automatic save's file name, "Autosave"</comment>
+  </data>
   <data name="Error_SaveGame" xml:space="preserve">
     <value>Could not save the game:
 {0}</value>

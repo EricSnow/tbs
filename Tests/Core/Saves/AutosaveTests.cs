@@ -62,6 +62,16 @@ namespace TBS.Tests.Core.Saves
 		}
 
 		[TestMethod]
+		[DataRow("Autosave", true)]
+		[DataRow("AUTOSAVE", true)]
+		[DataRow("Autosave 2", false)]
+		[DataRow("My game", false)]
+		public void IsReservedName_IsTheAutosavesName_InCapitalsOrNot(string name, bool reserved)
+		{
+			Assert.AreEqual(reserved, Autosave.IsReservedName(name));
+		}
+
+		[TestMethod]
 		public void ANewOrLoadedGame_IsNotSavedBeforeTheNextTurn()
 		{
 			var autosave = AutosaveOf(Game());

@@ -18,6 +18,12 @@ namespace TBS.Core.Saves
 		/// <summary>The autosave's name in the saves folder, which the player can't save under.</summary>
 		public const string Name = "Autosave";
 
+		/// <summary>
+		/// Whether the player can't save a game under this name, because it is the
+		/// autosave's. Windows doesn't tell capitals apart in file names, so neither does this.
+		/// </summary>
+		public static bool IsReservedName(string name) => string.Equals(name, Name, StringComparison.OrdinalIgnoreCase);
+
 		private readonly SaveStore _store;
 		private readonly GameSession _session;
 		private readonly Terrain[] _terrainTypes;

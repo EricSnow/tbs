@@ -62,6 +62,28 @@ namespace TBS.Core.Saves
 			return string.Format(Strings.SaveGame_SuggestedName, map, session.Turn);
 		}
 
+		/// <summary>
+		/// How the Load game screen shows a saved game: by its name, except the autosave
+		/// (#179), which shows its map and day in the player's language rather than a file
+		/// name. An autosave that can't be read shows its name; loading it then says why.
+		/// </summary>
+		public string DisplayName(string name)
+		{
+			if (!Autosave.IsReservedName(name))
+				return name;
+			try
+			{
+				var game = Read(name);
+				return string.Format(Strings.LoadGame_Autosave, game.Map, game.Day);
+			}
+			catch (Exception e) when (e is IOException || e is UnauthorizedAccessException)
+			{
+				// InvalidDataException is an IOException.
+				_log.LogWarning(e, "The autosave couldn't be read to show its map and day");
+				return name;
+			}
+		}
+
 		/// <summary>Whether there is a saved game with this name, which saving would replace.</summary>
 		public bool Exists(string name) => _fileSystem.FileExists(PathFor(name));
 
@@ -94,9 +116,10 @@ namespace TBS.Core.Saves
 		/// <exception cref="InvalidDataException">The file isn't a valid saved game, or a newer version of the game wrote it.</exception>
 		public GameSession Load(string name, Terrain[] terrainTypes, UnitCatalog catalog, DecisionFactory decisions)
 		{
-			var json = string.Join("\n", _fileSystem.ReadLines(PathFor(name)));
-			return SavedGameLoader.Load(SavedGameJson.Read(json), terrainTypes, catalog, decisions);
+			return SavedGameLoader.Load(Read(name), terrainTypes, catalog, decisions);
 		}
+
+		private SavedGame Read(string name) => SavedGameJson.Read(string.Join("\n", _fileSystem.ReadLines(PathFor(name))));
 
 		/// <summary>Deletes a saved game.</summary>
 		public void Delete(string name) => _fileSystem.DeleteFile(PathFor(name));

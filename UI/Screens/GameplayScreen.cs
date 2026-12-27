@@ -67,6 +67,7 @@ namespace TBS.UI.Screens
 		private readonly DebugOverlay _overlay;
 		private readonly SettingsManager _settingsManager;
 		private readonly AITurnPlayback _aiTurn;
+		private readonly Autosave _autosave;
 		private string _aiSettingsProblems;
 		private readonly Dictionary<Color, Texture2D> _colors = new Dictionary<Color, Texture2D>();
 
@@ -75,18 +76,20 @@ namespace TBS.UI.Screens
 		/// <param name="mapName">The map to play on.</param>
 		/// <param name="teams">Each player's team (#127), in turn order.</param>
 		public static GameplayScreen ForMap(ILoggerFactory logging, string mapName, IReadOnlyList<Team> teams) =>
-			new GameplayScreen(logging, (terrains, catalog, decisions) => new GameSession(
+			new GameplayScreen(logging, new SaveStore(logging.CreateLogger<SaveStore>()), false, (terrains, catalog, decisions) => new GameSession(
 				new MapStore(logging.CreateLogger<MapStore>()).Load(mapName, terrains, catalog, (index, version) => index == 0
 					? new Player(index + 1, version) { Team = teams[index] }
 					: new PlayerAI(index + 1, version, 0, decisions) { Team = teams[index] })));
 
 		/// <summary>Goes on with a saved game (#95).</summary>
 		public static GameplayScreen ForSavedGame(ILoggerFactory logging, SaveStore store, string name) =>
-			new GameplayScreen(logging, (terrains, catalog, decisions) => store.Load(name, terrains, catalog, decisions));
+			new GameplayScreen(logging, store, Autosave.IsReservedName(name), (terrains, catalog, decisions) => store.Load(name, terrains, catalog, decisions));
 
 		/// <param name="logging">Where to get loggers.</param>
+		/// <param name="saves">Where the game saves itself at the start of each person's turn (#179).</param>
+		/// <param name="loadedFromAutosave">Whether the game was loaded from that automatic save.</param>
 		/// <param name="createSession">Creates the game to play, from the terrain table, the unit types and the AI's decisions.</param>
-	    private GameplayScreen(ILoggerFactory logging, Func<Terrain[], UnitCatalog, DecisionFactory, GameSession> createSession)
+	    private GameplayScreen(ILoggerFactory logging, SaveStore saves, bool loadedFromAutosave, Func<Terrain[], UnitCatalog, DecisionFactory, GameSession> createSession)
         {
 		    TransitionOnTime = TimeSpan.FromSeconds(1.5);
 			TransitionOffTime = TimeSpan.FromSeconds(0.5);
@@ -110,6 +113,7 @@ namespace TBS.UI.Screens
 			var settings = _settingsManager.Load<GeneralSettings>();
 			_overlay = DebugOverlay.FromSettings(settings);
 			_aiTurn = new AITurnPlayback(_session, settings.AISpeed, StartSlide);
+			_autosave = new Autosave(saves, _session, _terrains, loadedFromAutosave, logging.CreateLogger<Autosave>());
         }
 
         /// <summary>
@@ -238,6 +242,12 @@ namespace TBS.UI.Screens
 			}
 		    if (_isAnimating)
 			    return;
+
+			// Now that the AI's units have stopped moving: save a person's turn as it
+			// starts, or delete the save of a finished game (#179).
+			var autosaveProblem = _autosave.Update();
+			if (autosaveProblem != null)
+				ScreenManager.AddScreen(new MessageBoxScreen(autosaveProblem, false), ControllingPlayer);
 
 			// Once the last move has finished animating, show who won.
 			if (_session.CheckForGameOver())
