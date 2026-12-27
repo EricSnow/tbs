@@ -103,7 +103,7 @@ namespace TBS.Tests.Core
 		[TestMethod]
 		[DataRow(4, 1, DisplayName = "onto the hidden enemy")]
 		[DataRow(6, 1, DisplayName = "past it")]
-		public void MovePathAndPathFor_AreAsIfAHiddenEnemyWerentThere(int x, int y)
+		public void MovePath_IsAsIfAHiddenEnemyWerentThere(int x, int y)
 		{
 			var target = new Point(x, y);
 			var (empty, emptyTank) = Scene(false);
@@ -116,11 +116,7 @@ namespace TBS.Tests.Core
 			expected.UpdateMovePath(target);
 			foggy.UpdateMovePath(target);
 
-			CollectionAssert.AreEqual(expected.MovePath, foggy.MovePath, "the previewed path");
-			CollectionAssert.AreEqual(
-				expected.PathFor(expected.MenuForSelectedUnit(target), target).ToList(),
-				foggy.PathFor(foggy.MenuForSelectedUnit(target), target).ToList(),
-				"the route it would take");
+			CollectionAssert.AreEqual(expected.MovePath, foggy.MovePath);
 		}
 
 		[TestMethod]

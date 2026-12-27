@@ -409,18 +409,56 @@ namespace TBS.Core.Session
 		/// <summary>
 		/// The tiles the selected unit goes through, its own first, when it carries out a choice
 		/// of its context menu that moves it (#148): along <see cref="MovePath"/>, which the player
-		/// steered, if that leads there. Ask before <see cref="Execute"/>, which clears the path.
+		/// steered, if that leads there, as far as an ambush lets it (see <see cref="MoveSelectedUnit"/>).
+		/// Ask before <see cref="Execute"/>, which clears the path.
 		/// </summary>
 		/// <param name="menu">The menu opened for the selected unit.</param>
 		/// <param name="tile">The tile the menu was opened for.</param>
 		public IReadOnlyList<Point> PathFor(ContextMenuRequest menu, Point tile)
 		{
 			var isAttack = menu.Context is ContextDirectAttack or ContextDistanceAttack;
-			var destination = isAttack ? TileToAttackFrom(tile) : tile;
+			return UntilAmbush(PlannedRoute(isAttack ? TileToAttackFrom(tile) : tile));
+		}
+
+		/// <summary>
+		/// The route the player means the selected unit to take to a tile, its own tile first:
+		/// <see cref="MovePath"/> if that leads there, otherwise the cheapest route they see.
+		/// </summary>
+		private IReadOnlyList<Point> PlannedRoute(Point destination)
+		{
 			var last = MovePath?.FindIndex(s => s.Position == destination) ?? -1;
 			return last < 0
 				? new MoveRoute(SeenBattlefield, SelectedUnit).To(destination)
 				: MovePath.Take(last + 1).Select(s => s.Position).Prepend(SelectedUnit.Position).ToArray();
+		}
+
+		/// <summary>
+		/// A route cut short before the first enemy on it, which only a hidden one can be (#185).
+		/// The tile before it is always free: it is never the unit's own tile, nor a friendly
+		/// unit's, since a unit next to an enemy sees it.
+		/// </summary>
+		private IReadOnlyList<Point> UntilAmbush(IReadOnlyList<Point> route)
+		{
+			var player = SelectedUnit.Player;
+			for (var i = 1; i < route.Count; ++i)
+				if (Battlefield.UnitAt(route[i]) is Unit unit && !player.IsFriendOf(unit.Player))
+					return route.Take(i).ToArray();
+			return route;
+		}
+
+		/// <summary>
+		/// Moves the selected unit to a tile along the route the player sees, the way
+		/// <see cref="PathFor"/> shows it. A hidden enemy on the way ambushes it (#185): it
+		/// stops on the last tile before that enemy, its turn ends, and the rest of its orders
+		/// are off.
+		/// </summary>
+		/// <returns>Whether it got there; false after an ambush.</returns>
+		internal bool MoveSelectedUnit(Point destination)
+		{
+			var route = UntilAmbush(PlannedRoute(destination));
+			var stop = route[route.Count - 1];
+			SelectedUnit.MoveTo(stop, Battlefield);
+			return stop == destination;
 		}
 
 		/// <summary>

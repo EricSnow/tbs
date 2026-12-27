@@ -18,8 +18,8 @@ namespace TBS.Core.Session.Actions
 		/// <inheritdoc/>
 		public string Execute(UnitActionContext context)
 		{
-			context.Unit.MoveTo(context.Tile, context.Session.Battlefield);
-			context.Unit.Defend();
+			if (context.Session.MoveSelectedUnit(context.Tile))
+				context.Unit.Defend();
 			context.Session.FinishSelectedUnit();
 			return null;
 		}
