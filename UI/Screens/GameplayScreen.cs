@@ -243,14 +243,16 @@ namespace TBS.UI.Screens
 		    if (_isAnimating)
 			    return;
 
-			// Now that the AI's units have stopped moving: save a person's turn as it
-			// starts, or delete the save of a finished game (#179).
+			var gameOver = _session.CheckForGameOver();
+
+			// Now that the units have stopped moving: save a person's turn as it starts, or
+			// delete the save of a finished game, before the game over screen covers this one (#179).
 			var autosaveProblem = _autosave.Update();
 			if (autosaveProblem != null)
 				ScreenManager.AddScreen(new MessageBoxScreen(autosaveProblem, false), ControllingPlayer);
 
 			// Once the last move has finished animating, show who won.
-			if (_session.CheckForGameOver())
+			if (gameOver)
 			{
 				if (!_gameOverShown)
 				{
