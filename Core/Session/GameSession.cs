@@ -111,6 +111,50 @@ namespace TBS.Core.Session
 		/// <summary>The unit types the game is played with.</summary>
 		internal UnitCatalog Catalog { get; }
 
+		/// <summary>
+		/// Whether the game is played with fog of war (#185): a human player sees only the
+		/// enemy units that their side's units see (see <see cref="Visibility"/>). The AI sees everything.
+		/// </summary>
+		internal bool IsFoggy { get; init; }
+
+		/// <summary>
+		/// The human player whose view of the map is shown: the current player, or during an
+		/// AI's turn the last human before it in turn order who is still playing. Null when
+		/// no one still playing is human.
+		/// </summary>
+		internal Player Viewer
+		{
+			get
+			{
+				for (var back = 0; back < Players.Length; ++back)
+				{
+					var player = Players[(CurrentPlayerNumber - 1 - back + Players.Length) % Players.Length];
+					if (player is not PlayerAI && !player.Defeated)
+						return player;
+				}
+				return null;
+			}
+		}
+
+		/// <summary>The unit on a tile if the <see cref="Viewer"/> sees it, otherwise null. Without fog, any unit.</summary>
+		internal Unit VisibleUnitAt(Point tile) => SeenBy(Viewer).UnitAt(tile);
+
+		/// <summary>
+		/// The map with only the units the current player sees (#185), which everything that
+		/// tells them something uses, so that a hidden enemy gives nothing away: not even a gap
+		/// in a move range. During an AI's turn, and without fog, it is the whole <see cref="Battlefield"/>.
+		/// A snapshot: ask again after anything moves.
+		/// </summary>
+		internal Battlefield SeenBattlefield => IsAITurn ? Battlefield : SeenBy(CurrentPlayer);
+
+		private Battlefield SeenBy(Player viewer)
+		{
+			if (!IsFoggy || viewer == null)
+				return Battlefield;
+			var sight = new Visibility(Battlefield, viewer);
+			return new Battlefield(Terrains, Buildings, Units.Where(sight.Sees).ToList());
+		}
+
 		/// <summary>The day, starting at 1; it goes up when player 1's turn comes round again.</summary>
 		public int Turn { get; private set; }
 
@@ -213,7 +257,7 @@ namespace TBS.Core.Session
 		/// </summary>
 		private MovementRange ReachOf(Unit unit)
 		{
-			return new MovementRange(Battlefield, unit, unit.MoveBudget);
+			return new MovementRange(SeenBattlefield, unit, unit.MoveBudget);
 		}
 
 		/// <summary>
@@ -281,11 +325,12 @@ namespace TBS.Core.Session
 			var unit = SelectedUnit;
 			if (unit == null || unit.Moved || !IsOnMap(tile) || AvailableAttacks[tile.Y, tile.X] != 2)
 				return null;
-			var target = UnitAt(tile);
+			var seen = SeenBattlefield;
+			var target = seen.UnitAt(tile);
 			if (target == null)
 				return null;
 
-			return unit.Forecast(target, TileToAttackFrom(tile), Battlefield);
+			return unit.Forecast(target, TileToAttackFrom(tile), seen);
 		}
 
 		/// <summary>
@@ -311,7 +356,7 @@ namespace TBS.Core.Session
 			if (MovePath.Count == 1)
 				return SelectedUnit.Position;
 			var before = MovePath[MovePath.Count - 2];
-			return before.DistanceTraveled <= SelectedUnit.MoveBudget && UnitAt(before.Position) == null
+			return before.DistanceTraveled <= SelectedUnit.MoveBudget && SeenBattlefield.UnitAt(before.Position) == null
 				? before.Position
 				: null;
 		}
@@ -343,7 +388,7 @@ namespace TBS.Core.Session
 		/// </summary>
 		public ContextMenuRequest MenuForTile(Point tile)
 		{
-			var unitUnder = UnitAt(tile);
+			var unitUnder = SeenBattlefield.UnitAt(tile);
 			var buildingUnder = BuildingAt(tile);
 			if (SelectedUnit == null && buildingUnder != null && unitUnder == null
 				&& buildingUnder.Player != null && buildingUnder.Player.Number == CurrentPlayerNumber)
@@ -374,7 +419,7 @@ namespace TBS.Core.Session
 			var destination = isAttack ? TileToAttackFrom(tile) : tile;
 			var last = MovePath?.FindIndex(s => s.Position == destination) ?? -1;
 			return last < 0
-				? new MoveRoute(Battlefield, SelectedUnit).To(destination)
+				? new MoveRoute(SeenBattlefield, SelectedUnit).To(destination)
 				: MovePath.Take(last + 1).Select(s => s.Position).Prepend(SelectedUnit.Position).ToArray();
 		}
 
@@ -431,6 +476,7 @@ namespace TBS.Core.Session
 
 			var unit = SelectedUnit;
 			var init = unit.Position;
+			var seen = SeenBattlefield;
 
 			// No path goes on past an enemy, so start again from the unit.
 			if (MovePath != null && MovePath.Any() && MovePath.Last().Occupied)
@@ -438,7 +484,7 @@ namespace TBS.Core.Session
 
 			if (MovePath != null && MovePath.Any())
 			{
-				var pf = new AStar(Battlefield, unit);
+				var pf = new AStar(seen, unit);
 				var nodes = pf.FindPath(MovePath.Last().Position, target, (int)MovePath.Last().DistanceTraveled);
 				while (nodes != null && nodes.Any() && MovePath.Any()
 					&& (nodes.Last().DistanceTraveled > unit.MoveBudget
@@ -486,7 +532,7 @@ namespace TBS.Core.Session
 			}
 			if (MovePath == null || !MovePath.Any())
 			{
-				var pf = new AStar(Battlefield, unit);
+				var pf = new AStar(seen, unit);
 				var nodes = pf.FindPath(init, target);
 				if (nodes != null && nodes.Any() &&
 					(nodes.Last().DistanceTraveled <= unit.MoveBudget
@@ -505,7 +551,7 @@ namespace TBS.Core.Session
 			var unit = SelectedUnit;
 			var path = new List<PathStep>();
 			if (CheapestTileToAttackFrom(target) is Point from && from != unit.Position)
-				path = new AStar(Battlefield, unit).FindPath(unit.Position, from);
+				path = new AStar(SeenBattlefield, unit).FindPath(unit.Position, from);
 
 			// Made by hand, because the enemy may be on terrain this unit can't enter, such as a
 			// copter over the sea; a path search leaves that out.
