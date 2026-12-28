@@ -11,7 +11,7 @@ namespace TBS.Core.Session
 	/// and its own buildings, and which enemy units stand on them. Teams share what they see.
 	/// A snapshot: work it out again once anything has moved.
 	/// </summary>
-	internal sealed class Visibility
+	public sealed class Visibility
 	{
 		private readonly Battlefield _battlefield;
 		private readonly Player _viewer;
@@ -31,14 +31,14 @@ namespace TBS.Core.Session
 		}
 
 		/// <summary>Whether the side sees a tile; a tile off the map is never seen.</summary>
-		internal bool Sees(Point tile) => _battlefield.Contains(tile) && _seen[tile.Y, tile.X];
+		public bool Sees(Point tile) => _battlefield.Contains(tile) && _seen[tile.Y, tile.X];
 
 		/// <summary>
 		/// Whether the side sees a unit. Its own and its allies' always. An enemy only on a
 		/// seen tile of the map, not aboard a carrier; and on terrain that hides (a wood, ruins,
 		/// mist or a reef) only from the next tile, unless it flies.
 		/// </summary>
-		internal bool Sees(Unit unit)
+		public bool Sees(Unit unit)
 		{
 			if (_viewer.IsFriendOf(unit.Player))
 				return true;

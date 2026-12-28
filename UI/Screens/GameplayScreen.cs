@@ -378,11 +378,13 @@ namespace TBS.UI.Screens
 			var graphics = ScreenManager.GraphicsDevice;
 			var spriteBatch = ScreenManager.SpriteBatch;
 			var topBar = FitView();
+			// What the player who is looking sees, under fog of war (#186)
+			var fog = new BoardFog(_session);
 
 			// The map, in world pixels
 			_renderer.Begin(spriteBatch, _view);
 
-			BoardRenderer.DrawTerrain(spriteBatch, _terrainSprites, _session.Terrains, _session.Buildings, _gridWidth, _gridHeight);
+			BoardRenderer.DrawTerrain(spriteBatch, _terrainSprites, _session.Terrains, _session.Buildings, _gridWidth, _gridHeight, fog.TintAt);
 
 	        // Draw available displacements
 			if (_session.SelectedUnit != null && !_session.SelectedUnit.Moved)
@@ -437,10 +439,10 @@ namespace TBS.UI.Screens
 							_gridHeight * n.Position.Y));
 				}
 
-			BoardRenderer.DrawBuildings(spriteBatch, _session.Buildings, _texturesBuildings, _capturing, _gridWidth, _gridHeight);
+			BoardRenderer.DrawBuildings(spriteBatch, _session.Buildings, _texturesBuildings, _capturing, _gridWidth, _gridHeight, fog.TintAt);
 
 	        // Draw units
-	        foreach (var u in _session.Units)
+	        foreach (var u in _session.Units.Where(fog.Shows))
 	        {
 				// Where the unit is drawn: part way to its tile while it slides there.
 				var at = _animations.DrawPosition(u, _gridWidth * u.Position.ToVector2());
@@ -510,7 +512,7 @@ namespace TBS.UI.Screens
 			// Draw current case info
 	        if (_cursorPos != _nullCursor)
 	        {
-		        var unitUnder = _session.UnitAt(_cursorPos);
+		        var unitUnder = _session.UnitAt(_cursorPos) is Unit under && fog.Shows(under) ? under : null;
 		        var terrainUnder = _session.Terrains[_cursorPos.Y, _cursorPos.X];
 				var buildingUnder = _session.Buildings[_cursorPos.Y, _cursorPos.X];
 		        var topy = graphics.Viewport.Height - 58;

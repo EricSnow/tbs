@@ -9,7 +9,8 @@ namespace TBS.UI
 	/// <summary>
 	/// What the player's clicks on the battle map do (#120): select a unit, open its menu, the
 	/// build menu or the "End turn" menu, choose an entry, deselect, or show a unit's attack
-	/// range. The screen reads the mouse, calls this, and draws the result.
+	/// range. The screen reads the mouse, calls this, and draws the result. Under fog of war,
+	/// a unit the player doesn't see is as if it weren't there (#186).
 	/// </summary>
 	internal sealed class BoardInteraction
 	{
@@ -44,7 +45,7 @@ namespace TBS.UI
 			if (!_session.IsOnMap(tile))
 				return;
 
-			var unitUnder = _session.UnitAt(tile);
+			var unitUnder = _session.VisibleUnitAt(tile);
 			if (_session.CanSelect(unitUnder))
 				_session.Select(unitUnder);
 			else if (SelectedUnitReaches(tile))
@@ -67,7 +68,7 @@ namespace TBS.UI
 				return;
 			}
 
-			var unitUnder = _session.UnitAt(tile);
+			var unitUnder = _session.VisibleUnitAt(tile);
 			if (unitUnder == null)
 			{
 				_session.ClearSelection();

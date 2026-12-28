@@ -115,7 +115,7 @@ namespace TBS.Core.Session
 		/// Whether the game is played with fog of war (#185): a human player sees only the
 		/// enemy units that their side's units see (see <see cref="Visibility"/>). The AI sees everything.
 		/// </summary>
-		internal bool IsFoggy { get; init; }
+		public bool IsFoggy { get; init; }
 
 		/// <summary>
 		/// The human player whose view of the map is shown: the current player, or during an
@@ -137,7 +137,14 @@ namespace TBS.Core.Session
 		}
 
 		/// <summary>The unit on a tile if the <see cref="Viewer"/> sees it, otherwise null. Without fog, any unit.</summary>
-		internal Unit VisibleUnitAt(Point tile) => SeenBy(Viewer).UnitAt(tile);
+		public Unit VisibleUnitAt(Point tile) => SeenBy(Viewer).UnitAt(tile);
+
+		/// <summary>
+		/// What the <see cref="Viewer"/> sees now (#186), for the screen to draw only that; null when
+		/// everything is seen: without fog, or when no one still playing is human. A snapshot: ask
+		/// again after anything moves.
+		/// </summary>
+		public Visibility ViewerSight() => IsFoggy && Viewer is Player viewer ? new Visibility(Battlefield, viewer) : null;
 
 		/// <summary>
 		/// The map with only the units the current player sees (#185), which everything that

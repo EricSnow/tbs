@@ -90,7 +90,9 @@ namespace TBS.UI.Screens
 		/// (roads, bridges, mist) is drawn over what shows through it
 		/// (<see cref="TerrainSprites.UnderlayFor"/>), unless a building covers it.
 		/// </summary>
-		public static void DrawTerrain(SpriteBatch spriteBatch, TerrainSprites sprites, Terrain[,] map, Building[,] buildings, int gridWidth, int gridHeight)
+		/// <param name="tint">The colour to draw each tile with, such as darker for fog of war (#186); white if null.</param>
+		public static void DrawTerrain(SpriteBatch spriteBatch, TerrainSprites sprites, Terrain[,] map, Building[,] buildings, int gridWidth, int gridHeight,
+			Func<Point, Color> tint = null)
 		{
 			var height = map.GetLength(0);
 			var width = map.GetLength(1);
@@ -113,7 +115,8 @@ namespace TBS.UI.Screens
 								 + (y < height - 1 && !map[y + 1, x].IsRiver() ? 2 : 0)
 								 + (x > 0 && !map[y, x - 1].IsRiver() ? 1 : 0);
 					var position = new Vector2(gridWidth * x, gridHeight * y + gridHeight - sprite.Height);
-					tex.Draw(spriteBatch, y / 100f + 0.1f, position, number);
+					var colour = tint?.Invoke(new Point(x, y)) ?? Color.White;
+					tex.Draw(spriteBatch, y / 100f + 0.1f, position, number, colour);
 					if (underlay != null && buildings[y, x] == null)
 						sprite.Draw(
 							spriteBatch,
@@ -124,12 +127,15 @@ namespace TBS.UI.Screens
 								  + (x < width - 1 && !map[y, x + 1].IsRoad() ? 4 : 0)
 								  + (y < height - 1 && !map[y + 1, x].IsRoad() ? 2 : 0)
 								  + (x > 0 && !map[y, x - 1].IsRoad() ? 1 : 0)
-								: 0);
+								: 0,
+							colour);
 				}
 		}
 
 		/// <summary>Draws buildings, centred on their tile, and their capture marker, in world pixels.</summary>
-		public static void DrawBuildings(SpriteBatch spriteBatch, Building[,] buildings, IDictionary<BuildingType, Sprite> textures, Sprite capturing, int gridWidth, int gridHeight)
+		/// <param name="tint">The colour to draw each building with, such as darker for fog of war (#186); white if null.</param>
+		public static void DrawBuildings(SpriteBatch spriteBatch, Building[,] buildings, IDictionary<BuildingType, Sprite> textures, Sprite capturing, int gridWidth, int gridHeight,
+			Func<Point, Color> tint = null)
 		{
 			for (var y = 0; y < buildings.GetLength(0); ++y)
 				for (var x = 0; x < buildings.GetLength(1); ++x)
@@ -141,7 +147,8 @@ namespace TBS.UI.Screens
 					var pos = new Vector2(
 						gridWidth * x + (int)Math.Floor((double)(gridWidth + texture.Width) / 2) - gridWidth,
 						gridHeight * y - texture.Height + gridHeight);
-					texture.Draw(spriteBatch, y / 100f + 0.103f, pos, building.Player == null ? 0 : building.Player.Version);
+					texture.Draw(spriteBatch, y / 100f + 0.103f, pos, building.Player == null ? 0 : building.Player.Version,
+						tint?.Invoke(new Point(x, y)) ?? Color.White);
 					if (building.Neutralized)
 						capturing.Draw(spriteBatch, 0.91f, pos + new Vector2(0, texture.Height - 8));
 				}

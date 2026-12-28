@@ -32,10 +32,10 @@ namespace TBS.Tests.UI
 			_board.AddUnit("Infantry", _blue, 8, 8);
 		}
 
-		/// <summary>Starts the game, once the board is set up.</summary>
-		private void Start()
+		/// <summary>Starts the game, once the board is set up; with fog of war (#186) if <paramref name="foggy"/>.</summary>
+		private void Start(bool foggy = false)
 		{
-			_session = _board.Session();
+			_session = new GameSession(_board.Players, _board.Terrains, _board.Buildings, _board.Units, _board.Catalog) { IsFoggy = foggy };
 			_clicks = new BoardInteraction(_session);
 		}
 
@@ -276,6 +276,20 @@ namespace TBS.Tests.UI
 
 			Assert.IsNull(_clicks.RangeUnit);
 			Assert.IsFalse(_clicks.ShowsRange(4, 2));
+		}
+
+		[TestMethod]
+		public void RightClick_WithFog_OnAnEnemyThePlayerDoesntSee_IsAsOnAnEmptyTile()
+		{
+			var tank = _board.AddUnit("Tank", _red, 0, 0);
+			Start(foggy: true);
+			LeftClick(0, 0);
+
+			RightClick(8, 8); // blue's Infantry, out of sight
+
+			Assert.IsNull(_clicks.RangeUnit, "its range would give it away");
+			Assert.IsNull(_session.SelectedUnit, "deselects, as on an empty tile");
+			Assert.IsFalse(tank.Moved);
 		}
 
 		[TestMethod]
