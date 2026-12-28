@@ -27,6 +27,9 @@
 	//                     true for a unit that refills the ammo and gas of its player's units
 	//                     next to it at the start of their turn (false when left out); every
 	//                     carrier does that for the units aboard
+	//   gasPerDay         gas it uses at the start of each of its player's turns but the
+	//                     first, while on the map (0 when left out); moving uses gas too.
+	//                     A plane (unitType Air) on the map with no gas left crashes
 
 	"Infantry": {
 		"price": 1500,
@@ -357,6 +360,7 @@
 	"Battle Copter": {
 		"price": 9000,
 		"gas": 99,
+		"gasPerDay": 2,
 		"movementType": "Air",
 		"movementDistance": 6,
 		"unitType": "Helicopter",
@@ -373,6 +377,7 @@
 	"Transport Copter": {
 		"price": 5000,
 		"gas": 99,
+		"gasPerDay": 2,
 		"movementType": "Air",
 		"movementDistance": 6,
 		"unitType": "Helicopter",
@@ -391,6 +396,7 @@
 	"Seaplane": {
 		"price": 15000,
 		"gas": 40,
+		"gasPerDay": 5,
 		"movementType": "Air",
 		"movementDistance": 7,
 		"unitType": "Air",
@@ -407,6 +413,7 @@
 	"Duster": {
 		"price": 13000,
 		"gas": 99,
+		"gasPerDay": 5,
 		"movementType": "Air",
 		"movementDistance": 8,
 		"unitType": "Air",
@@ -423,6 +430,7 @@
 	"Fighter": {
 		"price": 20000,
 		"gas": 99,
+		"gasPerDay": 5,
 		"movementType": "Air",
 		"movementDistance": 9,
 		"unitType": "Air",
@@ -439,6 +447,7 @@
 	"Bomber": {
 		"price": 20000,
 		"gas": 99,
+		"gasPerDay": 5,
 		"movementType": "Air",
 		"movementDistance": 7,
 		"unitType": "Air",

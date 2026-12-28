@@ -39,7 +39,7 @@ namespace TBS.Tests.Core
 			Assert.IsNull(session.MenuForSelectedUnit(new Point(2, 0)));
 			Assert.IsNull(session.ForecastAt(new Point(2, 0)));
 
-			friend.Move(new Point(4, 0));
+			friend.Move(new Point(4, 0), 0);
 			session.Select(unit);
 			Assert.AreEqual(2, session.AvailableAttacks[0, 2], "a target once the friend has left");
 		}

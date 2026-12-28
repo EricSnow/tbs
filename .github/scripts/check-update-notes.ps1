@@ -1,46 +1,53 @@
-# Checks that the update notes hang together (#63):
-# - every page wiki/Update-*.md is listed in wiki/Home.md's update notes, and every
-#   listed page exists;
-# - README.md ends with "Last update: <date>, [<topic>](<link to the wiki page>)",
-#   pointing at the newest note (the first one listed in wiki/Home.md).
+# Checks that the update notes can be listed on the wiki's home page (#63, #161).
+# The list itself is built when the wiki is published (build-wiki-home.ps1), so this
+# checks what a pull request can still get wrong:
+# - every page wiki/Update-*.md is named "Update-YYYY‐MM‐DD-<Topic>.md", with "‐" (U+2010)
+#   in the date, which the wiki doesn't turn into spaces, and no colons;
+# - its first line is "_Update YYYY-MM-DD: <title>_", with the date of its name;
+# - wiki/Home.md has the marker line where the list goes.
 # Problems are reported as annotations, and fail the step.
 param(
-	[string]$Root = '.'
+    [string]$Root = '.'
 )
 
 $ErrorActionPreference = 'Stop'
 
-$homePage = Get-Content -Raw -Encoding utf8 (Join-Path $Root 'wiki/Home.md')
-$readme = Get-Content -Raw -Encoding utf8 (Join-Path $Root 'README.md')
+$wiki = Join-Path $Root 'wiki'
 $problems = @()
-
-$entries = [regex]::Matches($homePage, '(?m)^\* (\d{4}-\d{2}-\d{2}): \[[^\]]+\]\(([^)]+)\)') |
-	ForEach-Object { [pscustomobject]@{ Date = $_.Groups[1].Value; Page = [uri]::UnescapeDataString($_.Groups[2].Value) } }
-$listed = @($entries | ForEach-Object { $_.Page })
-$pages = @(Get-ChildItem (Join-Path $Root 'wiki') -Filter 'Update-*.md' | ForEach-Object { $_.BaseName })
+$pages = @(Get-ChildItem $wiki -Filter 'Update-*.md')
 
 foreach ($page in $pages) {
-	if ($listed -notcontains $page) { $problems += "wiki/$page.md isn't listed in the update notes in wiki/Home.md." }
-}
-foreach ($page in $listed) {
-	if ($pages -notcontains $page) { $problems += "wiki/Home.md lists '$page', but there is no wiki/$page.md." }
+    $name = $page.Name
+    $nameMatch = [regex]::Match($name, '^Update-(\d{4})‐(\d{2})‐(\d{2})-([^:]+)\.md$')
+    if (-not $nameMatch.Success) {
+        $problems += "wiki/$name should be named ""Update-YYYY‐MM‐DD-<Topic-with-hyphens>.md"", with ""‐"" (U+2010) in the date, not ""-"", and no colons."
+        continue
+    }
+    $date = '{0}-{1}-{2}' -f $nameMatch.Groups[1].Value, $nameMatch.Groups[2].Value, $nameMatch.Groups[3].Value
+    $parsed = [datetime]::MinValue
+    if (-not [datetime]::TryParseExact($date, 'yyyy-MM-dd', [cultureinfo]::InvariantCulture, 'None', [ref]$parsed)) {
+        $problems += "wiki/${name}: $date isn't a date."
+        continue
+    }
+
+    $first = [string](Get-Content -Encoding utf8 -TotalCount 1 $page.FullName)
+    $titleMatch = [regex]::Match($first, '^_Update (\d{4}-\d{2}-\d{2}): (.*\S.*)_\s*$')
+    if (-not $titleMatch.Success) {
+        $problems += "wiki/$name should start with ""_Update ${date}: <title>_"", which the wiki's list of update notes shows."
+    }
+    elseif ($titleMatch.Groups[1].Value -ne $date) {
+        $problems += "wiki/${name}'s first line has the date $($titleMatch.Groups[1].Value), but its name has $date."
+    }
 }
 
-$last = [regex]::Match($readme, '(?m)^Last update: (\d{4}-\d{2}-\d{2}), \[[^\]]+\]\(https://github\.com/[^/]+/[^/]+/wiki/([^)]+)\)\s*$')
-if (-not $last.Success) {
-	$problems += 'README.md should end with "Last update: <date>, [<topic>](<link to its wiki page>)".'
-}
-elseif ($entries.Count -gt 0) {
-	$newest = @($entries)[0]
-	$linked = [uri]::UnescapeDataString($last.Groups[2].Value)
-	if ($linked -ne $newest.Page -or $last.Groups[1].Value -ne $newest.Date) {
-		$problems += "README.md's last update should be the newest update note: $($newest.Date), $($newest.Page)."
-	}
+$homePage = Get-Content -Raw -Encoding utf8 (Join-Path $wiki 'Home.md')
+if ([regex]::Matches($homePage, '(?m)^<!-- update-notes -->[ \t]*\r?$').Count -ne 1) {
+    $problems += 'wiki/Home.md should have the line <!-- update-notes --> exactly once, where the list of update notes goes.'
 }
 
 if ($problems.Count -eq 0) {
-	Write-Host "Update notes: $($pages.Count) pages, all listed; README.md points at the newest."
-	exit 0
+    Write-Host "Update notes: $($pages.Count) pages, all with valid names and title lines."
+    exit 0
 }
 foreach ($problem in $problems) { Write-Host "::error title=Update notes::$problem" }
 exit 1

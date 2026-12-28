@@ -90,6 +90,12 @@ namespace TBS.UI.Screens
         }
 
 
+        /// <summary>
+        /// Takes the gradient from the new skin's shared pictures.
+        /// </summary>
+        public override void ReloadArt() => LoadContent();
+
+
         #endregion
 
         #region Handle Input

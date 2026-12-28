@@ -18,7 +18,7 @@ namespace TBS.Core.Session.Actions
 		/// <inheritdoc/>
 		public string Execute(UnitActionContext context)
 		{
-			context.Unit.Move(context.Tile);
+			context.Session.MoveSelectedUnit(context.Tile);
 			context.Session.FinishSelectedUnit();
 			return null;
 		}
