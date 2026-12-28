@@ -242,6 +242,9 @@ Esc = restaurar</value>
   <data name="Play_FogOff" xml:space="preserve">
     <value>Desactivada</value>
   </data>
+  <data name="Fog_Handover" xml:space="preserve">
+    <value>Jugador {0}: pulsa una tecla o haz clic cuando estés listo</value>
+  </data>
   <data name="Skin_Problems" xml:space="preserve">
     <value>Algunas imágenes del aspecto «{0}» no sirven,
 así que se muestran las originales:

@@ -59,6 +59,7 @@ namespace TBS.UI.Screens
 		private ArtLibrary _art;
 		private readonly HoverRanges _hover;
 		private readonly BoardInteraction _board;
+		private readonly TurnHandover _handover;
 
 	    private IReadOnlyList<string> _contextMenuLabels; // localized text shown for each entry
 	    private int[] _contextMenuLabelWidths;
@@ -107,6 +108,7 @@ namespace TBS.UI.Screens
 			_session = createSession(_terrains, UnitCatalog.Load(), decisions);
 			_hover = new HoverRanges(_session);
 			_board = new BoardInteraction(_session);
+			_handover = new TurnHandover(_session);
 			_settingsManager = new SettingsManager(logging.CreateLogger<SettingsManager>());
 			var settings = _settingsManager.Load<GeneralSettings>();
 			_overlay = DebugOverlay.FromSettings(settings);
@@ -218,6 +220,16 @@ namespace TBS.UI.Screens
 				.Concat(_texturesUnitsSmall.Values))
 				sprite.Update(gameTime);
 			_cursor.Update(gameTime);
+
+			// Between two people's turns with fog of war, the map stays hidden until the next one is ready (#186).
+			// Escape is left to open the pause menu, which would show the map if it also lifted the cover.
+			if (_handover.Waiting != null)
+			{
+				var keys = KeyboardTracker.Get();
+				if (keys.NewPress() && !keys.Pressed(Keys.Escape) || MouseTracker.Get().Clicked(MouseButton.Left))
+					_handover.Continue();
+				return;
+			}
 
 			// The AI plays its turn one unit at a time (#22); Enter or a click skips the rest.
 			if (_aiTurn.IsPlaying)
@@ -379,6 +391,14 @@ namespace TBS.UI.Screens
 			var graphics = ScreenManager.GraphicsDevice;
 			var spriteBatch = ScreenManager.SpriteBatch;
 			var topBar = FitView();
+
+			// Between two people's turns with fog of war, only who plays next (#186)
+			if (_handover.Waiting is Player next)
+			{
+				DrawHandover(spriteBatch, string.Format(Strings.Fog_Handover, next.Number));
+				return;
+			}
+
 			// What the player who is looking sees, under fog of war (#186)
 			var fog = new BoardFog(_session);
 
@@ -669,6 +689,19 @@ namespace TBS.UI.Screens
 				_contextMenuLabelWidths,
 				_popupLeft.Width + _popupRight.Width,
 				ScreenManager.GraphicsDevice.Viewport.Bounds);
+
+		/// <summary>Draws only a line in the middle of a black window, so the map can't be seen.</summary>
+		private void DrawHandover(SpriteBatch spriteBatch, string text)
+		{
+			var viewport = ScreenManager.GraphicsDevice.Viewport;
+			ScreenManager.GraphicsDevice.Clear(Color.Black);
+			var at = new Vector2((float)Math.Floor((viewport.Width - _font.MeasureString(text).X) / 2), (float)Math.Floor((viewport.Height - _font.LineSpacing) / 2f));
+			spriteBatch.Begin();
+			spriteBatch.DrawString(_font, text, at, Color.White);
+			spriteBatch.End();
+			if (TransitionPosition > 0 || _pauseAlpha > 0)
+				ScreenManager.FadeBackBufferToBlack(MathHelper.Lerp(1f - TransitionAlpha, 1f, _pauseAlpha / 2));
+		}
 
 		private void DrawOverlayText(SpriteBatch spriteBatch, string text, Vector2 position)
 		{

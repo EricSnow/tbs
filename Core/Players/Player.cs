@@ -52,7 +52,7 @@ namespace TBS.Core.Players
 		/// one on the same team. Everyone else is an enemy. Nobody (null, the owner of a
 		/// neutral building) is on no side.
 		/// </summary>
-		internal bool IsFriendOf(Player other) =>
+		public bool IsFriendOf(Player other) =>
 			other == this || other != null && Team != Team.None && other.Team == Team;
 
 		/// <summary>

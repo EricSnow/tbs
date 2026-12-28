@@ -273,6 +273,10 @@ Esc = revert</value>
   <data name="Play_FogOff" xml:space="preserve">
     <value>Off</value>
   </data>
+  <data name="Fog_Handover" xml:space="preserve">
+    <value>Player {0}: press a key or click when you are ready</value>
+    <comment>Fog of war (#186): hides the map between two people's turns, so the next player doesn't see what the last one saw. {0} = the player's number</comment>
+  </data>
   <data name="Skin_Problems" xml:space="preserve">
     <value>Some pictures of the skin "{0}" can't be used,
 so the originals are shown:
