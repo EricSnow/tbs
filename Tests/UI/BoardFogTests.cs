@@ -62,7 +62,7 @@ namespace TBS.Tests.UI
 		{
 			var near = _board.AddUnit("Infantry", _blue, 3, 1);
 			var far = _board.AddUnit("Infantry", _blue, 9, 1);
-			var own = _board.AddUnit("Infantry", _red, 9, 0);
+			var own = _board.AddUnit("Infantry", _red, 6, 0); // 4 tiles from far: too far to see it
 
 			var fog = new BoardFog(Session(true));
 
