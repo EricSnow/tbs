@@ -165,7 +165,7 @@ namespace TBS.Tests.Core
 		{
 			var missile = _board.AddUnit(Missile, _red, 0, 0);
 
-			missile.Move(new Point(8, 2));
+			missile.Move(new Point(8, 2), 0);
 			missile.Defend();
 
 			Assert.AreEqual(100, missile.Life);

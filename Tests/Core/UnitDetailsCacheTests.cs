@@ -2,6 +2,7 @@
 using System.Collections;
 using System.Globalization;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using Microsoft.Xna.Framework;
 using TBS.Core.Localization;
 using TBS.Core.Players;
 using TBS.Core.Units;
@@ -47,13 +48,18 @@ namespace TBS.Tests.Core
 		}
 
 		[TestMethod]
-		public void Lines_FollowTheUnitsLifeDefenceAndAmmo()
+		public void Lines_FollowTheUnitsLifeDefenceAmmoAndGas()
 		{
 			var target = _board.AddUnit("Tank", _board.Players[1], 1, 0);
 
 			AssertChanges(() => _tank.Life = 42, "life");
 			AssertChanges(() => _tank.Defend(), "defending");
 			AssertChanges(() => _tank.Attack(target, _board.Battlefield, false), "ammo");
+			AssertChanges(() =>
+				{
+					_tank.Moved = false; // Defending ended its turn.
+					_tank.Move(new Point(0, 1), 1);
+				}, "gas");
 		}
 
 		[TestMethod]

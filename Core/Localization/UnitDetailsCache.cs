@@ -10,7 +10,7 @@ namespace TBS.Core.Localization
 	/// </summary>
 	public sealed class UnitDetailsCache
 	{
-		private (Unit Unit, int Life, bool Defending, int Ammo, CultureInfo Language) _shown;
+		private (Unit Unit, int Life, bool Defending, int Ammo, int Gas, CultureInfo Language) _shown;
 		private IReadOnlyList<string> _lines;
 
 		/// <summary>
@@ -20,7 +20,7 @@ namespace TBS.Core.Localization
 		public IReadOnlyList<string> Lines(Unit unit)
 		{
 			// Everything in the lines that can change during a game; the rest comes from the unit's type.
-			var shown = (unit, unit.ShownLife, unit.Defending, unit.Ammo, CultureInfo.CurrentUICulture);
+			var shown = (unit, unit.ShownLife, unit.Defending, unit.Ammo, unit.Gas, CultureInfo.CurrentUICulture);
 			if (_lines == null || !shown.Equals(_shown))
 			{
 				_lines = UnitDetails.Lines(unit);

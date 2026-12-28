@@ -67,7 +67,7 @@ namespace TBS.Tests.Core
 			Assert.AreSame(tank, _battlefield.UnitAt(new Point(3, 1)));
 			Assert.IsNull(_battlefield.UnitAt(new Point(1, 2)), "an empty tile");
 
-			tank.Move(new Point(2, 1));
+			tank.Move(new Point(2, 1), 0);
 			Assert.IsNull(_battlefield.UnitAt(new Point(3, 1)), "it moved away");
 			Assert.AreSame(tank, _battlefield.UnitAt(new Point(2, 1)));
 
