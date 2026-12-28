@@ -1,4 +1,5 @@
 ﻿using Microsoft.VisualStudio.TestTools.UnitTesting;
+using Microsoft.Xna.Framework;
 using TBS.Core.Localization;
 using TBS.Core.Players;
 using TBS.Core.Units;
@@ -38,7 +39,7 @@ namespace TBS.Tests.Core
 			var tank = _board.AddUnit("Tank", _red, 0, 0);
 
 			CollectionAssert.AreEqual(
-				new[] { "Life 10/10", $"Move {tank.MovingDistance}", $"Tank gun ({tank.Ammo}), Machine gun", "Range 1" },
+				new[] { "Life 10/10", $"Move {tank.MovingDistance}, gas {tank.Gas}/{tank.Gas}", $"Tank gun ({tank.Ammo}), Machine gun", "Range 1" },
 				(System.Collections.ICollection)UnitDetails.Lines(tank));
 		}
 
@@ -50,6 +51,16 @@ namespace TBS.Tests.Core
 			tank.Defend();
 
 			Assert.AreEqual("Life 5/10, defending: 10% less damage", UnitDetails.Lines(tank)[0]);
+		}
+
+		[TestMethod]
+		public void Lines_ATankThatMoved_ShowsTheGasLeftOutOfAFullTank()
+		{
+			var tank = _board.AddUnit("Tank", _red, 0, 0);
+			var full = tank.Gas;
+			tank.Move(new Point(3, 0), 3);
+
+			Assert.AreEqual($"Move {tank.MovingDistance}, gas {full - 3}/{full}", UnitDetails.Lines(tank)[1]);
 		}
 
 		[TestMethod]

@@ -28,6 +28,7 @@ namespace TBS.Core.Session.Actions
 				case BoardCheck.NoRoom:
 					return string.Format(Strings.Board_NoRoom, DisplayNames.Unit(carrier.Type), DisplayNames.Unit(unit.Type));
 				case BoardCheck.Allowed:
+					unit.MoveTo(carrier.Position, context.Session.Battlefield);
 					context.Session.Units.Remove(unit);
 					unit.Board(carrier);
 					context.Session.FinishSelectedUnit();

@@ -173,6 +173,16 @@ namespace TBS.Core.Session
 		}
 
 		/// <summary>
+		/// The current player's units on the map that haven't moved yet (#152), in the order of
+		/// <see cref="Units"/>. Empty during an AI's turn and once the game is over, when the
+		/// player has nothing left to order.
+		/// </summary>
+		public IReadOnlyList<Unit> ReadyUnits =>
+			IsGameOver || IsAITurn
+				? Array.Empty<Unit>()
+				: Units.Where(unit => !unit.Moved && unit.Player.Number == CurrentPlayerNumber).ToList();
+
+		/// <summary>
 		/// Selects a unit and works out where it can move and what it can attack.
 		/// </summary>
 		public void Select(Unit unit)
@@ -213,7 +223,7 @@ namespace TBS.Core.Session
 		/// </summary>
 		private MovementRange ReachOf(Unit unit)
 		{
-			return new MovementRange(Battlefield, unit, unit.MovingDistance);
+			return new MovementRange(Battlefield, unit, unit.MoveBudget);
 		}
 
 		/// <summary>
@@ -311,7 +321,7 @@ namespace TBS.Core.Session
 			if (MovePath.Count == 1)
 				return SelectedUnit.Position;
 			var before = MovePath[MovePath.Count - 2];
-			return before.DistanceTraveled <= SelectedUnit.MovingDistance && UnitAt(before.Position) == null
+			return before.DistanceTraveled <= SelectedUnit.MoveBudget && UnitAt(before.Position) == null
 				? before.Position
 				: null;
 		}
@@ -441,7 +451,7 @@ namespace TBS.Core.Session
 				var pf = new AStar(Battlefield, unit);
 				var nodes = pf.FindPath(MovePath.Last().Position, target, (int)MovePath.Last().DistanceTraveled);
 				while (nodes != null && nodes.Any() && MovePath.Any()
-					&& (nodes.Last().DistanceTraveled > unit.MovingDistance
+					&& (nodes.Last().DistanceTraveled > unit.MoveBudget
 					|| nodes.Count > 1 && nodes.Last().Occupied && nodes[nodes.Count - 2].Friendly
 					|| MovePath.Count > 0 && nodes.Last().Occupied && MovePath.Last().Friendly))
 				{
@@ -489,8 +499,8 @@ namespace TBS.Core.Session
 				var pf = new AStar(Battlefield, unit);
 				var nodes = pf.FindPath(init, target);
 				if (nodes != null && nodes.Any() &&
-					(nodes.Last().DistanceTraveled <= unit.MovingDistance
-					|| nodes.Count > 1 && nodes[nodes.Count - 2].DistanceTraveled <= unit.MovingDistance
+					(nodes.Last().DistanceTraveled <= unit.MoveBudget
+					|| nodes.Count > 1 && nodes[nodes.Count - 2].DistanceTraveled <= unit.MoveBudget
 					&& AvailableAttacks[nodes.Last().Position.Y, nodes.Last().Position.X] == 2))
 					MovePath = nodes;
 			}
@@ -639,8 +649,16 @@ namespace TBS.Core.Session
 			// Neutral marks go once their capturer plays again (#77).
 			ClearNeutralMarks(CurrentPlayer);
 
+			var units = Units.Where(u => u.Player == CurrentPlayer).ToList();
+
+			// Aircraft use gas every day but the first (#151). All of them before anyone is
+			// resupplied, so a Rig saves the plane next to it wherever the two are in the list.
+			if (Turn > 1)
+				foreach (var u in units)
+					u.UseDailyGas();
+
 			// Heal and resupply units on friendly buildings, and let units resupply others (#109)
-			foreach (var u in Units.Where(u => u.Player == CurrentPlayer))
+			foreach (var u in units)
 			{
 				if (u.IsServicedBy(BuildingAt(u.Position)))
 				{
@@ -650,10 +668,33 @@ namespace TBS.Core.Session
 				u.ResupplyOthers(Units);
 			}
 
+			if (CrashPlanes(units))
+				return;
+
 			// Next turn
 			CurrentPlayer.NextTurn();
 
 			(CurrentPlayer as PlayerAI)?.StartTurn();
+		}
+
+		/// <summary>
+		/// Planes left with no gas crash, with anything aboard (#151). When that costs the
+		/// player the game, the turn goes on to the next player, unless the game is over.
+		/// </summary>
+		/// <param name="units">The current player's units on the map.</param>
+		/// <returns>Whether the current player is out of the game, and so doesn't play.</returns>
+		private bool CrashPlanes(IEnumerable<Unit> units)
+		{
+			var crashed = units.Where(u => u.Crashes).ToList();
+			foreach (var u in crashed)
+			{
+				u.Die();
+				Units.Remove(u);
+			}
+			if (crashed.Count == 0 || !CheckForGameOver() && !CurrentPlayer.Defeated)
+				return false;
+			PassTurn();
+			return true;
 		}
 
 		/// <summary>

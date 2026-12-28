@@ -84,7 +84,7 @@ namespace TBS.Core.Players
 				var plan = carrier.PlanDrop(best, battlefield);
 				if (plan.Count > 0)
 				{
-					carrier.Move(best);
+					carrier.MoveTo(best, battlefield);
 					foreach (var (unit, tile) in plan)
 					{
 						unit.DropAt(tile);
@@ -93,7 +93,7 @@ namespace TBS.Core.Players
 					return;
 				}
 			}
-			carrier.Move(best);
+			carrier.MoveTo(best, battlefield);
 			carrier.Defend();
 		}
 
@@ -164,12 +164,12 @@ namespace TBS.Core.Players
 		private static List<(Point Tile, float Cost)> ReachableTiles(Unit unit, Battlefield battlefield)
 		{
 			var tiles = new List<(Point, float)> { (unit.Position, 0) };
-			var reach = new MovementRange(battlefield, unit, unit.MovingDistance);
+			var reach = new MovementRange(battlefield, unit, unit.MoveBudget);
 			var start = reach.Start;
 
 			// Row by row, so ties between tiles go to the one the AI has always picked.
-			for (var y = Math.Max(start.Y - unit.MovingDistance, 0); y <= Math.Min(start.Y + unit.MovingDistance, battlefield.Height - 1); ++y)
-				for (var x = Math.Max(start.X - unit.MovingDistance, 0); x <= Math.Min(start.X + unit.MovingDistance, battlefield.Width - 1); ++x)
+			for (var y = Math.Max(start.Y - unit.MoveBudget, 0); y <= Math.Min(start.Y + unit.MoveBudget, battlefield.Height - 1); ++y)
+				for (var x = Math.Max(start.X - unit.MoveBudget, 0); x <= Math.Min(start.X + unit.MoveBudget, battlefield.Width - 1); ++x)
 				{
 					var tile = new Point(x, y);
 					if (tile != start && reach.UnitAt(tile) == null && reach.TryGetCost(tile, out var cost))
