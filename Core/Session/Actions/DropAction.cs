@@ -24,7 +24,7 @@ namespace TBS.Core.Session.Actions
 			if (plan.Count == 0)
 				return Strings.Drop_NoRoom;
 
-			carrier.Move(context.Tile);
+			carrier.MoveTo(context.Tile, session.Battlefield);
 			foreach (var (unit, at) in plan)
 			{
 				unit.DropAt(at);

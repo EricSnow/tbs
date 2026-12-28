@@ -18,7 +18,7 @@ namespace TBS.Core.Session.Actions
 		/// <inheritdoc/>
 		public string Execute(UnitActionContext context)
 		{
-			context.Unit.Move(context.Tile);
+			context.Unit.MoveTo(context.Tile, context.Session.Battlefield);
 			context.Unit.Capture(context.BuildingUnder);
 			context.Session.FinishSelectedUnit();
 			return null;

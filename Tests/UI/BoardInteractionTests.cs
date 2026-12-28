@@ -534,5 +534,167 @@ namespace TBS.Tests.UI
 			Assert.IsNull(slide);
 			Assert.AreSame(lander, _session.SelectedUnit);
 		}
+
+		// ----- Next unit (#152)
+
+		[TestMethod]
+		public void SelectNextUnit_WithNoneSelected_SelectsTheFirstReadyUnit_AndShowsItsMoves()
+		{
+			var moved = _board.AddUnit("Infantry", _red, 0, 0);
+			var first = _board.AddUnit("Infantry", _red, 2, 2);
+			_board.AddUnit("Infantry", _red, 4, 4);
+			Start();
+			moved.Moved = true;
+
+			Assert.AreSame(first, _clicks.SelectNextUnit(false));
+
+			Assert.AreSame(first, _session.SelectedUnit);
+			Assert.IsTrue(_session.AvailableMoves[2, 3], "its moves are worked out, as for a click");
+		}
+
+		[TestMethod]
+		public void SelectNextUnit_GoesForwardsThroughTheReadyUnits_SkippingOthers_AndWrapsRound()
+		{
+			var a = _board.AddUnit("Infantry", _red, 0, 0);
+			var moved = _board.AddUnit("Infantry", _red, 1, 0);
+			var b = _board.AddUnit("Infantry", _red, 2, 0);
+			var c = _board.AddUnit("Infantry", _red, 3, 0);
+			Start();
+			moved.Moved = true;
+
+			Assert.AreSame(a, _clicks.SelectNextUnit(false));
+			Assert.AreSame(b, _clicks.SelectNextUnit(false), "skips the unit that has moved and blue's");
+			Assert.AreSame(c, _clicks.SelectNextUnit(false));
+			Assert.AreSame(a, _clicks.SelectNextUnit(false), "wraps round");
+		}
+
+		[TestMethod]
+		public void SelectNextUnit_Backwards_GoesTheOtherWay_StartingFromTheLast()
+		{
+			var a = _board.AddUnit("Infantry", _red, 0, 0);
+			var b = _board.AddUnit("Infantry", _red, 2, 0);
+			var c = _board.AddUnit("Infantry", _red, 3, 0);
+			Start();
+
+			Assert.AreSame(c, _clicks.SelectNextUnit(true));
+			Assert.AreSame(b, _clicks.SelectNextUnit(true));
+			Assert.AreSame(a, _clicks.SelectNextUnit(true));
+			Assert.AreSame(c, _clicks.SelectNextUnit(true), "wraps round");
+			Assert.AreSame(a, _clicks.SelectNextUnit(false));
+		}
+
+		[TestMethod]
+		public void SelectNextUnit_FromAUnitTheyClicked_GoesToTheOneAfterIt_AndDropsItsPath()
+		{
+			var a = _board.AddUnit("Infantry", _red, 0, 0);
+			var b = _board.AddUnit("Infantry", _red, 4, 4);
+			Start();
+			_clicks.LeftClick(a.Position);
+			Hover(new Point(1, 0));
+			Assert.IsNotNull(_session.MovePath);
+
+			Assert.AreSame(b, _clicks.SelectNextUnit(false));
+
+			Assert.IsNull(_session.MovePath);
+		}
+
+		[TestMethod]
+		public void SelectNextUnit_AfterAUnitHasMoved_GoesToTheNextReadyOne()
+		{
+			var a = _board.AddUnit("Infantry", _red, 0, 0);
+			var b = _board.AddUnit("Infantry", _red, 4, 4);
+			var c = _board.AddUnit("Infantry", _red, 6, 6);
+			Start();
+			Assert.AreSame(a, _clicks.SelectNextUnit(false));
+			Assert.AreSame(b, _clicks.SelectNextUnit(false));
+			LeftClick(4, 5);
+			Choose(GameSession.ActionMove);
+			Assert.IsTrue(b.Moved);
+
+			Assert.AreSame(a, _clicks.SelectNextUnit(false), "nothing is selected once b has moved, so it starts again");
+			Assert.AreSame(c, _clicks.SelectNextUnit(false), "b has moved, so it's skipped");
+			Assert.AreSame(a, _clicks.SelectNextUnit(false));
+		}
+
+		[TestMethod]
+		public void SelectNextUnit_WhenTheSelectedUnitIsDestroyed_StartsFromAnEnd()
+		{
+			var a = _board.AddUnit("Infantry", _red, 0, 0);
+			var b = _board.AddUnit("Infantry", _red, 4, 4);
+			var c = _board.AddUnit("Infantry", _red, 6, 6);
+			Start();
+			_clicks.SelectNextUnit(false);
+			_clicks.SelectNextUnit(false);
+			Assert.AreSame(b, _session.SelectedUnit);
+
+			_session.Units.Remove(b);
+
+			Assert.AreSame(c, _clicks.SelectNextUnit(true), "backwards from the end");
+			_session.Units.Remove(c);
+			Assert.AreSame(a, _clicks.SelectNextUnit(false), "forwards from the start");
+		}
+
+		[TestMethod]
+		public void SelectNextUnit_WithASingleReadyUnit_KeepsItSelected()
+		{
+			var only = _board.AddUnit("Infantry", _red, 2, 2);
+			Start();
+
+			Assert.AreSame(only, _clicks.SelectNextUnit(false));
+			Assert.AreSame(only, _clicks.SelectNextUnit(false));
+			Assert.AreSame(only, _clicks.SelectNextUnit(true));
+			Assert.AreSame(only, _session.SelectedUnit);
+		}
+
+		[TestMethod]
+		public void SelectNextUnit_WithNoReadyUnits_DoesNothing()
+		{
+			var a = _board.AddUnit("Infantry", _red, 2, 2);
+			Start();
+			a.Moved = true;
+
+			Assert.IsNull(_clicks.SelectNextUnit(false));
+			Assert.IsNull(_clicks.SelectNextUnit(true));
+			Assert.IsNull(_session.SelectedUnit);
+		}
+
+		[TestMethod]
+		public void SelectNextUnit_WithAMenuOpen_DoesNothing()
+		{
+			_board.AddUnit("Infantry", _red, 2, 2);
+			Start();
+			LeftClick(5, 5);
+			Assert.IsNotNull(_clicks.Menu);
+
+			Assert.IsNull(_clicks.SelectNextUnit(false));
+
+			Assert.IsNull(_session.SelectedUnit);
+			Assert.IsNotNull(_clicks.Menu, "the menu stays open");
+		}
+
+		[TestMethod]
+		public void SelectNextUnit_DuringAnAIsTurn_DoesNothing()
+		{
+			var ai = new PlayerAI(1, 1);
+			_board = new Board(9, 9, ai, _blue);
+			_board.AddUnit("Infantry", ai, 0, 0);
+			_board.AddUnit("Infantry", _blue, 8, 8);
+			Start();
+			Assert.IsTrue(_session.IsAITurn);
+
+			Assert.IsNull(_clicks.SelectNextUnit(false));
+			Assert.IsNull(_session.SelectedUnit);
+		}
+
+		[TestMethod]
+		public void SelectNextUnit_SkipsUnitsAboardACarrier()
+		{
+			var rig = _board.AddUnit("Rig", _red, 2, 2);
+			Aboard("Infantry", rig);
+			Start();
+
+			Assert.AreSame(rig, _clicks.SelectNextUnit(false));
+			Assert.AreSame(rig, _clicks.SelectNextUnit(false), "the infantry aboard isn't on the map");
+		}
 	}
 }
