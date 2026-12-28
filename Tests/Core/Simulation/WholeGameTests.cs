@@ -51,6 +51,17 @@ namespace TBS.Tests.Core.Simulation
 			Play(mapName, seed, new RandomPlayer(seed));
 		}
 
+		/// <summary>
+		/// With fog of war (#186), the random player only knows what it sees, so its units can run into
+		/// hidden enemies and are stopped by them (ambushes).
+		/// </summary>
+		[TestMethod]
+		[DynamicData(nameof(EveryMapAndSeed))]
+		public void WithFog_AgainstARandomPlayer_NoRuleIsBroken(string mapName, int seed)
+		{
+			Play(mapName, seed, new RandomPlayer(seed), foggy: true);
+		}
+
 		[TestMethod]
 		public void TheSameSeed_PlaysTheSameGame()
 		{
@@ -79,10 +90,10 @@ namespace TBS.Tests.Core.Simulation
 			CollectionAssert.IsSubsetOf(entries.ToArray(), chosen.ToArray());
 		}
 
-		private static GameSession Play(string mapName, int seed, RandomPlayer player)
+		private static GameSession Play(string mapName, int seed, RandomPlayer player, bool foggy = false)
 		{
-			var session = WholeGame.Start(mapName);
-			WholeGame.Play(session, LastDay, player.PlayTurn, $"{mapName}, seed {seed}");
+			var session = WholeGame.Start(mapName, foggy);
+			WholeGame.Play(session, LastDay, player.PlayTurn, $"{mapName}, seed {seed}{(foggy ? ", with fog" : "")}");
 			return session;
 		}
 	}
