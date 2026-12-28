@@ -233,6 +233,15 @@ Esc = restaurar</value>
   <data name="MapSelect_None" xml:space="preserve">
     <value>(ninguno)</value>
   </data>
+  <data name="Play_Fog" xml:space="preserve">
+    <value>Niebla de guerra: {0}</value>
+  </data>
+  <data name="Play_FogOn" xml:space="preserve">
+    <value>Activada (la IA lo sigue viendo todo)</value>
+  </data>
+  <data name="Play_FogOff" xml:space="preserve">
+    <value>Desactivada</value>
+  </data>
   <data name="Skin_Problems" xml:space="preserve">
     <value>Algunas imágenes del aspecto «{0}» no sirven,
 así que se muestran las originales:

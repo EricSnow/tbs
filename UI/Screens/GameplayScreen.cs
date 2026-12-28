@@ -74,8 +74,9 @@ namespace TBS.UI.Screens
 		/// <param name="logging">Where to get loggers.</param>
 		/// <param name="mapName">The map to play on.</param>
 		/// <param name="teams">Each player's team (#127), in turn order.</param>
-		public static GameplayScreen ForMap(ILoggerFactory logging, string mapName, IReadOnlyList<Team> teams) =>
-			new GameplayScreen(logging, (terrains, catalog, decisions) => new GameSession(
+		/// <param name="fog">Whether to play with fog of war (#186).</param>
+		public static GameplayScreen ForMap(ILoggerFactory logging, string mapName, IReadOnlyList<Team> teams, FogOption fog) =>
+			new GameplayScreen(logging, (terrains, catalog, decisions) => fog.StartOn(
 				new MapStore(logging.CreateLogger<MapStore>()).Load(mapName, terrains, catalog, (index, version) => index == 0
 					? new Player(index + 1, version) { Team = teams[index] }
 					: new PlayerAI(index + 1, version, 0, decisions) { Team = teams[index] })));

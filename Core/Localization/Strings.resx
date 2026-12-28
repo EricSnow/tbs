@@ -262,6 +262,17 @@ Esc = revert</value>
     <value>(none)</value>
     <comment>Shown instead of a map name when there are no maps.</comment>
   </data>
+  <data name="Play_Fog" xml:space="preserve">
+    <value>Fog of war: {0}</value>
+    <comment>Starting a game (#186). {0} = Play_FogOn or Play_FogOff</comment>
+  </data>
+  <data name="Play_FogOn" xml:space="preserve">
+    <value>On (the AI still sees everything)</value>
+    <comment>Fog of war is on: human players see only what their units see; the computer players see everything.</comment>
+  </data>
+  <data name="Play_FogOff" xml:space="preserve">
+    <value>Off</value>
+  </data>
   <data name="Skin_Problems" xml:space="preserve">
     <value>Some pictures of the skin "{0}" can't be used,
 so the originals are shown:

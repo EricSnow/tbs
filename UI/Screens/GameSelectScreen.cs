@@ -15,6 +15,8 @@ namespace TBS.UI.Screens
 	internal class GameSelectScreen : MenuScreen
 	{
 		readonly MenuEntry _mapMenuEntry;
+		readonly MenuEntry _fogMenuEntry;
+		readonly FogOption _fog = new FogOption();
 
 		readonly ILoggerFactory _logging;
 		readonly string[] _maps;
@@ -29,16 +31,19 @@ namespace TBS.UI.Screens
 			// Create our menu entries.
 			_mapMenuEntry = new MenuEntry(string.Empty);
 			SetMenuEntryText();
+			_fogMenuEntry = new MenuEntry(_fog.Line);
 			var start = new MenuEntry(Strings.Play_Start);
 			var back = new MenuEntry(Strings.Common_Back);
 
 			// Hook up menu event handlers.
 			_mapMenuEntry.Selected += MapMenuEntrySelected;
+			_fogMenuEntry.Selected += FogMenuEntrySelected;
 			start.Selected += StartMenuEntrySelected;
 			back.Selected += OnCancel;
 
 			// Add entries to the menu.
 			MenuEntries.Add(_mapMenuEntry);
+			MenuEntries.Add(_fogMenuEntry);
 			MenuEntries.Add(start);
 			MenuEntries.Add(back);
 		}
@@ -49,6 +54,12 @@ namespace TBS.UI.Screens
 				return;
 			_currentMap = (_currentMap + 1) % _maps.Length;
 			SetMenuEntryText();
+		}
+
+		void FogMenuEntrySelected(object sender, PlayerIndexEventArgs e)
+		{
+			_fog.Switch();
+			_fogMenuEntry.Text = _fog.Line;
 		}
 
 		void StartMenuEntrySelected(object sender, PlayerIndexEventArgs e)
@@ -74,7 +85,7 @@ namespace TBS.UI.Screens
 		/// <summary>Starts the game on the chosen map with each player's team.</summary>
 		private void Start(IReadOnlyList<Team> teams, PlayerIndex playerIndex)
 		{
-			var gameplay = LoadOrExplain(() => GameplayScreen.ForMap(_logging, _maps[_currentMap], teams), playerIndex);
+			var gameplay = LoadOrExplain(() => GameplayScreen.ForMap(_logging, _maps[_currentMap], teams, _fog), playerIndex);
 			if (gameplay != null)
 				LoadingScreen.Load(ScreenManager, true, playerIndex, gameplay);
 		}
