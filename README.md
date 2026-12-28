@@ -50,4 +50,4 @@ You can replace the game's pictures with your own, without touching the game's f
 The [TBS wiki](https://github.com/EricSnow/tbs/wiki) has a page for every moderate or major update: what changed for players and in the code, newest first.
 
 ---
-Latest updates: see the [update notes on the wiki](https://github.com/EricSnow/tbs/wiki#update-notes).
+Last update: 2026-12-24, [A new skin takes effect immediately](https://github.com/EricSnow/tbs/wiki/Update-2026%E2%80%9012%E2%80%9024-A-new-skin-takes-effect-immediately)
