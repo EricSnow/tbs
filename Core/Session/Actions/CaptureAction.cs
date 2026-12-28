@@ -18,8 +18,8 @@ namespace TBS.Core.Session.Actions
 		/// <inheritdoc/>
 		public string Execute(UnitActionContext context)
 		{
-			context.Unit.Move(context.Tile);
-			context.Unit.Capture(context.BuildingUnder);
+			if (context.Session.MoveSelectedUnit(context.Tile))
+				context.Unit.Capture(context.BuildingUnder);
 			context.Session.FinishSelectedUnit();
 			return null;
 		}

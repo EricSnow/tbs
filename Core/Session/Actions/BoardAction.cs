@@ -28,8 +28,11 @@ namespace TBS.Core.Session.Actions
 				case BoardCheck.NoRoom:
 					return string.Format(Strings.Board_NoRoom, DisplayNames.Unit(carrier.Type), DisplayNames.Unit(unit.Type));
 				case BoardCheck.Allowed:
-					context.Session.Units.Remove(unit);
-					unit.Board(carrier);
+					if (context.Session.MoveSelectedUnit(carrier.Position))
+					{
+						context.Session.Units.Remove(unit);
+						unit.Board(carrier);
+					}
 					context.Session.FinishSelectedUnit();
 					return null;
 				default:

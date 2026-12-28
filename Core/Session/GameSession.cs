@@ -111,6 +111,50 @@ namespace TBS.Core.Session
 		/// <summary>The unit types the game is played with.</summary>
 		internal UnitCatalog Catalog { get; }
 
+		/// <summary>
+		/// Whether the game is played with fog of war (#185): a human player sees only the
+		/// enemy units that their side's units see (see <see cref="Visibility"/>). The AI sees everything.
+		/// </summary>
+		internal bool IsFoggy { get; init; }
+
+		/// <summary>
+		/// The human player whose view of the map is shown: the current player, or during an
+		/// AI's turn the last human before it in turn order who is still playing. Null when
+		/// no one still playing is human.
+		/// </summary>
+		internal Player Viewer
+		{
+			get
+			{
+				for (var back = 0; back < Players.Length; ++back)
+				{
+					var player = Players[(CurrentPlayerNumber - 1 - back + Players.Length) % Players.Length];
+					if (player is not PlayerAI && !player.Defeated)
+						return player;
+				}
+				return null;
+			}
+		}
+
+		/// <summary>The unit on a tile if the <see cref="Viewer"/> sees it, otherwise null. Without fog, any unit.</summary>
+		internal Unit VisibleUnitAt(Point tile) => SeenBy(Viewer).UnitAt(tile);
+
+		/// <summary>
+		/// The map with only the units the current player sees (#185), which everything that
+		/// tells them something uses, so that a hidden enemy gives nothing away: not even a gap
+		/// in a move range. During an AI's turn, and without fog, it is the whole <see cref="Battlefield"/>.
+		/// A snapshot: ask again after anything moves.
+		/// </summary>
+		internal Battlefield SeenBattlefield => IsAITurn ? Battlefield : SeenBy(CurrentPlayer);
+
+		private Battlefield SeenBy(Player viewer)
+		{
+			if (!IsFoggy || viewer == null)
+				return Battlefield;
+			var sight = new Visibility(Battlefield, viewer);
+			return new Battlefield(Terrains, Buildings, Units.Where(sight.Sees).ToList());
+		}
+
 		/// <summary>The day, starting at 1; it goes up when player 1's turn comes round again.</summary>
 		public int Turn { get; private set; }
 
@@ -173,6 +217,16 @@ namespace TBS.Core.Session
 		}
 
 		/// <summary>
+		/// The current player's units on the map that haven't moved yet (#152), in the order of
+		/// <see cref="Units"/>. Empty during an AI's turn and once the game is over, when the
+		/// player has nothing left to order.
+		/// </summary>
+		public IReadOnlyList<Unit> ReadyUnits =>
+			IsGameOver || IsAITurn
+				? Array.Empty<Unit>()
+				: Units.Where(unit => !unit.Moved && unit.Player.Number == CurrentPlayerNumber).ToList();
+
+		/// <summary>
 		/// Selects a unit and works out where it can move and what it can attack.
 		/// </summary>
 		public void Select(Unit unit)
@@ -213,7 +267,7 @@ namespace TBS.Core.Session
 		/// </summary>
 		private MovementRange ReachOf(Unit unit)
 		{
-			return new MovementRange(Battlefield, unit, unit.MovingDistance);
+			return new MovementRange(SeenBattlefield, unit, unit.MoveBudget);
 		}
 
 		/// <summary>
@@ -281,11 +335,12 @@ namespace TBS.Core.Session
 			var unit = SelectedUnit;
 			if (unit == null || unit.Moved || !IsOnMap(tile) || AvailableAttacks[tile.Y, tile.X] != 2)
 				return null;
-			var target = UnitAt(tile);
+			var seen = SeenBattlefield;
+			var target = seen.UnitAt(tile);
 			if (target == null)
 				return null;
 
-			return unit.Forecast(target, TileToAttackFrom(tile), Battlefield);
+			return unit.Forecast(target, TileToAttackFrom(tile), seen);
 		}
 
 		/// <summary>
@@ -311,7 +366,7 @@ namespace TBS.Core.Session
 			if (MovePath.Count == 1)
 				return SelectedUnit.Position;
 			var before = MovePath[MovePath.Count - 2];
-			return before.DistanceTraveled <= SelectedUnit.MovingDistance && UnitAt(before.Position) == null
+			return before.DistanceTraveled <= SelectedUnit.MoveBudget && SeenBattlefield.UnitAt(before.Position) == null
 				? before.Position
 				: null;
 		}
@@ -343,7 +398,7 @@ namespace TBS.Core.Session
 		/// </summary>
 		public ContextMenuRequest MenuForTile(Point tile)
 		{
-			var unitUnder = UnitAt(tile);
+			var unitUnder = SeenBattlefield.UnitAt(tile);
 			var buildingUnder = BuildingAt(tile);
 			if (SelectedUnit == null && buildingUnder != null && unitUnder == null
 				&& buildingUnder.Player != null && buildingUnder.Player.Number == CurrentPlayerNumber)
@@ -364,18 +419,56 @@ namespace TBS.Core.Session
 		/// <summary>
 		/// The tiles the selected unit goes through, its own first, when it carries out a choice
 		/// of its context menu that moves it (#148): along <see cref="MovePath"/>, which the player
-		/// steered, if that leads there. Ask before <see cref="Execute"/>, which clears the path.
+		/// steered, if that leads there, as far as an ambush lets it (see <see cref="MoveSelectedUnit"/>).
+		/// Ask before <see cref="Execute"/>, which clears the path.
 		/// </summary>
 		/// <param name="menu">The menu opened for the selected unit.</param>
 		/// <param name="tile">The tile the menu was opened for.</param>
 		public IReadOnlyList<Point> PathFor(ContextMenuRequest menu, Point tile)
 		{
 			var isAttack = menu.Context is ContextDirectAttack or ContextDistanceAttack;
-			var destination = isAttack ? TileToAttackFrom(tile) : tile;
+			return UntilAmbush(PlannedRoute(isAttack ? TileToAttackFrom(tile) : tile));
+		}
+
+		/// <summary>
+		/// The route the player means the selected unit to take to a tile, its own tile first:
+		/// <see cref="MovePath"/> if that leads there, otherwise the cheapest route they see.
+		/// </summary>
+		private IReadOnlyList<Point> PlannedRoute(Point destination)
+		{
 			var last = MovePath?.FindIndex(s => s.Position == destination) ?? -1;
 			return last < 0
-				? new MoveRoute(Battlefield, SelectedUnit).To(destination)
+				? new MoveRoute(SeenBattlefield, SelectedUnit).To(destination)
 				: MovePath.Take(last + 1).Select(s => s.Position).Prepend(SelectedUnit.Position).ToArray();
+		}
+
+		/// <summary>
+		/// A route cut short before the first enemy on it, which only a hidden one can be (#185).
+		/// The tile before it is always free: it is never the unit's own tile, nor a friendly
+		/// unit's, since a unit next to an enemy sees it.
+		/// </summary>
+		private IReadOnlyList<Point> UntilAmbush(IReadOnlyList<Point> route)
+		{
+			var player = SelectedUnit.Player;
+			for (var i = 1; i < route.Count; ++i)
+				if (Battlefield.UnitAt(route[i]) is Unit unit && !player.IsFriendOf(unit.Player))
+					return route.Take(i).ToArray();
+			return route;
+		}
+
+		/// <summary>
+		/// Moves the selected unit to a tile along the route the player sees, the way
+		/// <see cref="PathFor"/> shows it. A hidden enemy on the way ambushes it (#185): it
+		/// stops on the last tile before that enemy, its turn ends, and the rest of its orders
+		/// are off.
+		/// </summary>
+		/// <returns>Whether it got there; false after an ambush.</returns>
+		internal bool MoveSelectedUnit(Point destination)
+		{
+			var route = UntilAmbush(PlannedRoute(destination));
+			var stop = route[route.Count - 1];
+			SelectedUnit.MoveTo(stop, Battlefield);
+			return stop == destination;
 		}
 
 		/// <summary>
@@ -431,6 +524,7 @@ namespace TBS.Core.Session
 
 			var unit = SelectedUnit;
 			var init = unit.Position;
+			var seen = SeenBattlefield;
 
 			// No path goes on past an enemy, so start again from the unit.
 			if (MovePath != null && MovePath.Any() && MovePath.Last().Occupied)
@@ -438,10 +532,10 @@ namespace TBS.Core.Session
 
 			if (MovePath != null && MovePath.Any())
 			{
-				var pf = new AStar(Battlefield, unit);
+				var pf = new AStar(seen, unit);
 				var nodes = pf.FindPath(MovePath.Last().Position, target, (int)MovePath.Last().DistanceTraveled);
 				while (nodes != null && nodes.Any() && MovePath.Any()
-					&& (nodes.Last().DistanceTraveled > unit.MovingDistance
+					&& (nodes.Last().DistanceTraveled > unit.MoveBudget
 					|| nodes.Count > 1 && nodes.Last().Occupied && nodes[nodes.Count - 2].Friendly
 					|| MovePath.Count > 0 && nodes.Last().Occupied && MovePath.Last().Friendly))
 				{
@@ -486,11 +580,11 @@ namespace TBS.Core.Session
 			}
 			if (MovePath == null || !MovePath.Any())
 			{
-				var pf = new AStar(Battlefield, unit);
+				var pf = new AStar(seen, unit);
 				var nodes = pf.FindPath(init, target);
 				if (nodes != null && nodes.Any() &&
-					(nodes.Last().DistanceTraveled <= unit.MovingDistance
-					|| nodes.Count > 1 && nodes[nodes.Count - 2].DistanceTraveled <= unit.MovingDistance
+					(nodes.Last().DistanceTraveled <= unit.MoveBudget
+					|| nodes.Count > 1 && nodes[nodes.Count - 2].DistanceTraveled <= unit.MoveBudget
 					&& AvailableAttacks[nodes.Last().Position.Y, nodes.Last().Position.X] == 2))
 					MovePath = nodes;
 			}
@@ -505,7 +599,7 @@ namespace TBS.Core.Session
 			var unit = SelectedUnit;
 			var path = new List<PathStep>();
 			if (CheapestTileToAttackFrom(target) is Point from && from != unit.Position)
-				path = new AStar(Battlefield, unit).FindPath(unit.Position, from);
+				path = new AStar(SeenBattlefield, unit).FindPath(unit.Position, from);
 
 			// Made by hand, because the enemy may be on terrain this unit can't enter, such as a
 			// copter over the sea; a path search leaves that out.
@@ -639,8 +733,16 @@ namespace TBS.Core.Session
 			// Neutral marks go once their capturer plays again (#77).
 			ClearNeutralMarks(CurrentPlayer);
 
+			var units = Units.Where(u => u.Player == CurrentPlayer).ToList();
+
+			// Aircraft use gas every day but the first (#151). All of them before anyone is
+			// resupplied, so a Rig saves the plane next to it wherever the two are in the list.
+			if (Turn > 1)
+				foreach (var u in units)
+					u.UseDailyGas();
+
 			// Heal and resupply units on friendly buildings, and let units resupply others (#109)
-			foreach (var u in Units.Where(u => u.Player == CurrentPlayer))
+			foreach (var u in units)
 			{
 				if (u.IsServicedBy(BuildingAt(u.Position)))
 				{
@@ -650,10 +752,33 @@ namespace TBS.Core.Session
 				u.ResupplyOthers(Units);
 			}
 
+			if (CrashPlanes(units))
+				return;
+
 			// Next turn
 			CurrentPlayer.NextTurn();
 
 			(CurrentPlayer as PlayerAI)?.StartTurn();
+		}
+
+		/// <summary>
+		/// Planes left with no gas crash, with anything aboard (#151). When that costs the
+		/// player the game, the turn goes on to the next player, unless the game is over.
+		/// </summary>
+		/// <param name="units">The current player's units on the map.</param>
+		/// <returns>Whether the current player is out of the game, and so doesn't play.</returns>
+		private bool CrashPlanes(IEnumerable<Unit> units)
+		{
+			var crashed = units.Where(u => u.Crashes).ToList();
+			foreach (var u in crashed)
+			{
+				u.Die();
+				Units.Remove(u);
+			}
+			if (crashed.Count == 0 || !CheckForGameOver() && !CurrentPlayer.Defeated)
+				return false;
+			PassTurn();
+			return true;
 		}
 
 		/// <summary>

@@ -22,7 +22,7 @@ namespace TBS.Core.Players
 		internal static Building MoveTowardsABuilding(Unit unit, Battlefield battlefield, ISet<Building> claimed)
 		{
 			var plan = PlanTowardsABuilding(unit, battlefield, claimed);
-			Follow(unit, plan, claimed);
+			Follow(unit, plan, claimed, battlefield);
 			return plan.Target;
 		}
 
@@ -39,7 +39,7 @@ namespace TBS.Core.Players
 			var (target, path) = NearestTarget(unit, battlefield, claimed);
 			if (target == null)
 				return (null, null);
-			var stop = path.LastOrDefault(n => n.DistanceTraveled <= unit.MovingDistance
+			var stop = path.LastOrDefault(n => n.DistanceTraveled <= unit.MoveBudget
 				&& unit.CanMove(n.Position, battlefield));
 			return (target, stop?.Position);
 		}
@@ -48,13 +48,13 @@ namespace TBS.Core.Players
 		/// Carries out a plan from <see cref="PlanTowardsABuilding"/>: claims the
 		/// building, so each one is wanted by one unit at most, and moves.
 		/// </summary>
-		internal static void Follow(Unit unit, (Building Target, Point? Stop) plan, ISet<Building> claimed)
+		internal static void Follow(Unit unit, (Building Target, Point? Stop) plan, ISet<Building> claimed, Battlefield battlefield)
 		{
 			if (plan.Target == null)
 				return;
 			claimed.Add(plan.Target);
 			if (plan.Stop.HasValue)
-				unit.Move(plan.Stop.Value);
+				unit.MoveTo(plan.Stop.Value, battlefield);
 		}
 
 		/// <summary>
@@ -70,7 +70,7 @@ namespace TBS.Core.Players
 					return false;
 				var distance = TileDistance.Steps(enemy.Position, tile);
 				return enemy.CanMoveAndAttack()
-					? distance <= enemy.MovingDistance + enemy.RangeMax
+					? distance <= enemy.MoveBudget + enemy.RangeMax
 					: distance >= enemy.RangeMin && distance <= enemy.RangeMax;
 			});
 

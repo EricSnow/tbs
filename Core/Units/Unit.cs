@@ -78,10 +78,51 @@ namespace TBS.Core.Units
 			Defending = defending;
 		}
 
-		internal void Move(Point position)
+		/// <summary>
+		/// How far the unit can move this turn (#151): its movement, or less when it has
+		/// less gas left, since moving uses as much gas as the move costs.
+		/// </summary>
+		internal int MoveBudget => Math.Min(MovingDistance, Gas);
+
+		/// <summary>
+		/// Moves the unit to a tile it can reach this turn, using the gas the cheapest route
+		/// there costs (#151). Does nothing if the unit has already moved.
+		/// </summary>
+		/// <param name="position">The tile; the unit's own tile costs nothing.</param>
+		/// <param name="battlefield">The map the unit is on.</param>
+		internal void MoveTo(Point position, Battlefield battlefield)
+		{
+			if (!Moved)
+				Move(position, GasTo(position, new MovementRange(battlefield, this, MoveBudget)));
+		}
+
+		/// <summary>
+		/// The gas a move to a tile uses: what the cheapest route there costs (#151), the
+		/// cost <paramref name="reach"/> found.
+		/// </summary>
+		/// <param name="position">The tile.</param>
+		/// <param name="reach">Where this unit can get to from where it stands, within <see cref="MoveBudget"/>.</param>
+		/// <exception cref="InvalidOperationException">The unit can't reach the tile this turn.</exception>
+		internal int GasTo(Point position, MovementRange reach)
+		{
+			if (reach.Start != Position || !reach.TryGetCost(position, out var cost))
+				throw new InvalidOperationException($"{Type} at ({Position.X}, {Position.Y}) can't reach ({position.X}, {position.Y}) this turn.");
+			return cost;
+		}
+
+		/// <summary>
+		/// Moves the unit, which then has <paramref name="gasUsed"/> less gas (#151) and is
+		/// done moving for the turn. Does nothing if it has already moved.
+		/// </summary>
+		/// <param name="position">The tile to move to.</param>
+		/// <param name="gasUsed">The gas the move costs, from 0 to <see cref="Gas"/>; see <see cref="GasTo"/>.</param>
+		internal void Move(Point position, int gasUsed)
 		{
 			if (Moved)
 				return;
+			if (gasUsed < 0 || gasUsed > Gas)
+				throw new ArgumentOutOfRangeException(nameof(gasUsed), gasUsed, $"{Type} has {Gas} gas.");
+			Gas -= gasUsed;
 			Position = position;
 			foreach (var u in _cargo)
 				u.Position = position;
@@ -452,11 +493,33 @@ namespace TBS.Core.Units
 		/// <summary>
 		/// Whether a building heals and resupplies this unit at the start of its player's
 		/// turn: one its player owns, of the type that produces the unit. Units from a
-		/// factory can use any building.
+		/// factory can use any building, and planes no building makes (the Seaplane) use
+		/// Airports, since they would crash without gas (#151).
 		/// </summary>
 		internal bool IsServicedBy(Building building) =>
 			building != null && building.Player == Player
-			&& (building.Type == Building || Building == BuildingType.Factory);
+			&& (building.Type == (Building ?? ServicingBuildingWhenNoneMakesIt)
+				|| Building == BuildingType.Factory);
+
+		/// <summary>Where a unit no building makes gets serviced: an Airport for planes, nowhere for the others.</summary>
+		private BuildingType? ServicingBuildingWhenNoneMakesIt =>
+			UType == UnitType.Air ? BuildingType.Airport : null;
+
+		/// <summary>
+		/// Uses the gas the unit needs each day (#151), down to none: the start of its player's
+		/// turn calls it for the units on the map, never for those aboard a carrier.
+		/// </summary>
+		internal void UseDailyGas()
+		{
+			Gas = Math.Max(0, Gas - Definition.GasPerDay);
+		}
+
+		/// <summary>
+		/// Whether the unit crashes at the start of its player's turn (#151): a plane on the
+		/// map with no gas left. Copters and every other unit are only stranded: they can't
+		/// move until they are resupplied, but can still fight.
+		/// </summary>
+		internal bool Crashes => UType == UnitType.Air && Gas == 0 && Carrier == null;
 
 		/// <summary>
 		/// Fills ammo and gas up to the unit type's starting amounts (#84). A merged unit
@@ -512,12 +575,12 @@ namespace TBS.Core.Units
 		/// <returns>The tile to attack from, or null if the other unit is out of reach.</returns>
 		internal Point? InExtandedRange(Unit other, Battlefield battlefield)
 		{
-			return InExtandedRange(other, new MovementRange(battlefield, this, MovingDistance));
+			return InExtandedRange(other, new MovementRange(battlefield, this, MoveBudget));
 		}
 
 		/// <summary>
 		/// Same as <see cref="InExtandedRange(Unit, Battlefield)"/>, with this
-		/// unit's reach (a budget of <see cref="MovingDistance"/>) worked out once, so
+		/// unit's reach (a budget of <see cref="MoveBudget"/>) worked out once, so
 		/// checking every enemy doesn't search the map again (#12).
 		/// </summary>
 		internal Point? InExtandedRange(Unit other, MovementRange reach)
@@ -525,8 +588,8 @@ namespace TBS.Core.Units
 			var target = other.Position;
 
 			// Row by row, so the first tile found is the one the AI has always picked.
-			for (var y = reach.Start.Y - MovingDistance; y <= reach.Start.Y + MovingDistance; ++y)
-				for (var x = reach.Start.X - MovingDistance; x <= reach.Start.X + MovingDistance; ++x)
+			for (var y = reach.Start.Y - MoveBudget; y <= reach.Start.Y + MoveBudget; ++y)
+				for (var x = reach.Start.X - MoveBudget; x <= reach.Start.X + MoveBudget; ++x)
 				{
 					var tile = new Point(x, y);
 					if (tile != reach.Start && !CanMoveToAttackFrom(tile, reach))

@@ -23,10 +23,10 @@ namespace TBS.Core.Session.Actions
 			var session = context.Session;
 			var unit = context.Unit;
 			var target = context.UnitUnder;
-			if (context.Menu == GameSession.ContextDirectAttack)
-				unit.Move(session.TileToAttackFrom(context.Tile));
+			var ambushed = context.Menu == GameSession.ContextDirectAttack
+				&& !session.MoveSelectedUnit(session.TileToAttackFrom(context.Tile));
 			unit.Moved = true;
-			if (target != null)
+			if (target != null && !ambushed)
 			{
 				unit.Attack(target, session.Battlefield);
 				if (unit.Life <= 0)
