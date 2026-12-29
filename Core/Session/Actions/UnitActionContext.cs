@@ -16,7 +16,7 @@ namespace TBS.Core.Session.Actions
 			Session = session;
 			Unit = session.SelectedUnit;
 			Tile = tile;
-			UnitUnder = session.UnitAt(tile);
+			UnitUnder = session.SeenBattlefield.UnitAt(tile);
 			Menu = menu;
 		}
 
@@ -34,7 +34,7 @@ namespace TBS.Core.Session.Actions
 
 		internal Point Tile { get; }
 
-		/// <summary>The unit that was on the tile to start with (maybe the selected one), or null.</summary>
+		/// <summary>The unit that was on the tile to start with (maybe the selected one), or null; with fog, only one the player sees.</summary>
 		internal Unit UnitUnder { get; }
 
 		/// <summary>The building on the tile, or null.</summary>

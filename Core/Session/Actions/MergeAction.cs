@@ -21,9 +21,11 @@ namespace TBS.Core.Session.Actions
 			var other = context.UnitUnder;
 			if (other == null || !context.Unit.CanMergeInto(other))
 				return null;
-			context.Unit.MoveTo(other.Position, context.Session.Battlefield);
-			context.Session.Units.Remove(context.Unit);
-			context.Unit.MergeInto(other);
+			if (context.Session.MoveSelectedUnit(other.Position))
+			{
+				context.Session.Units.Remove(context.Unit);
+				context.Unit.MergeInto(other);
+			}
 			context.Session.FinishSelectedUnit();
 			return null;
 		}

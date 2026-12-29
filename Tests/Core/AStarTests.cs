@@ -124,7 +124,7 @@ namespace TBS.Tests.Core
 			var toEnemy = pf.FindPath(new Point(0, 0), new Point(2, 0));
 			Assert.IsTrue(toEnemy.Last().Occupied);
 			Assert.IsNull(pf.FindPath(new Point(0, 0), new Point(4, 0)), "blocked by the enemy");
-			Assert.IsNotNull(pf.FindPath(new Point(0, 0), new Point(4, 0), 0, true, true), "allowed through enemies");
+			Assert.IsNotNull(pf.FindPath(new Point(0, 0), new Point(4, 0), rules: new PathRules { ThroughEnemies = true }), "allowed through enemies");
 		}
 
 		[TestMethod]
@@ -138,7 +138,7 @@ namespace TBS.Tests.Core
 			var path = pf.FindPath(new Point(0, 0), new Point(4, 0));
 			Assert.IsNotNull(path);
 			Assert.IsTrue(path.Single(n => n.Position == new Point(2, 0)).Friendly);
-			Assert.IsNull(pf.FindPath(new Point(0, 0), new Point(4, 0), 0, false));
+			Assert.IsNull(pf.FindPath(new Point(0, 0), new Point(4, 0), rules: new PathRules { ThroughFriends = false }));
 		}
 
 		[TestMethod]

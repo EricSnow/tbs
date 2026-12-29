@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Linq;
 using Microsoft.Xna.Framework;
 using TBS.Core.Session;
 using TBS.Core.Units;
@@ -8,7 +9,8 @@ namespace TBS.UI
 	/// <summary>
 	/// What the player's clicks on the battle map do (#120): select a unit, open its menu, the
 	/// build menu or the "End turn" menu, choose an entry, deselect, or show a unit's attack
-	/// range. The screen reads the mouse, calls this, and draws the result.
+	/// range. The screen reads the mouse, calls this, and draws the result. Under fog of war,
+	/// a unit the player doesn't see is as if it weren't there (#186).
 	/// </summary>
 	internal sealed class BoardInteraction
 	{
@@ -43,7 +45,7 @@ namespace TBS.UI
 			if (!_session.IsOnMap(tile))
 				return;
 
-			var unitUnder = _session.UnitAt(tile);
+			var unitUnder = _session.VisibleUnitAt(tile);
 			if (_session.CanSelect(unitUnder))
 				_session.Select(unitUnder);
 			else if (SelectedUnitReaches(tile))
@@ -66,7 +68,7 @@ namespace TBS.UI
 				return;
 			}
 
-			var unitUnder = _session.UnitAt(tile);
+			var unitUnder = _session.VisibleUnitAt(tile);
 			if (unitUnder == null)
 			{
 				_session.ClearSelection();
@@ -110,6 +112,52 @@ namespace TBS.UI
 
 			var slide = new UnitSlide(unit, path);
 			return (message, slide.IsVisible(_session) ? slide : null);
+		}
+
+		/// <summary>
+		/// Takes back the player's last move (#224), and closes the menu and hides the range,
+		/// which may not be right any more. Does nothing when there is no move to take back.
+		/// </summary>
+		/// <returns>Whether a move was taken back.</returns>
+		public bool TakeBack()
+		{
+			if (!_session.CanTakeBack)
+				return false;
+			CloseMenu();
+			RightRelease();
+			_session.TakeBack();
+			return true;
+		}
+
+		/// <summary>
+		/// Selects the next unit that can still act (#152), as if it had been clicked: the first of
+		/// <see cref="GameSession.ReadyUnits"/> after the selected unit in <see cref="GameSession.Units"/>,
+		/// wrapping round, or before it when going backwards. Does nothing with a menu open.
+		/// </summary>
+		/// <param name="backwards">Whether to go to the previous unit instead.</param>
+		/// <returns>The unit now selected, or null when there is none to select.</returns>
+		public Unit SelectNextUnit(bool backwards)
+		{
+			if (Menu != null)
+				return null;
+			var ready = _session.ReadyUnits;
+			if (ready.Count == 0)
+				return null;
+
+			var units = _session.Units;
+			var step = backwards ? -1 : 1;
+			// A selected unit that has left the map (destroyed or aboard) counts as none: start from an end.
+			var current = _session.SelectedUnit == null ? -1 : units.IndexOf(_session.SelectedUnit);
+			if (current == -1 && backwards)
+				current = units.Count;
+			// Every ready unit is in Units, so going once round finds one.
+			var unit = Enumerable.Range(1, units.Count)
+				.Select(i => units[((current + step * i) % units.Count + units.Count) % units.Count])
+				.First(ready.Contains);
+			// CanSelect refuses another unit while one is selected; this also drops its path.
+			_session.ClearSelection();
+			_session.Select(unit);
+			return unit;
 		}
 
 		private bool SelectedUnitReaches(Point tile) =>
