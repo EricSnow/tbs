@@ -35,25 +35,41 @@ namespace TBS.Core.Players
 		}
 
 		/// <summary>
-		/// A carrier of the unit's player that the unit can board and reach this turn,
-		/// the nearest first; or null.
+		/// A carrier of the unit's player that the unit can board and reach this turn, and
+		/// that can take it to something to capture (#165), the nearest first; or null.
 		/// </summary>
 		/// <param name="unit">The unit to board.</param>
 		/// <param name="reach">Where the unit can get to this turn.</param>
-		/// <param name="allUnits">The units on the map.</param>
-		internal static Unit CarrierInReach(Unit unit, MovementRange reach, List<Unit> allUnits)
+		/// <param name="battlefield">The map the unit is on.</param>
+		internal static Unit CarrierInReach(Unit unit, MovementRange reach, Battlefield battlefield)
 		{
-			Unit nearest = null;
-			var nearestCost = int.MaxValue;
-			foreach (var carrier in allUnits)
-				if (carrier.Player == unit.Player && unit.CanBoard(carrier) == BoardCheck.Allowed
-					&& reach.TryGetCost(carrier.Position, out var cost) && cost < nearestCost)
-				{
-					nearest = carrier;
-					nearestCost = cost;
-				}
-			return nearest;
+			var lift = new AILift(unit, battlefield);
+			return CarriersFor(unit, battlefield)
+				.Where(c => reach.CanReach(c.Position))
+				.OrderBy(c => reach.TryGetCost(c.Position, out var cost) ? cost : int.MaxValue)
+				.FirstOrDefault(c => lift.CanBeMadeBy(c.Definition, c.Position));
 		}
+
+		/// <summary>
+		/// Where a unit that can't walk to anything to capture should go to be picked up (#165):
+		/// the tile nearest it that a carrier of its player can get to, for the nearest one with
+		/// room that can take it to something to capture. Its own tile when that is the only one;
+		/// null without such a carrier, or when it can walk, since the carrier comes to it then.
+		/// </summary>
+		internal static Point? MeetingTile(Unit unit, Battlefield battlefield)
+		{
+			var lift = new AILift(unit, battlefield);
+			if (!lift.IsOnlyWayThere)
+				return null;
+			var carrier = CarriersFor(unit, battlefield)
+				.OrderBy(c => TileDistance.Around(c.Position, unit.Position))
+				.FirstOrDefault(c => lift.CanBeMadeBy(c.Definition, c.Position));
+			return carrier == null ? null : lift.BoardingTiles(carrier.Definition, carrier.Position)[0];
+		}
+
+		/// <summary>The carriers of a unit's player with room for it.</summary>
+		private static IEnumerable<Unit> CarriersFor(Unit unit, Battlefield battlefield) =>
+			battlefield.Units.Where(c => unit.CanBoard(c) == BoardCheck.Allowed);
 
 		/// <summary>The unit boards a carrier, leaving the map.</summary>
 		internal static void Board(Unit unit, Unit carrier, List<Unit> allUnits)
@@ -63,90 +79,100 @@ namespace TBS.Core.Players
 		}
 
 		/// <summary>
-		/// Plays a loaded carrier's turn: it heads for the building to capture nearest its
-		/// first passenger and, once it can stop within <see cref="Unit.DropDistance"/> + 1
-		/// tiles of it, drops its passengers there. Otherwise it gets as close as it can
-		/// and defends.
+		/// Plays a loaded carrier's turn: it heads for the nearest place, by what its own move
+		/// costs, to drop its first passenger close enough to a building to capture
+		/// (<see cref="AILift"/>), and drops its passengers once it gets to one. When it can't
+		/// get to any, it lets them off at the first place it can, rather than carry them around
+		/// (#165). Otherwise it gets as close as it can and defends.
 		/// </summary>
 		internal static void MoveLoaded(Unit carrier, Battlefield battlefield)
 		{
-			var target = Targets(carrier.Player, battlefield)
-				.OrderBy(b => TileDistance.Around(b.Position, carrier.Position))
-				.Select(b => (Point?)b.Position)
-				.FirstOrDefault();
+			var passenger = carrier.Cargo[0];
+			var lift = new AILift(passenger, battlefield);
 			var tiles = ReachableTiles(carrier, battlefield);
-			var best = target.HasValue
-				? tiles.OrderBy(t => TileDistance.Around(t.Tile, target.Value)).ThenBy(t => t.Cost).First().Tile
-				: carrier.Position;
+			var drops = tiles
+				.Select(t => (t.Tile, t.Cost, Plan: carrier.PlanDrop(t.Tile, battlefield)))
+				.Where(d => d.Plan.Count > 0 && d.Plan[0].Unit == passenger)
+				.Select(d => (d.Tile, d.Cost, d.Plan, IsCloseEnough: lift.IsCloseEnough(d.Plan[0].Tile, out var walk), Walk: walk))
+				.ToList();
 
-			if (!target.HasValue || TileDistance.Around(best, target.Value) <= Unit.DropDistance + 1)
+			var goals = lift.DropTiles(carrier.Definition, carrier.Position).ToList();
+			var drop = drops.Where(d => d.IsCloseEnough).OrderBy(d => d.Walk).ThenBy(d => d.Cost).FirstOrDefault();
+			if (drop.Plan == null && goals.Count == 0)
+				drop = drops.OrderBy(d => d.Cost).FirstOrDefault();
+			if (drop.Plan != null)
 			{
-				var plan = carrier.PlanDrop(best, battlefield);
-				if (plan.Count > 0)
+				carrier.MoveTo(drop.Tile, battlefield);
+				foreach (var (unit, tile) in drop.Plan)
 				{
-					carrier.MoveTo(best, battlefield);
-					foreach (var (unit, tile) in plan)
-					{
-						unit.DropAt(tile);
-						battlefield.Units.Add(unit);
-					}
-					return;
+					unit.DropAt(tile);
+					battlefield.Units.Add(unit);
 				}
+				return;
 			}
-			carrier.MoveTo(best, battlefield);
+
+			var toGoal = TerrainReach.Towards(battlefield, carrier.Definition, goals);
+			carrier.MoveTo(tiles.OrderBy(t => CostOf(toGoal, t.Tile)).ThenBy(t => t.Cost).First().Tile, battlefield);
 			carrier.Defend();
 		}
 
 		/// <summary>
-		/// For an empty carrier: the tile it can reach that is nearest a unit of its
-		/// player waiting for a lift it could carry, or null when nobody is waiting.
+		/// For an empty carrier: where to go this turn to fetch the nearest unit of its player
+		/// that wants a lift and that it can take to something to capture (#165), or null when
+		/// there is none. That is on a tile where the unit can board it, or on the way there.
 		/// </summary>
 		internal static Point? PickUpTile(Unit carrier, Battlefield battlefield)
 		{
 			if (carrier.Definition.CarryCapacity == 0 || carrier.Cargo.Count > 0)
 				return null;
-			var waiting = battlefield.Units
-				.Where(u => u.Player == carrier.Player && u != carrier
-					&& carrier.Definition.CanCarryType(u.Type)
-					&& u.Definition.CarrySize <= carrier.Definition.CarryCapacity
-					&& NeedsLift(u, battlefield))
+			var lift = battlefield.Units
+				.Where(u => u.CanBoard(carrier) == BoardCheck.Allowed && NeedsLift(u, battlefield))
 				.OrderBy(u => TileDistance.Around(u.Position, carrier.Position))
-				.FirstOrDefault();
-			if (waiting == null)
+				.Select(u => new AILift(u, battlefield))
+				.FirstOrDefault(l => l.CanBeMadeBy(carrier.Definition, carrier.Position));
+			if (lift == null)
 				return null;
+			var toBoarding = TerrainReach.Towards(battlefield, carrier.Definition,
+				lift.BoardingTiles(carrier.Definition, carrier.Position));
 			return ReachableTiles(carrier, battlefield)
-				.OrderBy(t => TileDistance.Around(t.Tile, waiting.Position))
+				.OrderBy(t => CostOf(toBoarding, t.Tile))
+				.ThenBy(t => lift.WalkTo(t.Tile))
 				.ThenBy(t => t.Cost)
 				.First().Tile;
 		}
 
+		/// <summary>A tile's cost, or the highest number for a tile without one, to sort it last.</summary>
+		private static int CostOf(Dictionary<Point, int> costs, Point tile) =>
+			costs.TryGetValue(tile, out var cost) ? cost : int.MaxValue;
+
 		/// <summary>
 		/// Buys one carrier when units of the player want a lift and no carrier of theirs
-		/// can take them: the cheapest one a free production building makes that can
-		/// carry one of them and that the player can afford. Returns it, or null.
+		/// can take them: the cheapest one a free production building makes that can take one
+		/// of them to something to capture (#165) and that the player can afford, even when a
+		/// cheaper one could carry it but not get there. Returns it, or null.
 		/// </summary>
 		internal static Unit BuyCarrier(Player ai, Battlefield battlefield, UnitCatalog catalog)
 		{
 			var waiting = battlefield.Units
 				.Where(u => u.Player == ai && NeedsLift(u, battlefield))
+				.Select(u => (Unit: u, Lift: new AILift(u, battlefield)))
+				.Where(w => !CarriersFor(w.Unit, battlefield).Any(c => w.Lift.CanBeMadeBy(c.Definition, c.Position)))
 				.ToList();
 			if (waiting.Count == 0)
-				return null;
-			var carriers = battlefield.Units.Where(c => c.Player == ai && c.Definition.CarryCapacity > 0).ToList();
-			if (waiting.Any(u => carriers.Any(c => u.CanBoard(c) == BoardCheck.Allowed)))
 				return null;
 
 			var choice = AIPurchasing.FreeProductionBuildings(ai, battlefield, catalog)
 				.SelectMany(b => catalog.GetPrices(b.Type).Select(p => (Building: b, Type: p.Key, Price: p.Value)))
 				.Where(o => o.Price <= ai.Money)
-				.Where(o =>
-				{
-					var definition = catalog.Definition(o.Type);
-					return waiting.Any(u => definition.CanCarryType(u.Type) && u.Definition.CarrySize <= definition.CarryCapacity);
-				})
 				.OrderBy(o => o.Price)
 				.ThenBy(o => o.Type, StringComparer.Ordinal)
-				.FirstOrDefault();
+				.FirstOrDefault(o =>
+				{
+					var definition = catalog.Definition(o.Type);
+					return waiting.Any(w => definition.CanCarryType(w.Unit.Type)
+						&& w.Unit.Definition.CarrySize <= definition.CarryCapacity
+						&& w.Lift.CanBeMadeBy(definition, o.Building.Position));
+				});
 			if (choice.Type == null)
 				return null;
 
@@ -157,7 +183,7 @@ namespace TBS.Core.Players
 		}
 
 		/// <summary>Buildings a player can capture.</summary>
-		private static IEnumerable<Building> Targets(Player player, Battlefield battlefield) =>
+		internal static IEnumerable<Building> Targets(Player player, Battlefield battlefield) =>
 			battlefield.AllBuildings.Where(b => b.CanBeCapturedBy(player));
 
 		/// <summary>Tiles a unit can stop on this turn, with their cost, including its own tile.</summary>
