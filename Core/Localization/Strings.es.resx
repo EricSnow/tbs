@@ -623,6 +623,9 @@ que quedan fuera del nuevo tamaño. ¿Continuar?</value>
   <data name="Hud_Day" xml:space="preserve">
     <value>Día {0}</value>
   </data>
+  <data name="Hud_TakeBack" xml:space="preserve">
+    <value>Deshacer el último movimiento (Ctrl+Z)</value>
+  </data>
   <data name="Hud_TeamPlayerMoney" xml:space="preserve">
     <value>Jugador {0} ({1}): {2}</value>
   </data>

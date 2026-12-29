@@ -54,6 +54,11 @@ namespace TBS.Core.Session
 
 		private Point? _movePathTarget;
 
+		/// <summary>One move for now; raising it lets the player take back several, one after the other (#226).</summary>
+		private const int MovesToTakeBack = 1;
+
+		private readonly TurnHistory _history = new TurnHistory(MovesToTakeBack);
+
 		/// <summary>Starts a game on a loaded map, with player 1 to play.</summary>
 		public GameSession(Map map)
 			: this(map.Players, map.Terrains, map.Buildings, map.Units, map.Catalog)
@@ -490,13 +495,57 @@ namespace TBS.Core.Session
 		/// </returns>
 		public string Execute(string context, string action, Point tile)
 		{
+			if (context != ContextBuild && action == ActionEndTurn)
+			{
+				PassTurn(); // The screen then plays the AI's turn, if it is one (#22).
+				return null;
+			}
+
+			var before = new BoardSnapshot(this);
+			var seen = SeenBattlefield.Units.ToHashSet();
+			string message = null;
 			if (context == ContextBuild)
 				Build(action, tile);
-			else if (action == ActionEndTurn)
-				PassTurn(); // The screen then plays the AI's turn, if it is one (#22).
 			else
-				return UnitActions.Find(action)?.Execute(new UnitActionContext(this, tile, context));
-			return null;
+				message = UnitActions.Find(action)?.Execute(new UnitActionContext(this, tile, context));
+			Remember(before, seen);
+			return message;
+		}
+
+		/// <summary>
+		/// Whether the current player can take back their last move (#224): anything they did
+		/// this turn, such as moving, attacking, capturing or buying a unit.
+		/// </summary>
+		public bool CanTakeBack => !IsGameOver && !IsAITurn && !_history.IsEmpty;
+
+		/// <summary>
+		/// Takes back the current player's last move (#224): the board is as it was before it,
+		/// with no unit selected. Does nothing unless <see cref="CanTakeBack"/>.
+		/// </summary>
+		public void TakeBack()
+		{
+			if (!CanTakeBack)
+				return;
+			_history.Pop().Restore();
+			FinishSelectedUnit();
+			_movePathTarget = null;
+		}
+
+		/// <summary>
+		/// Remembers a move so that it can be taken back, if it changed anything: cancelling, or
+		/// an order that was refused, isn't a move. In fog of war, a move that uncovered an enemy
+		/// is final, and so are the ones before it: taking it back would be scouting for free.
+		/// </summary>
+		/// <param name="before">The board before the move.</param>
+		/// <param name="seen">The units the player saw before it.</param>
+		private void Remember(BoardSnapshot before, HashSet<Unit> seen)
+		{
+			if (before.Matches(new BoardSnapshot(this)))
+				return;
+			if (SeenBattlefield.Units.Any(u => !u.Player.IsFriendOf(CurrentPlayer) && !seen.Contains(u)))
+				_history.Clear();
+			else
+				_history.Push(before);
 		}
 
 		/// <summary>Buys a unit on one of the current player's buildings, if they can afford it.</summary>
@@ -722,6 +771,9 @@ namespace TBS.Core.Session
 		{
 			if (IsGameOver)
 				return;
+
+			// No one takes back another player's moves, nor their own from an earlier turn (#224).
+			_history.Clear();
 
 			// Clean units
 			Units.RemoveAll(u => u.Life <= 0);

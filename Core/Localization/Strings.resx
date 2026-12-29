@@ -699,6 +699,10 @@ or contains characters that can't be used in a file name.</value>
     <value>Day {0}</value>
     <comment>{0} = turn number</comment>
   </data>
+  <data name="Hud_TakeBack" xml:space="preserve">
+    <value>Take back last move (Ctrl+Z)</value>
+    <comment>Button in the bottom bar of the battle screen that undoes the player's last move, with its keyboard shortcut</comment>
+  </data>
   <data name="Hud_TeamPlayerMoney" xml:space="preserve">
     <value>Player {0} ({1}): {2}</value>
     <comment>{0} = player number, {1} = team name (Team_*), {2} = amount of money (the currency symbol is added by the game)</comment>
