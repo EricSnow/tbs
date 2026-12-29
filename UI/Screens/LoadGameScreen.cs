@@ -1,5 +1,6 @@
 ﻿using System;
 using System.IO;
+using System.Linq;
 using Microsoft.Extensions.Logging;
 using TBS.Core.Localization;
 using TBS.Core.Saves;
@@ -111,6 +112,7 @@ namespace TBS.UI.Screens
 		private void SetMenuEntryText()
 		{
 			_gameEntry.Text = string.Format(Strings.LoadGame_Game, _games.Current ?? Strings.LoadGame_None);
+			_gameEntry.Choices = _games.Items.Select(name => string.Format(Strings.LoadGame_Game, name)).ToList();
 		}
 	}
 }

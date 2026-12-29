@@ -22,6 +22,9 @@ namespace TBS.UI
 		/// <summary>Whether there is nothing to choose.</summary>
 		public bool IsEmpty => _items.Count == 0;
 
+		/// <summary>All the names, in the order they are shown.</summary>
+		public IReadOnlyList<string> Items => _items;
+
 		/// <summary>The name shown, or null when the list is empty.</summary>
 		public string Current => IsEmpty ? null : _items[_current];
 

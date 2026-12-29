@@ -103,6 +103,7 @@ namespace TBS.UI.Screens
 		void SetMenuEntryText()
 		{
 			_mapMenuEntry.Text = string.Format(Strings.MapSelect_Map, _maps.Current ?? Strings.MapSelect_None);
+			_mapMenuEntry.Choices = _maps.Items.Select(name => string.Format(Strings.MapSelect_Map, name)).ToList();
 		}
 	}
 }

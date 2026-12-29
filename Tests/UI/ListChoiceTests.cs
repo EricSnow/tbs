@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Linq;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using TBS.UI;
 
@@ -68,6 +69,17 @@ namespace TBS.Tests.UI
 			Assert.AreEqual("c", choice.Current);
 			choice.Step(-1);
 			Assert.AreEqual("b", choice.Current);
+		}
+
+		[TestMethod]
+		public void Items_AreAllTheNames_WithoutTheRemovedOnes()
+		{
+			var choice = new ListChoice(["a", "b", "c"]);
+			choice.Step(1);
+			CollectionAssert.AreEqual(new[] { "a", "b", "c" }, choice.Items.ToArray());
+
+			choice.RemoveCurrent();
+			CollectionAssert.AreEqual(new[] { "a", "c" }, choice.Items.ToArray());
 		}
 
 		[TestMethod]
