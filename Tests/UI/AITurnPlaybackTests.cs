@@ -30,9 +30,9 @@ namespace TBS.Tests.UI
 		}
 
 		/// <summary>A session where the human has just ended their turn.</summary>
-		private GameSession AITurn()
+		private GameSession AITurn(bool foggy = false)
 		{
-			var session = _board.Session();
+			var session = new GameSession(_board.Players, _board.Terrains, _board.Buildings, _board.Units, _board.Catalog) { IsFoggy = foggy };
 			session.Execute(GameSession.ContextEndTurn, GameSession.ActionEndTurn, Point.Zero);
 			Assert.IsTrue(session.IsAITurn);
 			return session;
@@ -106,6 +106,25 @@ namespace TBS.Tests.UI
 			Assert.IsTrue(second.Moved);
 			Assert.AreEqual(2, _slides.Count);
 			Assert.AreSame(second, _slides[1].Slide.Unit);
+		}
+
+		[TestMethod]
+		public void WithFog_AUnitTheHumanDoesntSee_IsntSlid()
+		{
+			// The human's Infantry at (0, 0) sees 2 tiles; the city is 6 tiles away.
+			var unseen = _board.AddUnit("Infantry", _ai, 8, 0);
+			var next = _board.AddUnit("Infantry", _ai, 8, 8);
+			_board.AddBuilding(BuildingType.City, null, 6, 0);
+			var playback = Playback(AITurn(foggy: true), AISpeed.Normal);
+
+			Wait(playback, 16);
+			Assert.IsTrue(unseen.Moved);
+			Assert.AreEqual(0, _slides.Count, "nothing the human sees");
+
+			Wait(playback, 299);
+			Assert.IsFalse(next.Moved);
+			Wait(playback, 1);
+			Assert.IsTrue(next.Moved, "after the pause alone");
 		}
 
 		[TestMethod]

@@ -5,6 +5,7 @@ using System.Linq;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using TBS.Core.Session;
 using TBS.Core.Session.Actions;
+using TBS.Core.Units;
 using TBS.Tests.Core.Saves;
 
 namespace TBS.Tests.Core.Simulation
@@ -51,6 +52,17 @@ namespace TBS.Tests.Core.Simulation
 			Play(mapName, seed, new RandomPlayer(seed));
 		}
 
+		/// <summary>
+		/// With fog of war (#186), the random player only knows what it sees, so its units can run into
+		/// hidden enemies and are stopped by them (ambushes).
+		/// </summary>
+		[TestMethod]
+		[DynamicData(nameof(EveryMapAndSeed))]
+		public void WithFog_AgainstARandomPlayer_NoRuleIsBroken(string mapName, int seed)
+		{
+			Play(mapName, seed, new RandomPlayer(seed), foggy: true);
+		}
+
 		[TestMethod]
 		public void TheSameSeed_PlaysTheSameGame()
 		{
@@ -88,40 +100,59 @@ namespace TBS.Tests.Core.Simulation
 		[DynamicData(nameof(EveryMap))]
 		public void TakingBackRandomMoves_PutsEverythingBack(string mapName)
 		{
+			TakeBackRandomMoves(mapName, foggy: false);
+		}
+
+		/// <summary>With fog of war (#186), only the moves that uncover an enemy can't be taken back.</summary>
+		[TestMethod]
+		[DynamicData(nameof(EveryMap))]
+		public void WithFog_TakingBackRandomMoves_PutsEverythingBack(string mapName)
+		{
+			TakeBackRandomMoves(mapName, foggy: true);
+		}
+
+		private static void TakeBackRandomMoves(string mapName, bool foggy)
+		{
 			const int seed = 1;
 			var player = new RandomPlayer(seed);
 			var coin = new Random(seed);
-			var session = WholeGame.Start(mapName);
+			var session = WholeGame.Start(mapName, foggy);
 			var takenBack = 0;
 
-			WholeGame.Play(session, LastDay, PlayTurn, $"{mapName}, seed {seed}, taking moves back");
+			WholeGame.Play(session, LastDay, PlayTurn, $"{mapName}, seed {seed}, taking moves back{(foggy ? ", with fog" : "")}");
 
 			Assert.AreNotEqual(0, takenBack);
 
 			IEnumerable<string> PlayTurn(GameSession game)
 			{
 				var before = GameDescription.Of(game);
+				var seen = EnemiesSeen(game);
 				foreach (var action in player.PlayTurn(game))
 				{
 					// As the screen does before the player can take anything back.
 					var changed = GameDescription.Of(game) != before && !game.CheckForGameOver() && !game.IsAITurn;
-					if (changed && coin.Next(2) == 0)
+					if (changed)
+						Assert.AreEqual(EnemiesSeen(game).IsSubsetOf(seen), game.CanTakeBack, $"{mapName}, \"{action}\"");
+					if (changed && game.CanTakeBack && coin.Next(2) == 0)
 					{
-						Assert.IsTrue(game.CanTakeBack, action);
 						game.TakeBack();
 						Assert.AreEqual(before, GameDescription.Of(game), $"{mapName}, seed {seed}, taking back \"{action}\"");
 						++takenBack;
 					}
 					before = GameDescription.Of(game);
+					seen = EnemiesSeen(game);
 					yield return action;
 				}
 			}
+
+			static HashSet<Unit> EnemiesSeen(GameSession game) =>
+				game.SeenBattlefield.Units.Where(u => !u.Player.IsFriendOf(game.CurrentPlayer)).ToHashSet();
 		}
 
-		private static GameSession Play(string mapName, int seed, RandomPlayer player)
+		private static GameSession Play(string mapName, int seed, RandomPlayer player, bool foggy = false)
 		{
-			var session = WholeGame.Start(mapName);
-			WholeGame.Play(session, LastDay, player.PlayTurn, $"{mapName}, seed {seed}");
+			var session = WholeGame.Start(mapName, foggy);
+			WholeGame.Play(session, LastDay, player.PlayTurn, $"{mapName}, seed {seed}{(foggy ? ", with fog" : "")}");
 			return session;
 		}
 	}

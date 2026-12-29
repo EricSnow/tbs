@@ -233,6 +233,18 @@ Entrée = conserver
   <data name="MapSelect_None" xml:space="preserve">
     <value>(aucune)</value>
   </data>
+  <data name="Play_Fog" xml:space="preserve">
+    <value>Brouillard de guerre : {0}</value>
+  </data>
+  <data name="Play_FogOn" xml:space="preserve">
+    <value>Activé (l'IA voit toujours tout)</value>
+  </data>
+  <data name="Play_FogOff" xml:space="preserve">
+    <value>Désactivé</value>
+  </data>
+  <data name="Fog_Handover" xml:space="preserve">
+    <value>Joueur {0} : appuyez sur une touche ou cliquez quand vous êtes prêt</value>
+  </data>
   <data name="Skin_Problems" xml:space="preserve">
     <value>Des images de l'habillage « {0} » sont inutilisables,
 les originales sont donc affichées :

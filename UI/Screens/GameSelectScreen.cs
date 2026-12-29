@@ -15,6 +15,8 @@ namespace TBS.UI.Screens
 	internal class GameSelectScreen : MenuScreen
 	{
 		readonly MenuEntry _mapMenuEntry;
+		readonly MenuEntry _fogMenuEntry;
+		readonly FogOption _fog = new FogOption();
 
 		readonly ILoggerFactory _logging;
 		readonly ListChoice _maps;
@@ -28,33 +30,46 @@ namespace TBS.UI.Screens
 			// Create our menu entries.
 			_mapMenuEntry = new MenuEntry(string.Empty);
 			SetMenuEntryText();
+			_fogMenuEntry = new MenuEntry(_fog.Line);
 			var start = new MenuEntry(Strings.Play_Start);
 			var back = new MenuEntry(Strings.Common_Back);
 
 			// Hook up menu event handlers.
 			_mapMenuEntry.Selected += MapMenuEntrySelected;
+			_fogMenuEntry.Selected += FogMenuEntrySelected;
 			start.Selected += StartMenuEntrySelected;
 			back.Selected += OnCancel;
 
 			// Add entries to the menu.
 			MenuEntries.Add(_mapMenuEntry);
+			MenuEntries.Add(_fogMenuEntry);
 			MenuEntries.Add(start);
 			MenuEntries.Add(back);
 		}
 
 		void MapMenuEntrySelected(object sender, PlayerIndexEventArgs e) => StepMap(1);
 
-		/// <summary>Left and Right browse the maps both ways (#169), as they change values on other menus.</summary>
+		/// <summary>Left and Right browse the maps both ways (#169) and switch the fog, as they change values on other menus.</summary>
 		protected override void OnChangeEntry(int entryIndex, int step)
 		{
 			if (MenuEntries[entryIndex] == _mapMenuEntry)
 				StepMap(step);
+			else if (MenuEntries[entryIndex] == _fogMenuEntry)
+				SwitchFog();
 		}
 
 		void StepMap(int step)
 		{
 			_maps.Step(step);
 			SetMenuEntryText();
+		}
+
+		void FogMenuEntrySelected(object sender, PlayerIndexEventArgs e) => SwitchFog();
+
+		void SwitchFog()
+		{
+			_fog.Switch();
+			_fogMenuEntry.Text = _fog.Line;
 		}
 
 		void StartMenuEntrySelected(object sender, PlayerIndexEventArgs e)
@@ -80,7 +95,7 @@ namespace TBS.UI.Screens
 		/// <summary>Starts the game on the chosen map with each player's team.</summary>
 		private void Start(IReadOnlyList<Team> teams, PlayerIndex playerIndex)
 		{
-			var gameplay = LoadOrExplain(() => GameplayScreen.ForMap(_logging, _maps.Current, teams), playerIndex);
+			var gameplay = LoadOrExplain(() => GameplayScreen.ForMap(_logging, _maps.Current, teams, _fog), playerIndex);
 			if (gameplay != null)
 				LoadingScreen.Load(ScreenManager, true, playerIndex, gameplay);
 		}
