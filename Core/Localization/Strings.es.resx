@@ -632,8 +632,8 @@ que quedan fuera del nuevo tamaño. ¿Continuar?</value>
     <value>El jugador {0} tiene el color {1}, pero los colores van del 1 al {2}.</value>
     <comment>{0} = player number, {1} = colour from the map file, {2} = number of colours</comment>
   </data>
-  <data name="Hud_Day" xml:space="preserve">
-    <value>Día {0}</value>
+  <data name="Hud_DayAndPlayer" xml:space="preserve">
+    <value>Día {0}, turno del jugador {1}</value>
   </data>
   <data name="Hud_TakeBack" xml:space="preserve">
     <value>Deshacer el último movimiento (Ctrl+Z)</value>
@@ -702,11 +702,24 @@ y siguen a bordo (quedan {0}).</value>
   <data name="GameOver_TeamWin" xml:space="preserve">
     <value>¡El equipo {0} gana el día {1}!</value>
   </data>
-  <data name="Teams_Title" xml:space="preserve">
-    <value>Equipos</value>
+  <data name="GamePlayers_Title" xml:space="preserve">
+    <value>Jugadores</value>
   </data>
-  <data name="Teams_Player" xml:space="preserve">
+  <data name="GamePlayers_Player" xml:space="preserve">
     <value>Jugador {0} ({1}): {2}</value>
+  </data>
+  <data name="GamePlayers_PlayerWithTeam" xml:space="preserve">
+    <value>Jugador {0} ({1}): {2}, {3}</value>
+  </data>
+  <data name="GamePlayers_Person" xml:space="preserve">
+    <value>Humano</value>
+  </data>
+  <data name="GamePlayers_Computer" xml:space="preserve">
+    <value>Ordenador</value>
+  </data>
+  <data name="GamePlayers_NoPerson" xml:space="preserve">
+    <value>Se necesita al menos un humano para jugar:
+elige Humano para uno de los jugadores.</value>
   </data>
   <data name="Teams_OneSide" xml:space="preserve">
     <value>Se necesitan al menos dos bandos para jugar:

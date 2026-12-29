@@ -710,9 +710,9 @@ Choose another name.</value>
     <value>Player {0} has colour {1}, but colours go from 1 to {2}.</value>
     <comment>{0} = player number, {1} = colour from the map file, {2} = number of colours</comment>
   </data>
-  <data name="Hud_Day" xml:space="preserve">
-    <value>Day {0}</value>
-    <comment>{0} = turn number</comment>
+  <data name="Hud_DayAndPlayer" xml:space="preserve">
+    <value>Day {0}, Player {1}'s turn</value>
+    <comment>{0} = turn number, {1} = number of the player whose turn it is</comment>
   </data>
   <data name="Hud_TakeBack" xml:space="preserve">
     <value>Take back last move (Ctrl+Z)</value>
@@ -786,13 +786,30 @@ Choose another name.</value>
     <value>The {0} win on day {1}!</value>
     <comment>{0} = team name (Team_*), {1} = turn number</comment>
   </data>
-  <data name="Teams_Title" xml:space="preserve">
-    <value>Teams</value>
-    <comment>Title of the screen where each player's team is chosen</comment>
+  <data name="GamePlayers_Title" xml:space="preserve">
+    <value>Players</value>
+    <comment>Title of the screen, before a game, where each player is a person or the computer, and their team is chosen</comment>
   </data>
-  <data name="Teams_Player" xml:space="preserve">
+  <data name="GamePlayers_Player" xml:space="preserve">
     <value>Player {0} ({1}): {2}</value>
-    <comment>{0} = player number, {1} = colour name, {2} = team name (Team_*)</comment>
+    <comment>{0} = player number, {1} = colour name, {2} = who plays them (GamePlayers_Person or GamePlayers_Computer)</comment>
+  </data>
+  <data name="GamePlayers_PlayerWithTeam" xml:space="preserve">
+    <value>Player {0} ({1}): {2}, {3}</value>
+    <comment>{0} = player number, {1} = colour name, {2} = who plays them (GamePlayers_Person or GamePlayers_Computer), {3} = team name (Team_*)</comment>
+  </data>
+  <data name="GamePlayers_Person" xml:space="preserve">
+    <value>Person</value>
+    <comment>A player played by someone at the computer</comment>
+  </data>
+  <data name="GamePlayers_Computer" xml:space="preserve">
+    <value>Computer</value>
+    <comment>A player played by the computer</comment>
+  </data>
+  <data name="GamePlayers_NoPerson" xml:space="preserve">
+    <value>At least one person is needed to play:
+choose Person for one of the players.</value>
+    <comment>Shown instead of starting a game in which the computer plays every player</comment>
   </data>
   <data name="Teams_OneSide" xml:space="preserve">
     <value>At least two sides are needed to play:
