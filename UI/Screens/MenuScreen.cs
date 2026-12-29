@@ -5,6 +5,7 @@ using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using TBS.UI.Input;
 using TBS.UI.Layout;
+using TBS.UI.Rendering;
 using TBS.UI.ScreenManagement;
 
 namespace TBS.UI.Screens
@@ -24,6 +25,8 @@ namespace TBS.UI.Screens
         int _selectedEntry;
 		readonly string _menuTitle;
 		readonly MenuPointer _pointer = new MenuPointer();
+		ArtLibrary _art;
+		Sprite _arrow; // pointing right, normal then pressed; only on menus with an entry that has arrows
 
         #endregion
 
@@ -65,6 +68,36 @@ namespace TBS.UI.Screens
 	    }
 
 
+		/// <summary>
+		/// Loads the arrows' picture, on menus that need it (#223).
+		/// </summary>
+		public override void LoadContent()
+		{
+			if (!_menuEntries.Any(e => e.HasArrows))
+				return;
+			_art ??= ((TbsGame)ScreenManager.Game).CreateArtLibrary();
+			_arrow = _art.Sprite("Menu/Arrow");
+		}
+
+
+		public override void UnloadContent()
+		{
+			_art?.Dispose();
+		}
+
+
+		/// <summary>
+		/// Loads the arrows in the new skin, then lets go of the old ones.
+		/// </summary>
+		public override void ReloadArt()
+		{
+			var old = _art;
+			_art = null;
+			LoadContent();
+			old?.Dispose();
+		}
+
+
         #endregion
 
         #region Handle Input
@@ -104,9 +137,9 @@ namespace TBS.UI.Screens
 
             // Change the selected entry's value?
             if (input.IsMenuLeft(ControllingPlayer))
-                OnChangeEntry(_selectedEntry, -1);
+                ChangeEntry(_selectedEntry, -1);
             else if (input.IsMenuRight(ControllingPlayer))
-                OnChangeEntry(_selectedEntry, 1);
+                ChangeEntry(_selectedEntry, 1);
 
             // Accept or cancel the menu? We pass in our ControllingPlayer, which may
             // either be null (to accept input from any player) or a specific index.
@@ -130,7 +163,8 @@ namespace TBS.UI.Screens
 
 		/// <summary>
 		/// Moving the mouse over an entry selects it, and a left click chooses it, as
-		/// Enter does (#24). Ignored while the menu slides in or out, when the entries
+		/// Enter does (#24), or goes through its list when it is on one of the entry's
+		/// arrows (#223). Ignored while the menu slides in or out, when the entries
 		/// aren't where they are drawn.
 		/// </summary>
 		void HandleMouse()
@@ -138,23 +172,57 @@ namespace TBS.UI.Screens
 			if (ScreenState != ScreenState.Active || _menuEntries.Count == 0)
 				return;
 			var mouse = MouseTracker.Get();
-			var bounds = _menuEntries
-				.Select(e => MenuPointer.EntryBounds(e.Position, e.GetWidth(this), e.GetHeight(this)))
-				.ToList();
+			var targets = MenuTarget.All(_menuEntries.Select(BoundsOf), ArrowTargets());
+			var bounds = targets.Select(t => t.Bounds).ToList();
 
 			var hover = _pointer.Hover(mouse.Position, bounds);
 			if (hover.HasValue)
-				SelectEntry(hover.Value);
+				SelectEntry(targets[hover.Value].Entry);
 
 			if (mouse.Clicked(MouseButton.Left))
 			{
 				var clicked = MenuPointer.IndexAt(mouse.Position, bounds);
 				if (clicked >= 0)
 				{
-					SelectEntry(clicked);
-					OnSelectEntry(clicked, ControllingPlayer ?? PlayerIndex.One);
+					var target = targets[clicked];
+					SelectEntry(target.Entry);
+					if (target.Step == 0)
+						OnSelectEntry(target.Entry, ControllingPlayer ?? PlayerIndex.One);
+					else
+						ChangeEntry(target.Entry, target.Step);
 				}
 			}
+		}
+
+
+		Rectangle BoundsOf(MenuEntry entry) =>
+			MenuPointer.EntryBounds(entry.Position, entry.GetWidth(this), entry.GetHeight(this));
+
+
+		/// <summary>The arrows beside the entries that have them, and where they are.</summary>
+		IEnumerable<MenuTarget> ArrowTargets()
+		{
+			if (_arrow == null)
+				yield break;
+			for (var i = 0; i < _menuEntries.Count; ++i)
+			{
+				var entry = _menuEntries[i];
+				if (!entry.HasArrows)
+					continue;
+				foreach (var step in new[] { -1, 1 })
+					yield return new MenuTarget(
+						EntryArrows.Bounds(BoundsOf(entry), entry.GetWidestChoice(this), new Point(_arrow.Width, _arrow.Height),
+							ScreenManager.GraphicsDevice.Viewport.Width, step),
+						i, step);
+			}
+		}
+
+
+		/// <summary>Changes an entry's value, and shows its arrow on that side as pressed.</summary>
+		void ChangeEntry(int entryIndex, int step)
+		{
+			_menuEntries[entryIndex].ArrowFlash.Press(step);
+			OnChangeEntry(entryIndex, step);
 		}
 
 
@@ -174,6 +242,9 @@ namespace TBS.UI.Screens
 		/// </summary>
 		protected virtual void OnSelectEntry(int entryIndex, PlayerIndex playerIndex)
 		{
+			// Choosing an entry with a list goes on to the next choice, as its right arrow does.
+			if (_menuEntries[entryIndex].HasArrows)
+				_menuEntries[entryIndex].ArrowFlash.Press(1);
 			_menuEntries[entryIndex].OnSelectEntry(playerIndex);
 		}
 		/// <summary>
@@ -287,6 +358,12 @@ namespace TBS.UI.Screens
 
                 menuEntry.Draw(this, isSelected, gameTime);
             }
+
+            foreach (var arrow in ArrowTargets())
+                _arrow.Draw(spriteBatch, 0, arrow.Bounds.Location.ToVector2(),
+                    _menuEntries[arrow.Entry].ArrowFlash.IsPressed(arrow.Step) ? 1 : 0,
+                    Color.White * TransitionAlpha,
+                    arrow.Step < 0 ? SpriteEffects.FlipHorizontally : SpriteEffects.None);
 
             // Make the menu slide into place during transitions, using a
             // power curve to make things look more interesting (this makes

@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 
@@ -62,6 +64,25 @@ namespace TBS.UI.Screens
         /// Gets or sets the size of the text, for menus with more entries than fit at full size (1).
         /// </summary>
         public float Scale { get; set; } = 1;
+
+
+        /// <summary>
+        /// Gets or sets every text the entry can show, for one that goes through a list.
+        /// With more than one, it has arrows to go through them (#223).
+        /// </summary>
+        public IReadOnlyList<string> Choices { get; set; } = Array.Empty<string>();
+
+
+        /// <summary>
+        /// Whether the entry has an arrow on each side, to click for the previous and the next choice.
+        /// </summary>
+        public bool HasArrows => Choices.Count > 1;
+
+
+        /// <summary>
+        /// Which of the arrows shows as pressed.
+        /// </summary>
+        public ArrowFlash ArrowFlash { get; } = new ArrowFlash();
 
 
         #endregion
@@ -135,6 +156,8 @@ namespace TBS.UI.Screens
 	        _selectionFade = isSelected
 						  ? Math.Min(_selectionFade + fadeSpeed, 1)
 						  : Math.Max(_selectionFade - fadeSpeed, 0);
+
+			ArrowFlash.Update(gameTime.ElapsedGameTime);
         }
 
 
@@ -186,7 +209,22 @@ namespace TBS.UI.Screens
         /// </summary>
         public virtual int GetWidth(MenuScreen screen)
         {
-            return (int)(screen.ScreenManager.Font.MeasureString(Text).X * Scale);
+            return GetWidth(screen, Text);
+        }
+
+
+        /// <summary>
+        /// Queries how wide the longest of the <see cref="Choices"/> is.
+        /// </summary>
+        public int GetWidestChoice(MenuScreen screen)
+        {
+            return Choices.Max(text => GetWidth(screen, text));
+        }
+
+
+        private int GetWidth(MenuScreen screen, string text)
+        {
+            return (int)(screen.ScreenManager.Font.MeasureString(text).X * Scale);
         }
 
 
