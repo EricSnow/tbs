@@ -1,6 +1,8 @@
 ﻿using System.Linq;
+using FakeItEasy;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Microsoft.Xna.Framework;
+using TBS.AI;
 using TBS.Core.Maps;
 using TBS.Core.Players;
 using TBS.Core.Units;
@@ -81,17 +83,102 @@ namespace TBS.Tests.Core
 		}
 
 		[TestMethod]
-		public void Think_AttacksTheEnemyItCanHurtMost()
+		public void Think_AttacksTheEnemyWhoseLossCostsItsPlayerMost()
 		{
+			// Before #176 the AI hit the infantry, which it hurts most (67%). But 49% of a
+			// Tank is worth more than 67% of an Infantry, even after the Tank fires back.
 			var tank = _board.AddUnit("Tank", _ai, 4, 4);
 			var infantry = _board.AddUnit("Infantry", _human, 5, 4);
 			var enemyTank = _board.AddUnit("Tank", _human, 3, 4);
 
 			Think();
 
-			Assert.AreEqual(33, infantry.Life, "machine gun: 75 damage, less the plains' defence star (#85)");
-			Assert.AreEqual(100, enemyTank.Life);
-			Assert.AreEqual(new Point(4, 4), tank.Position, "already in range");
+			Assert.AreEqual(100, infantry.Life);
+			Assert.AreEqual(51, enemyTank.Life, "55 base damage, less the plains' defence star (#85)");
+			Assert.AreEqual(new Point(4, 4), tank.Position, "already in range, and the tiles beside the enemy are no better");
+		}
+
+		[TestMethod]
+		public void Think_AttacksFromTheBestDefendedTile()
+		{
+			// Of the tiles beside the enemy, the wood comes last row by row, but the enemy
+			// firing back does least damage there (#176).
+			var tank = _board.AddUnit("Tank", _ai, 4, 4);
+			var enemy = _board.AddUnit("Tank", _human, 6, 4);
+			_board.Set(6, 5, "Wood");
+
+			Think();
+
+			Assert.AreEqual(new Point(6, 5), tank.Position);
+			Assert.AreEqual(51, enemy.Life);
+		}
+
+		[TestMethod]
+		public void Think_DoesntAttackWhenTheCounterAttackCostsMore()
+		{
+			// 18% of a War Tank (288,000) for about 68% of a Tank (476,000). Before #176 the
+			// AI attacked anything it could do 10% to.
+			var tank = _board.AddUnit("Tank", _ai, 4, 4);
+			var warTank = _board.AddUnit("War Tank", _human, 5, 4);
+
+			Think();
+
+			Assert.AreEqual(100, warTank.Life);
+			Assert.AreEqual(100, tank.Life);
+		}
+
+		[TestMethod]
+		public void Think_AttacksAnEnemyOnItsHeadquarters_WhateverItCosts()
+		{
+			_board.AddBuilding(BuildingType.Headquarter, _ai, 5, 4);
+			var tank = _board.AddUnit("Tank", _ai, 4, 4);
+			var warTank = _board.AddUnit("War Tank", _human, 5, 4);
+
+			Think();
+
+			Assert.IsTrue(warTank.Life < 100, "the War Tank could capture the headquarters");
+			Assert.IsTrue(tank.Life < 100);
+		}
+
+		[TestMethod]
+		public void Think_AsksTheAttackDecision_AndMakesTheAttackItChooses()
+		{
+			var decision = A.Fake<IDecision<AttackRequest, AttackResponse>>();
+			A.CallTo(() => decision.Decide(A<AttackRequest>._)).Returns(AttackResponse.Attack(1, 1, "test"));
+			var factory = DecisionFactory.CreateDefault();
+			factory.Register(AttackDecision.DecisionName, () => decision);
+			var ai = new PlayerAI(2, 2, 0, factory);
+			var board = new Board(9, 9, _human, ai);
+			var tank = board.AddUnit("Tank", ai, 4, 4);
+			var infantry = board.AddUnit("Infantry", _human, 5, 4);
+			var expected = tank.Forecast(infantry, tank.Position, board.Battlefield);
+
+			ai.Think(board.Battlefield, board.Catalog);
+
+			A.CallTo(() => decision.Decide(A<AttackRequest>.That.Matches(r =>
+				r.Options.Count == 4
+				&& r.Options[0] == new AttackOption(expected.Dealt, expected.Taken, 100, 1500, 7000)
+				&& r.Options.All(o => !o.AttackerDestroyed && !o.TargetOnOwnHeadquarters))))
+				.MustHaveHappenedOnceExactly();
+			Assert.AreEqual(new Point(5, 3), tank.Position, "option 1: the first tile beside the enemy, after where the tank stands");
+			Assert.IsTrue(infantry.Life < 100);
+		}
+
+		[TestMethod]
+		public void Think_WhenTheAttackDecisionChoosesNothing_DoesntAttack()
+		{
+			var decision = A.Fake<IDecision<AttackRequest, AttackResponse>>();
+			A.CallTo(() => decision.Decide(A<AttackRequest>._)).Returns(AttackResponse.Nothing("test"));
+			var factory = DecisionFactory.CreateDefault();
+			factory.Register(AttackDecision.DecisionName, () => decision);
+			var ai = new PlayerAI(2, 2, 0, factory);
+			var board = new Board(9, 9, _human, ai);
+			board.AddUnit("Tank", ai, 4, 4);
+			var infantry = board.AddUnit("Infantry", _human, 5, 4);
+
+			ai.Think(board.Battlefield, board.Catalog);
+
+			Assert.AreEqual(100, infantry.Life);
 		}
 
 		[TestMethod]
@@ -122,21 +209,6 @@ namespace TBS.Tests.Core
 			Assert.AreEqual(100, inWood.Life);
 			Assert.AreEqual(25, onRoad.Life, "75 damage with no defence star");
 			Assert.AreEqual(new Point(4, 4), tank.Position);
-		}
-
-		[TestMethod]
-		[DataRow("Plains", 9, false)]
-		[DataRow("Road", 10, true)]
-		public void Think_AttacksOnlyWithAScoreOf10OrMore(string terrain, int score, bool attacks)
-		{
-			var infantry = _board.AddUnit("Infantry", _ai, 4, 4);
-			var artillery = _board.AddUnit("Artillery", _human, 5, 4);
-			_board.Set(5, 4, terrain);
-			Assert.AreEqual(score, PlayerAI.AttackScore(infantry, artillery, _board.Battlefield));
-
-			Think();
-
-			Assert.AreEqual(attacks, artillery.Life < Unit.MaxLife);
 		}
 
 		[TestMethod]
@@ -171,7 +243,9 @@ namespace TBS.Tests.Core
 			_board.AddUnit("Tank", _human, 1, 0);
 			var victim = _board.AddUnit("Infantry", _human, 3, 3);
 			victim.Life = 10;
-			_board.AddUnit("Artillery", _ai, 3, 1); // 2 tiles from the victim
+			// 2 tiles from the victim, and too far from the tank: 63% of a Tank is worth more
+			// than finishing off 10% of an Infantry (#176).
+			_board.AddUnit("Artillery", _ai, 5, 3);
 
 			Think();
 
@@ -181,9 +255,11 @@ namespace TBS.Tests.Core
 		[TestMethod]
 		public void Think_AttackerKilledByTheCounterattack_IsRemoved()
 		{
+			// A trade this bad is only worth it to keep the enemy off the headquarters (#176).
+			_board.AddBuilding(BuildingType.Headquarter, _ai, 1, 0);
 			var infantry = _board.AddUnit("Infantry", _ai, 0, 0);
 			_board.AddUnit("Infantry", _human, 1, 0);
-			infantry.Life = 30; // deals 16 damage, then takes 49 back
+			infantry.Life = 30; // deals 9 damage, then takes 53 back
 
 			Think();
 

@@ -1,20 +1,21 @@
 # AI settings
 
-How the AI buys units can be tuned without recompiling, by editing a JSON file. This guide covers where the file is, what each setting does, how the AI uses them, and what happens when the file has a mistake.
+How the AI buys units and chooses its attacks can be tuned without recompiling, by editing JSON files: `Purchase.json` for buying and `Attack.json` for attacking ([below](#attacks-attackjson)). This guide covers where the files are, what each setting does, how the AI uses them, and what happens when a file has a mistake.
 
-## Where the file is
+## Where the files are
 
 | | Path |
 | --- | --- |
-| In the installed or built game | `Content\AI\Purchase.json`, next to `TBS.UI.exe` (after a release build: `UI/bin/Release/net11.0-windows/Content/AI/Purchase.json`) |
-| In the code | `UI/Content/AI/Purchase.json`. The build copies it next to the game. |
+| In the installed or built game | `Content\AI\Purchase.json` and `Content\AI\Attack.json`, next to `TBS.UI.exe` (after a release build: `UI/bin/Release/net11.0-windows/Content/AI/`) |
+| In the code | `UI/Content/AI/Purchase.json` and `UI/Content/AI/Attack.json`. The build copies them next to the game. |
 
-- **When it is read:** at the start of every game, when the map loads. Edit it, then start a new game; there's no need to restart TBS.
-- **Who uses it:** every AI player in that game.
-- **Editing the built copy:** a later build overwrites it whenever the copy in `UI/Content/AI` is newer. To keep a change, make it in `UI/Content/AI/Purchase.json`.
-- **Missing file:** if the file is missing, the AI uses the built-in values.
+- **When they are read:** at the start of every game, when the map loads. Edit one, then start a new game; there's no need to restart TBS.
+- **Who uses them:** every AI player in that game.
+- **Editing the built copies:** a later build overwrites a copy whenever the one in `UI/Content/AI` is newer. To keep a change, make it in `UI/Content/AI`.
+- **Missing file:** if a file is missing, the AI uses the built-in values for it.
+- **Each file on its own:** a mistake in one file doesn't stop the other from being used.
 
-## The file
+## The purchase file
 
 The shipped file holds the built-in values, so the AI plays the same until you change something:
 
@@ -35,7 +36,7 @@ The shipped file holds the built-in values, so the AI plays the same until you c
 - **Setting names are case-sensitive:** `getAheadBy`, not `GetAheadBy`. The kinds of unit (`Land`, `Sea`, `Air`, `Any`) aren't case-sensitive.
 - **Back up** the shipped file before experimenting, or copy the values above to restore it.
 
-## The settings
+## The purchase settings
 
 | Setting | Values | Built in | What it does |
 | --- | --- | --- | --- |
@@ -90,7 +91,7 @@ Each of these is a complete file; anything not listed keeps its built-in value.
 
 With `buyMostExpensiveWhenAffordable` off, an AI that isn't outnumbered saves its money until it is.
 
-## When the file has a mistake
+## When the purchase file has a mistake
 
 If the file can't be read or has a wrong value, nothing in it is used: the AI uses the built-in values for that game. A message appears when the game starts, saying so and what is wrong. The game then plays on. The details are in English, and the same text goes to the debug output.
 
@@ -108,20 +109,78 @@ If the file can't be read or has a wrong value, nothing in it is used: the AI us
 | `"fallback" lists a kind of unit twice.` | Remove the repeat. |
 | A message about the file being locked or access denied | Close the editor that has the file open, or check its permissions. |
 
+## Attacks: `Attack.json`
+
+### The file
+
+The shipped file holds the built-in values:
+
+```jsonc
+{
+  "destroyBonus": 20,
+  "minimumGain": 0
+}
+```
+
+Comments, trailing commas, optional settings and case-sensitive names work as in the purchase file.
+
+### The attack settings
+
+| Setting | Values | Built in | What it does |
+| --- | --- | --- | --- |
+| `destroyBonus` | whole number, 0 to 100 | `20` | What destroying a unit is worth on top of the damage, in percent of its price: a unit gone can't fire back. |
+| `minimumGain` | whole number, -100000 to 100000 | `0` | What an attack must gain, in money, before the AI makes it. `0` means any attack that gains more than it costs. Higher makes the AI more careful; below 0 it accepts attacks that lose up to that much. |
+
+### How the AI attacks
+
+When one of its units may attack, the AI looks at every enemy it can reach and every tile it can attack each from: where it stands, and, for units that move and attack, each free tile next to the enemy that it can get to. For each, it works out what the attack would do, as the forecast shown to players does: the damage dealt, and the damage taken when the enemy fires first or fires back. Terrain counts on both sides, so it attacks from the tile with the best defence.
+
+1. **An enemy on its own headquarters** could capture it, so the AI attacks it first, whatever the counter-attack costs, as long as the attack does some damage. Among such attacks, the one that destroys the most value wins.
+2. **Otherwise each attack gets a score in money:** the share of the target's life it takes × the target's price, less the share of its own life it loses × its own price, plus `destroyBonus`% of the target's price if the attack destroys it. The AI makes the best attack whose score is more than `minimumGain`.
+3. **The Cruise Missile**, which its own attack destroys, keeps its own rule: it attacks only targets worth at least half its price, for a value of at least 1,000, and picks the most valuable. The settings don't change it.
+
+Of attacks with the same score, the AI takes the first enemy in its list, and where it stands before the tiles around the enemy, row by row.
+
+**Example with the built-in values:** a Tank (7,000) can hit an Infantry (1,500) for 67% and take 1% back, or an enemy Tank for 49% and take 29% back.
+- The Infantry: 67% × 1,500 − 1% × 7,000 = 1,005 − 70 = 935.
+- The Tank: 49% × 7,000 − 29% × 7,000 = 3,430 − 2,030 = 1,400. It attacks the Tank.
+
+The same Tank next to a War Tank (16,000) would deal 18% and take about 68%: 2,880 − 4,760 = −1,880, so it doesn't attack.
+
+### Recipes
+
+| To make the AI... | Use |
+| --- | --- |
+| Only attack for a clear gain | `{ "minimumGain": 1000 }` |
+| Trade units more freely | `{ "minimumGain": -1000 }` |
+| Not go out of its way to finish units off | `{ "destroyBonus": 0 }` |
+
+### When the attack file has a mistake
+
+It works as for the purchase file: nothing in the file is used, and the message when the game starts says what is wrong, after `Attack:`.
+
+| Message (after `Attack:`) | Fix |
+| --- | --- |
+| `This isn't valid JSON: …` | A missing quote, comma or brace; the rest of the message says where. |
+| `The file must be an object, such as { "destroyBonus": 20 }.` | The file must start with `{` and end with `}`. |
+| `The file has an unknown setting "…". Use destroyBonus or minimumGain.` | A misspelt name. Names are case-sensitive. |
+| `"…" must be a whole number from … to …, not ….` | Write a number in that range, without quotes or decimals. |
+
 ## For developers
 
 The code lives in `TBS.AI` and `TBS.Core`.
 
 | Part | Where |
 | --- | --- |
-| The settings and their built-in values | `AI/PurchaseSettings.cs` (`PurchaseSettings.BuiltIn`) |
-| Reading and checking the JSON | `AI/PurchaseSettingsReader.cs` |
+| The settings and their built-in values | `AI/PurchaseSettings.cs` (`PurchaseSettings.BuiltIn`), `AI/AttackSettings.cs` (`AttackSettings.BuiltIn`) |
+| Reading and checking the JSON | `AI/PurchaseSettingsReader.cs`, `AI/AttackSettingsReader.cs`, and what they share in `AI/SettingsJson.cs` |
 | The buying rules that use them | `AI/PurchaseDecision.cs`, `AI/PurchaseGrouping.cs` |
+| The attack rules | `AI/AttackDecision.cs`; the game lists the attacks in `BestTarget`, in `Core/Players/AIUnitTurn.cs` |
 | Building decisions from the files, collecting problems | `DecisionFactory.CreateFromFiles` in `AI/DecisionFactory.cs` |
 | Reading `Content/AI/<decision>.json` through `IFileSystem`; the message | `Core/Players/AIRulesFiles.cs` (`Load`, `ProblemsMessage`) |
 | Showing the message | `UI/Screens/GameplayScreen.cs` |
 
-To add a setting:
+To add a setting (the attack decision's files are named the same way, with `Attack` for `Purchase`):
 1. Add a property with its default to `PurchaseSettings`.
 2. Read it in `PurchaseSettingsReader`: add its name to `Properties` and a line in `Parse`.
 3. Use it in `PurchaseDecision` or `PurchaseGrouping`.
@@ -130,6 +189,6 @@ To add a setting:
    - the reader reads it and rejects bad values (`PurchaseSettingsReaderTests`);
    - it changes the decision as intended (`PurchaseSettingsTests`).
 
-   The test that the shipped file holds the built-in values (`TheShippedFile_HoldsTheBuiltInSettings`) needs the new property added to its comparison.
+   The test that the shipped file holds the built-in values (`TheShippedFile_HoldsTheBuiltInSettings`) needs the new property added to its comparison. The attack one compares the whole record, so it needs nothing.
 
-Each decision has its own file, named after the decision (`PurchaseDecision.DecisionName` is `Purchase`). Only the purchase decision reads one so far; another decision would get its own reader in `DecisionFactory.CreateFromFiles`.
+Each decision has its own file, named after the decision (`PurchaseDecision.DecisionName` is `Purchase`, `AttackDecision.DecisionName` is `Attack`). Another decision would get its own reader, and a `ReadSettings` line in `DecisionFactory.CreateFromFiles`.
