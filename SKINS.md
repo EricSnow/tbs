@@ -128,6 +128,7 @@ Most file names are the unit's name. The others are:
 | Picture | Size | What it is |
 | --- | --- | --- |
 | `Menu/Background.jpg` | 1680x1050 | Behind the menus, the battle and the map editor; stretched to the window |
+| `Menu/Arrow` | 22x56 | Beside a list of maps or saved games in a menu, pointing right; the game mirrors it for the left. 1 x 2: normal, then pressed |
 | `Menu/Gradient` | 8x8 | The background of message boxes and their buttons, stretched |
 | `Menu/Blank` | 4x4 | Darkens the screen behind message boxes, stretched |
 | `Popup/Left`, `Popup/Right` | 7x20 | The ends of an entry in a unit's menu |
