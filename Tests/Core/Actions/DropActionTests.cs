@@ -1,4 +1,5 @@
-﻿using Microsoft.VisualStudio.TestTools.UnitTesting;
+﻿using System.Linq;
+using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Microsoft.Xna.Framework;
 using TBS.Core.Localization;
 using TBS.Core.Session.Actions;
@@ -39,7 +40,7 @@ namespace TBS.Tests.Core.Actions
 
 			Assert.AreEqual(new Point(2, 2), rig.Position);
 			Assert.AreEqual(new Point(1, 1), infantry.Position);
-			CollectionAssert.Contains(session.Units, infantry);
+			CollectionAssert.Contains(session.Units.ToList(), infantry);
 			AssertFinished(session);
 		}
 

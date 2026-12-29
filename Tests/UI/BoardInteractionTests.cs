@@ -485,7 +485,7 @@ namespace TBS.Tests.UI
 
 			var (_, slide) = Order(missile, 3, 0, GameSession.ActionAttack);
 
-			CollectionAssert.DoesNotContain(_session.Units, missile);
+			CollectionAssert.DoesNotContain(_session.Units.ToList(), missile);
 			Assert.IsNull(slide);
 		}
 
@@ -501,8 +501,8 @@ namespace TBS.Tests.UI
 			Assert.AreEqual((null, null), Order(passenger, 2, 0, GameSession.ActionBoard));
 			Assert.AreEqual((null, null), Order(joining, 2, 4, GameSession.ActionMerge));
 
-			CollectionAssert.DoesNotContain(_session.Units, passenger);
-			CollectionAssert.DoesNotContain(_session.Units, joining);
+			CollectionAssert.DoesNotContain(_session.Units.ToList(), passenger);
+			CollectionAssert.DoesNotContain(_session.Units.ToList(), joining);
 		}
 
 		[TestMethod]

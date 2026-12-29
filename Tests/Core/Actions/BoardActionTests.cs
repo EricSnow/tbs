@@ -39,7 +39,7 @@ namespace TBS.Tests.Core.Actions
 			Assert.IsNull(Execute(_action, session, 1, 0));
 
 			CollectionAssert.AreEqual(new[] { infantry }, rig.Cargo.ToArray());
-			CollectionAssert.DoesNotContain(session.Units, infantry);
+			CollectionAssert.DoesNotContain(session.Units.ToList(), infantry);
 			AssertFinished(session);
 		}
 
