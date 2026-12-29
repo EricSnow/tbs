@@ -11,10 +11,9 @@ Everything here is free. If you already know your way around .NET and Git, [`INS
 * [Step 1: Install VS Code](#step-1-install-vs-code)
 * [Step 2: Install the .NET 11 SDK](#step-2-install-the-net-11-sdk)
 * [Step 3: Install Git](#step-3-install-git)
-* [Step 4: Add C# to VS Code](#step-4-add-c-to-vs-code)
-* [Step 5: Get the code](#step-5-get-the-code)
-* [Step 6: Prepare the project (once)](#step-6-prepare-the-project-once)
-* [Step 7: Run the game](#step-7-run-the-game)
+* [Step 4: Get the code](#step-4-get-the-code)
+* [Step 5: Add C# to VS Code](#step-5-add-c-to-vs-code)
+* [Step 6: Run the game](#step-6-run-the-game)
 * [Your first change](#your-first-change)
 * [Look inside the running game](#look-inside-the-running-game)
 * [Run the tests](#run-the-tests)
@@ -71,16 +70,7 @@ Git downloads the code and remembers every change made to it. VS Code uses it be
 
 If you see *"is not recognized"* instead, look at [When something goes wrong](#when-something-goes-wrong).
 
-## Step 4: Add C# to VS Code
-TBS is written in a language called C# (say "see sharp"). An *extension* teaches VS Code to understand it.
-
-1. Click the **Extensions** button on the left edge of VS Code (four squares), or press <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>X</kbd>.
-2. Type `C# Dev Kit` in the search box.
-3. Choose **C# Dev Kit** by **Microsoft** and click **Install**. It brings the other extensions it needs with it.
-
-It may ask you to sign in with a Microsoft account. It works if you don't, but its licence may expect you to have one. It is free for learning, for personal projects and for open-source projects like this one. If you can't or don't want to have an account, use [only the C# extension](#without-the-c-dev-kit) instead.
-
-## Step 5: Get the code
+## Step 4: Get the code
 Downloading a project with Git is called *cloning* it.
 
 *Do you already know you want to send a change to the project? Then make a [fork](#share-your-change) first, and use your fork's address in point 3.*
@@ -99,27 +89,24 @@ Downloading a project with Git is called *cloning* it.
 
 Next time, choose **File > Open Recent** to come back to it.
 
-## Step 6: Prepare the project (once)
-The game's fonts are built with a small extra tool, which this command downloads.
+## Step 5: Add C# to VS Code
+TBS is written in a language called C# (say "see sharp"). An *extension* teaches VS Code to understand it.
 
-1. Choose **Terminal > New Terminal**. The line should end with `tbs>`, the project's folder.
-2. Type this and press <kbd>Enter</kbd>:
-   ```
-   dotnet tool restore
-   ```
+1. When you open the project, a message in the bottom right corner asks whether to install the recommended extension, the **C# Dev Kit** by **Microsoft**. Click **Install**.
+2. No message? Click the **Extensions** button on the left edge of VS Code (four squares), type `C# Dev Kit` in the search box, choose the one by **Microsoft** and click **Install**.
+3. Wait until it has finished. It brings the other extensions it needs with it.
 
-**Check it worked:** after some lines about tools, it says `Restore was successful.`
+It may ask you to sign in with a Microsoft account. It works if you don't, but its licence may expect you to have one. It is free for learning, for personal projects and for open-source projects like this one. If you can't or don't want to have an account, use [only the C# extension](#without-the-c-dev-kit) instead.
 
-## Step 7: Run the game
-1. In the **Explorer** on the left, find the **Solution Explorer** section, near the bottom, and open it. It lists four projects: `TBS.AI`, `TBS.Core`, `TBS.Tests` and `TBS.UI`. The first time, it can take a minute to appear.
-2. Right-click **TBS.UI**, the game itself, and choose **Debug > Start New Instance**.
-3. Wait. The first time takes a few minutes, because it downloads the libraries TBS uses and builds everything. After that it is much faster.
+## Step 6: Run the game
+1. Press <kbd>F5</kbd>.
+2. Wait. The first time takes a few minutes, because it downloads what TBS needs and builds everything. You can watch it work in the box at the bottom. After that it is much faster.
 
 **The game opens in its own window. You did it!**
 
 To stop, choose **Exit** in the game's main menu, or press <kbd>Shift</kbd>+<kbd>F5</kbd> in VS Code.
 
-**A faster way next time:** open any file from the `UI` folder that ends in `.cs`, and press <kbd>F5</kbd>. If VS Code asks what to run, choose **C#**, then **TBS.UI**.
+If <kbd>F5</kbd> does something else on your keyboard, choose **Run > Start Debugging** in the menu at the top.
 
 ## Your first change
 Let's make Infantry nearly free.
@@ -131,7 +118,7 @@ Let's make Infantry nearly free.
    "price": 1500,
    ```
 4. Change `1500` to `100`. Keep the comma. Press <kbd>Ctrl</kbd>+<kbd>S</kbd> to save.
-5. Run the game as in [step 7](#step-7-run-the-game). Choose **Play Game** and pick the map **1C2 - Gunfighter!**. Choose **Start**, then **Start** again on the **Players** screen. Click one of your two factories, near the bottom left of the map: Infantry now costs 100.
+5. Press <kbd>F5</kbd> to run the game. Choose **Play Game** and pick the map **1C2 - Gunfighter!**. Choose **Start**, then **Start** again on the **Players** screen. Click one of your two factories, near the bottom left of the map: Infantry now costs 100.
 
 **To undo it:** click the **Source Control** button on the left edge (three dots joined by lines). It lists every file you changed. Click a file to compare it with the original, or point at it and click the curved arrow (**Discard Changes**) to put the original back.
 
@@ -156,25 +143,19 @@ The game isn't broken while it is paused: it is waiting for you. If you can't se
 ## Run the tests
 TBS has about 2,000 small programs, called *tests*, which check that the rules still work. Run them after changing code.
 
-The quickest way is in the terminal (**Terminal > New Terminal**):
-```
-dotnet test --project Tests/TBS.Tests.csproj
-```
-At the end it says how many tests passed and failed. If you made Infantry cost 100, some tests fail, and they are right to: they check what the computer does with the real prices.
+1. Click the **Testing** button on the left edge (a flask).
+2. Click the double arrow at the top of the list, **Run Tests**. The first time, VS Code builds the tests first, which takes a minute or two.
+3. A green tick means a test passed. A red cross means it failed: click it to see why. You can also click the arrow next to one test to run only that one.
 
-**With buttons instead:**
-1. Press <kbd>Ctrl</kbd>+<kbd>,</kbd> (comma) to open the settings. Stay on the **User** tab and search for `testing platform protocol`. If **Dotnet > Test Window: Use Testing Platform Protocol** is there, tick it. TBS uses a newer kind of test that needs it.
-2. Press <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>P</kbd>, type `Developer: Reload Window` and press <kbd>Enter</kbd>.
-3. Click the **Testing** button on the left (a flask). If the list is empty, click **Refresh Tests** at the top of it and wait for the build.
-4. Click the play button next to a test, or next to all of them. A green tick means it passed. A red cross means it failed: click it to see why.
+If you made Infantry cost 100, some tests fail, and they are right to: they check what the computer does with the real prices.
+
+**Without the list:** choose **Terminal > Run Task...**, then **Run the tests**. At the end it says how many passed and failed.
 
 ## Get the latest version later
 1. Close the game.
 2. Open the **Source Control** view, click the **...** at its top, and choose **Pull**.
 
 If it says your changes would be overwritten, discard them first, or [put them on a branch](#share-your-change) and commit them.
-
-If the game no longer builds afterwards, run `dotnet tool restore` again. A new version may need a newer tool.
 
 ## Share your change
 Once you have made something you are proud of, you can offer it to the project. Beginners are welcome. Look through the [issues](https://github.com/EricSnow/tbs/issues) for ideas, and please read the [code of conduct](CODE_OF_CONDUCT.md) first.
@@ -190,7 +171,7 @@ You can't change the project directly. You change your own online copy, called a
    git config --global user.email "the-address-you-copied"
    ```
 4. Go to <https://github.com/EricSnow/tbs> and click **Fork**, then **Create fork**.
-5. Follow [step 5](#step-5-get-the-code) again with your fork's address, `https://github.com/your-username/tbs.git`. Use a different folder if you already have a copy, then do [step 6](#step-6-prepare-the-project-once) there.
+5. Follow [step 4](#step-4-get-the-code) again with your fork's address, `https://github.com/your-username/tbs.git`. Use a different folder if you already have a copy.
 
 **For each change:**
 1. **Make a branch,** a separate line of work: click the branch name (`master`) at the bottom left of VS Code, choose **Create new branch...**, and give it a short name such as `faster-tanks`.
@@ -205,7 +186,7 @@ GitHub then builds your change and runs the tests. For your first pull request, 
 
 ## Other ways to do it
 ### Install everything with commands
-If you like the terminal, open **PowerShell** from the Start menu and run these one at a time. They replace steps 1 to 4:
+If you like the terminal, open **PowerShell** from the Start menu and run these one at a time. They replace steps 1 to 3 and step 5:
 ```
 winget install Microsoft.VisualStudioCode
 winget install Microsoft.DotNet.SDK.11
@@ -217,13 +198,10 @@ code --install-extension ms-dotnettools.csdevkit
 ```
 
 ### Without the C# Dev Kit
-In [step 4](#step-4-add-c-to-vs-code), install the extension called just **C#** (also by Microsoft) instead. It needs no Microsoft account. You still get colours, suggestions and error messages, but no **Solution Explorer** and no list of tests. Run the game from the terminal:
-```
-dotnet run --project UI/TBS.UI.csproj
-```
+In [step 5](#step-5-add-c-to-vs-code), install the extension called just **C#** (also by Microsoft) instead. It needs no Microsoft account. You still get colours, suggestions, error messages and <kbd>F5</kbd>, but no list of tests: use **Terminal > Run Task... > Run the tests**.
 
 ### Without Git
-On the [project's page](https://github.com/EricSnow/tbs), click **Code > Download ZIP**. Right-click the file you get, choose **Extract All...**, then use **File > Open Folder** in VS Code to open the folder that has `TBS.sln` in it, and go on from step 6 (the terminal's line then ends with `tbs-master>`). You can run and change the game, but you can't undo with **Discard Changes**, get new versions or share your work.
+On the [project's page](https://github.com/EricSnow/tbs), click **Code > Download ZIP**. Right-click the file you get, choose **Extract All...**, then use **File > Open Folder** in VS Code to open the folder that has `TBS.sln` in it, and go on from step 5. You can run and change the game, but you can't undo with **Discard Changes**, get new versions or share your work.
 
 ### Read the code without installing anything
 Open the [project's page](https://github.com/EricSnow/tbs) in a browser while signed in to GitHub, and press the <kbd>.</kbd> (full stop) key. A small version of VS Code opens in the browser, on any computer. It can't run the game.
@@ -238,11 +216,11 @@ Everyone gets errors, all the time. Read the *first* error in the list: the othe
 |---|---|
 | `dotnet` or `git` *is not recognized* | Close VS Code completely and open it again. If that doesn't help, restart the PC, then install it again (steps 2 and 3). |
 | *No .NET SDKs were found*, or *does not support targeting .NET 11.0* | You have the **Runtime** or an older SDK. Install the **.NET 11 SDK** (step 2) and restart VS Code. |
-| An error about `dotnet-mgcb`, or *Run "dotnet tool restore"* | Do [step 6](#step-6-prepare-the-project-once) again. Check that the terminal's line ends with `tbs>`. |
-| *The project file could not be found*, or *Couldn't find a project to run* | The terminal is in another folder. Use **File > Open Folder** to open the `tbs` folder, then open a new terminal. |
+| *The preLaunchTask 'Build the game' terminated with exit code 1* | The game couldn't be built. If it is still running, close it. Otherwise the code has a mistake: click **Show Errors**, not **Debug Anyway**, and fix the first one. It is often a missing `;`, `,` or `}`. |
+| An error about `dotnet-mgcb`, or *Run "dotnet tool restore"* | A tool for the game's fonts didn't download. Check your internet connection, choose **Terminal > New Terminal**, type `dotnet tool restore` and press <kbd>Enter</kbd>. |
+| <kbd>F5</kbd> asks you to choose a debugger, or doesn't know what to run | The wrong folder is open. Use **File > Open Folder** to open the `tbs` folder, the one that has `TBS.sln` in it. |
+| *Configured debug type 'coreclr' is not supported* | The C# extension isn't installed, or is still starting. Do [step 5](#step-5-add-c-to-vs-code), or wait a minute and try again. |
 | *The file is locked*, or *is being used by another process* | The game is still running. Close it and try again. |
-| No **Solution Explorer** | In the **Explorer**, click the **...** at the top and tick **Solution Explorer**. If it isn't in the list, the C# Dev Kit isn't installed (step 4), or you opened the wrong folder. |
-| VS Code asks which project or debugger to use | Choose **C#**, then **TBS.UI**. `TBS.Core` and `TBS.AI` are parts of the game and can't run alone. |
 | Red lines everywhere, but the game runs | VS Code is still loading, or got confused. Press <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>P</kbd> and run `Developer: Reload Window`. |
 | *Permission denied* or *403* when you publish or push | You cloned the project itself, not your fork. See [Share your change](#share-your-change). |
 | *Make sure you configure your "user.name" and "user.email"* | Do point 3 under **Once** in [Share your change](#share-your-change). |

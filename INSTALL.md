@@ -8,11 +8,11 @@ TBS has no installer or downloadable release yet: you get the code, build it and
 * **Windows**, with a graphics card that supports **Direct3D 12**. The game uses MonoGame's `WindowsDX12` platform, so it doesn't run on Linux or macOS.
 * The **.NET 11 SDK**.
 * **Git**, to get the code (or download it as a ZIP from GitHub).
-* *Optional:* an editor. Either VS Code ([`VSCODE_SETUP.md`](VSCODE_SETUP.md)), or Visual Studio, to open `TBS.sln` and run the tests from its Test Explorer.
+* *Optional:* an editor. Either VS Code, where <kbd>F5</kbd> builds and runs the game ([`VSCODE_SETUP.md`](VSCODE_SETUP.md)), or Visual Studio, to open `TBS.sln` and run the tests from its Test Explorer.
 
 Everything else comes with the build:
 * **MonoGame 3.8.6.1** and the test libraries (MSTest, FakeItEasy) are NuGet packages, restored when you build.
-* The **MonoGame Content Builder** tools (`mgcb`, and `mgcb-editor` for editing `UI/Content/Content.mgcb`) are .NET local tools listed in `.config/dotnet-tools.json`, restored by `dotnet tool restore`.
+* The **MonoGame Content Builder** tools (`mgcb`, and `mgcb-editor` for editing `UI/Content/Content.mgcb`) are .NET local tools listed in `.config/dotnet-tools.json`. Building the game restores them; `dotnet tool restore` does it by hand.
 
 ## Getting the code
 ```

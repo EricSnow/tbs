@@ -1,1 +1,0 @@
-{ "name": "tmp-check", "publisher": "tmp", "version": "0.0.1", "engines": { "vscode": "^1.90.0" }, "activationEvents": [], "main": "./suite.js" }

@@ -1,4 +1,0 @@
-{
-	// The tests use Microsoft.Testing.Platform (see global.json), which the Testing view needs this for.
-	"dotnet.testWindow.useTestingPlatformProtocol": true
-}
