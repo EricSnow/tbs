@@ -1,6 +1,7 @@
 ﻿using System.Collections.Generic;
 using System.Linq;
 using Microsoft.Xna.Framework;
+using TBS.Core.Players;
 using TBS.Core.Units;
 
 namespace TBS.Core.Maps
@@ -69,6 +70,40 @@ namespace TBS.Core.Maps
 		{
 			unit.Board(carrier);
 			Units.Remove(unit);
+		}
+
+		/// <summary>
+		/// Carries out a drop that <see cref="Unit.PlanDrop"/> planned: each unit gets off its
+		/// carrier onto its tile, back on the map.
+		/// </summary>
+		internal void Drop(IEnumerable<(Unit Unit, Point Tile)> plan)
+		{
+			foreach (var (unit, tile) in plan)
+			{
+				unit.DropAt(tile);
+				Units.Add(unit);
+			}
+		}
+
+		/// <summary>A unit joins another of its type (see <see cref="Unit.MergeInto"/>), leaving the map.</summary>
+		internal void Merge(Unit unit, Unit into)
+		{
+			unit.MergeInto(into);
+			Units.Remove(unit);
+		}
+
+		/// <summary>
+		/// A player buys a unit on a tile: it is paid for and put on the map, done for the turn.
+		/// </summary>
+		/// <returns>The unit, or null when the type is unknown or the player can't pay for it.</returns>
+		internal Unit Buy(UnitCatalog catalog, string type, Player player, Point tile)
+		{
+			var unit = catalog.Create(type, player, tile, true);
+			if (unit == null)
+				return null;
+			unit.Moved = true;
+			Units.Add(unit);
+			return unit;
 		}
 	}
 }

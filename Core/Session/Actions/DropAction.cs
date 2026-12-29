@@ -29,11 +29,7 @@ namespace TBS.Core.Session.Actions
 				session.FinishSelectedUnit();
 				return null;
 			}
-			foreach (var (unit, at) in plan)
-			{
-				unit.DropAt(at);
-				session.Units.Add(unit);
-			}
+			session.Battlefield.Drop(plan);
 			session.FinishSelectedUnit();
 			return carrier.Cargo.Count == 0 ? null : string.Format(Strings.Drop_SomeStayAboard, carrier.Cargo.Count);
 		}

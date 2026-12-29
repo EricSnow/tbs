@@ -1,5 +1,4 @@
-﻿using System.Collections.Generic;
-using System.Linq;
+﻿using System.Linq;
 using TBS.AI;
 using TBS.Core.Maps;
 using TBS.Core.Units;
@@ -14,14 +13,14 @@ namespace TBS.Core.Players
 	{
 		private readonly Player _ai;
 		private readonly Building _building;
-		private readonly List<Unit> _allUnits;
+		private readonly Battlefield _battlefield;
 		private readonly UnitCatalog _catalog;
 
-		public PurchaseHandler(Player ai, Building building, List<Unit> allUnits, UnitCatalog catalog)
+		public PurchaseHandler(Player ai, Building building, Battlefield battlefield, UnitCatalog catalog)
 		{
 			_ai = ai;
 			_building = building;
-			_allUnits = allUnits;
+			_battlefield = battlefield;
 			_catalog = catalog;
 		}
 
@@ -33,13 +32,11 @@ namespace TBS.Core.Players
 			_building.Player == _ai
 			&& response.Unit.Building == _building.Type.ToString()
 			&& _ai.Money >= response.Unit.Price
-			&& !_allUnits.Any(u => u.Life > 0 && u.Position == _building.Position);
+			&& !_battlefield.Units.Any(u => u.Life > 0 && u.Position == _building.Position);
 
 		protected override void Apply(PurchaseResponse response)
 		{
-			Bought = _catalog.Create(response.Unit.Type, _ai, _building.Position, true);
-			Bought.Moved = true;
-			_allUnits.Add(Bought);
+			Bought = _battlefield.Buy(_catalog, response.Unit.Type, _ai, _building.Position);
 		}
 	}
 }

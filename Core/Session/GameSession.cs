@@ -499,13 +499,8 @@ namespace TBS.Core.Session
 		/// <summary>Buys a unit on one of the current player's buildings, if they can afford it.</summary>
 		private void Build(string type, Point tile)
 		{
-			if (type == ActionCancel)
-				return;
-			var unit = Catalog.Create(type, CurrentPlayer, tile, true);
-			if (unit == null)
-				return;
-			unit.Moved = true;
-			Units.Add(unit);
+			if (type != ActionCancel)
+				Battlefield.Buy(Catalog, type, CurrentPlayer, tile);
 		}
 
 		/// <summary>Deselects the selected unit, which has carried out its orders for this turn.</summary>

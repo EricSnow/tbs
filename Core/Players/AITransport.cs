@@ -96,11 +96,7 @@ namespace TBS.Core.Players
 			if (drop.Plan != null)
 			{
 				carrier.MoveTo(drop.Tile, battlefield);
-				foreach (var (unit, tile) in drop.Plan)
-				{
-					unit.DropAt(tile);
-					battlefield.Units.Add(unit);
-				}
+				battlefield.Drop(drop.Plan);
 				return;
 			}
 
@@ -169,10 +165,7 @@ namespace TBS.Core.Players
 			if (choice.Type == null)
 				return null;
 
-			var bought = catalog.Create(choice.Type, ai, choice.Building.Position, true);
-			bought.Moved = true;
-			battlefield.Units.Add(bought);
-			return bought;
+			return battlefield.Buy(catalog, choice.Type, ai, choice.Building.Position);
 		}
 
 		/// <summary>Buildings a player can capture.</summary>
