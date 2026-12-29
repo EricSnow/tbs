@@ -455,8 +455,8 @@ namespace TBS.Core.Units
 			&& _cargo.Count == 0 && other._cargo.Count == 0 && Carrier == null && other.Carrier == null;
 
 		/// <summary>
-		/// Joins another unit (see <see cref="CanMergeInto"/>) and leaves the game; the
-		/// caller takes it off the map. The other unit gets the two units' life, up to
+		/// Joins another unit (see <see cref="CanMergeInto"/>) and leaves the game;
+		/// <see cref="Battlefield.Merge"/> takes it off the map. The other unit gets the two units' life, up to
 		/// full, and their ammo and gas added up; it is done for the turn. Life over
 		/// full is refunded to the player at the unit's price per 100 life points.
 		/// </summary>

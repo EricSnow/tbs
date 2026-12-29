@@ -294,20 +294,20 @@ namespace TBS.Tests.Core
 			var lander = PurchaseResponse.Buy(new UnitOption("Lander", UnitCategory.Sea, 10000, "Port"), PurchasePriority.Sea, "");
 			_ai.Money = 20000;
 
-			Assert.IsFalse(new PurchaseHandler(_ai, factory, _board.Units, _board.Catalog).Handle(lander), "a factory doesn't make landers");
+			Assert.IsFalse(new PurchaseHandler(_ai, factory, _board.Battlefield, _board.Catalog).Handle(lander), "a factory doesn't make landers");
 
 			_ai.Money = 6000;
-			Assert.IsFalse(new PurchaseHandler(_ai, factory, _board.Units, _board.Catalog).Handle(tank), "too expensive");
+			Assert.IsFalse(new PurchaseHandler(_ai, factory, _board.Battlefield, _board.Catalog).Handle(tank), "too expensive");
 
 			_ai.Money = 20000;
 			factory.Player = _human;
-			Assert.IsFalse(new PurchaseHandler(_ai, factory, _board.Units, _board.Catalog).Handle(tank), "captured");
+			Assert.IsFalse(new PurchaseHandler(_ai, factory, _board.Battlefield, _board.Catalog).Handle(tank), "captured");
 
 			factory.Player = _ai;
-			var handler = new PurchaseHandler(_ai, factory, _board.Units, _board.Catalog);
+			var handler = new PurchaseHandler(_ai, factory, _board.Battlefield, _board.Catalog);
 			Assert.IsTrue(handler.Handle(tank));
 			Assert.AreEqual("Tank", handler.Bought.Type);
-			Assert.IsFalse(new PurchaseHandler(_ai, factory, _board.Units, _board.Catalog).Handle(tank), "now occupied");
+			Assert.IsFalse(new PurchaseHandler(_ai, factory, _board.Battlefield, _board.Catalog).Handle(tank), "now occupied");
 		}
 
 		[TestMethod]
@@ -317,7 +317,7 @@ namespace TBS.Tests.Core
 			var infantry = PurchaseResponse.Buy(new UnitOption("Infantry", UnitCategory.Land, 900, "Factory"), PurchasePriority.Land, "");
 			_ai.Money = 1000;
 
-			Assert.IsTrue(new PurchaseHandler(_ai, factory, _board.Units, TestData.CatalogWithPrice("Infantry", 900)).Handle(infantry));
+			Assert.IsTrue(new PurchaseHandler(_ai, factory, _board.Battlefield, TestData.CatalogWithPrice("Infantry", 900)).Handle(infantry));
 			Assert.AreEqual(100, _ai.Money);
 		}
 

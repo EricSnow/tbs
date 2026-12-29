@@ -36,7 +36,7 @@ namespace TBS.Core.Players
 				var building = response.Unit == null ? null : free.FirstOrDefault(b => b.Type.ToString() == response.Unit.Building);
 				if (building == null)
 					return bought;
-				var handler = new PurchaseHandler(ai, building, battlefield.Units, catalog);
+				var handler = new PurchaseHandler(ai, building, battlefield, catalog);
 				if (!handler.Handle(response))
 					return bought;
 				bought.Add(handler.Bought);

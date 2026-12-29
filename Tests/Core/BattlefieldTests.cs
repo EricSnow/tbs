@@ -3,6 +3,7 @@ using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Microsoft.Xna.Framework;
 using TBS.Core.Maps;
 using TBS.Core.Players;
+using TBS.Core.Units;
 
 namespace TBS.Tests.Core
 {
@@ -170,6 +171,98 @@ namespace TBS.Tests.Core
 			Assert.ThrowsExactly<System.InvalidOperationException>(() => _battlefield.Board(infantry, copter));
 
 			CollectionAssert.AreEquivalent(new[] { infantry, copter }, _battlefield.Units.ToList());
+		}
+
+		[TestMethod]
+		public void Drop_PutsThePlannedUnitsBackOnTheMap()
+		{
+			var copter = _board.AddUnit("Transport Copter", _red, 1, 1);
+			var infantry = _board.AddUnit("Infantry", _red, 1, 1);
+			var mech = _board.AddUnit("Mech", _red, 1, 1);
+			_battlefield.Board(infantry, copter);
+			_battlefield.Board(mech, copter);
+			var plan = copter.PlanDrop(copter.Position, _battlefield);
+
+			_battlefield.Drop(plan);
+
+			Assert.AreEqual(2, plan.Count);
+			CollectionAssert.AreEquivalent(new[] { copter, infantry, mech }, _battlefield.Units.ToList());
+			Assert.AreEqual(0, copter.Cargo.Count);
+			foreach (var (unit, tile) in plan)
+				Assert.AreSame(unit, _battlefield.UnitAt(tile));
+		}
+
+		[TestMethod]
+		public void Drop_AnEmptyPlan_ChangesNothing()
+		{
+			var copter = _board.AddUnit("Transport Copter", _red, 1, 1);
+
+			_battlefield.Drop(new (Unit, Point)[0]);
+
+			CollectionAssert.AreEqual(new[] { copter }, _battlefield.Units.ToList());
+		}
+
+		[TestMethod]
+		public void Merge_TheUnitLeavesTheMap_TheOtherGetsItsLife()
+		{
+			var hurt = _board.AddUnit("Infantry", _red, 1, 1);
+			var other = _board.AddUnit("Infantry", _red, 2, 1);
+			hurt.Life = 30;
+			other.Life = 40;
+
+			_battlefield.Merge(hurt, other);
+
+			Assert.AreEqual(70, other.Life);
+			CollectionAssert.AreEqual(new[] { other }, _battlefield.Units.ToList());
+		}
+
+		[TestMethod]
+		public void Merge_NotAllowed_Throws_AndBothStayOnTheMap()
+		{
+			var infantry = _board.AddUnit("Infantry", _red, 1, 1);
+			var tank = _board.AddUnit("Tank", _red, 2, 1);
+			tank.Life = 50;
+
+			Assert.ThrowsExactly<System.InvalidOperationException>(() => _battlefield.Merge(infantry, tank));
+
+			CollectionAssert.AreEquivalent(new[] { infantry, tank }, _battlefield.Units.ToList());
+		}
+
+		[TestMethod]
+		public void Buy_PaysAndPutsTheUnitOnTheMap_DoneForTheTurn()
+		{
+			var price = _board.Catalog.Definition("Infantry").Price;
+			_red.Money = price + 5;
+
+			var infantry = _battlefield.Buy(_board.Catalog, "Infantry", _red, new Point(2, 1));
+
+			Assert.AreEqual(5, _red.Money);
+			Assert.AreEqual("Infantry", infantry.Type);
+			Assert.AreSame(_red, infantry.Player);
+			Assert.IsTrue(infantry.Moved);
+			Assert.AreSame(infantry, _battlefield.UnitAt(new Point(2, 1)));
+			CollectionAssert.Contains(_red.Units.ToList(), infantry);
+		}
+
+		[TestMethod]
+		public void Buy_TooExpensive_Null_AndNothingChanges()
+		{
+			_red.Money = _board.Catalog.Definition("Infantry").Price - 1;
+
+			Assert.IsNull(_battlefield.Buy(_board.Catalog, "Infantry", _red, new Point(2, 1)));
+
+			Assert.AreEqual(_board.Catalog.Definition("Infantry").Price - 1, _red.Money);
+			Assert.AreEqual(0, _battlefield.Units.Count);
+		}
+
+		[TestMethod]
+		public void Buy_UnknownType_Null()
+		{
+			_red.Money = 1000000;
+
+			Assert.IsNull(_battlefield.Buy(_board.Catalog, "Spaceship", _red, new Point(2, 1)));
+
+			Assert.AreEqual(0, _battlefield.Units.Count);
 		}
 
 		[TestMethod]
