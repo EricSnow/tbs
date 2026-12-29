@@ -17,14 +17,13 @@ namespace TBS.UI.Screens
 		readonly MenuEntry _mapMenuEntry;
 
 		readonly ILoggerFactory _logging;
-		readonly string[] _maps;
-		int _currentMap;
+		readonly ListChoice _maps;
 
 		public GameSelectScreen(ILoggerFactory logging)
 			: base(Strings.Play_Title)
 		{
 			_logging = logging;
-			_maps = new MapStore(logging.CreateLogger<MapStore>()).GetMapNames();
+			_maps = new ListChoice(new MapStore(logging.CreateLogger<MapStore>()).GetMapNames());
 
 			// Create our menu entries.
 			_mapMenuEntry = new MenuEntry(string.Empty);
@@ -43,17 +42,24 @@ namespace TBS.UI.Screens
 			MenuEntries.Add(back);
 		}
 
-		void MapMenuEntrySelected(object sender, PlayerIndexEventArgs e)
+		void MapMenuEntrySelected(object sender, PlayerIndexEventArgs e) => StepMap(1);
+
+		/// <summary>Left and Right browse the maps both ways (#169), as they change values on other menus.</summary>
+		protected override void OnChangeEntry(int entryIndex, int step)
 		{
-			if (_maps.Length == 0)
-				return;
-			_currentMap = (_currentMap + 1) % _maps.Length;
+			if (MenuEntries[entryIndex] == _mapMenuEntry)
+				StepMap(step);
+		}
+
+		void StepMap(int step)
+		{
+			_maps.Step(step);
 			SetMenuEntryText();
 		}
 
 		void StartMenuEntrySelected(object sender, PlayerIndexEventArgs e)
 		{
-			if (_maps.Length == 0)
+			if (_maps.IsEmpty)
 				return;
 
 			var players = LoadOrExplain(LoadPlayers, e.PlayerIndex);
@@ -68,13 +74,13 @@ namespace TBS.UI.Screens
 
 		/// <summary>The players of the chosen map, to know how many there are and their colours.</summary>
 		private Player[] LoadPlayers() =>
-			new MapStore(_logging.CreateLogger<MapStore>()).Load(_maps[_currentMap], GameData.CreateTerrains(), UnitCatalog.Load(),
+			new MapStore(_logging.CreateLogger<MapStore>()).Load(_maps.Current, GameData.CreateTerrains(), UnitCatalog.Load(),
 				(index, version) => new Player(index + 1, version)).Players;
 
 		/// <summary>Starts the game on the chosen map with each player's team.</summary>
 		private void Start(IReadOnlyList<Team> teams, PlayerIndex playerIndex)
 		{
-			var gameplay = LoadOrExplain(() => GameplayScreen.ForMap(_logging, _maps[_currentMap], teams), playerIndex);
+			var gameplay = LoadOrExplain(() => GameplayScreen.ForMap(_logging, _maps.Current, teams), playerIndex);
 			if (gameplay != null)
 				LoadingScreen.Load(ScreenManager, true, playerIndex, gameplay);
 		}
@@ -88,7 +94,7 @@ namespace TBS.UI.Screens
 			}
 			catch (Exception ex) when (ex is IOException || ex is InvalidDataException || ex is UnauthorizedAccessException)
 			{
-				_logging.CreateLogger<GameSelectScreen>().LogWarning(ex, "The map {Map} couldn't be loaded to play", _maps[_currentMap]);
+				_logging.CreateLogger<GameSelectScreen>().LogWarning(ex, "The map {Map} couldn't be loaded to play", _maps.Current);
 				ScreenManager.AddScreen(new MessageBoxScreen(string.Format(Strings.Error_LoadMap, ex.Message)), playerIndex);
 				return null;
 			}
@@ -96,7 +102,7 @@ namespace TBS.UI.Screens
 
 		void SetMenuEntryText()
 		{
-			_mapMenuEntry.Text = string.Format(Strings.MapSelect_Map, _maps.Length == 0 ? Strings.MapSelect_None : _maps[_currentMap]);
+			_mapMenuEntry.Text = string.Format(Strings.MapSelect_Map, _maps.Current ?? Strings.MapSelect_None);
 		}
 	}
 }
