@@ -56,8 +56,8 @@ jobs:
         shell: pwsh
         run: ./.github/scripts/report-coverage.ps1 -ResultsDirectory TestResults -MinimumLineCoverage ${{ env.MINIMUM_LINE_COVERAGE }}
 
-      # The update notes in wiki/ are all listed on its home page, and the README's
-      # "Last update" line points at the newest one.
+      # The update notes in wiki/ have valid names and title lines, so the wiki's
+      # home page can list them (#161).
       - name: Check update notes
         if: always()
         shell: pwsh

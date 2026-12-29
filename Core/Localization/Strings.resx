@@ -736,6 +736,14 @@ or contains characters that can't be used in a file name.</value>
   <data name="Action_EndTurn" xml:space="preserve">
     <value>End turn</value>
   </data>
+  <data name="Action_EndTurnOneReady" xml:space="preserve">
+    <value>End turn (1 unit ready)</value>
+    <comment>Menu entry "End turn" when one of the player's units hasn't moved yet (#152).</comment>
+  </data>
+  <data name="Action_EndTurnReady" xml:space="preserve">
+    <value>End turn ({0} units ready)</value>
+    <comment>Menu entry "End turn" when several of the player's units haven't moved yet (#152). {0} = how many, 2 or more.</comment>
+  </data>
   <data name="GameOver_Win" xml:space="preserve">
     <value>Player {0} wins on day {1}!</value>
     <comment>{0} = player number, {1} = turn number</comment>
