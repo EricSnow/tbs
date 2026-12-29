@@ -1,4 +1,5 @@
-﻿using Microsoft.VisualStudio.TestTools.UnitTesting;
+﻿using System.Linq;
+using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Microsoft.Xna.Framework;
 using TBS.Core.Maps;
 using TBS.Core.Session.Actions;
@@ -98,7 +99,7 @@ namespace TBS.Tests.Core.Actions
 
 			Execute(_action, session, 2, 0);
 
-			CollectionAssert.DoesNotContain(session.Units, enemy);
+			CollectionAssert.DoesNotContain(session.Units.ToList(), enemy);
 		}
 	}
 }

@@ -124,7 +124,7 @@ namespace TBS.Tests.Core
 			var message = session.Execute(GameSession.ContextBoard, GameSession.ActionBoard, new Point(1, 0));
 
 			Assert.IsNull(message);
-			CollectionAssert.DoesNotContain(session.Units, infantry);
+			CollectionAssert.DoesNotContain(session.Units.ToList(), infantry);
 			CollectionAssert.AreEqual(new[] { infantry }, rig.Cargo.ToArray());
 			Assert.IsNull(session.SelectedUnit);
 			Assert.AreSame(rig, session.UnitAt(new Point(1, 0)));
@@ -143,7 +143,7 @@ namespace TBS.Tests.Core
 
 			Assert.AreEqual("Lander: not enough room left aboard for Tank.", message);
 			Assert.AreEqual(2, lander.Cargo.Count);
-			CollectionAssert.Contains(session.Units, tank);
+			CollectionAssert.Contains(session.Units.ToList(), tank);
 			Assert.AreSame(tank, session.SelectedUnit);
 			Assert.IsFalse(tank.Moved);
 		}
@@ -160,7 +160,7 @@ namespace TBS.Tests.Core
 
 			Assert.AreEqual("Only empty units can be carried by another unit.", message);
 			Assert.AreEqual(0, lander.Cargo.Count);
-			CollectionAssert.Contains(session.Units, recon);
+			CollectionAssert.Contains(session.Units.ToList(), recon);
 			Assert.AreSame(recon, session.SelectedUnit);
 		}
 
@@ -171,7 +171,7 @@ namespace TBS.Tests.Core
 			var session = Select(infantry);
 
 			Assert.IsNull(session.Execute(GameSession.ContextBoard, GameSession.ActionBoard, new Point(1, 0)));
-			CollectionAssert.Contains(session.Units, infantry);
+			CollectionAssert.Contains(session.Units.ToList(), infantry);
 			Assert.IsFalse(infantry.Moved);
 		}
 
@@ -194,7 +194,7 @@ namespace TBS.Tests.Core
 			Assert.AreEqual(new Point(1, 1), infantry.Position);
 			Assert.AreEqual(new Point(2, 1), mech.Position);
 			Assert.IsTrue(infantry.Moved && mech.Moved);
-			CollectionAssert.IsSubsetOf(new[] { rig, infantry, mech }, session.Units);
+			CollectionAssert.IsSubsetOf(new[] { rig, infantry, mech }, session.Units.ToList());
 			Assert.IsNull(session.SelectedUnit);
 		}
 
@@ -249,7 +249,7 @@ namespace TBS.Tests.Core
 
 			session.Execute(GameSession.ContextDirectAttack, GameSession.ActionAttack, new Point(1, 0));
 
-			CollectionAssert.DoesNotContain(session.Units, rig);
+			CollectionAssert.DoesNotContain(session.Units.ToList(), rig);
 			Assert.AreEqual(1, _blue.Units.Count, "only the infantry at (8, 8) is left");
 		}
 	}

@@ -182,8 +182,8 @@ namespace TBS.Tests.Core
 
 			session.Execute(GameSession.ContextDirectAttack, GameSession.ActionAttack, new Point(1, 0));
 
-			CollectionAssert.DoesNotContain(session.Units, missile);
-			CollectionAssert.Contains(session.Units, tank);
+			CollectionAssert.DoesNotContain(session.Units.ToList(), missile);
+			CollectionAssert.Contains(session.Units.ToList(), tank);
 			Assert.IsTrue(tank.Life < 100);
 		}
 

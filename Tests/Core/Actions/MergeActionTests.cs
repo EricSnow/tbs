@@ -1,4 +1,5 @@
-﻿using Microsoft.VisualStudio.TestTools.UnitTesting;
+﻿using System.Linq;
+using Microsoft.VisualStudio.TestTools.UnitTesting;
 using TBS.Core.Session.Actions;
 
 namespace TBS.Tests.Core.Actions
@@ -35,7 +36,7 @@ namespace TBS.Tests.Core.Actions
 			Assert.IsNull(Execute(_action, session, 1, 0));
 
 			Assert.AreEqual(80, other.Life);
-			CollectionAssert.DoesNotContain(session.Units, infantry);
+			CollectionAssert.DoesNotContain(session.Units.ToList(), infantry);
 			AssertFinished(session);
 		}
 	}

@@ -113,7 +113,7 @@ namespace TBS.Tests.Core
 
 			var session = RedsSecondDay();
 
-			CollectionAssert.DoesNotContain(session.Units, fighter);
+			CollectionAssert.DoesNotContain(session.Units.ToList(), fighter);
 			CollectionAssert.DoesNotContain(_red.Units, fighter);
 		}
 
@@ -125,7 +125,7 @@ namespace TBS.Tests.Core
 			var session = RedsSecondDay();
 
 			Assert.AreEqual(1, fighter.Gas);
-			CollectionAssert.Contains(session.Units, fighter);
+			CollectionAssert.Contains(session.Units.ToList(), fighter);
 		}
 
 		[TestMethod]
@@ -138,7 +138,7 @@ namespace TBS.Tests.Core
 
 			var session = RedsSecondDay();
 
-			CollectionAssert.Contains(session.Units, copter);
+			CollectionAssert.Contains(session.Units.ToList(), copter);
 			CollectionAssert.Contains(copter.Cargo.ToList(), infantry);
 			session.Select(copter);
 			Assert.IsFalse(session.AvailableMoves[4, 5], "it can't move");
@@ -206,7 +206,7 @@ namespace TBS.Tests.Core
 
 			var session = RedsSecondDay();
 
-			CollectionAssert.Contains(session.Units, fighter);
+			CollectionAssert.Contains(session.Units.ToList(), fighter);
 			Assert.AreEqual(99, fighter.Gas);
 		}
 
@@ -218,7 +218,7 @@ namespace TBS.Tests.Core
 
 			var session = RedsSecondDay();
 
-			CollectionAssert.Contains(session.Units, seaplane);
+			CollectionAssert.Contains(session.Units.ToList(), seaplane);
 			Assert.AreEqual(40, seaplane.Gas);
 		}
 
@@ -264,7 +264,7 @@ namespace TBS.Tests.Core
 
 			var session = RedsSecondDay();
 
-			CollectionAssert.Contains(session.Units, fighter);
+			CollectionAssert.Contains(session.Units.ToList(), fighter);
 			Assert.AreEqual(99, fighter.Gas);
 		}
 

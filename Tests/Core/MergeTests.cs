@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Linq;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Microsoft.Xna.Framework;
 using TBS.Core.Players;
@@ -197,7 +198,7 @@ namespace TBS.Tests.Core
 
 			session.Execute(GameSession.ContextMerge, GameSession.ActionMerge, new Point(1, 0));
 
-			CollectionAssert.DoesNotContain(session.Units, moving);
+			CollectionAssert.DoesNotContain(session.Units.ToList(), moving);
 			Assert.AreEqual(100, other.Life);
 			Assert.AreEqual(450, _red.Money);
 			Assert.IsNull(session.SelectedUnit);
@@ -216,7 +217,7 @@ namespace TBS.Tests.Core
 			session.Execute(GameSession.ContextMerge, GameSession.ActionMerge, new Point(1, 0));
 			session.Execute(GameSession.ContextMerge, GameSession.ActionMerge, new Point(5, 5));
 
-			CollectionAssert.Contains(session.Units, moving);
+			CollectionAssert.Contains(session.Units.ToList(), moving);
 			Assert.AreSame(moving, session.SelectedUnit);
 			Assert.IsFalse(moving.Moved);
 			Assert.AreEqual(100, full.Life);
