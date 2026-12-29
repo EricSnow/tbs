@@ -7,6 +7,7 @@ The code, how to build and run it, and the license are in the [repository](https
 ## Update notes
 Every moderate or major change gets its own page, newest first:
 
+* 2026-12-25: [Map editor decisions under test](Update-2026%E2%80%9012%E2%80%9025-Map-editor-decisions-under-test)
 * 2026-12-24: [A new skin takes effect immediately](Update-2026%E2%80%9012%E2%80%9024-A-new-skin-takes-effect-immediately)
 <!-- update-notes -->
 * 2026-12-24: [Tab selects the next unit that can still act](Update-2026%E2%80%9012%E2%80%9024-Tab-selects-the-next-unit-that-can-still-act)
