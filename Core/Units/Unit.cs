@@ -207,14 +207,10 @@ namespace TBS.Core.Units
 		}
 
 		/// <summary>
-		/// Whether this unit, defending, fires at an attacker before the attacker's own
-		/// shot lands: it must be able to fire and reach the attacker. A unit destroyed
+		/// Whether this unit, defending, fires at an attacker on a tile before the attacker's
+		/// own shot lands: it must be able to fire and reach that tile. A unit destroyed
 		/// by any attack never fires back.
 		/// </summary>
-		internal bool FiresFirstAt(Unit attacker) =>
-			FiresFirstAt(attacker, attacker.Position);
-
-		/// <summary>Same as <see cref="FiresFirstAt(Unit)"/>, for an attacker on another tile.</summary>
 		private bool FiresFirstAt(Unit attacker, Point attackerTile) =>
 			Defending && Life > 0 && !Definition.DestroyedWhenAttacked && CanFire && InRange(Position, attackerTile);
 
