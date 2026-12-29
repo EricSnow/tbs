@@ -124,14 +124,16 @@ namespace TBS.Tests.Core
 			_board.Set(1, 0, "Road"); // no defence stars (#85)
 			for (var shot = 0; shot < 6; ++shot)
 			{
+				tank.Life = 100; // the enemy fires back
 				enemy.Life = 100;
-				tank.Attack(enemy, _board.Battlefield, false);
+				tank.Attack(enemy, _board.Battlefield);
 			}
 			Assert.AreEqual(0, tank.Ammo, "six shells used up");
+			tank.Life = 100;
 			enemy.Life = 100;
 
 			var forecast = tank.Damage(enemy, _board.Battlefield);
-			tank.Attack(enemy, _board.Battlefield, false);
+			tank.Attack(enemy, _board.Battlefield);
 
 			Assert.AreEqual(8, forecast, "machine gun against tanks");
 			Assert.AreEqual(100 - forecast, enemy.Life);
@@ -177,8 +179,9 @@ namespace TBS.Tests.Core
 
 			while (unit.Ammo > 0)
 			{
+				unit.Life = 100; // the target fires back
 				target.Life = 100;
-				unit.Attack(target, _board.Battlefield, false);
+				unit.Attack(target, _board.Battlefield);
 			}
 
 			Assert.AreEqual(expected, unit.CanHurt(other));
@@ -197,6 +200,21 @@ namespace TBS.Tests.Core
 			Assert.AreEqual(5, tank.Ammo);
 			Assert.AreEqual(73, tank.Life, "counterattack at 5 hit points: 55 * 0.5");
 			Assert.AreEqual(5, enemy.Ammo);
+		}
+
+		[TestMethod]
+		public void Attack_ATargetDestroyed_HasNoLifeLeftAndDoesntFireBack()
+		{
+			var tank = _board.AddUnit("Tank", _red, 0, 0);
+			var infantry = _board.AddUnit("Infantry", _blue, 1, 0);
+			infantry.Life = 10;
+
+			tank.Attack(infantry, _board.Battlefield);
+
+			Assert.AreEqual(0, infantry.Life, "never below 0 (#182)");
+			CollectionAssert.DoesNotContain(_blue.Units, infantry);
+			Assert.AreEqual(100, tank.Life);
+			Assert.AreEqual(6, tank.Ammo, "the machine gun");
 		}
 
 		[TestMethod]
@@ -327,7 +345,7 @@ namespace TBS.Tests.Core
 		{
 			var tank = _board.AddUnit("Tank", _red, 0, 0);
 			var enemy = _board.AddUnit("Tank", _blue, 1, 0);
-			tank.Attack(enemy, _board.Battlefield, false);
+			tank.Attack(enemy, _board.Battlefield);
 			Assert.AreEqual(5, tank.Ammo);
 
 			tank.Resupply();
