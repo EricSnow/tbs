@@ -119,9 +119,9 @@ namespace TBS.UI.Screens
 			_autosave = new Autosave(saves, _session, _terrains, loadedFromAutosave, logging.CreateLogger<Autosave>());
 		}
 
-        /// <summary>
-        /// Load graphics content for the game.
-        /// </summary>
+		/// <summary>
+		/// Load graphics content for the game.
+		/// </summary>
 		public override void LoadContent()
 		{
 			if (_content == null)
