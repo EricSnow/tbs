@@ -233,6 +233,18 @@ Entrée = conserver
   <data name="MapSelect_None" xml:space="preserve">
     <value>(aucune)</value>
   </data>
+  <data name="Play_Fog" xml:space="preserve">
+    <value>Brouillard de guerre : {0}</value>
+  </data>
+  <data name="Play_FogOn" xml:space="preserve">
+    <value>Activé (l'IA voit toujours tout)</value>
+  </data>
+  <data name="Play_FogOff" xml:space="preserve">
+    <value>Désactivé</value>
+  </data>
+  <data name="Fog_Handover" xml:space="preserve">
+    <value>Joueur {0} : appuyez sur une touche ou cliquez quand vous êtes prêt</value>
+  </data>
   <data name="Skin_Problems" xml:space="preserve">
     <value>Des images de l'habillage « {0} » sont inutilisables,
 les originales sont donc affichées :
@@ -601,6 +613,9 @@ ou contient des caractères interdits dans un nom de fichier.</value>
   <data name="Hud_Day" xml:space="preserve">
     <value>Jour {0}</value>
   </data>
+  <data name="Hud_TakeBack" xml:space="preserve">
+    <value>Annuler le dernier coup (Ctrl+Z)</value>
+  </data>
   <data name="Hud_TeamPlayerMoney" xml:space="preserve">
     <value>Joueur {0} ({1}) : {2}</value>
   </data>
@@ -650,6 +665,12 @@ ou contient des caractères interdits dans un nom de fichier.</value>
   </data>
   <data name="Action_EndTurn" xml:space="preserve">
     <value>Fin du tour</value>
+  </data>
+  <data name="Action_EndTurnOneReady" xml:space="preserve">
+    <value>Fin du tour (1 unité prête)</value>
+  </data>
+  <data name="Action_EndTurnReady" xml:space="preserve">
+    <value>Fin du tour ({0} unités prêtes)</value>
   </data>
   <data name="GameOver_Win" xml:space="preserve">
     <value>Le joueur {0} gagne au jour {1} !</value>

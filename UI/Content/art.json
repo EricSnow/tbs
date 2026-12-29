@@ -25,6 +25,7 @@
 		{ "path": "Capturing", "extension": "png", "width": 8, "height": 8, "frames": 1, "versions": 1 },
 		{ "path": "Flag", "extension": "png", "width": 11, "height": 11, "frames": 1, "versions": 1 },
 		{ "path": "Fonts/Life", "extension": "png", "width": 8, "height": 96, "frames": 1, "versions": 12 },
+		{ "path": "Menu/Arrow", "extension": "png", "width": 22, "height": 56, "frames": 1, "versions": 2 },
 		{ "path": "Menu/Background", "extension": "jpg", "width": 1680, "height": 1050, "frames": 1, "versions": 1 },
 		{ "path": "Menu/Blank", "extension": "png", "width": 4, "height": 4, "frames": 1, "versions": 1 },
 		{ "path": "Menu/Gradient", "extension": "png", "width": 8, "height": 8, "frames": 1, "versions": 1 },

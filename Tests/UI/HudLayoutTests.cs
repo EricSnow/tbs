@@ -48,6 +48,17 @@ namespace TBS.Tests.UI
 		}
 
 		[TestMethod]
+		public void BottomButton_IsAtTheRightOfTheBar_AboveTheFrameRate()
+		{
+			var window = new Rectangle(0, 0, 800, 480);
+			var button = HudLayout.BottomButton(window, 170, 20);
+
+			Assert.AreEqual(new Rectangle(622, 426, 170, 20), button);
+			Assert.IsFalse(HudLayout.MapArea(window, 46, HudLayout.BottomBarHeight).Intersects(button), "never on the map");
+			Assert.IsTrue(button.Bottom <= 480 - 28, "the frame rate starts there");
+		}
+
+		[TestMethod]
 		public void MapArea_IsNeverEmpty()
 		{
 			var area = HudLayout.MapArea(new Rectangle(0, 0, 4, 50), 46, HudLayout.BottomBarHeight);

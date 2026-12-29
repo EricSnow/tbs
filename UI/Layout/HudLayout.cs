@@ -11,7 +11,8 @@ namespace TBS.UI.Layout
 	/// <remarks>
 	/// The top bar shows the day on the left and each player's money on the right,
 	/// wrapping onto more rows when the window is too narrow. The bottom bar holds
-	/// the tile information box, the frame rate and the debug information.
+	/// the tile information box, the button to take back a move, the frame rate and
+	/// the debug information.
 	/// </remarks>
 	internal static class HudLayout
 	{
@@ -69,6 +70,13 @@ namespace TBS.UI.Layout
 			var lines = moneyWidths.Count == 0 ? 1 : rows.Count;
 			return new HudTopBar(new Vector2(Margin, Margin), money, 2 * Margin + lines * rowHeight);
 		}
+
+		/// <summary>
+		/// Places the button of the bottom bar: at the right, in its upper half, because the
+		/// frame rate goes below it.
+		/// </summary>
+		public static Rectangle BottomButton(Rectangle window, int width, int height) =>
+			new Rectangle(window.Right - Margin - width, window.Bottom - BottomBarHeight + Margin / 2, width, height);
 
 		/// <summary>The part of the window left for the map between the top and bottom bars.</summary>
 		public static Rectangle MapArea(Rectangle window, int topBarHeight, int bottomBarHeight)
