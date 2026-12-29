@@ -240,7 +240,7 @@ namespace TBS.Core.Units
 		/// </summary>
 		private static int Hit(int baseDamage, int life, Unit target, int targetLife, int targetStars) =>
 			(int)(baseDamage * ToShownLife(life) * (100 - targetStars * ToShownLife(targetLife)) / 1000.0
-				  * (target.Defending ? DefendingDamage : 1));
+				* (target.Defending ? DefendingDamage : 1));
 
 		/// <summary>
 		/// The life one shot at another unit takes off, when the two have the given life:

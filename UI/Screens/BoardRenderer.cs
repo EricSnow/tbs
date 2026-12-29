@@ -106,14 +106,14 @@ namespace TBS.UI.Screens
 					var number = 0;
 					if (terrain.Type == "Sea" || terrain.Type == "BridgeSea")
 						number = (y > 0 && !map[y - 1, x].IsSea() ? 8 : 0)
-								 + (x < width - 1 && !map[y, x + 1].IsSea() ? 4 : 0)
-								 + (y < height - 1 && !map[y + 1, x].IsSea() ? 2 : 0)
-								 + (x > 0 && !map[y, x - 1].IsSea() ? 1 : 0);
+							+ (x < width - 1 && !map[y, x + 1].IsSea() ? 4 : 0)
+							+ (y < height - 1 && !map[y + 1, x].IsSea() ? 2 : 0)
+							+ (x > 0 && !map[y, x - 1].IsSea() ? 1 : 0);
 					else if (terrain.Type == "River" || terrain.Type == "BridgeRiver")
 						number = (y > 0 && !map[y - 1, x].IsRiver() ? 8 : 0)
-								 + (x < width - 1 && !map[y, x + 1].IsRiver() ? 4 : 0)
-								 + (y < height - 1 && !map[y + 1, x].IsRiver() ? 2 : 0)
-								 + (x > 0 && !map[y, x - 1].IsRiver() ? 1 : 0);
+							+ (x < width - 1 && !map[y, x + 1].IsRiver() ? 4 : 0)
+							+ (y < height - 1 && !map[y + 1, x].IsRiver() ? 2 : 0)
+							+ (x > 0 && !map[y, x - 1].IsRiver() ? 1 : 0);
 					var position = new Vector2(gridWidth * x, gridHeight * y + gridHeight - sprite.Height);
 					var colour = tint?.Invoke(new Point(x, y)) ?? Color.White;
 					tex.Draw(spriteBatch, y / 100f + 0.1f, position, number, colour);
@@ -124,9 +124,9 @@ namespace TBS.UI.Screens
 							position,
 							terrain.Type == "Road" || terrain.Type == "BridgeSea" || terrain.Type == "BridgeRiver"
 								? (y > 0 && !map[y - 1, x].IsRoad() ? 8 : 0)
-								  + (x < width - 1 && !map[y, x + 1].IsRoad() ? 4 : 0)
-								  + (y < height - 1 && !map[y + 1, x].IsRoad() ? 2 : 0)
-								  + (x > 0 && !map[y, x - 1].IsRoad() ? 1 : 0)
+									+ (x < width - 1 && !map[y, x + 1].IsRoad() ? 4 : 0)
+									+ (y < height - 1 && !map[y + 1, x].IsRoad() ? 2 : 0)
+									+ (x > 0 && !map[y, x - 1].IsRoad() ? 1 : 0)
 								: 0,
 							colour);
 				}

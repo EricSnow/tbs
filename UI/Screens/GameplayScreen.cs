@@ -21,22 +21,22 @@ using TBS.UI.ScreenManagement;
 
 namespace TBS.UI.Screens
 {
-    /// <summary>
-    /// This screen implements the actual game logic. It is just a
-    /// placeholder to get the idea across: you'll probably want to
-    /// put some more interesting gameplay in here!
-    /// </summary>
-    internal class GameplayScreen : GameScreen
-    {
-        ContentManager _content;
+	/// <summary>
+	/// This screen implements the actual game logic. It is just a
+	/// placeholder to get the idea across: you'll probably want to
+	/// put some more interesting gameplay in here!
+	/// </summary>
+	internal class GameplayScreen : GameScreen
+	{
+		ContentManager _content;
 		float _pauseAlpha;
 
 		private const int CameraSpeed = 5;
 		private readonly Point _nullCursor;
-	    private bool _isAnimating;
+		private bool _isAnimating;
 
-	    private Sprite _cursor, _move, _attack;
-	    private int _gridWidth, _gridHeight;
+		private Sprite _cursor, _move, _attack;
+		private int _gridWidth, _gridHeight;
 		private readonly Terrain[] _terrains;
 		private TerrainSprites _terrainSprites;
 		private readonly UnitAnimations _animations = new UnitAnimations();
@@ -46,7 +46,7 @@ namespace TBS.UI.Screens
 		private readonly Dictionary<string, Sprite> _texturesUnitsBig = new Dictionary<string, Sprite>();
 		private Texture2D _backgroundTexture;
 		private SpriteFont _font, _fontDebug, _fontPopup;
-	    private Sprite _fontLife, _capturing, _star, _shield, _flag;
+		private Sprite _fontLife, _capturing, _star, _shield, _flag;
 		private Point _cursorPos;
 		private readonly GameSession _session;
 		private bool _gameOverShown;
@@ -54,15 +54,15 @@ namespace TBS.UI.Screens
 
 		private Sprite _popupLeft, _popupMid, _popupRight, _popupLeftOn, _popupMidOn, _popupRightOn;
 
-	    private BoardView _view;
-	    private BoardRenderer _renderer;
+		private BoardView _view;
+		private BoardRenderer _renderer;
 		private ArtLibrary _art;
 		private readonly HoverRanges _hover;
 		private readonly BoardInteraction _board;
 		private readonly TurnHandover _handover;
 
-	    private IReadOnlyList<string> _contextMenuLabels; // localized text shown for each entry
-	    private int[] _contextMenuLabelWidths;
+		private IReadOnlyList<string> _contextMenuLabels; // localized text shown for each entry
+		private int[] _contextMenuLabelWidths;
 		private Vector2 _contextMenuAnchor;  // world position the context menu was opened at
 
 		private readonly DebugOverlay _overlay;
@@ -88,9 +88,9 @@ namespace TBS.UI.Screens
 
 		/// <param name="logging">Where to get loggers.</param>
 		/// <param name="createSession">Creates the game to play, from the terrain table, the unit types and the AI's decisions.</param>
-	    private GameplayScreen(ILoggerFactory logging, Func<Terrain[], UnitCatalog, DecisionFactory, GameSession> createSession)
-        {
-		    TransitionOnTime = TimeSpan.FromSeconds(1.5);
+		private GameplayScreen(ILoggerFactory logging, Func<Terrain[], UnitCatalog, DecisionFactory, GameSession> createSession)
+		{
+			TransitionOnTime = TimeSpan.FromSeconds(1.5);
 			TransitionOffTime = TimeSpan.FromSeconds(0.5);
 
 			_nullCursor = new Point(-1, -1);
@@ -113,14 +113,14 @@ namespace TBS.UI.Screens
 			var settings = _settingsManager.Load<GeneralSettings>();
 			_overlay = DebugOverlay.FromSettings(settings);
 			_aiTurn = new AITurnPlayback(_session, settings.AISpeed, StartSlide);
-        }
+		}
 
-        /// <summary>
-        /// Load graphics content for the game.
-        /// </summary>
-        public override void LoadContent()
-        {
-            if (_content == null)
+		/// <summary>
+		/// Load graphics content for the game.
+		/// </summary>
+		public override void LoadContent()
+		{
+			if (_content == null)
 				_content = new ContentManager(ScreenManager.Game.Services, "Content");
 
 			_art ??= ((TbsGame)ScreenManager.Game).CreateArtLibrary();
@@ -175,42 +175,42 @@ namespace TBS.UI.Screens
 			}
 
 			GC.Collect();
-            ScreenManager.Game.ResetElapsedTime();
-        }
+			ScreenManager.Game.ResetElapsedTime();
+		}
 
-        /// <summary>
-        /// Unload graphics content used by the game.
-        /// </summary>
-        public override void UnloadContent()
-        {
+		/// <summary>
+		/// Unload graphics content used by the game.
+		/// </summary>
+		public override void UnloadContent()
+		{
 			_renderer?.Dispose();
 			_art?.Dispose();
-            _content.Unload();
-        }
+			_content.Unload();
+		}
 
-	    /// <summary>
-	    /// Updates the state of the game. This method checks the GameScreen.IsActive
-	    /// property, so the game will stop updating when the pause menu is active,
-	    /// or if you tab away to a different application.
-	    /// </summary>
-	    public override void Update(GameTime gameTime, bool otherScreenHasFocus,
-		    bool coveredByOtherScreen)
-	    {
-		    base.Update(gameTime, otherScreenHasFocus, false);
+		/// <summary>
+		/// Updates the state of the game. This method checks the GameScreen.IsActive
+		/// property, so the game will stop updating when the pause menu is active,
+		/// or if you tab away to a different application.
+		/// </summary>
+		public override void Update(GameTime gameTime, bool otherScreenHasFocus,
+			bool coveredByOtherScreen)
+		{
+			base.Update(gameTime, otherScreenHasFocus, false);
 
-		    // Gradually fade in or out depending on whether we are covered by the pause screen.
-		    _pauseAlpha = coveredByOtherScreen
-			    ? Math.Min(_pauseAlpha + 1f / 32, 1)
-			    : Math.Max(_pauseAlpha - 1f / 32, 0);
+			// Gradually fade in or out depending on whether we are covered by the pause screen.
+			_pauseAlpha = coveredByOtherScreen
+				? Math.Min(_pauseAlpha + 1f / 32, 1)
+				: Math.Max(_pauseAlpha - 1f / 32, 0);
 
-		    if (!IsActive)
-			    return;
+			if (!IsActive)
+				return;
 
 			// The window may have been resized, or the HUD grown (more digits of money).
 			FitView();
 
-		    // Frame rate counter
-		    _overlay.Update(gameTime.ElapsedGameTime);
+			// Frame rate counter
+			_overlay.Update(gameTime.ElapsedGameTime);
 
 			// Update textures for animations
 			_terrainSprites.Update(gameTime);
@@ -249,8 +249,8 @@ namespace TBS.UI.Screens
 				_isAnimating = false;
 				return;
 			}
-		    if (_isAnimating)
-			    return;
+			if (_isAnimating)
+				return;
 
 			// Once the last move has finished animating, show who won.
 			if (_session.CheckForGameOver())
@@ -318,7 +318,7 @@ namespace TBS.UI.Screens
 
 			// Move and attack ranges of the unit under the cursor (#94)
 			_hover.Update(_cursorPos, _board.Menu == null && !_isAnimating && _board.RangeUnit == null);
-        }
+		}
 
 
 		/// <summary>The tile under the mouse, or none.</summary>
@@ -347,30 +347,30 @@ namespace TBS.UI.Screens
 			_animations.Start(slide.Unit, slide.Path.Select(tile => _gridWidth * tile.ToVector2()).ToList(), milliseconds);
 		}
 
-        /// <summary>
-        /// Lets the game respond to player input. Unlike the Update method,
-        /// this will only be called when the gameplay screen is active.
-        /// </summary>
-        public override void HandleInput(InputState input)
-        {
-            if (input == null)
-                throw new ArgumentNullException("input");
+		/// <summary>
+		/// Lets the game respond to player input. Unlike the Update method,
+		/// this will only be called when the gameplay screen is active.
+		/// </summary>
+		public override void HandleInput(InputState input)
+		{
+			if (input == null)
+				throw new ArgumentNullException("input");
 
-            // Look up inputs for the active player profile.
-            var playerIndex = ControllingPlayer != null ? (int)ControllingPlayer.Value : 0;
-            var gamePadState = input.CurrentGamePadStates[playerIndex];
+			// Look up inputs for the active player profile.
+			var playerIndex = ControllingPlayer != null ? (int)ControllingPlayer.Value : 0;
+			var gamePadState = input.CurrentGamePadStates[playerIndex];
 
-            // The game pauses either if the user presses the pause button, or if
-            // they unplug the active gamepad. This requires us to keep track of
-            // whether a gamepad was ever plugged in, because we don't want to pause
-            // on PC if they are playing with a keyboard and have no gamepad at all!
-            var gamePadDisconnected = !gamePadState.IsConnected
+			// The game pauses either if the user presses the pause button, or if
+			// they unplug the active gamepad. This requires us to keep track of
+			// whether a gamepad was ever plugged in, because we don't want to pause
+			// on PC if they are playing with a keyboard and have no gamepad at all!
+			var gamePadDisconnected = !gamePadState.IsConnected
 				&& input.GamePadWasConnected[playerIndex];
 
-            if (input.IsPauseGame(ControllingPlayer) || gamePadDisconnected)
-                ScreenManager.AddScreen(new PauseMenuScreen(_session, _terrains), ControllingPlayer);
-            else
-            {
+			if (input.IsPauseGame(ControllingPlayer) || gamePadDisconnected)
+				ScreenManager.AddScreen(new PauseMenuScreen(_session, _terrains), ControllingPlayer);
+			else
+			{
 				// F3 / F4: show or hide the frame rate and debug information
 				if (_overlay.HandleInput(KeyboardTracker.Get(), _settingsManager) && _overlay.LastSaveError != null)
 					ScreenManager.AddScreen(new MessageBoxScreen(string.Format(Strings.Settings_SaveFailed, _overlay.LastSaveError), false), ControllingPlayer);
@@ -389,16 +389,16 @@ namespace TBS.UI.Screens
 					movement.Y++;
 				// Only scrolls when the map is too big to show whole.
 				_view.Scroll(movement * CameraSpeed);
-            }
-        }
+			}
+		}
 
 
-        /// <summary>
-        /// Draws the gameplay screen: the map, scaled to fill the space between
-        /// the HUD bars, then the HUD at screen size on top.
-        /// </summary>
-        public override void Draw(GameTime gameTime)
-        {
+		/// <summary>
+		/// Draws the gameplay screen: the map, scaled to fill the space between
+		/// the HUD bars, then the HUD at screen size on top.
+		/// </summary>
+		public override void Draw(GameTime gameTime)
+		{
 			var graphics = ScreenManager.GraphicsDevice;
 			var spriteBatch = ScreenManager.SpriteBatch;
 			var topBar = FitView();
@@ -418,7 +418,7 @@ namespace TBS.UI.Screens
 
 			BoardRenderer.DrawTerrain(spriteBatch, _terrainSprites, _session.Terrains, _session.Buildings, _gridWidth, _gridHeight, fog.TintAt);
 
-	        // Draw available displacements
+			// Draw available displacements
 			if (_session.SelectedUnit != null && !_session.SelectedUnit.Moved)
 				for (var y = 0; y < _session.Height; ++y)
 					for (var x = 0; x < _session.Width; ++x)
@@ -473,33 +473,33 @@ namespace TBS.UI.Screens
 
 			BoardRenderer.DrawBuildings(spriteBatch, _session.Buildings, _texturesBuildings, _capturing, _gridWidth, _gridHeight, fog.TintAt);
 
-	        // Draw units
-	        foreach (var u in _session.Units.Where(fog.Shows))
-	        {
+			// Draw units
+			foreach (var u in _session.Units.Where(fog.Shows))
+			{
 				// Where the unit is drawn: part way to its tile while it slides there.
 				var at = _animations.DrawPosition(u, _gridWidth * u.Position.ToVector2());
-		        if (u == _session.SelectedUnit)
-		        {
-			        var texture = _texturesUnitsBig[u.Type];
+				if (u == _session.SelectedUnit)
+				{
+					var texture = _texturesUnitsBig[u.Type];
 					var pos = _gridWidth * u.Position.ToVector2() - new Vector2(
 						(int)Math.Floor((double)(_gridWidth + texture.Width) / 2) - _gridWidth,
 						texture.Height - _gridHeight);
-			        texture.Draw(
+					texture.Draw(
 						spriteBatch,
 						u.Position.Y / 100f + 0.106f,
 						pos,
-				        3 * (u.Player.Version - 1),
-				        u.Moved && u.Player.Number == _session.CurrentPlayerNumber ? new Color(.6f, .6f, .6f) : Color.White,
-				        u.Player.Number == 1 ? SpriteEffects.FlipHorizontally : SpriteEffects.None);
-		        }
-		        else
-			        _texturesUnitsPreview[u.Type].Draw(
-				        spriteBatch,
-				        u.Position.Y / 100f + 0.106f,
-				        at,
+						3 * (u.Player.Version - 1),
+						u.Moved && u.Player.Number == _session.CurrentPlayerNumber ? new Color(.6f, .6f, .6f) : Color.White,
+						u.Player.Number == 1 ? SpriteEffects.FlipHorizontally : SpriteEffects.None);
+				}
+				else
+					_texturesUnitsPreview[u.Type].Draw(
+						spriteBatch,
+						u.Position.Y / 100f + 0.106f,
+						at,
 						u.Player.Version - 1,
-				        u.Moved && u.Player.Number == _session.CurrentPlayerNumber ? new Color(.6f, .6f, .6f) : Color.White,
-				        u.Player.Number == 1 ? SpriteEffects.FlipHorizontally : SpriteEffects.None);
+						u.Moved && u.Player.Number == _session.CurrentPlayerNumber ? new Color(.6f, .6f, .6f) : Color.White,
+						u.Player.Number == 1 ? SpriteEffects.FlipHorizontally : SpriteEffects.None);
 				// Always shown, 10 for a new unit (#33).
 				var digits = LifeLabel.Digits(u.ShownLife);
 				for (var d = 0; d < digits.Count; ++d)
@@ -542,30 +542,30 @@ namespace TBS.UI.Screens
 			spriteBatch.Draw(Color2Texture2D(Color.White), new Rectangle(0, graphics.Viewport.Height - HudLayout.BottomBarHeight, graphics.Viewport.Width, HudLayout.BottomBarHeight), null, barColor, 0f, Vector2.Zero, SpriteEffects.None, 0.85f);
 
 			// Draw current case info
-	        if (_cursorPos != _nullCursor)
-	        {
-		        var unitUnder = _session.UnitAt(_cursorPos) is Unit under && fog.Shows(under) ? under : null;
-		        var terrainUnder = _session.Terrains[_cursorPos.Y, _cursorPos.X];
+			if (_cursorPos != _nullCursor)
+			{
+				var unitUnder = _session.UnitAt(_cursorPos) is Unit under && fog.Shows(under) ? under : null;
+				var terrainUnder = _session.Terrains[_cursorPos.Y, _cursorPos.X];
 				var buildingUnder = _session.Buildings[_cursorPos.Y, _cursorPos.X];
-		        var topy = graphics.Viewport.Height - 58;
-		        spriteBatch.Draw(
-			        Color2Texture2D(Color.Black),
-			        new Rectangle(0, topy, 140, 58),
-			        new Rectangle(0, 0, 1, 1),
-			        new Color(1, 1, 1, 0.4f),
+				var topy = graphics.Viewport.Height - 58;
+				spriteBatch.Draw(
+					Color2Texture2D(Color.Black),
+					new Rectangle(0, topy, 140, 58),
+					new Rectangle(0, 0, 1, 1),
+					new Color(1, 1, 1, 0.4f),
 					0f,
 					Vector2.Zero,
 					SpriteEffects.None,
 					0.96f);
 
 				// Unit info
-		        if (unitUnder != null)
-		        {
-			        _texturesUnitsSmall[unitUnder.Type].Draw(
+				if (unitUnder != null)
+				{
+					_texturesUnitsSmall[unitUnder.Type].Draw(
 						spriteBatch,
 						0.97f,
 						new Vector2(2, topy - 8),
-				        3*(unitUnder.Player.Version - 1),
+						3 * (unitUnder.Player.Version - 1),
 						Color.White,
 						SpriteEffects.FlipHorizontally);
 					spriteBatch.DrawString(_fontPopup, DisplayNames.Unit(unitUnder.Type), new Vector2(34, topy + 2), Color.Black, 0f, Vector2.Zero, 1.0f, SpriteEffects.None, 0.98f);
@@ -587,7 +587,7 @@ namespace TBS.UI.Screens
 						spriteBatch.DrawString(_fontPopup, lines[i], at + Vector2.One, Color.Black, 0f, Vector2.Zero, 1.0f, SpriteEffects.None, 0.98f);
 						spriteBatch.DrawString(_fontPopup, lines[i], at, Color.White, 0f, Vector2.Zero, 1.0f, SpriteEffects.None, 0.99f);
 					}
-		        }
+				}
 
 				// Terrain info
 				var underlay = TerrainSprites.UnderlayFor(terrainUnder.Type);
@@ -597,24 +597,24 @@ namespace TBS.UI.Screens
 				terrainSprite.Draw(spriteBatch, 0.98f, new Vector2(4, topy + 30 + _gridHeight - terrainSprite.Height));
 
 				// Building sprite
-		        if (buildingUnder != null)
+				if (buildingUnder != null)
 				{
 					_texturesBuildings[buildingUnder.Type].Draw(spriteBatch, 0.99f, new Vector2(4, topy + 30 + +_gridHeight - _texturesBuildings[buildingUnder.Type].Height), buildingUnder.Player == null ? 0 : buildingUnder.Player.Version);
 					for (var i = 0; i < 4; ++i)
 						_star.Draw(spriteBatch, 0.99f, new Vector2(34 + 12 * i, topy + 44), i < buildingUnder.Defense ? 1 : 0);
 					spriteBatch.DrawString(_fontPopup, DisplayNames.Building(buildingUnder.Type), new Vector2(34, topy + 30), Color.Black, 0f, Vector2.Zero, 1.0f, SpriteEffects.None, 0.98f);
 					spriteBatch.DrawString(_fontPopup, DisplayNames.Building(buildingUnder.Type), new Vector2(34, topy + 30), Color.White, 0f, Vector2.Zero, 1.0f, SpriteEffects.None, 0.99f);
-		        }
-		        else
+				}
+				else
 				{
 					for (var i = 0; i < 4; ++i)
 						_star.Draw(spriteBatch, 0.99f, new Vector2(34 + 12 * i, topy + 44), i < terrainUnder.Defense ? 1 : 0);
 					spriteBatch.DrawString(_fontPopup, DisplayNames.Terrain(terrainUnder.Type), new Vector2(34, topy + 30), Color.Black, 0f, Vector2.Zero, 1.0f, SpriteEffects.None, 0.98f);
 					spriteBatch.DrawString(_fontPopup, DisplayNames.Terrain(terrainUnder.Type), new Vector2(34, topy + 30), Color.White, 0f, Vector2.Zero, 1.0f, SpriteEffects.None, 0.99f);
-		        }
-	        }
+				}
+			}
 
-	        // Day and money (top bar)
+			// Day and money (top bar)
 			var day = string.Format(Strings.Hud_Day, _session.Turn);
 			spriteBatch.DrawString(_font, day, topBar.Day + Vector2.One, Color.Black, 0f, Vector2.Zero, 1.0f, SpriteEffects.None, 0.90f);
 			spriteBatch.DrawString(_font, day, topBar.Day, Color.White, 0f, Vector2.Zero, 1.0f, SpriteEffects.None, 0.91f);
@@ -637,14 +637,14 @@ namespace TBS.UI.Screens
 			}
 
 			// Context menu (popup), at screen size next to where it was opened
-	        if (_board.Menu != null)
+			if (_board.Menu != null)
 			{
 				var layout = LayOutContextMenu();
 				var rowUnderMouse = layout.RowAt(MouseTracker.Get().Position);
 				for (var i = 0; i < _contextMenuLabels.Count; ++i)
 					DrawPopupRow(spriteBatch, _contextMenuLabels[i], layout.Position.ToVector2() + new Vector2(0, ContextMenuLayout.RowHeight * i),
 						layout.MiddleWidth, i == rowUnderMouse, 1);
-	        }
+			}
 
 			// The button to take back the last move (#224), faint when there is none
 			var button = TakeBackButton();
@@ -668,10 +668,10 @@ namespace TBS.UI.Screens
 
 			spriteBatch.End();
 
-            // If the game is transitioning on or off, fade it out to black.
-            if (TransitionPosition > 0 || _pauseAlpha > 0)
+			// If the game is transitioning on or off, fade it out to black.
+			if (TransitionPosition > 0 || _pauseAlpha > 0)
 				ScreenManager.FadeBackBufferToBlack(MathHelper.Lerp(1f - TransitionAlpha, 1f, _pauseAlpha / 2));
-        }
+		}
 
 		/// <summary>
 		/// Lays out the HUD for the current window and fits the map into the space
@@ -757,10 +757,10 @@ namespace TBS.UI.Screens
 			rectangleTexture.SetData(color);
 			return rectangleTexture;
 		}
-	    private Texture2D CreateRectangle(int width, int height, Color col)
-	    {
-		    return CreateRectangle(width, height, col, col);
-	    }
+		private Texture2D CreateRectangle(int width, int height, Color col)
+		{
+			return CreateRectangle(width, height, col, col);
+		}
 
 		/// <summary>Shows the context menu that has just opened at the mouse position.</summary>
 		private void ShowContextMenu()
@@ -769,5 +769,5 @@ namespace TBS.UI.Screens
 			_contextMenuLabelWidths = _contextMenuLabels.Select(l => (int)_fontPopup.MeasureString(l).X).ToArray();
 			_contextMenuAnchor = _view.ScreenToWorld(MouseTracker.Get().Position);
 		}
-    }
+	}
 }
