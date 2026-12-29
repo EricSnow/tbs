@@ -56,7 +56,7 @@ How much is logged is set in `%LOCALAPPDATA%\TBS\logging.json`, which the game c
 ```
 dotnet test --project Tests/TBS.Tests.csproj
 ```
-Visual Studio's Test Explorer runs them too. Test data comes from the game itself: `Units.json`, `DamageChart.json`, the maps in `UI/Content/Maps` and the `.resx` files are copied next to the tests.
+Visual Studio's Test Explorer runs them too. Test data comes from the game itself: its `.json` files (units, damage, AI, logging and the list of pictures), maps, pictures and `.resx` texts are copied next to the tests, into `TestData`. The full list is under "Real game data used as test fixtures" in `Tests/TBS.Tests.csproj`; add a new data file there when a test needs it.
 
 ## Code coverage
 * CI measures line coverage of the **game logic**: the `TBS.Core`, `TBS.UI` and `TBS.AI` assemblies, without the UI's screens and screen management (`TBS.UI.Screens`, `TBS.UI.ScreenManagement`) and without code marked `[ExcludeFromCodeCoverage]`.

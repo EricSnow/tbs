@@ -87,7 +87,7 @@ Three scheduled tasks run in the background. They follow everything above, plus 
 - **No one to ask:** post the requester's decisions as questions on the issue, each with a recommended option, and label it `agent-needs-input`. Don't guess.
 - **Status:** a comment on #67 (picked, finished, needs the requester) and a session note on the issue.
 
-### Daily audit (about 2am Pacific)
+### Daily audit (about 1:40am Pacific)
 
 Works no issues and opens no PRs, except to fix a red master.
 
@@ -97,7 +97,7 @@ Works no issues and opens no PRs, except to fix a red master.
    - **No repeats:** it checks open and closed issues first, so it files no duplicates and doesn't reopen rejected ideas.
 3. **Status:** a "Daily audit" comment on #67.
 
-### Daily issue refinement (about 5:30am Pacific)
+### Daily issue refinement (about 5:10am Pacific)
 
 Keeps the open issues tidy. It writes no PR code and opens no branches; it may put sample code in issues.
 
