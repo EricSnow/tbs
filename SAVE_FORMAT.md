@@ -2,13 +2,15 @@
 
 A saved game is one JSON file in `%LOCALAPPDATA%\TBS\Saves`, named after the save. It holds the whole game, including the map, so it can be copied to another computer or attached to a bug report by itself.
 
+The game also saves itself at the start of each person's turn, as `Autosave.json` (#179). It is an ordinary saved game in this format, replaced each turn and deleted when the game is over; players can't give their own saves that name.
+
 Unit statistics are not in it: units are saved by type, so a loaded game uses the prices, ranges and damage of the version of TBS that loads it.
 
 ## Example
 
 ```json
 {
-  "version": 2,
+  "version": 3,
   "map": "1W1 - Spann Island",
   "day": 3,
   "currentPlayer": 1,
@@ -26,17 +28,18 @@ Unit statistics are not in it: units are saved by type, so a loaded game uses th
     { "type": "Tank", "owner": 2, "x": 2, "y": 1, "life": 60, "ammo": 5, "gas": 50, "moved": false, "defending": true, "cargo": [] }
   ],
   "unitsOnMap": [ 2, 0 ],
-  "allowedUnits": [ "Infantry", "Tank" ]
+  "allowedUnits": [ "Infantry", "Tank" ],
+  "fog": false
 }
 ```
 
 ## Fields
 
-Every field is required, except `allowedUnits`. Player numbers start at 1; columns (`x`), rows (`y`) and indexes start at 0.
+Every field is required, except `allowedUnits` and `fog`. Player numbers start at 1; columns (`x`), rows (`y`) and indexes start at 0.
 
 | Field | Meaning |
 | --- | --- |
-| `version` | Version of this format, now 2. Version 1 had no `allowedUnits`. |
+| `version` | Version of this format, now 3. Version 2 had no `fog`, and version 1 had no `allowedUnits` either. |
 | `map` | The title of the map the game started from, used to suggest a name when it is saved again. The map itself is in the fields below. |
 | `day` | The day, from 1. |
 | `currentPlayer` | Whose turn it is: always a human player who is still in the game. |
@@ -46,6 +49,7 @@ Every field is required, except `allowedUnits`. Player numbers start at 1; colum
 | `units` | Each player's units in the order they got them, including those aboard a carrier. |
 | `unitsOnMap` | Indexes in `units` of the units on the map. Every other unit is in one carrier's `cargo`. |
 | `allowedUnits` | The only units that can be bought, by their names in `Units.json`. `null`, or left out, when the map allows them all. |
+| `fog` | Whether the game is played with fog of war: each player sees only the enemy units their side's units see. `false`, or left out, for a game without it. |
 
 **Players**
 

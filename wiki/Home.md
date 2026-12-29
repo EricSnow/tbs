@@ -8,6 +8,10 @@ The code, how to build and run it, and the license are in the [repository](https
 Every moderate or major change gets its own page, newest first:
 
 * 2026-12-26: [The AI weighs what an attack costs it](Update-2026%E2%80%9012%E2%80%9026-The-AI-weighs-what-an-attack-costs-it)
+* 2026-12-25: [Map editor decisions under test](Update-2026%E2%80%9012%E2%80%9025-Map-editor-decisions-under-test)
+* 2026-12-24: [A new skin takes effect immediately](Update-2026%E2%80%9012%E2%80%9024-A-new-skin-takes-effect-immediately)
+<!-- update-notes -->
+* 2026-12-24: [Tab selects the next unit that can still act](Update-2026%E2%80%9012%E2%80%9024-Tab-selects-the-next-unit-that-can-still-act)
 * 2026-12-24: [Fuel rules, moving uses gas and planes can crash](Update-2026%E2%80%9012%E2%80%9024-Fuel-rules-moving-uses-gas-and-planes-can-crash)
 * 2026-12-23: [Buildings only make units that can stand there](Update-2026%E2%80%9012%E2%80%9023-Buildings-only-make-units-that-can-stand-there)
 * 2026-12-19: [Units slide along their route](Update-2026%E2%80%9012%E2%80%9019-Units-slide-along-their-route)

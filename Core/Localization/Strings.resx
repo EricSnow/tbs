@@ -262,6 +262,21 @@ Esc = revert</value>
     <value>(none)</value>
     <comment>Shown instead of a map name when there are no maps.</comment>
   </data>
+  <data name="Play_Fog" xml:space="preserve">
+    <value>Fog of war: {0}</value>
+    <comment>Starting a game (#186). {0} = Play_FogOn or Play_FogOff</comment>
+  </data>
+  <data name="Play_FogOn" xml:space="preserve">
+    <value>On (the AI still sees everything)</value>
+    <comment>Fog of war is on: human players see only what their units see; the computer players see everything.</comment>
+  </data>
+  <data name="Play_FogOff" xml:space="preserve">
+    <value>Off</value>
+  </data>
+  <data name="Fog_Handover" xml:space="preserve">
+    <value>Player {0}: press a key or click when you are ready</value>
+    <comment>Fog of war (#186): hides the map between two people's turns, so the next player doesn't see what the last one saw. {0} = the player's number</comment>
+  </data>
   <data name="Skin_Problems" xml:space="preserve">
     <value>Some pictures of the skin "{0}" can't be used,
 so the originals are shown:
@@ -401,6 +416,21 @@ or contains characters that can't be used in a file name.</value>
     <value>The name is empty, longer than 100 characters,
 starts with #, is a name Windows reserves (like CON or NUL),
 or contains characters that can't be used in a file name.</value>
+  </data>
+  <data name="Autosave_Failed" xml:space="preserve">
+    <value>The game couldn't be saved automatically:
+{0}
+You can still save it from the pause menu.</value>
+    <comment>{0} = error details</comment>
+  </data>
+  <data name="LoadGame_Autosave" xml:space="preserve">
+    <value>Autosave: {0}, day {1}</value>
+    <comment>How the automatic save shows in the list of saved games. {0} = map name, {1} = day</comment>
+  </data>
+  <data name="SaveGame_ReservedName" xml:space="preserve">
+    <value>"{0}" is kept for the automatic save.
+Choose another name.</value>
+    <comment>{0} = the automatic save's file name, "Autosave"</comment>
   </data>
   <data name="Error_SaveGame" xml:space="preserve">
     <value>Could not save the game:
@@ -684,6 +714,10 @@ or contains characters that can't be used in a file name.</value>
     <value>Day {0}</value>
     <comment>{0} = turn number</comment>
   </data>
+  <data name="Hud_TakeBack" xml:space="preserve">
+    <value>Take back last move (Ctrl+Z)</value>
+    <comment>Button in the bottom bar of the battle screen that undoes the player's last move, with its keyboard shortcut</comment>
+  </data>
   <data name="Hud_TeamPlayerMoney" xml:space="preserve">
     <value>Player {0} ({1}): {2}</value>
     <comment>{0} = player number, {1} = team name (Team_*), {2} = amount of money (the currency symbol is added by the game)</comment>
@@ -735,6 +769,14 @@ or contains characters that can't be used in a file name.</value>
   </data>
   <data name="Action_EndTurn" xml:space="preserve">
     <value>End turn</value>
+  </data>
+  <data name="Action_EndTurnOneReady" xml:space="preserve">
+    <value>End turn (1 unit ready)</value>
+    <comment>Menu entry "End turn" when one of the player's units hasn't moved yet (#152).</comment>
+  </data>
+  <data name="Action_EndTurnReady" xml:space="preserve">
+    <value>End turn ({0} units ready)</value>
+    <comment>Menu entry "End turn" when several of the player's units haven't moved yet (#152). {0} = how many, 2 or more.</comment>
   </data>
   <data name="GameOver_Win" xml:space="preserve">
     <value>Player {0} wins on day {1}!</value>

@@ -266,7 +266,7 @@ namespace TBS.Core.Players
 			// when they block the way; but the unit itself stops before the first one, as a
 			// player's unit must (#136).
 			return new AStar(_battlefield, _unit)
-				.FindPath(_unit.Position, destination, 0, true, true)
+				.FindPath(_unit.Position, destination, rules: new PathRules { ThroughEnemies = true })
 				?.TakeWhile(n => !n.Occupied)
 				.LastOrDefault(n => n.DistanceTraveled <= _unit.MoveBudget
 					&& n.Position != destination && CanStopOn(n.Position))

@@ -244,13 +244,45 @@ namespace TBS.Tests.Core.Saves
 		}
 
 		[TestMethod]
-		public void Loading_AVersion1File_AllowsEveryUnit()
+		public void Loading_AVersion1File_AllowsEveryUnit_WithoutFog()
 		{
 			var json = JsonNode.Parse(SavedGameJson.Write(SmallSave())).AsObject();
 			json["version"] = 1;
 			Assert.IsTrue(json.Remove("allowedUnits"), "version 1 didn't have it");
+			Assert.IsTrue(json.Remove("fog"), "nor this");
 
-			Assert.IsTrue(Load(json.ToJsonString()).Catalog.AllowsEverything);
+			var loaded = Load(json.ToJsonString());
+
+			Assert.IsTrue(loaded.Catalog.AllowsEverything);
+			Assert.IsFalse(loaded.IsFoggy);
+		}
+
+		[TestMethod]
+		public void Loading_AVersion2File_IsWithoutFog()
+		{
+			var json = JsonNode.Parse(SavedGameJson.Write(SmallSave() with { Fog = true })).AsObject();
+			json["version"] = 2;
+			Assert.IsTrue(json.Remove("fog"), "version 2 didn't have it");
+
+			Assert.IsFalse(Load(json.ToJsonString()).IsFoggy);
+		}
+
+		[TestMethod]
+		[DataRow(true)]
+		[DataRow(false)]
+		public void SavingAndLoading_KeepsWhetherThereIsFog(bool fog)
+		{
+			var red = new Player(1, 1);
+			var board = new Board(5, 5, red, new Player(2, 2));
+			board.AddUnit("Infantry", red, 1, 1);
+			var session = new GameSession(board.Players, board.Terrains, board.Buildings, board.Units, board.Catalog) { IsFoggy = fog };
+
+			var json = Save(session);
+
+			StringAssert.Contains(json, $"\"fog\": {(fog ? "true" : "false")}");
+			var loaded = Load(json);
+			Assert.AreEqual(fog, loaded.IsFoggy);
+			Assert.AreEqual(GameDescription.Of(session), GameDescription.Of(loaded));
 		}
 
 		private static IEnumerable<object[]> InvalidSaves()

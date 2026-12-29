@@ -26,7 +26,7 @@ dotnet run --project UI/TBS.UI.csproj
 ```
 The release build puts the game in `UI/bin/Release/net11.0-windows/`; you can also start it from there with `TBS.UI.exe`.
 
-The game keeps your options in `%LOCALAPPDATA%\TBS\settings.xml`. To uninstall, delete the folder you built the game in and the `%LOCALAPPDATA%\TBS` folder.
+The game keeps your options in `%LOCALAPPDATA%\TBS\settings.xml`, and your saved games in its `Saves` folder, including `Autosave.json`, which it writes at the start of each of your turns. To uninstall, delete the folder you built the game in and the `%LOCALAPPDATA%\TBS` folder.
 
 ## Log files
 The game writes one log file a day to `%LOCALAPPDATA%\TBS\logs` (such as `tbs-20261214.log`) and keeps the last 7. If the game crashes, it says so and points to this folder; attach the day's file to a bug report.
@@ -72,8 +72,9 @@ Coverage shows which lines the tests run, not whether a test would notice a mist
 * The **Mutation testing** workflow runs it on `TBS.AI` and `TBS.Core` every Saturday at 3am Pacific. To run it by hand, use **Run workflow** on its page in GitHub's Actions tab. A low score fails nothing.
 * Each run's summary gives the score and the changes no test noticed. The full HTML report is in the run's artifacts.
 * `TBS.UI` is left out, because its screens have no tests.
+* Two kinds of tests are left out (`test-case-filter` in `Tests/stryker-config.json`): `PlayerAIPerformanceTests`, which measure speed, and `WholeGameTests`, which play whole games. The whole games run most of the rules, so Stryker picked them for most changes and `TBS.Core` no longer finished within the workflow's 60 minutes (#159). A change that only a whole game would notice is reported as survived: a sign that the rule lacks a focused test.
 
-To run it locally (about 2 minutes for `TBS.AI` and 15 for `TBS.Core` on CI; Stryker also needs the .NET 10 runtime):
+To run it locally (about 3 minutes for `TBS.AI` and 25 for `TBS.Core` on CI; Stryker also needs the .NET 10 runtime):
 ```
 dotnet tool restore
 cd Tests
