@@ -6,255 +6,255 @@ using TBS.UI.Input;
 
 namespace TBS.UI.ScreenManagement
 {
-    /// <summary>
-    /// Helper for reading input from keyboard, gamepad, and touch input. This class 
-    /// tracks both the current and previous state of the input devices, and implements 
-    /// query methods for high level input actions such as "move up through the menu"
-    /// or "pause the game".
-    /// </summary>
-    internal class InputState
-    {
-        #region Fields
+	/// <summary>
+	/// Helper for reading input from keyboard, gamepad, and touch input. This class 
+	/// tracks both the current and previous state of the input devices, and implements 
+	/// query methods for high level input actions such as "move up through the menu"
+	/// or "pause the game".
+	/// </summary>
+	internal class InputState
+	{
+		#region Fields
 
-        public const int MaxInputs = 4;
+		public const int MaxInputs = 4;
 
-        public readonly KeyboardState[] CurrentKeyboardStates;
-        public readonly GamePadState[] CurrentGamePadStates;
+		public readonly KeyboardState[] CurrentKeyboardStates;
+		public readonly GamePadState[] CurrentGamePadStates;
 
-        public readonly KeyboardState[] LastKeyboardStates;
-        public readonly GamePadState[] LastGamePadStates;
+		public readonly KeyboardState[] LastKeyboardStates;
+		public readonly GamePadState[] LastGamePadStates;
 
-        public readonly bool[] GamePadWasConnected;
+		public readonly bool[] GamePadWasConnected;
 
-        public TouchCollection TouchState;
+		public TouchCollection TouchState;
 
-        public readonly List<GestureSample> Gestures = new List<GestureSample>();
+		public readonly List<GestureSample> Gestures = new List<GestureSample>();
 
-        #endregion
+		#endregion
 
-        #region Initialization
-
-
-        /// <summary>
-        /// Constructs a new input state.
-        /// </summary>
-        private readonly IInputDevices _devices;
-
-        /// <summary>
-        /// Constructs a new input state that reads the real input devices.
-        /// </summary>
-        public InputState()
-            : this(MonoGameInputDevices.Instance)
-        {
-        }
-
-        /// <summary>
-        /// Constructs a new input state that reads the given input devices.
-        /// </summary>
-        internal InputState(IInputDevices devices)
-        {
-            _devices = devices;
-            CurrentKeyboardStates = new KeyboardState[MaxInputs];
-            CurrentGamePadStates = new GamePadState[MaxInputs];
-
-            LastKeyboardStates = new KeyboardState[MaxInputs];
-            LastGamePadStates = new GamePadState[MaxInputs];
-
-            GamePadWasConnected = new bool[MaxInputs];
-        }
+		#region Initialization
 
 
-        #endregion
+		/// <summary>
+		/// Constructs a new input state.
+		/// </summary>
+		private readonly IInputDevices _devices;
 
-        #region Public Methods
+		/// <summary>
+		/// Constructs a new input state that reads the real input devices.
+		/// </summary>
+		public InputState()
+			: this(MonoGameInputDevices.Instance)
+		{
+		}
 
+		/// <summary>
+		/// Constructs a new input state that reads the given input devices.
+		/// </summary>
+		internal InputState(IInputDevices devices)
+		{
+			_devices = devices;
+			CurrentKeyboardStates = new KeyboardState[MaxInputs];
+			CurrentGamePadStates = new GamePadState[MaxInputs];
 
-        /// <summary>
-        /// Reads the latest state of the keyboard and gamepad.
-        /// </summary>
-        public void Update()
-        {
-            for (int i = 0; i < MaxInputs; i++)
-            {
-                LastKeyboardStates[i] = CurrentKeyboardStates[i];
-                LastGamePadStates[i] = CurrentGamePadStates[i];
+			LastKeyboardStates = new KeyboardState[MaxInputs];
+			LastGamePadStates = new GamePadState[MaxInputs];
 
-                CurrentKeyboardStates[i] = _devices.GetKeyboardState();
-                CurrentGamePadStates[i] = _devices.GetGamePadState((PlayerIndex)i);
-
-                // Keep track of whether a gamepad has ever been
-                // connected, so we can detect if it is unplugged.
-                if (CurrentGamePadStates[i].IsConnected)
-                {
-                    GamePadWasConnected[i] = true;
-                }
-            }
-
-            TouchState = _devices.GetTouchState();
-
-            Gestures.Clear();
-            Gestures.AddRange(_devices.ReadGestures());
-        }
+			GamePadWasConnected = new bool[MaxInputs];
+		}
 
 
-        /// <summary>
-        /// Helper for checking if a key was newly pressed during this update. The
-        /// controllingPlayer parameter specifies which player to read input for.
-        /// If this is null, it will accept input from any player. When a keypress
-        /// is detected, the output playerIndex reports which player pressed it.
-        /// </summary>
-        public bool IsNewKeyPress(Keys key, PlayerIndex? controllingPlayer,
-                                            out PlayerIndex playerIndex)
-        {
-            if (controllingPlayer.HasValue)
-            {
-                // Read input from the specified player.
-                playerIndex = controllingPlayer.Value;
+		#endregion
 
-                var i = (int)playerIndex;
-
-                return (CurrentKeyboardStates[i].IsKeyDown(key) &&
-                        LastKeyboardStates[i].IsKeyUp(key));
-            }
-
-            // Accept input from any player.
-            return (IsNewKeyPress(key, PlayerIndex.One, out playerIndex) ||
-                    IsNewKeyPress(key, PlayerIndex.Two, out playerIndex) ||
-                    IsNewKeyPress(key, PlayerIndex.Three, out playerIndex) ||
-                    IsNewKeyPress(key, PlayerIndex.Four, out playerIndex));
-        }
+		#region Public Methods
 
 
-        /// <summary>
-        /// Helper for checking if a button was newly pressed during this update.
-        /// The controllingPlayer parameter specifies which player to read input for.
-        /// If this is null, it will accept input from any player. When a button press
-        /// is detected, the output playerIndex reports which player pressed it.
-        /// </summary>
-        public bool IsNewButtonPress(Buttons button, PlayerIndex? controllingPlayer,
-                                                     out PlayerIndex playerIndex)
-        {
-            if (controllingPlayer.HasValue)
-            {
-                // Read input from the specified player.
-                playerIndex = controllingPlayer.Value;
+		/// <summary>
+		/// Reads the latest state of the keyboard and gamepad.
+		/// </summary>
+		public void Update()
+		{
+			for (int i = 0; i < MaxInputs; i++)
+			{
+				LastKeyboardStates[i] = CurrentKeyboardStates[i];
+				LastGamePadStates[i] = CurrentGamePadStates[i];
 
-                var i = (int)playerIndex;
+				CurrentKeyboardStates[i] = _devices.GetKeyboardState();
+				CurrentGamePadStates[i] = _devices.GetGamePadState((PlayerIndex)i);
 
-                return (CurrentGamePadStates[i].IsButtonDown(button) &&
-                        LastGamePadStates[i].IsButtonUp(button));
-            }
-            
-            // Accept input from any player.
-            return (IsNewButtonPress(button, PlayerIndex.One, out playerIndex) ||
-                    IsNewButtonPress(button, PlayerIndex.Two, out playerIndex) ||
-                    IsNewButtonPress(button, PlayerIndex.Three, out playerIndex) ||
-                    IsNewButtonPress(button, PlayerIndex.Four, out playerIndex));
-        }
+				// Keep track of whether a gamepad has ever been
+				// connected, so we can detect if it is unplugged.
+				if (CurrentGamePadStates[i].IsConnected)
+				{
+					GamePadWasConnected[i] = true;
+				}
+			}
 
+			TouchState = _devices.GetTouchState();
 
-        /// <summary>
-        /// Checks for a "menu select" input action.
-        /// The controllingPlayer parameter specifies which player to read input for.
-        /// If this is null, it will accept input from any player. When the action
-        /// is detected, the output playerIndex reports which player pressed it.
-        /// </summary>
-        public bool IsMenuSelect(PlayerIndex? controllingPlayer,
-                                 out PlayerIndex playerIndex)
-        {
-            return IsNewKeyPress(Keys.Space, controllingPlayer, out playerIndex) ||
-                   IsNewKeyPress(Keys.Enter, controllingPlayer, out playerIndex) ||
-                   IsNewButtonPress(Buttons.A, controllingPlayer, out playerIndex) ||
-                   IsNewButtonPress(Buttons.Start, controllingPlayer, out playerIndex);
-        }
+			Gestures.Clear();
+			Gestures.AddRange(_devices.ReadGestures());
+		}
 
 
-        /// <summary>
-        /// Checks for a "menu cancel" input action.
-        /// The controllingPlayer parameter specifies which player to read input for.
-        /// If this is null, it will accept input from any player. When the action
-        /// is detected, the output playerIndex reports which player pressed it.
-        /// </summary>
-        public bool IsMenuCancel(PlayerIndex? controllingPlayer,
-                                 out PlayerIndex playerIndex)
-        {
-            return IsNewKeyPress(Keys.Escape, controllingPlayer, out playerIndex) ||
-                   IsNewButtonPress(Buttons.B, controllingPlayer, out playerIndex) ||
-                   IsNewButtonPress(Buttons.Back, controllingPlayer, out playerIndex);
-        }
+		/// <summary>
+		/// Helper for checking if a key was newly pressed during this update. The
+		/// controllingPlayer parameter specifies which player to read input for.
+		/// If this is null, it will accept input from any player. When a keypress
+		/// is detected, the output playerIndex reports which player pressed it.
+		/// </summary>
+		public bool IsNewKeyPress(Keys key, PlayerIndex? controllingPlayer,
+			out PlayerIndex playerIndex)
+		{
+			if (controllingPlayer.HasValue)
+			{
+				// Read input from the specified player.
+				playerIndex = controllingPlayer.Value;
+
+				var i = (int)playerIndex;
+
+				return (CurrentKeyboardStates[i].IsKeyDown(key) &&
+					LastKeyboardStates[i].IsKeyUp(key));
+			}
+
+			// Accept input from any player.
+			return (IsNewKeyPress(key, PlayerIndex.One, out playerIndex) ||
+				IsNewKeyPress(key, PlayerIndex.Two, out playerIndex) ||
+				IsNewKeyPress(key, PlayerIndex.Three, out playerIndex) ||
+				IsNewKeyPress(key, PlayerIndex.Four, out playerIndex));
+		}
 
 
-        /// <summary>
-        /// Checks for a "menu up" input action.
-        /// The controllingPlayer parameter specifies which player to read
-        /// input for. If this is null, it will accept input from any player.
-        /// </summary>
-        public bool IsMenuUp(PlayerIndex? controllingPlayer)
-        {
-            PlayerIndex playerIndex;
+		/// <summary>
+		/// Helper for checking if a button was newly pressed during this update.
+		/// The controllingPlayer parameter specifies which player to read input for.
+		/// If this is null, it will accept input from any player. When a button press
+		/// is detected, the output playerIndex reports which player pressed it.
+		/// </summary>
+		public bool IsNewButtonPress(Buttons button, PlayerIndex? controllingPlayer,
+			out PlayerIndex playerIndex)
+		{
+			if (controllingPlayer.HasValue)
+			{
+				// Read input from the specified player.
+				playerIndex = controllingPlayer.Value;
 
-            return IsNewKeyPress(Keys.Up, controllingPlayer, out playerIndex) ||
-                   IsNewButtonPress(Buttons.DPadUp, controllingPlayer, out playerIndex) ||
-                   IsNewButtonPress(Buttons.LeftThumbstickUp, controllingPlayer, out playerIndex);
-        }
+				var i = (int)playerIndex;
 
+				return (CurrentGamePadStates[i].IsButtonDown(button) &&
+					LastGamePadStates[i].IsButtonUp(button));
+			}
 
-        /// <summary>
-        /// Checks for a "menu down" input action.
-        /// The controllingPlayer parameter specifies which player to read
-        /// input for. If this is null, it will accept input from any player.
-        /// </summary>
-        public bool IsMenuDown(PlayerIndex? controllingPlayer)
-        {
-            PlayerIndex playerIndex;
-
-            return IsNewKeyPress(Keys.Down, controllingPlayer, out playerIndex) ||
-                   IsNewButtonPress(Buttons.DPadDown, controllingPlayer, out playerIndex) ||
-                   IsNewButtonPress(Buttons.LeftThumbstickDown, controllingPlayer, out playerIndex);
-        }
+			// Accept input from any player.
+			return (IsNewButtonPress(button, PlayerIndex.One, out playerIndex) ||
+				IsNewButtonPress(button, PlayerIndex.Two, out playerIndex) ||
+				IsNewButtonPress(button, PlayerIndex.Three, out playerIndex) ||
+				IsNewButtonPress(button, PlayerIndex.Four, out playerIndex));
+		}
 
 
-        /// <summary>
-        /// Checks for a "menu left" input action, used to lower a menu entry's value.
-        /// </summary>
-        public bool IsMenuLeft(PlayerIndex? controllingPlayer)
-        {
-            PlayerIndex playerIndex;
-
-            return IsNewKeyPress(Keys.Left, controllingPlayer, out playerIndex) ||
-                   IsNewButtonPress(Buttons.DPadLeft, controllingPlayer, out playerIndex) ||
-                   IsNewButtonPress(Buttons.LeftThumbstickLeft, controllingPlayer, out playerIndex);
-        }
-
-
-        /// <summary>
-        /// Checks for a "menu right" input action, used to raise a menu entry's value.
-        /// </summary>
-        public bool IsMenuRight(PlayerIndex? controllingPlayer)
-        {
-            PlayerIndex playerIndex;
-
-            return IsNewKeyPress(Keys.Right, controllingPlayer, out playerIndex) ||
-                   IsNewButtonPress(Buttons.DPadRight, controllingPlayer, out playerIndex) ||
-                   IsNewButtonPress(Buttons.LeftThumbstickRight, controllingPlayer, out playerIndex);
-        }
+		/// <summary>
+		/// Checks for a "menu select" input action.
+		/// The controllingPlayer parameter specifies which player to read input for.
+		/// If this is null, it will accept input from any player. When the action
+		/// is detected, the output playerIndex reports which player pressed it.
+		/// </summary>
+		public bool IsMenuSelect(PlayerIndex? controllingPlayer,
+			out PlayerIndex playerIndex)
+		{
+			return IsNewKeyPress(Keys.Space, controllingPlayer, out playerIndex) ||
+				IsNewKeyPress(Keys.Enter, controllingPlayer, out playerIndex) ||
+				IsNewButtonPress(Buttons.A, controllingPlayer, out playerIndex) ||
+				IsNewButtonPress(Buttons.Start, controllingPlayer, out playerIndex);
+		}
 
 
-        /// <summary>
-        /// Checks for a "pause the game" input action.
-        /// The controllingPlayer parameter specifies which player to read
-        /// input for. If this is null, it will accept input from any player.
-        /// </summary>
-        public bool IsPauseGame(PlayerIndex? controllingPlayer)
-        {
-            PlayerIndex playerIndex;
+		/// <summary>
+		/// Checks for a "menu cancel" input action.
+		/// The controllingPlayer parameter specifies which player to read input for.
+		/// If this is null, it will accept input from any player. When the action
+		/// is detected, the output playerIndex reports which player pressed it.
+		/// </summary>
+		public bool IsMenuCancel(PlayerIndex? controllingPlayer,
+			out PlayerIndex playerIndex)
+		{
+			return IsNewKeyPress(Keys.Escape, controllingPlayer, out playerIndex) ||
+				IsNewButtonPress(Buttons.B, controllingPlayer, out playerIndex) ||
+				IsNewButtonPress(Buttons.Back, controllingPlayer, out playerIndex);
+		}
 
-            return IsNewKeyPress(Keys.Escape, controllingPlayer, out playerIndex) ||
-                   IsNewButtonPress(Buttons.Back, controllingPlayer, out playerIndex) ||
-                   IsNewButtonPress(Buttons.Start, controllingPlayer, out playerIndex);
-        }
+
+		/// <summary>
+		/// Checks for a "menu up" input action.
+		/// The controllingPlayer parameter specifies which player to read
+		/// input for. If this is null, it will accept input from any player.
+		/// </summary>
+		public bool IsMenuUp(PlayerIndex? controllingPlayer)
+		{
+			PlayerIndex playerIndex;
+
+			return IsNewKeyPress(Keys.Up, controllingPlayer, out playerIndex) ||
+				IsNewButtonPress(Buttons.DPadUp, controllingPlayer, out playerIndex) ||
+				IsNewButtonPress(Buttons.LeftThumbstickUp, controllingPlayer, out playerIndex);
+		}
 
 
-        #endregion
-    }
+		/// <summary>
+		/// Checks for a "menu down" input action.
+		/// The controllingPlayer parameter specifies which player to read
+		/// input for. If this is null, it will accept input from any player.
+		/// </summary>
+		public bool IsMenuDown(PlayerIndex? controllingPlayer)
+		{
+			PlayerIndex playerIndex;
+
+			return IsNewKeyPress(Keys.Down, controllingPlayer, out playerIndex) ||
+				IsNewButtonPress(Buttons.DPadDown, controllingPlayer, out playerIndex) ||
+				IsNewButtonPress(Buttons.LeftThumbstickDown, controllingPlayer, out playerIndex);
+		}
+
+
+		/// <summary>
+		/// Checks for a "menu left" input action, used to lower a menu entry's value.
+		/// </summary>
+		public bool IsMenuLeft(PlayerIndex? controllingPlayer)
+		{
+			PlayerIndex playerIndex;
+
+			return IsNewKeyPress(Keys.Left, controllingPlayer, out playerIndex) ||
+				IsNewButtonPress(Buttons.DPadLeft, controllingPlayer, out playerIndex) ||
+				IsNewButtonPress(Buttons.LeftThumbstickLeft, controllingPlayer, out playerIndex);
+		}
+
+
+		/// <summary>
+		/// Checks for a "menu right" input action, used to raise a menu entry's value.
+		/// </summary>
+		public bool IsMenuRight(PlayerIndex? controllingPlayer)
+		{
+			PlayerIndex playerIndex;
+
+			return IsNewKeyPress(Keys.Right, controllingPlayer, out playerIndex) ||
+				IsNewButtonPress(Buttons.DPadRight, controllingPlayer, out playerIndex) ||
+				IsNewButtonPress(Buttons.LeftThumbstickRight, controllingPlayer, out playerIndex);
+		}
+
+
+		/// <summary>
+		/// Checks for a "pause the game" input action.
+		/// The controllingPlayer parameter specifies which player to read
+		/// input for. If this is null, it will accept input from any player.
+		/// </summary>
+		public bool IsPauseGame(PlayerIndex? controllingPlayer)
+		{
+			PlayerIndex playerIndex;
+
+			return IsNewKeyPress(Keys.Escape, controllingPlayer, out playerIndex) ||
+				IsNewButtonPress(Buttons.Back, controllingPlayer, out playerIndex) ||
+				IsNewButtonPress(Buttons.Start, controllingPlayer, out playerIndex);
+		}
+
+
+		#endregion
+	}
 }

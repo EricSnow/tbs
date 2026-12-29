@@ -33,7 +33,7 @@ namespace TBS.UI.Screens
 		private const int CameraSpeed = 5;
 
 		private readonly ILoggerFactory _logging;
-		private readonly string[] _unitTypes;
+		private readonly EditorItems _items;
 
 		/// <summary>The name the map was opened or last saved under: its file name until a renamed map is saved.</summary>
 		private string _mapName;
@@ -66,10 +66,10 @@ namespace TBS.UI.Screens
 
 			_units = UnitCatalog.Load();
 			_tools = new EditorTools(_units);
-			_unitTypes = _units.Types.OrderBy(k => k, StringComparer.Ordinal).ToArray();
 
 			_mapName = mapName;
 			_terrains = GameData.CreateTerrains();
+			_items = new EditorItems(_terrains, _units.Types);
 			_map = new MapStore(logging.CreateLogger<MapStore>()).Load(mapName, _terrains, _units, CreatePlayer);
 			_document = MapDocument.FromMap(_map, _terrains);
 			_document.UseFileNameAsTitle(mapName);
@@ -151,59 +151,11 @@ namespace TBS.UI.Screens
 
 		private static string[] TabLabels => new[] { Strings.Editor_TabTerrain, Strings.Editor_TabBuildings, Strings.Editor_TabUnits, Strings.Editor_TabErase };
 
-		private int ItemCount(EditorTool tool)
-		{
-			switch (tool)
-			{
-				case EditorTool.Terrain: return _terrains.Length;
-				case EditorTool.Building: return GameData.BuildingTypes.Length;
-				case EditorTool.Unit: return _unitTypes.Length;
-				default: return 0;
-			}
-		}
-
-		private int SelectedItem
-		{
-			get
-			{
-				switch (_tools.Tool)
-				{
-					case EditorTool.Terrain: return _tools.Terrain;
-					case EditorTool.Building: return (int)_tools.Building;
-					case EditorTool.Unit: return Array.IndexOf(_unitTypes, _tools.Unit);
-					default: return -1;
-				}
-			}
-		}
-
-		private void SelectItem(int index)
-		{
-			switch (_tools.Tool)
-			{
-				case EditorTool.Terrain: _tools.Terrain = index; break;
-				case EditorTool.Building: _tools.Building = GameData.BuildingTypes[index]; break;
-				case EditorTool.Unit: _tools.Unit = _unitTypes[index]; break;
-			}
-		}
-
-		private string ItemName(int index)
-		{
-			switch (_tools.Tool)
-			{
-				case EditorTool.Terrain: return DisplayNames.Terrain(_terrains[index].Type);
-				case EditorTool.Building: return DisplayNames.Building(GameData.BuildingTypes[index]);
-				case EditorTool.Unit: return DisplayNames.Unit(_unitTypes[index]);
-				default: return string.Empty;
-			}
-		}
-
 		private string OwnerText
 		{
 			get
 			{
-				var owner = Math.Min(_tools.Owner, _document.PlayerCount);
-				if (_tools.Tool == EditorTool.Unit)
-					owner = Math.Max(1, owner);
+				var owner = _tools.OwnerFor(_document.PlayerCount);
 				return string.Format(Strings.Editor_Owner, owner == 0 ? Strings.Editor_Neutral : string.Format(Strings.Editor_Player, owner));
 			}
 		}
@@ -214,15 +166,14 @@ namespace TBS.UI.Screens
 		private void Layout()
 		{
 			var window = ScreenManager.GraphicsDevice.Viewport.Bounds;
-			var mostItems = Enum.GetValues(typeof(EditorTool)).Cast<EditorTool>().Max(ItemCount);
 			_palette = EditorPalette.Layout(
 				window,
 				TabLabels.Select(t => _font.MeasureString(t).X).ToArray(),
 				_font.MeasureString(string.Format(Strings.Editor_Owner, Strings.Editor_Neutral)).X,
 				_font.MeasureString(string.Format(Strings.Editor_Life, MapDocument.MaxLife)).X,
 				_font.LineSpacing + 4,
-				ItemCount(_tools.Tool),
-				mostItems);
+				_items.Count(_tools.Tool),
+				_items.MostItems);
 			_view.Fit(_palette.MapArea(window));
 		}
 
@@ -283,16 +234,14 @@ namespace TBS.UI.Screens
 					_tools.Tool = (EditorTool)index;
 					break;
 				case PaletteHit.Item:
-					SelectItem(index);
+					_items.Select(_tools, index);
 					break;
 				case PaletteHit.Owner:
 					_tools.NextOwner(_document.PlayerCount);
 					break;
 				case PaletteHit.Life when _tools.Tool == EditorTool.Unit:
-					// Left lowers, right raises; both wrap around.
-					_tools.Life = right
-						? (_tools.Life >= MapDocument.MaxLife ? MapDocument.MinLife : _tools.Life + 1)
-						: (_tools.Life <= MapDocument.MinLife ? MapDocument.MaxLife : _tools.Life - 1);
+					// Left lowers, right raises.
+					_tools.StepLife(right ? 1 : -1);
 					break;
 			}
 		}
@@ -330,24 +279,21 @@ namespace TBS.UI.Screens
 		/// </summary>
 		internal void Save(PlayerIndex playerIndex)
 		{
-			var problems = MapChecks.Check(_document, _terrains);
-			var errors = problems.Where(p => p.Severity == MapProblemSeverity.Error).Select(p => p.Message).ToList();
-			if (errors.Count > 0)
+			var (outcome, message) = EditorSaving.Check(MapChecks.Check(_document, _terrains));
+			switch (outcome)
 			{
-				ScreenManager.AddScreen(new MessageBoxScreen(Strings.Editor_CannotSave + "\n" + string.Join("\n", errors), false), playerIndex);
-				return;
+				case EditorSaveOutcome.Blocked:
+					ScreenManager.AddScreen(new MessageBoxScreen(message, false), playerIndex);
+					break;
+				case EditorSaveOutcome.Confirm:
+					var confirm = new MessageBoxScreen(message);
+					confirm.Accepted += (sender, e) => WriteMap(e.PlayerIndex);
+					ScreenManager.AddScreen(confirm, playerIndex);
+					break;
+				default:
+					WriteMap(playerIndex);
+					break;
 			}
-
-			var warnings = problems.Where(p => p.Severity == MapProblemSeverity.Warning).Select(p => p.Message).ToList();
-			if (warnings.Count == 0)
-			{
-				WriteMap(playerIndex);
-				return;
-			}
-
-			var confirm = new MessageBoxScreen(string.Join("\n", warnings) + "\n" + Strings.Editor_SaveAnyway);
-			confirm.Accepted += (sender, e) => WriteMap(e.PlayerIndex);
-			ScreenManager.AddScreen(confirm, playerIndex);
 		}
 
 		private void WriteMap(PlayerIndex playerIndex)
@@ -472,13 +418,13 @@ namespace TBS.UI.Screens
 			// The hovered item's name, or what the hovered carrier holds (#48), otherwise
 			// the map's name (with * when there are unsaved changes)
 			var caption = hit == PaletteHit.Item
-				? ItemName(hitIndex)
+				? _items.Name(_tools.Tool, hitIndex)
 				: (hit == PaletteHit.None && _cursorTile.HasValue ? CargoCaption.For(_document, _cursorTile.Value) : null)
 					?? _document.Name + (_document.HasUnsavedChanges ? " *" : string.Empty);
 			var lastTab = _palette.Tabs[_palette.Tabs.Length - 1];
 			Text(spriteBatch, caption, new Vector2(lastTab.Right + 3 * EditorPalette.Gap, lastTab.Y + 2), 0.9f);
 
-			var selected = SelectedItem;
+			var selected = _items.SelectedIndex(_tools);
 			for (var i = 0; i < _palette.Items.Length; ++i)
 			{
 				var cell = _palette.Items[i];
@@ -489,7 +435,7 @@ namespace TBS.UI.Screens
 
 		private void DrawItemIcon(SpriteBatch spriteBatch, int index, Rectangle cell)
 		{
-			var owner = Math.Min(_tools.Owner, _document.PlayerCount);
+			var owner = _tools.OwnerFor(_document.PlayerCount);
 			switch (_tools.Tool)
 			{
 				case EditorTool.Terrain:
@@ -511,8 +457,8 @@ namespace TBS.UI.Screens
 				}
 				case EditorTool.Unit:
 				{
-					var sprite = _texturesUnitsPreview[_unitTypes[index]];
-					sprite.Draw(spriteBatch, 0.87f, BottomCentre(cell, sprite), _document.PlayerColours[Math.Max(1, owner) - 1] - 1);
+					var sprite = _texturesUnitsPreview[_items.UnitTypes[index]];
+					sprite.Draw(spriteBatch, 0.87f, BottomCentre(cell, sprite), _document.PlayerColours[owner - 1] - 1);
 					break;
 				}
 			}

@@ -100,6 +100,47 @@ namespace TBS.Tests.Core
 		}
 
 		[TestMethod]
+		public void ReadyUnits_AreTheCurrentPlayersUnitsThatHaventMoved_InTheOrderOfUnits()
+		{
+			var first = _board.AddUnit("Infantry", _red, 0, 0);
+			var moved = _board.AddUnit("Infantry", _red, 1, 0);
+			_board.AddUnit("Infantry", _blue, 8, 8);
+			var last = _board.AddUnit("Tank", _red, 2, 0);
+			var session = _board.Session();
+			moved.Moved = true;
+
+			CollectionAssert.AreEqual(new[] { first, last }, session.ReadyUnits.ToList());
+
+			first.Moved = true;
+			last.Moved = true;
+			Assert.AreEqual(0, session.ReadyUnits.Count);
+		}
+
+		[TestMethod]
+		public void ReadyUnits_AreNoneOnceTheGameIsOver()
+		{
+			_board.AddUnit("Infantry", _red, 0, 0);
+			var session = _board.Session();
+
+			Assert.IsTrue(session.CheckForGameOver(), "blue has no units and no buildings");
+
+			Assert.AreEqual(0, session.ReadyUnits.Count);
+		}
+
+		[TestMethod]
+		public void ReadyUnits_AreNoneDuringAnAIsTurn()
+		{
+			var ai = new PlayerAI(1, 1);
+			var board = new Board(9, 9, ai, _blue);
+			board.AddUnit("Infantry", ai, 0, 0);
+			board.AddUnit("Infantry", _blue, 8, 8);
+			var session = board.Session();
+
+			Assert.IsTrue(session.IsAITurn);
+			Assert.AreEqual(0, session.ReadyUnits.Count);
+		}
+
+		[TestMethod]
 		public void CanSelect_NotWhileAnotherUnitWaitsForOrders()
 		{
 			var first = _board.AddUnit("Infantry", _red, 0, 0);

@@ -16,6 +16,7 @@ namespace TBS.Core.Saves
 	/// <param name="Units">The units, including those aboard a carrier: each player's, in the order they got them.</param>
 	/// <param name="UnitsOnMap">Indexes in <paramref name="Units"/> of those on the map, in the order the game goes through them.</param>
 	/// <param name="AllowedUnits">The only unit types that can be bought (#128), or null for all of them, as in version 1 files, which don't have it.</param>
+	/// <param name="Fog">Whether the game is played with fog of war (#185); false in version 1 and 2 files, which don't have it.</param>
 	internal sealed record SavedGame(
 		int Version,
 		string Map,
@@ -26,9 +27,10 @@ namespace TBS.Core.Saves
 		IReadOnlyList<SavedBuilding> Buildings,
 		IReadOnlyList<SavedUnit> Units,
 		IReadOnlyList<int> UnitsOnMap,
-		IReadOnlyList<string> AllowedUnits = null)
+		IReadOnlyList<string> AllowedUnits = null,
+		bool Fog = false)
 	{
 		/// <summary>The version of the format this version of the game writes. Raise it when the format changes.</summary>
-		internal const int CurrentVersion = 2;
+		internal const int CurrentVersion = 3;
 	}
 }

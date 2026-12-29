@@ -3,16 +3,22 @@ name: Wiki
 # The wiki is published from the wiki/ folder (#63), so its pages are reviewed
 # in pull requests like the code. Edits made on the wiki website are
 # overwritten the next time this runs: change wiki/ instead.
+# The list of update notes on the home page is built from the pages (#161);
+# pull requests build it too, and show it in the log, without publishing.
 on:
   push:
     branches: [ master ]
-    paths: [ 'wiki/**' ]
+    paths: [ 'wiki/**', '.github/scripts/build-wiki-home.ps1' ]
+  pull_request:
+    paths: [ 'wiki/**', '.github/scripts/build-wiki-home.ps1', '.github/workflows/wiki.yml' ]
   workflow_dispatch:
 
 permissions:
   contents: write
 
-concurrency: wiki
+concurrency:
+  # One publish at a time; a pull request only waits for its own runs.
+  group: wiki-${{ github.event_name == 'pull_request' && github.ref || 'publish' }}
 
 jobs:
   publish:
@@ -20,12 +26,36 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # The whole history: pages from the same day are listed by when they were added.
+          fetch-depth: 0
+
+      - name: Build the list of update notes
+        shell: pwsh
+        run: ./.github/scripts/build-wiki-home.ps1
 
       - name: Copy wiki/ to the wiki
+        if: github.event_name != 'pull_request'
         env:
           TOKEN: ${{ github.token }}
         run: |
-          git clone --depth 1 "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.wiki.git" wiki-repo
+          # GitHub is sometimes briefly unavailable (#160), and nothing runs this
+          # again until the next push that changes wiki/, so retry the network
+          # commands. A failed clone removes its folder, so it can simply rerun.
+          retry() {
+            for wait in 10 30 60 120; do
+              "$@" && return 0
+              echo "Failed; trying again in ${wait}s."
+              sleep "$wait"
+            done
+            "$@"
+          }
+          not_published() {
+            echo "::error title=Wiki not published::Cloning or pushing the wiki still failed after 5 attempts. Use Run workflow on the Wiki workflow's page to publish wiki/."
+            exit 1
+          }
+
+          retry git clone --depth 1 "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.wiki.git" wiki-repo || not_published
           rsync -a --delete --exclude .git wiki/ wiki-repo/
           cd wiki-repo
           git add -A
@@ -35,4 +65,4 @@ jobs:
           fi
           git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
             commit -m "Publish wiki/ from ${GITHUB_SHA::7}"
-          git push
+          retry git push || not_published

@@ -63,6 +63,27 @@ namespace TBS.Core.Editor
 			set => _life = MathHelper.Clamp(value, MapDocument.MinLife, MapDocument.MaxLife);
 		}
 
+		/// <summary>
+		/// Moves <see cref="Life"/> by <paramref name="step"/>, wrapping around from
+		/// 10 to 1 and from 1 to 10, as the palette's life button does.
+		/// </summary>
+		public void StepLife(int step)
+		{
+			const int count = MapDocument.MaxLife - MapDocument.MinLife + 1;
+			Life = ((Life - MapDocument.MinLife + step) % count + count) % count + MapDocument.MinLife;
+		}
+
+		/// <summary>
+		/// The owner a click with the current tool gives what it places on a map with
+		/// <paramref name="playerCount"/> players: <see cref="Owner"/>, but at most the
+		/// last player, and never neutral for units (they go to player 1).
+		/// </summary>
+		public int OwnerFor(int playerCount)
+		{
+			var owner = Math.Min(Owner, playerCount);
+			return Math.Max(Tool == EditorTool.Unit ? 1 : 0, owner);
+		}
+
 		/// <summary>Whether a stroke is in progress (the button is held).</summary>
 		public bool IsStroking => _stroke.Count > 0;
 
@@ -85,15 +106,14 @@ namespace TBS.Core.Editor
 		/// <returns>Whether the map changed.</returns>
 		public bool Apply(MapDocument document, Point tile)
 		{
-			var owner = Math.Min(Owner, document.PlayerCount);
 			switch (Tool)
 			{
 				case EditorTool.Terrain:
 					return document.PaintTerrain(tile, Terrain);
 				case EditorTool.Building:
-					return document.PlaceBuilding(tile, Building, Math.Max(0, owner));
+					return document.PlaceBuilding(tile, Building, OwnerFor(document.PlayerCount));
 				case EditorTool.Unit:
-					return PlaceOrLoadUnit(document, tile, Math.Max(1, owner));
+					return PlaceOrLoadUnit(document, tile, OwnerFor(document.PlayerCount));
 				default:
 					return document.Erase(tile);
 			}
