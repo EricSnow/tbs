@@ -52,7 +52,7 @@ namespace TBS.Core.Players
 		/// one on the same team. Everyone else is an enemy. Nobody (null, the owner of a
 		/// neutral building) is on no side.
 		/// </summary>
-		internal bool IsFriendOf(Player other) =>
+		public bool IsFriendOf(Player other) =>
 			other == this || other != null && Team != Team.None && other.Team == Team;
 
 		/// <summary>
@@ -89,6 +89,19 @@ namespace TBS.Core.Players
 				return;
 			Defeated = true;
 			DefeatReason = reason;
+		}
+
+		/// <summary>
+		/// Puts the player back as they were earlier in the turn (#224), with nothing to their
+		/// name: their buildings and units come back with their own Restore.
+		/// </summary>
+		internal void Restore(int money, bool defeated, string defeatReason)
+		{
+			Money = money;
+			Defeated = defeated;
+			DefeatReason = defeatReason;
+			Buildings.Clear();
+			Units.Clear();
 		}
 
 		internal void NextTurn()

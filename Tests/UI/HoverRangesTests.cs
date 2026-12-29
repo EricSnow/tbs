@@ -114,6 +114,19 @@ namespace TBS.Tests.UI
 		}
 
 		[TestMethod]
+		public void WithFog_AnEnemyThePlayerDoesntSee_ShowsNothing()
+		{
+			_board.AddUnit("Infantry", _red, 0, 0);
+			_board.AddUnit("Infantry", _blue, 8, 8);
+			var session = new GameSession(_board.Players, _board.Terrains, _board.Buildings, _board.Units, _board.Catalog) { IsFoggy = true };
+			var hover = new HoverRanges(session);
+
+			hover.Update(new Point(8, 8), true);
+
+			Assert.IsFalse(ShowsAnything(hover), "its ranges would give it away");
+		}
+
+		[TestMethod]
 		public void ShowsNothing_DuringAnAITurn()
 		{
 			var ai = new PlayerAI(2, 2);
