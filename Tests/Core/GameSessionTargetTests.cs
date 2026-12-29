@@ -43,9 +43,8 @@ namespace TBS.Tests.Core
 			var enemy = _board.AddUnit("Cruiser", _blue, 1, 0);
 			Assert.AreEqual(2, Select(gunboat).AvailableAttacks[0, 1], "a target while it has ammo");
 
-			gunboat.Attack(enemy, _board.Battlefield, false);
+			gunboat.Restore(gunboat.Life, 0, gunboat.Gas, gunboat.Moved, gunboat.Defending);
 
-			Assert.AreEqual(0, gunboat.Ammo);
 			AssertCantAttack(Select(gunboat), 1, 0);
 		}
 

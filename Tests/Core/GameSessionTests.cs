@@ -904,19 +904,14 @@ namespace TBS.Tests.Core
 			Assert.AreEqual(70, inPort.Life);
 		}
 
-		/// <summary>Fires one main weapon shot at a target that is whole again afterwards.</summary>
-		private static void FireOnce(Board board, Unit unit, Unit target)
-		{
-			var ammo = unit.Ammo;
-			unit.Attack(target, board.Battlefield, false);
-			target.Life = 100;
-			Assert.AreEqual(ammo - 1, unit.Ammo, "used a shot");
-		}
+		/// <summary>Leaves a unit with one main weapon shot used, as after an attack.</summary>
+		private static void UseAShot(Unit unit) =>
+			unit.Restore(unit.Life, unit.Ammo - 1, unit.Gas, unit.Moved, unit.Defending);
 
 		[TestMethod]
 		public void EndTurn_ResuppliesOnOwnBuildingsOnly_EvenAtFullLife()
 		{
-			var target = _board.AddUnit("Tank", _red, 4, 4);
+			_board.AddUnit("Tank", _red, 4, 4); // an enemy, so that the game goes on
 			var onOwn = _board.AddUnit("Tank", _blue, 4, 3);
 			var onEnemy = _board.AddUnit("Tank", _blue, 3, 4);
 			var onNeutral = _board.AddUnit("Tank", _blue, 5, 4);
@@ -926,7 +921,7 @@ namespace TBS.Tests.Core
 			_board.AddBuilding(BuildingType.City, null, 5, 4);
 			var session = _board.Session();
 			foreach (var tank in new[] { onOwn, onEnemy, onNeutral, outside })
-				FireOnce(_board, tank, target);
+				UseAShot(tank);
 
 			session.EndTurn();
 
@@ -941,10 +936,10 @@ namespace TBS.Tests.Core
 		public void EndTurn_ResuppliesOnlyThePlayerWhoseTurnStarts()
 		{
 			var tank = _board.AddUnit("Tank", _red, 0, 0);
-			var target = _board.AddUnit("Tank", _blue, 1, 0);
+			_board.AddUnit("Tank", _blue, 1, 0); // an enemy, so that the game goes on
 			_board.AddBuilding(BuildingType.City, _red, 0, 0);
 			var session = _board.Session();
-			FireOnce(_board, tank, target);
+			UseAShot(tank);
 
 			session.EndTurn();
 			Assert.AreEqual(5, tank.Ammo, "blue's turn");
@@ -959,13 +954,13 @@ namespace TBS.Tests.Core
 			var board = new Board(3, 1, _red, _blue);
 			board.Set(0, 0, "Sea").Set(1, 0, "Sea").Set(2, 0, "Sea");
 			var inCity = board.AddUnit("Submarine", _blue, 0, 0);
-			var target = board.AddUnit("Submarine", _red, 1, 0);
+			board.AddUnit("Submarine", _red, 1, 0); // an enemy, so that the game goes on
 			var inPort = board.AddUnit("Submarine", _blue, 2, 0);
 			board.AddBuilding(BuildingType.City, _blue, 0, 0);
 			board.AddBuilding(BuildingType.Port, _blue, 2, 0);
 			var session = board.Session();
-			FireOnce(board, inCity, target);
-			FireOnce(board, inPort, target);
+			UseAShot(inCity);
+			UseAShot(inPort);
 
 			session.EndTurn();
 
@@ -981,9 +976,9 @@ namespace TBS.Tests.Core
 			var diagonal = _board.AddUnit("Tank", _red, 2, 2);
 			var enemy = _board.AddUnit("Tank", _blue, 1, 3);
 			var session = _board.Session();
-			FireOnce(_board, nextTo, enemy);
-			FireOnce(_board, enemy, nextTo);
-			FireOnce(_board, diagonal, _board.Catalog.Create("Tank", _blue, new Point(3, 2)));
+			UseAShot(nextTo);
+			UseAShot(enemy);
+			UseAShot(diagonal);
 
 			session.EndTurn();
 			Assert.AreEqual(5, nextTo.Ammo, "blue's turn");
@@ -997,11 +992,11 @@ namespace TBS.Tests.Core
 		[TestMethod]
 		public void EndTurn_ACarrierResuppliesTheUnitsAboard_WhenItsPlayersTurnStarts()
 		{
-			var enemy = _board.AddUnit("Tank", _blue, 1, 0);
+			_board.AddUnit("Tank", _blue, 1, 0); // an enemy, so that the game goes on
 			var lander = _board.AddUnit("Lander", _red, 0, 0);
 			var aboard = _board.Catalog.Create("Tank", _red, lander.Position);
 			var session = _board.Session();
-			FireOnce(_board, aboard, enemy);
+			UseAShot(aboard);
 			aboard.Board(lander);
 
 			session.EndTurn();
@@ -1015,10 +1010,10 @@ namespace TBS.Tests.Core
 		public void EndTurn_TheInformationBoxShowsTheRefilledAmmo()
 		{
 			var tank = _board.AddUnit("Tank", _red, 0, 0);
-			var target = _board.AddUnit("Tank", _blue, 1, 0);
+			_board.AddUnit("Tank", _blue, 1, 0); // an enemy, so that the game goes on
 			_board.AddBuilding(BuildingType.Factory, _red, 0, 0);
 			var session = _board.Session();
-			FireOnce(_board, tank, target);
+			UseAShot(tank);
 			Assert.AreEqual("Tank gun (5), Machine gun", UnitDetails.Lines(tank)[2]);
 
 			session.EndTurn();

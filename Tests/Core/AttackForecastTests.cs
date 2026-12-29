@@ -111,8 +111,7 @@ namespace TBS.Tests.Core
 		{
 			var gunboat = _board.AddUnit("Gunboat", _red, 0, 0);
 			var target = _board.AddUnit("Cruiser", _blue, 1, 0);
-			gunboat.Attack(target, _board.Battlefield, false);
-			Assert.AreEqual(0, gunboat.Ammo);
+			gunboat.Restore(gunboat.Life, 0, gunboat.Gas, gunboat.Moved, gunboat.Defending);
 
 			var forecast = Forecast(gunboat, target);
 

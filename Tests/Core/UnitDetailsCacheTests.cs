@@ -54,7 +54,7 @@ namespace TBS.Tests.Core
 
 			AssertChanges(() => _tank.Life = 42, "life");
 			AssertChanges(() => _tank.Defend(), "defending");
-			AssertChanges(() => _tank.Attack(target, _board.Battlefield, false), "ammo");
+			AssertChanges(() => _tank.Attack(target, _board.Battlefield), "ammo");
 			AssertChanges(() =>
 				{
 					_tank.Moved = false; // Defending ended its turn.

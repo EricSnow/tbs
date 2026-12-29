@@ -244,7 +244,7 @@ namespace TBS.Core.Units
 
 		/// <summary>
 		/// The life one shot at another unit takes off, when the two have the given life:
-		/// the rule behind <see cref="Damage"/> and <see cref="Forecast"/>. <see cref="Attack"/> hits the same way.
+		/// the rule behind <see cref="Damage"/> and <see cref="Resolve"/>.
 		/// </summary>
 		private int Shot(int life, Unit other, int otherLife, int otherStars)
 		{
@@ -351,7 +351,7 @@ namespace TBS.Core.Units
 		/// <summary>
 		/// The weapon this unit fires at <paramref name="other"/>: the main one while it has
 		/// ammo and can hurt the target, else the secondary one. Shared by
-		/// <see cref="Shot"/> and <see cref="Attack"/> so the forecast matches the hit.
+		/// <see cref="Shot"/> and <see cref="UsesAmmoOn"/>.
 		/// </summary>
 		/// <returns>Whether it is the main weapon (which uses ammo), and its base damage from the chart.</returns>
 		private (bool Main, int BaseDamage) ChooseWeapon(Unit other)
@@ -362,48 +362,30 @@ namespace TBS.Core.Units
 			return (false, dmg.Item2);
 		}
 
-		internal void Attack(Unit other, Battlefield battlefield, bool counter = true)
+		/// <summary>
+		/// This unit attacks another from where it stands, as <see cref="Resolve"/> works it
+		/// out: both lose life (never below 0), whoever fired its main weapon uses one ammo,
+		/// and whoever is destroyed dies. Nothing happens if the target is out of range or
+		/// this unit is already destroyed.
+		/// </summary>
+		/// <param name="other">The target.</param>
+		/// <param name="battlefield">The map both units are on.</param>
+		internal void Attack(Unit other, Battlefield battlefield)
 		{
-			// If the enemy is not in range or we're dead, we don't attack
 			if (!InRange(other) || Life <= 0)
 				return;
 
-			// A defending target that can reach us fires first (#51), and doesn't fire again
-			// afterwards; we may not survive to shoot.
-			var preempted = counter && other.FiresFirstAt(this);
-			if (preempted)
-			{
-				other.Attack(this, battlefield, false);
-				if (Life <= 0)
-					return;
-			}
-
-			if (CanHurt(other))
-			{
-				if (other.Definition.DestroyedWhenAttacked)
-					other.Life = 0;
-				else
-				{
-					var (main, basedamage) = ChooseWeapon(other);
-					if (main)
-						Ammo--;
-					other.Life -= Hit(basedamage, Life, other, other.Life, other.DefenseStars(battlefield));
-				}
-				if (other.Life <= 0)
-					other.Die();
-			}
-
-			// Only its own attack uses it up; a unit that is destroyed when attacked never fires back.
-			if (Definition.DestroyedAfterAttacking && counter)
-			{
-				Life = 0;
+			var exchange = Resolve(other, Position, battlefield);
+			Life = exchange.AttackerLife;
+			other.Life = exchange.TargetLife;
+			if (exchange.AttackerUsedAmmo)
+				Ammo--;
+			if (exchange.TargetUsedAmmo)
+				other.Ammo--;
+			if (other.Life <= 0)
+				other.Die();
+			if (Life <= 0)
 				Die();
-				return;
-			}
-
-			// Ennemy's counter-attack (if it's not already one)
-			if (counter && !preempted && !other.Definition.DestroyedWhenAttacked)
-				other.Attack(this, battlefield, false);
 		}
 
 		/// <summary>How far, in tiles, units can be dropped from their carrier; a diagonal step counts as one.</summary>

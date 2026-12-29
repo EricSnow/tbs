@@ -1,5 +1,4 @@
 ﻿using Microsoft.VisualStudio.TestTools.UnitTesting;
-using Microsoft.Xna.Framework;
 using TBS.Core.Players;
 using TBS.Core.Units;
 
@@ -21,14 +20,11 @@ namespace TBS.Tests.Core
 			_board = new Board(9, 9, _red, _blue);
 		}
 
-		/// <summary>A unit that has fired one main weapon shot, at a target that is gone again.</summary>
+		/// <summary>A unit that has used one main weapon shot.</summary>
 		private Unit AfterAShot(string type, Player player, int x, int y)
 		{
 			var unit = _board.AddUnit(type, player, x, y);
-			var target = _board.Catalog.Create("Tank", player == _red ? _blue : _red, new Point(x + unit.RangeMin, y));
-			unit.Attack(target, _board.Battlefield, false);
-			target.Die();
-			Assert.AreEqual(unit.Definition.Ammo - 1, unit.Ammo, type + " used a shot");
+			unit.Restore(unit.Life, unit.Ammo - 1, unit.Gas, unit.Moved, unit.Defending);
 			return unit;
 		}
 
