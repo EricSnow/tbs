@@ -53,6 +53,20 @@ namespace TBS.Tests.Core
 		}
 
 		[TestMethod]
+		public void ReadsTheAttackFile()
+		{
+			var attackFile = Path.Combine(Folder, "Attack.json");
+			A.CallTo(() => _fileSystem.FileExists(attackFile)).Returns(true);
+			A.CallTo(() => _fileSystem.ReadLines(attackFile)).Returns(new[] { "{ \"minimumGain\": 250 }" });
+
+			var factory = AIRulesFiles.Load(_fileSystem, Folder);
+
+			var decision = (AttackDecision)factory.Create<AttackRequest, AttackResponse>(AttackDecision.DecisionName);
+			Assert.AreEqual(250, decision.Settings.MinimumGain);
+			Assert.AreEqual(0, factory.Problems.Count);
+		}
+
+		[TestMethod]
 		public void NoFile_MeansTheBuiltInSettings()
 		{
 			A.CallTo(() => _fileSystem.FileExists(PurchaseFile)).Returns(false);

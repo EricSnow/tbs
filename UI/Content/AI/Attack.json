@@ -1,0 +1,17 @@
+{
+	// How the AI chooses its attacks (#176). AI_SETTINGS.md, in the code or on GitHub,
+	// explains each setting. Every setting is optional: a missing one keeps the value
+	// built into the game, which is the value shown here.
+	//
+	// The AI scores each attack in money: the value it destroys (the share of the
+	// target's life it takes × the target's price) less the value it loses to the
+	// counter-attack. An enemy on the AI's own headquarters is attacked whatever it costs.
+
+	// What destroying a unit is worth on top of the damage, in percent of its price
+	// (0 to 100): a unit gone can't fire back.
+	"destroyBonus": 20,
+
+	// What an attack must gain, in money, before the AI makes it (-100000 to 100000).
+	// Higher makes the AI more careful; below 0 it accepts attacks that lose that much.
+	"minimumGain": 0
+}
