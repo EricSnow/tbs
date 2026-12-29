@@ -23,13 +23,6 @@ if (-not $file) {
     exit 1
 }
 [xml]$cobertura = Get-Content -Raw -Path $file.FullName
-# TEMPORARY (#182): list Unit.cs lines no test reaches.
-$unitHits = @{}
-foreach ($c in $cobertura.coverage.packages.package.classes.class) {
-    if ($c.filename -notlike '*Units*Unit.cs') { continue }
-    foreach ($l in $c.lines.line) { $k = [int]$l.number; $unitHits[$k] = [Math]::Max([int]$unitHits[$k], [int]$l.hits) }
-}
-$unitHits.Keys | Where-Object { $unitHits[$_] -eq 0 } | Sort-Object | ForEach-Object { Write-Output "::warning title=Uncovered Unit.cs line::Unit.cs line $_" }
 
 # Lines per class (compiler-generated nested classes count towards their parent),
 # de-duplicated by file and line number.
