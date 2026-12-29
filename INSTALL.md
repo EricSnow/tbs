@@ -26,7 +26,7 @@ dotnet run --project UI/TBS.UI.csproj
 ```
 The release build puts the game in `UI/bin/Release/net11.0-windows/`; you can also start it from there with `TBS.UI.exe`.
 
-The game keeps your options in `%LOCALAPPDATA%\TBS\settings.xml`. To uninstall, delete the folder you built the game in and the `%LOCALAPPDATA%\TBS` folder.
+The game keeps your options in `%LOCALAPPDATA%\TBS\settings.xml`, and your saved games in its `Saves` folder, including `Autosave.json`, which it writes at the start of each of your turns. To uninstall, delete the folder you built the game in and the `%LOCALAPPDATA%\TBS` folder.
 
 ## Log files
 The game writes one log file a day to `%LOCALAPPDATA%\TBS\logs` (such as `tbs-20261214.log`) and keeps the last 7. If the game crashes, it says so and points to this folder; attach the day's file to a bug report.
