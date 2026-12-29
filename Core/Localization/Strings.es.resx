@@ -663,6 +663,12 @@ y siguen a bordo (quedan {0}).</value>
   <data name="Action_EndTurn" xml:space="preserve">
     <value>Terminar turno</value>
   </data>
+  <data name="Action_EndTurnOneReady" xml:space="preserve">
+    <value>Terminar turno (1 unidad lista)</value>
+  </data>
+  <data name="Action_EndTurnReady" xml:space="preserve">
+    <value>Terminar turno ({0} unidades listas)</value>
+  </data>
   <data name="GameOver_Win" xml:space="preserve">
     <value>¡El jugador {0} gana el día {1}!</value>
   </data>

@@ -651,6 +651,12 @@ ou contient des caractères interdits dans un nom de fichier.</value>
   <data name="Action_EndTurn" xml:space="preserve">
     <value>Fin du tour</value>
   </data>
+  <data name="Action_EndTurnOneReady" xml:space="preserve">
+    <value>Fin du tour (1 unité prête)</value>
+  </data>
+  <data name="Action_EndTurnReady" xml:space="preserve">
+    <value>Fin du tour ({0} unités prêtes)</value>
+  </data>
   <data name="GameOver_Win" xml:space="preserve">
     <value>Le joueur {0} gagne au jour {1} !</value>
   </data>

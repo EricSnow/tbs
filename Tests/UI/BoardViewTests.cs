@@ -41,6 +41,54 @@ namespace TBS.Tests.UI
 			Assert.IsFalse(view.CanScroll);
 		}
 
+		/// <summary>A 200×110 map (with 10 pixels above its tiles) in a 100×60 view, at 1:1.</summary>
+		private static BoardView LargeMap()
+		{
+			var view = new BoardView(new Rectangle(0, -10, 200, 110));
+			view.Fit(new Rectangle(0, 0, 100, 60));
+			return view;
+		}
+
+		[TestMethod]
+		public void CentreOn_PutsThePositionInTheMiddleOfTheView()
+		{
+			var view = LargeMap();
+
+			view.CentreOn(new Vector2(100, 50));
+
+			Assert.AreEqual(new Point(50, 20), view.Camera);
+			Assert.AreEqual(new Vector2(50, 30), view.WorldToScreen(new Vector2(100, 50)));
+		}
+
+		[TestMethod]
+		public void CentreOn_NearTheCorners_StaysInsideTheMap()
+		{
+			var view = LargeMap();
+
+			view.CentreOn(new Vector2(5, -5));
+			Assert.AreEqual(new Point(0, -10), view.Camera, "top-left");
+
+			view.CentreOn(new Vector2(195, -5));
+			Assert.AreEqual(new Point(100, -10), view.Camera, "top-right");
+
+			view.CentreOn(new Vector2(5, 95));
+			Assert.AreEqual(new Point(0, 40), view.Camera, "bottom-left");
+
+			view.CentreOn(new Vector2(195, 95));
+			Assert.AreEqual(new Point(100, 40), view.Camera, "bottom-right");
+		}
+
+		[TestMethod]
+		public void CentreOn_AMapThatFits_DoesntMove()
+		{
+			var view = new BoardView(new Rectangle(-3, -16, 240, 200));
+			view.Fit(new Rectangle(0, 0, 800, 600));
+
+			view.CentreOn(new Vector2(200, 150));
+
+			Assert.AreEqual(new Point(-3, -16), view.Camera);
+		}
+
 		[TestMethod]
 		public void FractionalFit_FillsTheArea_AndRendersAtTheNextWholeScale()
 		{
