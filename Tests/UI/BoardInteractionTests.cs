@@ -687,6 +687,56 @@ namespace TBS.Tests.UI
 		}
 
 		[TestMethod]
+		public void TakeBack_PutsTheUnitBack_AndClosesTheMenuAndTheRange()
+		{
+			var tank = _board.AddUnit("Tank", _red, 2, 2);
+			Start();
+			Order(tank, 3, 2, GameSession.ActionMove);
+			RightClick(3, 2);
+			Assert.IsNotNull(_clicks.RangeUnit);
+			LeftClick(6, 6);
+			Assert.IsNotNull(_clicks.Menu);
+
+			Assert.IsTrue(_clicks.TakeBack());
+
+			Assert.AreEqual(new Point(2, 2), tank.Position);
+			Assert.IsNull(_clicks.Menu);
+			Assert.IsNull(_clicks.RangeUnit);
+			Assert.AreSame(tank, _clicks.SelectNextUnit(false), "it can act again");
+		}
+
+		[TestMethod]
+		public void TakeBack_WithNothingToTakeBack_LeavesTheMenuOpen()
+		{
+			Start();
+			LeftClick(6, 6);
+			Assert.IsNotNull(_clicks.Menu);
+
+			Assert.IsFalse(_clicks.TakeBack());
+
+			Assert.IsNotNull(_clicks.Menu);
+		}
+
+		/// <summary>The path is worked out again even when the cursor is still where the move ended.</summary>
+		[TestMethod]
+		public void TakeBack_ThenTheSameMoveAgain_ShowsItsPath()
+		{
+			var tank = _board.AddUnit("Tank", _red, 2, 2);
+			Start();
+			var there = new Point(4, 2);
+			_clicks.LeftClick(tank.Position);
+			Hover(there);
+			LeftClick(there.X, there.Y);
+			Choose(GameSession.ActionMove);
+			_clicks.TakeBack();
+
+			_clicks.SelectNextUnit(false);
+			Hover(there);
+
+			Assert.AreEqual(there, _session.MovePath.Last().Position);
+		}
+
+		[TestMethod]
 		public void SelectNextUnit_SkipsUnitsAboardACarrier()
 		{
 			var rig = _board.AddUnit("Rig", _red, 2, 2);

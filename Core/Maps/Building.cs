@@ -117,6 +117,17 @@ namespace TBS.Core.Maps
 		}
 
 		/// <summary>
+		/// Puts the building back as it was earlier in the turn (#224), at the end of its
+		/// owner's list, which <see cref="Players.Player.Restore"/> has emptied.
+		/// </summary>
+		internal void Restore(Player owner, Player neutralizedBy)
+		{
+			_player = owner;
+			owner?.Buildings.Add(this);
+			NeutralizedBy = neutralizedBy;
+		}
+
+		/// <summary>
 		/// Takes the neutral mark away if <paramref name="capturer"/> set it: once the
 		/// capturer plays again, or when they are out of the game and never will.
 		/// </summary>

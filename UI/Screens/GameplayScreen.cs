@@ -254,6 +254,18 @@ namespace TBS.UI.Screens
 			// A click with the context menu open is for the menu only, not for the map too.
 			var mouse = MouseTracker.Get();
 			var leftClicked = mouse.Clicked(MouseButton.Left);
+
+			// Take back the last move, with the button or Ctrl+Z (#224)
+			var keyboard = KeyboardTracker.Get();
+			var onButton = leftClicked && TakeBackButton().Contains(mouse.Position);
+			if (onButton || keyboard.NewPress(Keys.Z) && (keyboard.Pressed(Keys.LeftControl) || keyboard.Pressed(Keys.RightControl)))
+			{
+				if (onButton)
+					leftClicked = false;
+				if (_board.TakeBack())
+					_hover.Update(_nullCursor, false); // the ranges it shows may be out of date
+			}
+
 			if (leftClicked && _board.Menu != null)
 			{
 				leftClicked = false;
@@ -275,7 +287,6 @@ namespace TBS.UI.Screens
 				_board.RightClick(_cursorPos);
 
 			// Tab / Shift+Tab: select the next / previous unit that can still act, and show it (#152)
-			var keyboard = KeyboardTracker.Get();
 			if (keyboard.NewPress(Keys.Tab)
 				&& _board.SelectNextUnit(keyboard.Pressed(Keys.LeftShift) || keyboard.Pressed(Keys.RightShift)) is Unit next)
 				_view.CentreOn(new Vector2((next.Position.X + 0.5f) * _gridWidth, (next.Position.Y + 0.5f) * _gridHeight));
@@ -608,18 +619,14 @@ namespace TBS.UI.Screens
 				var layout = LayOutContextMenu();
 				var rowUnderMouse = layout.RowAt(MouseTracker.Get().Position);
 				for (var i = 0; i < _contextMenuLabels.Count; ++i)
-				{
-					var on = i == rowUnderMouse;
-					var dec = on ? 0.001f : 0;
-					var pos = layout.Position.ToVector2() + new Vector2(0, ContextMenuLayout.RowHeight * i);
-					(on ? _popupLeftOn : _popupLeft).Draw(spriteBatch, 0.94f + dec, pos);
-					for (var j = 0; j < layout.MiddleWidth; ++j)
-						(on ? _popupMidOn : _popupMid).Draw(spriteBatch, 0.94f + dec, pos + new Vector2(_popupLeft.Width + j, 0));
-					(on ? _popupRightOn : _popupRight).Draw(spriteBatch, 0.94f + dec, pos + new Vector2(_popupLeft.Width + layout.MiddleWidth, 0));
-					spriteBatch.DrawString(_fontPopup, _contextMenuLabels[i], pos + new Vector2(9, 3), Color.Black, 0f, Vector2.Zero, 1.0f, SpriteEffects.None, 0.95f);
-					spriteBatch.DrawString(_fontPopup, _contextMenuLabels[i], pos + new Vector2(8, 2), Color.White, 0f, Vector2.Zero, 1.0f, SpriteEffects.None, 0.96f);
-				}
+					DrawPopupRow(spriteBatch, _contextMenuLabels[i], layout.Position.ToVector2() + new Vector2(0, ContextMenuLayout.RowHeight * i),
+						layout.MiddleWidth, i == rowUnderMouse, 1);
 	        }
+
+			// The button to take back the last move (#224), faint when there is none
+			var button = TakeBackButton();
+			DrawPopupRow(spriteBatch, Strings.Hud_TakeBack, button.Location.ToVector2(), button.Width - _popupLeft.Width - _popupRight.Width,
+				_session.CanTakeBack && button.Contains(MouseTracker.Get().Position), _session.CanTakeBack ? 1 : 0.4f);
 
 			// Frame rate (bottom right) and debug information (bottom centre), when enabled
 			_overlay.FrameDrawn();
@@ -666,6 +673,32 @@ namespace TBS.UI.Screens
 				_contextMenuLabelWidths,
 				_popupLeft.Width + _popupRight.Width,
 				ScreenManager.GraphicsDevice.Viewport.Bounds);
+
+		/// <summary>Where the button to take back the last move is, in the bottom bar.</summary>
+		private Rectangle TakeBackButton() =>
+			HudLayout.BottomButton(
+				ScreenManager.GraphicsDevice.Viewport.Bounds,
+				_popupLeft.Width + (int)Math.Ceiling(_fontPopup.MeasureString(Strings.Hud_TakeBack).X) + _popupRight.Width,
+				ContextMenuLayout.RowHeight);
+
+		/// <summary>Draws an entry of the context menu, or a button that looks like one.</summary>
+		/// <param name="spriteBatch">Where to draw it.</param>
+		/// <param name="text">Its text.</param>
+		/// <param name="position">Its top left corner.</param>
+		/// <param name="middleWidth">Its width without its two ends.</param>
+		/// <param name="on">Whether the mouse is on it.</param>
+		/// <param name="opacity">From 0, invisible, to 1.</param>
+		private void DrawPopupRow(SpriteBatch spriteBatch, string text, Vector2 position, int middleWidth, bool on, float opacity)
+		{
+			var layer = on ? 0.941f : 0.94f;
+			var white = Color.White * opacity;
+			(on ? _popupLeftOn : _popupLeft).Draw(spriteBatch, layer, position, color: white);
+			for (var i = 0; i < middleWidth; ++i)
+				(on ? _popupMidOn : _popupMid).Draw(spriteBatch, layer, position + new Vector2(_popupLeft.Width + i, 0), color: white);
+			(on ? _popupRightOn : _popupRight).Draw(spriteBatch, layer, position + new Vector2(_popupLeft.Width + middleWidth, 0), color: white);
+			spriteBatch.DrawString(_fontPopup, text, position + new Vector2(9, 3), Color.Black * opacity, 0f, Vector2.Zero, 1.0f, SpriteEffects.None, 0.95f);
+			spriteBatch.DrawString(_fontPopup, text, position + new Vector2(8, 2), white, 0f, Vector2.Zero, 1.0f, SpriteEffects.None, 0.96f);
+		}
 
 		private void DrawOverlayText(SpriteBatch spriteBatch, string text, Vector2 position)
 		{
