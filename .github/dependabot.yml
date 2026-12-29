@@ -1,6 +1,7 @@
 # Opens pull requests when the GitHub Actions or NuGet packages we use have
 # updates (#89). The workflows pin actions to commit SHAs, so this is how the
 # pins stay current. Each PR still has to pass "Build and test".
+# Packages that must move together are grouped into one PR (#163).
 version: 2
 updates:
   - package-ecosystem: github-actions
@@ -12,3 +13,15 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    groups:
+      # The runtime and the content tools should stay on the same version.
+      # These PRs need a run in the game: CI can't see the screen.
+      monogame:
+        patterns:
+          - "MonoGame.*"
+          - "dotnet-mgcb*"
+      # The Serilog packages follow the Microsoft.Extensions versions.
+      logging:
+        patterns:
+          - "Microsoft.Extensions.*"
+          - "Serilog*"

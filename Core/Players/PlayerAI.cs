@@ -13,6 +13,9 @@ namespace TBS.Core.Players
 	{
 		private readonly DecisionFactory _decisions;
 
+		/// <summary>Chooses each unit's attack (#176); created from <see cref="_decisions"/> when the first unit plays.</summary>
+		private IDecision<AttackRequest, AttackResponse> _attack;
+
 		/// <summary>
 		/// The AI's units as they were when it started playing them this turn, so a unit
 		/// leaving <see cref="Player.Units"/> mid-turn can't make it skip another; null
@@ -111,7 +114,8 @@ namespace TBS.Core.Players
 					continue;
 
 				var route = new MoveRoute(battlefield, u);
-				new AIUnitTurn(u, battlefield, _claimedBuildings).Play();
+				_attack ??= _decisions.Create<AttackRequest, AttackResponse>(AttackDecision.DecisionName);
+				new AIUnitTurn(u, battlefield, _claimedBuildings, _attack).Play();
 				return new AIStep(u, route.To(u.Position));
 			}
 			return null;
@@ -130,22 +134,6 @@ namespace TBS.Core.Players
 			if (carrier != null)
 				RecordPurchase(carrier);
 			AIPurchasing.BuyUnits(this, battlefield, _decisions, catalog);
-		}
-
-		/// <summary>
-		/// How much the AI wants this attack (more is better; under 10 it doesn't attack).
-		/// Usually the damage done. A unit used up by attacking (the Cruise Missile) is
-		/// worth the value it destroys instead (damage × the target's price), and only
-		/// on a target worth at least half its own price, so it isn't wasted.
-		/// </summary>
-		internal static int AttackScore(Unit attacker, Unit target, Battlefield battlefield)
-		{
-			var damage = attacker.Damage(target, battlefield);
-			if (!attacker.Definition.DestroyedAfterAttacking)
-				return damage;
-			if (target.Price * 2 < attacker.Price)
-				return 0;
-			return Math.Min(damage, target.Life) * target.Price / 100;
 		}
 	}
 }

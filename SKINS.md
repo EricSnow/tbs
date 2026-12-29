@@ -9,7 +9,7 @@ A skin replaces some or all of the game's pictures with your own. You can have s
 3. Delete the pictures you didn't change. The game's own are used for anything a skin leaves out, also when a later version of the game changes them.
 4. Back in **Options**, pick the skin under **Skin**, with Enter, a click, or the left and right arrow keys. **Default** is the game's own art.
 
-The skin is used once you leave Options, for whatever you open next: a game, the map editor or the main menu's background. Screens that are already open keep their pictures until you open them again. After editing a picture, start or load a game again to see it.
+The skin is used as soon as you leave Options, everywhere: on the main menu's background and in every game and map you open. After editing a picture of the skin you already use, start or load a game again to see it.
 
 You can also make the folder yourself. The smallest skin is one picture.
 
@@ -128,6 +128,7 @@ Most file names are the unit's name. The others are:
 | Picture | Size | What it is |
 | --- | --- | --- |
 | `Menu/Background.jpg` | 1680x1050 | Behind the menus, the battle and the map editor; stretched to the window |
+| `Menu/Arrow` | 22x56 | Beside a list of maps or saved games in a menu, pointing right; the game mirrors it for the left. 1 x 2: normal, then pressed |
 | `Menu/Gradient` | 8x8 | The background of message boxes and their buttons, stretched |
 | `Menu/Blank` | 4x4 | Darkens the screen behind message boxes, stretched |
 | `Popup/Left`, `Popup/Right` | 7x20 | The ends of an entry in a unit's menu |

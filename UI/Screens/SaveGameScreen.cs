@@ -62,6 +62,11 @@ namespace TBS.UI.Screens
 				ScreenManager.AddScreen(new MessageBoxScreen(Strings.SaveGame_InvalidName, false), e.PlayerIndex);
 				return;
 			}
+			if (Autosave.IsReservedName(name))
+			{
+				ScreenManager.AddScreen(new MessageBoxScreen(string.Format(Strings.SaveGame_ReservedName, Autosave.Name), false), e.PlayerIndex);
+				return;
+			}
 
 			var store = new SaveStore(Logging.CreateLogger<SaveStore>());
 			if (!store.Exists(name))

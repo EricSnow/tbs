@@ -100,6 +100,47 @@ namespace TBS.Tests.Core
 		}
 
 		[TestMethod]
+		public void ReadyUnits_AreTheCurrentPlayersUnitsThatHaventMoved_InTheOrderOfUnits()
+		{
+			var first = _board.AddUnit("Infantry", _red, 0, 0);
+			var moved = _board.AddUnit("Infantry", _red, 1, 0);
+			_board.AddUnit("Infantry", _blue, 8, 8);
+			var last = _board.AddUnit("Tank", _red, 2, 0);
+			var session = _board.Session();
+			moved.Moved = true;
+
+			CollectionAssert.AreEqual(new[] { first, last }, session.ReadyUnits.ToList());
+
+			first.Moved = true;
+			last.Moved = true;
+			Assert.AreEqual(0, session.ReadyUnits.Count);
+		}
+
+		[TestMethod]
+		public void ReadyUnits_AreNoneOnceTheGameIsOver()
+		{
+			_board.AddUnit("Infantry", _red, 0, 0);
+			var session = _board.Session();
+
+			Assert.IsTrue(session.CheckForGameOver(), "blue has no units and no buildings");
+
+			Assert.AreEqual(0, session.ReadyUnits.Count);
+		}
+
+		[TestMethod]
+		public void ReadyUnits_AreNoneDuringAnAIsTurn()
+		{
+			var ai = new PlayerAI(1, 1);
+			var board = new Board(9, 9, ai, _blue);
+			board.AddUnit("Infantry", ai, 0, 0);
+			board.AddUnit("Infantry", _blue, 8, 8);
+			var session = board.Session();
+
+			Assert.IsTrue(session.IsAITurn);
+			Assert.AreEqual(0, session.ReadyUnits.Count);
+		}
+
+		[TestMethod]
 		public void CanSelect_NotWhileAnotherUnitWaitsForOrders()
 		{
 			var first = _board.AddUnit("Infantry", _red, 0, 0);
@@ -741,6 +782,68 @@ namespace TBS.Tests.Core
 			Assert.IsNotNull(session.MovePath);
 			Assert.AreEqual(new Point(2, 0), session.MovePath.Last().Position);
 			Assert.AreEqual(new Point(2, 1), session.MovePath[^2].Position, "a free tile, not the friend's (#110)");
+		}
+
+		[TestMethod]
+		public void UpdateMovePath_AfterSelectingAgain_StartsAFreshPreview()
+		{
+			_board.AddUnit("Infantry", _blue, 8, 8);
+			var session = SelectAt("Infantry", 0, 0, out var unit);
+			session.UpdateMovePath(new Point(2, 0));
+
+			session.ClearSelection();
+			Assert.IsNull(session.MovePath);
+			session.Select(unit);
+			session.UpdateMovePath(new Point(2, 0));
+
+			Assert.AreEqual(new Point(2, 0), session.MovePath.Last().Position, "the cursor didn't move, but the selection is new");
+		}
+
+		[TestMethod]
+		public void UpdateMovePath_ThroughAFriend_ToAFreeTile_KeepsGoing()
+		{
+			_board.AddUnit("Tank", _red, 1, 0);
+			_board.AddUnit("Infantry", _blue, 8, 8);
+			var session = SelectAt("Infantry", 0, 0, out _);
+
+			session.UpdateMovePath(new Point(1, 0));
+			session.UpdateMovePath(new Point(2, 0));
+
+			CollectionAssert.AreEqual(new[] { new Point(1, 0), new Point(2, 0) }, session.MovePath.Select(n => n.Position).ToArray());
+			CollectionAssert.AreEqual(new[] { 1f, 2f }, session.MovePath.Select(n => n.DistanceTraveled).ToArray());
+		}
+
+		[TestMethod]
+		public void UpdateMovePath_AfterPointingAtAnEnemy_StartsAgainFromTheUnit()
+		{
+			_board.AddUnit("Infantry", _blue, 2, 0);
+			var session = SelectAt("Infantry", 0, 0, out _);
+
+			session.UpdateMovePath(new Point(2, 0));
+			Assert.IsTrue(session.MovePath.Last().Occupied);
+
+			session.UpdateMovePath(new Point(2, 1));
+
+			Assert.AreEqual(new Point(2, 1), session.MovePath.Last().Position);
+			Assert.AreEqual(3f, session.MovePath.Last().DistanceTraveled);
+			Assert.IsFalse(session.MovePath.Any(n => n.Occupied), "no path goes on past an enemy");
+		}
+
+		[TestMethod]
+		public void UpdateMovePath_OutOfMovement_ThenOntoAnEnemy_PlansAPathItCanAfford()
+		{
+			_board.AddUnit("Infantry", _blue, 3, 0);
+			var session = SelectAt("Infantry", 0, 0, out _);
+
+			// Wander for 2 of the 3 tiles: the enemy is then 3 tiles further.
+			session.UpdateMovePath(new Point(0, 1));
+			session.UpdateMovePath(new Point(1, 1));
+			session.UpdateMovePath(new Point(3, 0));
+
+			CollectionAssert.AreEqual(
+				new[] { new Point(1, 0), new Point(2, 0), new Point(3, 0) },
+				session.MovePath.Select(n => n.Position).ToArray());
+			Assert.AreEqual(new Point(2, 0), session.TileToAttackFrom(new Point(3, 0)));
 		}
 
 		// ----- Turns

@@ -7,6 +7,7 @@ namespace TBS.UI
 {
 	/// <summary>
 	/// Where the unit under the cursor, the player's or an enemy's, can move and attack (#94).
+	/// Under fog of war, only a unit the player sees (#186).
 	/// </summary>
 	/// <remarks>
 	/// The ranges are worked out when a unit starts being hovered, not every frame. Nothing is
@@ -33,7 +34,7 @@ namespace TBS.UI
 		/// <param name="enabled">False to hide the ranges, such as while a menu is open.</param>
 		public void Update(Point tile, bool enabled)
 		{
-			var unit = enabled && _session.SelectedUnit == null && !_session.IsAITurn ? _session.UnitAt(tile) : null;
+			var unit = enabled && _session.SelectedUnit == null && !_session.IsAITurn ? _session.VisibleUnitAt(tile) : null;
 			if (unit == _unit)
 				return;
 			_unit = unit;
