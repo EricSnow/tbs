@@ -167,6 +167,47 @@ namespace TBS.Tests.Core.Saves
 		}
 
 		[TestMethod]
+		public void DisplayName_OfAGameThePlayerNamed_IsItsName()
+		{
+			Assert.AreEqual("My game", _store.DisplayName("My game"));
+
+			A.CallTo(() => _fileSystem.ReadLines(A<string>._)).MustNotHaveHappened();
+		}
+
+		[TestMethod]
+		public void DisplayName_OfTheAutosave_IsItsMapAndDay()
+		{
+			var red = new Player(1, 1);
+			var board = new Board(5, 5, red, new PlayerAI(2, 2));
+			board.AddUnit("Infantry", red, 2, 3);
+			var session = new GameSession(board.Players, board.Terrains, board.Buildings, board.Units, board.Catalog) { MapName = "Island" };
+			string written = null;
+			A.CallTo(() => _fileSystem.WriteAllText(A<string>._, A<string>._)).Invokes((string _, string text) => written = text);
+			_store.Save(Autosave.Name, session, TerrainTypes);
+			A.CallTo(() => _fileSystem.ReadLines(Path.Combine(Folder, "Autosave.json"))).Returns(written.Split('\n'));
+
+			Assert.AreEqual(string.Format(Strings.LoadGame_Autosave, "Island", 1), _store.DisplayName(Autosave.Name));
+		}
+
+		[TestMethod]
+		public void DisplayName_OfAnAutosaveThatCantBeRead_IsItsName_AndLogsWhy()
+		{
+			var error = new IOException("Locked.");
+			A.CallTo(() => _fileSystem.ReadLines(A<string>._)).Throws(error);
+
+			Assert.AreEqual(Autosave.Name, _store.DisplayName(Autosave.Name));
+			Assert.AreSame(error, _log.SingleWarning().Exception);
+		}
+
+		[TestMethod]
+		public void DisplayName_OfAnAutosaveThatIsntASavedGame_IsItsName()
+		{
+			A.CallTo(() => _fileSystem.ReadLines(A<string>._)).Returns(new[] { "not json" });
+
+			Assert.AreEqual(Autosave.Name, _store.DisplayName(Autosave.Name));
+		}
+
+		[TestMethod]
 		public void TheGamesOwnStore_IsInTheUsersFolder()
 		{
 			StringAssert.EndsWith(new SaveStore().PathFor("My game"), Path.Combine("TBS", "Saves", "My game.json"));

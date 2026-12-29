@@ -15,11 +15,12 @@ namespace TBS.Tests.Core.Simulation
 	/// </summary>
 	internal static class WholeGame
 	{
-		/// <summary>Starts a game on a bundled map, as the game does.</summary>
-		public static GameSession Start(string mapName) =>
+		/// <summary>Starts a game on a bundled map, as the game does; with fog of war (#186) if <paramref name="foggy"/>.</summary>
+		public static GameSession Start(string mapName, bool foggy = false) =>
 			new GameSession(Map.Parse(mapName, File.ReadLines(Path.Combine(TestData.MapsDirectory, mapName + ".txt")),
 				GameData.CreateTerrains(), TestData.Catalog(),
-				(index, version) => index == 0 ? new Player(1, version) : new PlayerAI(index + 1, version)));
+				(index, version) => index == 0 ? new Player(1, version) : new PlayerAI(index + 1, version)))
+			{ IsFoggy = foggy };
 
 		/// <summary>Plays until the game is over or a day has ended, and fails on the first broken rule.</summary>
 		/// <param name="session">The game.</param>

@@ -16,6 +16,8 @@ namespace TBS.Core.Units
 		internal string Name { get; init; }
 		internal int Price { get; init; }
 		internal int Gas { get; init; }
+		/// <summary>Gas the unit uses each day while on the map, on top of what moving uses (#151); 0 for most units.</summary>
+		internal int GasPerDay { get; init; }
 		internal MoveType MovementType { get; init; }
 		internal int MovementDistance { get; init; }
 		internal UnitType UnitType { get; init; }

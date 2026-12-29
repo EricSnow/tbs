@@ -233,6 +233,18 @@ Esc = restaurar</value>
   <data name="MapSelect_None" xml:space="preserve">
     <value>(ninguno)</value>
   </data>
+  <data name="Play_Fog" xml:space="preserve">
+    <value>Niebla de guerra: {0}</value>
+  </data>
+  <data name="Play_FogOn" xml:space="preserve">
+    <value>Activada (la IA lo sigue viendo todo)</value>
+  </data>
+  <data name="Play_FogOff" xml:space="preserve">
+    <value>Desactivada</value>
+  </data>
+  <data name="Fog_Handover" xml:space="preserve">
+    <value>Jugador {0}: pulsa una tecla o haz clic cuando estés listo</value>
+  </data>
   <data name="Skin_Problems" xml:space="preserve">
     <value>Algunas imágenes del aspecto «{0}» no sirven,
 así que se muestran las originales:
@@ -355,6 +367,18 @@ permiten en un nombre de archivo.</value>
 empieza por #, es un nombre reservado por Windows
 (como CON o NUL) o contiene caracteres que no se
 permiten en un nombre de archivo.</value>
+  </data>
+  <data name="Autosave_Failed" xml:space="preserve">
+    <value>No se pudo guardar la partida automáticamente:
+{0}
+Aún puedes guardarla desde el menú de pausa.</value>
+  </data>
+  <data name="LoadGame_Autosave" xml:space="preserve">
+    <value>Autoguardado: {0}, día {1}</value>
+  </data>
+  <data name="SaveGame_ReservedName" xml:space="preserve">
+    <value>«{0}» está reservado para el guardado automático.
+Elige otro nombre.</value>
   </data>
   <data name="Error_SaveGame" xml:space="preserve">
     <value>No se pudo guardar la partida:
@@ -611,6 +635,9 @@ que quedan fuera del nuevo tamaño. ¿Continuar?</value>
   <data name="Hud_Day" xml:space="preserve">
     <value>Día {0}</value>
   </data>
+  <data name="Hud_TakeBack" xml:space="preserve">
+    <value>Deshacer el último movimiento (Ctrl+Z)</value>
+  </data>
   <data name="Hud_TeamPlayerMoney" xml:space="preserve">
     <value>Jugador {0} ({1}): {2}</value>
   </data>
@@ -662,6 +689,12 @@ y siguen a bordo (quedan {0}).</value>
   </data>
   <data name="Action_EndTurn" xml:space="preserve">
     <value>Terminar turno</value>
+  </data>
+  <data name="Action_EndTurnOneReady" xml:space="preserve">
+    <value>Terminar turno (1 unidad lista)</value>
+  </data>
+  <data name="Action_EndTurnReady" xml:space="preserve">
+    <value>Terminar turno ({0} unidades listas)</value>
   </data>
   <data name="GameOver_Win" xml:space="preserve">
     <value>¡El jugador {0} gana el día {1}!</value>
@@ -912,6 +945,10 @@ pon a un jugador en otro equipo, o sin equipo.</value>
   <data name="UnitInfo_Move" xml:space="preserve">
     <value>Movimiento {0}</value>
     <comment>{0} = tiles the unit can move per turn</comment>
+  </data>
+  <data name="UnitInfo_Gas" xml:space="preserve">
+    <value>combustible {0}/{1}</value>
+    <comment>{0} = gas left, {1} = a full tank. After "Move", following UnitInfo_Separator.</comment>
   </data>
   <data name="UnitInfo_WeaponAmmo" xml:space="preserve">
     <value>{0} ({1})</value>

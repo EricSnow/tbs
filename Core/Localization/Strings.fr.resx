@@ -233,6 +233,18 @@ Entrée = conserver
   <data name="MapSelect_None" xml:space="preserve">
     <value>(aucune)</value>
   </data>
+  <data name="Play_Fog" xml:space="preserve">
+    <value>Brouillard de guerre : {0}</value>
+  </data>
+  <data name="Play_FogOn" xml:space="preserve">
+    <value>Activé (l'IA voit toujours tout)</value>
+  </data>
+  <data name="Play_FogOff" xml:space="preserve">
+    <value>Désactivé</value>
+  </data>
+  <data name="Fog_Handover" xml:space="preserve">
+    <value>Joueur {0} : appuyez sur une touche ou cliquez quand vous êtes prêt</value>
+  </data>
   <data name="Skin_Problems" xml:space="preserve">
     <value>Des images de l'habillage « {0} » sont inutilisables,
 les originales sont donc affichées :
@@ -350,6 +362,18 @@ ou contient des caractères interdits dans un nom de fichier.</value>
     <value>Le nom est vide, dépasse 100 caractères, commence par #,
 est un nom réservé par Windows (comme CON ou NUL),
 ou contient des caractères interdits dans un nom de fichier.</value>
+  </data>
+  <data name="Autosave_Failed" xml:space="preserve">
+    <value>La partie n'a pas pu être sauvegardée automatiquement :
+{0}
+Vous pouvez toujours la sauvegarder depuis le menu pause.</value>
+  </data>
+  <data name="LoadGame_Autosave" xml:space="preserve">
+    <value>Sauvegarde auto : {0}, jour {1}</value>
+  </data>
+  <data name="SaveGame_ReservedName" xml:space="preserve">
+    <value>« {0} » est réservé à la sauvegarde automatique.
+Choisissez un autre nom.</value>
   </data>
   <data name="Error_SaveGame" xml:space="preserve">
     <value>Impossible de sauvegarder la partie :
@@ -601,6 +625,9 @@ ou contient des caractères interdits dans un nom de fichier.</value>
   <data name="Hud_Day" xml:space="preserve">
     <value>Jour {0}</value>
   </data>
+  <data name="Hud_TakeBack" xml:space="preserve">
+    <value>Annuler le dernier coup (Ctrl+Z)</value>
+  </data>
   <data name="Hud_TeamPlayerMoney" xml:space="preserve">
     <value>Joueur {0} ({1}) : {2}</value>
   </data>
@@ -650,6 +677,12 @@ ou contient des caractères interdits dans un nom de fichier.</value>
   </data>
   <data name="Action_EndTurn" xml:space="preserve">
     <value>Fin du tour</value>
+  </data>
+  <data name="Action_EndTurnOneReady" xml:space="preserve">
+    <value>Fin du tour (1 unité prête)</value>
+  </data>
+  <data name="Action_EndTurnReady" xml:space="preserve">
+    <value>Fin du tour ({0} unités prêtes)</value>
   </data>
   <data name="GameOver_Win" xml:space="preserve">
     <value>Le joueur {0} gagne au jour {1} !</value>
@@ -900,6 +933,10 @@ mettez un joueur dans une autre équipe, ou sans équipe.</value>
   <data name="UnitInfo_Move" xml:space="preserve">
     <value>Déplacement {0}</value>
     <comment>{0} = tiles the unit can move per turn</comment>
+  </data>
+  <data name="UnitInfo_Gas" xml:space="preserve">
+    <value>carburant {0}/{1}</value>
+    <comment>{0} = gas left, {1} = a full tank. After "Move", following UnitInfo_Separator.</comment>
   </data>
   <data name="UnitInfo_WeaponAmmo" xml:space="preserve">
     <value>{0} ({1})</value>

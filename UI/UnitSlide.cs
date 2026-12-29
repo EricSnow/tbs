@@ -11,10 +11,11 @@ namespace TBS.UI
 	internal readonly record struct UnitSlide(Unit Unit, IReadOnlyList<Point> Path)
 	{
 		/// <summary>
-		/// Whether there is a slide to see: the unit is on another tile, and still on the map.
-		/// It has left the map if it was destroyed, boarded a carrier or merged.
+		/// Whether there is a slide to see: the unit is on another tile, still on the map, and seen
+		/// there by the player who is looking (#186). It has left the map if it was destroyed,
+		/// boarded a carrier or merged.
 		/// </summary>
 		public bool IsVisible(GameSession session) =>
-			Unit.Position != Path[0] && session.Units.Contains(Unit);
+			Unit.Position != Path[0] && session.VisibleUnitAt(Unit.Position) == Unit;
 	}
 }

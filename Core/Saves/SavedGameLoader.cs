@@ -40,6 +40,7 @@ namespace TBS.Core.Saves
 			return new GameSession(players, terrains, buildings, units, Limit(catalog, saved.AllowedUnits), saved.Day, saved.CurrentPlayer)
 			{
 				MapName = saved.Map,
+				IsFoggy = saved.Fog,
 			};
 		}
 
