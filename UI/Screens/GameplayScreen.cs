@@ -73,16 +73,15 @@ namespace TBS.UI.Screens
 		private string _aiSettingsProblems;
 		private readonly Dictionary<Color, Texture2D> _colors = new Dictionary<Color, Texture2D>();
 
-		/// <summary>Starts a new game on a map. Player 1 is human, the others are AI.</summary>
+		/// <summary>Starts a new game on a map.</summary>
 		/// <param name="logging">Where to get loggers.</param>
 		/// <param name="mapName">The map to play on.</param>
-		/// <param name="teams">Each player's team (#127), in turn order.</param>
+		/// <param name="choices">Who plays each player (#178), and their team (#127).</param>
 		/// <param name="fog">Whether to play with fog of war (#186).</param>
-		public static GameplayScreen ForMap(ILoggerFactory logging, string mapName, IReadOnlyList<Team> teams, FogOption fog) =>
+		public static GameplayScreen ForMap(ILoggerFactory logging, string mapName, PlayerChoices choices, FogOption fog) =>
 			new GameplayScreen(logging, new SaveStore(logging.CreateLogger<SaveStore>()), false, (terrains, catalog, decisions) => fog.StartOn(
-				new MapStore(logging.CreateLogger<MapStore>()).Load(mapName, terrains, catalog, (index, version) => index == 0
-					? new Player(index + 1, version) { Team = teams[index] }
-					: new PlayerAI(index + 1, version, 0, decisions) { Team = teams[index] })));
+				new MapStore(logging.CreateLogger<MapStore>()).Load(mapName, terrains, catalog,
+					(index, version) => choices.CreatePlayer(index, version, decisions))));
 
 		/// <summary>Goes on with a saved game (#95).</summary>
 		public static GameplayScreen ForSavedGame(ILoggerFactory logging, SaveStore store, string name) =>
@@ -603,8 +602,8 @@ namespace TBS.UI.Screens
 				}
 			}
 
-			// Day and money (top bar)
-			var day = string.Format(Strings.Hud_Day, _session.Turn);
+			// Day, whose turn it is (#178) and money (top bar)
+			var day = TurnLabel.For(_session);
 			spriteBatch.DrawString(_font, day, topBar.Day + Vector2.One, Color.Black, 0f, Vector2.Zero, 1.0f, SpriteEffects.None, 0.90f);
 			spriteBatch.DrawString(_font, day, topBar.Day, Color.White, 0f, Vector2.Zero, 1.0f, SpriteEffects.None, 0.91f);
 			for (var i = 0; i < _session.Players.Length; ++i)
@@ -671,7 +670,7 @@ namespace TBS.UI.Screens
 			var viewport = ScreenManager.GraphicsDevice.Viewport;
 			var topBar = HudLayout.LayoutTopBar(
 				viewport.Width,
-				_font.MeasureString(string.Format(Strings.Hud_Day, _session.Turn)).X,
+				_font.MeasureString(TurnLabel.For(_session)).X,
 				_session.Players.Select(p => _font.MeasureString(MoneyLabel.For(p)).X).ToArray(),
 				_font.LineSpacing);
 			_view.Fit(HudLayout.MapArea(viewport.Bounds, topBar.Height, HudLayout.BottomBarHeight));
