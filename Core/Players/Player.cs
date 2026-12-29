@@ -91,6 +91,19 @@ namespace TBS.Core.Players
 			DefeatReason = reason;
 		}
 
+		/// <summary>
+		/// Puts the player back as they were earlier in the turn (#224), with nothing to their
+		/// name: their buildings and units come back with their own Restore.
+		/// </summary>
+		internal void Restore(int money, bool defeated, string defeatReason)
+		{
+			Money = money;
+			Defeated = defeated;
+			DefeatReason = defeatReason;
+			Buildings.Clear();
+			Units.Clear();
+		}
+
 		internal void NextTurn()
 		{
 			Money += Income;

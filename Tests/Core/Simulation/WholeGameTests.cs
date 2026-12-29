@@ -79,6 +79,45 @@ namespace TBS.Tests.Core.Simulation
 			CollectionAssert.IsSubsetOf(entries.ToArray(), chosen.ToArray());
 		}
 
+		/// <summary>
+		/// Player 1 takes back about half of what they do (#224), and each time the game must be
+		/// exactly as it was before. The rest of the game shows whether it can be played on.
+		/// One game per map: describing the whole game around every action takes a while.
+		/// </summary>
+		[TestMethod]
+		[DynamicData(nameof(EveryMap))]
+		public void TakingBackRandomMoves_PutsEverythingBack(string mapName)
+		{
+			const int seed = 1;
+			var player = new RandomPlayer(seed);
+			var coin = new Random(seed);
+			var session = WholeGame.Start(mapName);
+			var takenBack = 0;
+
+			WholeGame.Play(session, LastDay, PlayTurn, $"{mapName}, seed {seed}, taking moves back");
+
+			Assert.AreNotEqual(0, takenBack);
+
+			IEnumerable<string> PlayTurn(GameSession game)
+			{
+				var before = GameDescription.Of(game);
+				foreach (var action in player.PlayTurn(game))
+				{
+					// As the screen does before the player can take anything back.
+					var changed = GameDescription.Of(game) != before && !game.CheckForGameOver() && !game.IsAITurn;
+					if (changed && coin.Next(2) == 0)
+					{
+						Assert.IsTrue(game.CanTakeBack, action);
+						game.TakeBack();
+						Assert.AreEqual(before, GameDescription.Of(game), $"{mapName}, seed {seed}, taking back \"{action}\"");
+						++takenBack;
+					}
+					before = GameDescription.Of(game);
+					yield return action;
+				}
+			}
+		}
+
 		private static GameSession Play(string mapName, int seed, RandomPlayer player)
 		{
 			var session = WholeGame.Start(mapName);

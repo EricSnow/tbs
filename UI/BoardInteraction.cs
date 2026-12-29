@@ -114,6 +114,21 @@ namespace TBS.UI
 		}
 
 		/// <summary>
+		/// Takes back the player's last move (#224), and closes the menu and hides the range,
+		/// which may not be right any more. Does nothing when there is no move to take back.
+		/// </summary>
+		/// <returns>Whether a move was taken back.</returns>
+		public bool TakeBack()
+		{
+			if (!_session.CanTakeBack)
+				return false;
+			CloseMenu();
+			RightRelease();
+			_session.TakeBack();
+			return true;
+		}
+
+		/// <summary>
 		/// Selects the next unit that can still act (#152), as if it had been clicked: the first of
 		/// <see cref="GameSession.ReadyUnits"/> after the selected unit in <see cref="GameSession.Units"/>,
 		/// wrapping round, or before it when going backwards. Does nothing with a menu open.

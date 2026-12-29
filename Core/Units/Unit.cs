@@ -79,6 +79,23 @@ namespace TBS.Core.Units
 		}
 
 		/// <summary>
+		/// Puts the unit back as it was earlier in the turn (#224), at the end of its player's
+		/// list, which <see cref="Players.Player.Restore"/> has emptied. The units aboard come
+		/// back with <see cref="RestoreAboard"/>.
+		/// </summary>
+		internal void Restore(UnitState state)
+		{
+			Position = state.Position;
+			Restore(state.Life, state.Ammo, state.Gas, state.Moved, state.Defending);
+			Carrier = state.Carrier;
+			_cargo.Clear();
+			Player.Units.Add(this);
+		}
+
+		/// <summary>Puts the unit back aboard its <see cref="Carrier"/>, once every unit has been restored (#224).</summary>
+		internal void RestoreAboard() => Carrier._cargo.Add(this);
+
+		/// <summary>
 		/// How far the unit can move this turn (#151): its movement, or less when it has
 		/// less gas left, since moving uses as much gas as the move costs.
 		/// </summary>
