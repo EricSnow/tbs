@@ -160,7 +160,7 @@ namespace TBS.Core.Units
 
 		/// <summary>
 		/// Boards a carrier (see <see cref="CanBoard"/>): the unit leaves the map, which
-		/// the caller takes care of, and is done for the turn.
+		/// <see cref="Battlefield.Board"/> takes care of, and is done for the turn.
 		/// </summary>
 		internal void Board(Unit carrier)
 		{
