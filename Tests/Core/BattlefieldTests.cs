@@ -10,6 +10,7 @@ namespace TBS.Tests.Core
 	public class BattlefieldTests
 	{
 		private Player _red;
+		private Player _blue;
 		private Board _board;
 		private Battlefield _battlefield;
 
@@ -17,7 +18,8 @@ namespace TBS.Tests.Core
 		public void CreateBattlefield()
 		{
 			_red = new Player(1, 1);
-			_board = new Board(4, 3, _red);
+			_blue = new Player(2, 2);
+			_board = new Board(4, 3, _red, _blue);
 			_battlefield = _board.Battlefield;
 		}
 
@@ -90,6 +92,84 @@ namespace TBS.Tests.Core
 		public void AllBuildings_IsEmptyWithoutBuildings()
 		{
 			Assert.IsFalse(_battlefield.AllBuildings.Any());
+		}
+
+		// ----- Units leaving the map (#181)
+
+		[TestMethod]
+		public void Attack_NobodyDestroyed_BothStayOnTheMap()
+		{
+			var tank = _board.AddUnit("Tank", _red, 1, 1);
+			var other = _board.AddUnit("Tank", _blue, 2, 1);
+
+			_battlefield.Attack(tank, other);
+
+			Assert.IsTrue(other.Life < 100, "the attack hit");
+			CollectionAssert.AreEquivalent(new[] { tank, other }, _battlefield.Units.ToList());
+		}
+
+		[TestMethod]
+		public void Attack_TargetDestroyed_LeavesTheMap()
+		{
+			var tank = _board.AddUnit("Tank", _red, 1, 1);
+			var infantry = _board.AddUnit("Infantry", _blue, 2, 1);
+			infantry.Life = 1;
+
+			_battlefield.Attack(tank, infantry);
+
+			Assert.AreEqual(0, infantry.Life);
+			CollectionAssert.AreEqual(new[] { tank }, _battlefield.Units.ToList());
+			CollectionAssert.DoesNotContain(_blue.Units.ToList(), infantry);
+		}
+
+		[TestMethod]
+		public void Attack_AttackerDestroyedByTheCounterAttack_LeavesTheMap()
+		{
+			var infantry = _board.AddUnit("Infantry", _red, 1, 1);
+			var tank = _board.AddUnit("Tank", _blue, 2, 1);
+			infantry.Life = 1;
+
+			_battlefield.Attack(infantry, tank);
+
+			Assert.AreEqual(0, infantry.Life);
+			CollectionAssert.AreEqual(new[] { tank }, _battlefield.Units.ToList());
+		}
+
+		[TestMethod]
+		public void Attack_BothDestroyed_BothLeaveTheMap()
+		{
+			var red = _board.AddUnit("Cruise Missile", _red, 1, 1);
+			var blue = _board.AddUnit("Cruise Missile", _blue, 2, 1);
+			var bystander = _board.AddUnit("Infantry", _red, 0, 0);
+
+			_battlefield.Attack(red, blue);
+
+			CollectionAssert.AreEqual(new[] { bystander }, _battlefield.Units.ToList());
+		}
+
+		[TestMethod]
+		public void Board_LeavesTheMapForTheCarrier()
+		{
+			var infantry = _board.AddUnit("Infantry", _red, 1, 1);
+			var copter = _board.AddUnit("Transport Copter", _red, 2, 1);
+
+			_battlefield.Board(infantry, copter);
+
+			CollectionAssert.AreEqual(new[] { copter }, _battlefield.Units.ToList());
+			CollectionAssert.AreEqual(new[] { infantry }, copter.Cargo.ToList());
+			Assert.AreEqual(copter.Position, infantry.Position);
+			Assert.IsNull(_battlefield.UnitAt(new Point(1, 1)));
+		}
+
+		[TestMethod]
+		public void Board_AnEnemyCarrier_Throws_AndTheUnitStaysOnTheMap()
+		{
+			var infantry = _board.AddUnit("Infantry", _blue, 1, 1);
+			var copter = _board.AddUnit("Transport Copter", _red, 2, 1);
+
+			Assert.ThrowsExactly<System.InvalidOperationException>(() => _battlefield.Board(infantry, copter));
+
+			CollectionAssert.AreEquivalent(new[] { infantry, copter }, _battlefield.Units.ToList());
 		}
 
 		[TestMethod]

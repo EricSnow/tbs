@@ -71,13 +71,6 @@ namespace TBS.Core.Players
 		private static IEnumerable<Unit> CarriersFor(Unit unit, Battlefield battlefield) =>
 			battlefield.Units.Where(c => unit.CanBoard(c) == BoardCheck.Allowed);
 
-		/// <summary>The unit boards a carrier, leaving the map.</summary>
-		internal static void Board(Unit unit, Unit carrier, List<Unit> allUnits)
-		{
-			allUnits.Remove(unit);
-			unit.Board(carrier);
-		}
-
 		/// <summary>
 		/// Plays a loaded carrier's turn: it heads for the nearest place, by what its own move
 		/// costs, to drop its first passenger close enough to a building to capture

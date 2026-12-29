@@ -105,7 +105,7 @@ namespace TBS.Core.Players
 			if (carrier == null)
 				return false;
 			MoveTo(carrier.Position);
-			AITransport.Board(_unit, carrier, _battlefield.Units);
+			_battlefield.Board(_unit, carrier);
 			return true;
 		}
 
@@ -153,11 +153,7 @@ namespace TBS.Core.Players
 				return false;
 			if (from.HasValue)
 				MoveTo(from.Value);
-			_unit.Attack(target, _battlefield);
-			if (target.Life <= 0)
-				_battlefield.Units.Remove(target);
-			if (_unit.Life <= 0)
-				_battlefield.Units.Remove(_unit);
+			_battlefield.Attack(_unit, target);
 			return true;
 		}
 

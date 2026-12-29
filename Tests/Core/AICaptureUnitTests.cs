@@ -107,7 +107,7 @@ namespace TBS.Tests.Core
 			_board.AddBuilding(BuildingType.City, _ai, 4, 0);
 			_board.AddUnit("Infantry", _ai, 5, 5);
 			var recon = _board.AddUnit("Recon", _ai, 6, 6);
-			AITransport.Board(_board.AddUnit("Mech", _ai, 6, 5), recon, _board.Units);
+			_board.Battlefield.Board(_board.AddUnit("Mech", _ai, 6, 5), recon);
 			_board.AddUnit("Tank", _ai, 7, 7);
 			_board.AddUnit("Infantry", _ai, 7, 8).Life = 0;
 			_board.AddUnit("Infantry", _human, 8, 8);

@@ -101,7 +101,7 @@ namespace TBS.Tests.Core
 			_board.AddBuilding(BuildingType.City, _red, 0, 1);
 			var rig = _board.AddUnit("Rig", _ai, 0, 2);
 			var aboard = _board.AddUnit("Infantry", _ai, 0, 2);
-			AITransport.Board(aboard, rig, _board.Units);
+			_board.Battlefield.Board(aboard, rig);
 
 			Assert.IsFalse(NeedsLift(tank));
 			Assert.IsFalse(NeedsLift(neutralizing));
@@ -130,7 +130,7 @@ namespace TBS.Tests.Core
 			var infantry = _board.AddUnit("Infantry", _ai, 0, 0);
 			_board.AddUnit("Rig", _ai, 4, 0);
 			var full = _board.AddUnit("Recon", _ai, 1, 0);
-			AITransport.Board(_board.AddUnit("Mech", _ai, 1, 0), full, _board.Units);
+			_board.Battlefield.Board(_board.AddUnit("Mech", _ai, 1, 0), full);
 
 			Assert.IsNull(CarrierInReach(infantry));
 		}
@@ -169,7 +169,7 @@ namespace TBS.Tests.Core
 			_board.AddBuilding(BuildingType.City, null, 20, 0);
 			var rig = _board.AddUnit("Rig", _ai, 0, 0);
 			var infantry = _board.AddUnit("Infantry", _ai, 0, 0);
-			AITransport.Board(infantry, rig, _board.Units);
+			_board.Battlefield.Board(infantry, rig);
 			infantry.Moved = false;
 
 			Think();
@@ -188,8 +188,8 @@ namespace TBS.Tests.Core
 			var rig = _board.AddUnit("Rig", _ai, 0, 0);
 			var infantry = _board.AddUnit("Infantry", _ai, 0, 0);
 			var mech = _board.AddUnit("Mech", _ai, 0, 0);
-			AITransport.Board(infantry, rig, _board.Units);
-			AITransport.Board(mech, rig, _board.Units);
+			_board.Battlefield.Board(infantry, rig);
+			_board.Battlefield.Board(mech, rig);
 			infantry.Moved = false;
 			mech.Moved = false;
 
@@ -305,7 +305,7 @@ namespace TBS.Tests.Core
 		private Unit AddAboard(string type, Unit carrier)
 		{
 			var unit = _board.AddUnit(type, _ai, carrier.Position.X, carrier.Position.Y);
-			AITransport.Board(unit, carrier, _board.Units);
+			_board.Battlefield.Board(unit, carrier);
 			return unit;
 		}
 
@@ -640,7 +640,7 @@ namespace TBS.Tests.Core
 			_board.AddBuilding(BuildingType.City, null, 5, 0);
 			var recon = _board.AddUnit("Recon", _ai, 2, 0);
 			var infantry = _board.AddUnit("Infantry", _ai, 2, 0);
-			AITransport.Board(infantry, recon, _board.Units);
+			_board.Battlefield.Board(infantry, recon);
 
 			NextTurn();
 			NextTurn();

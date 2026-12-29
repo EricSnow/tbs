@@ -7,7 +7,8 @@ namespace TBS.Core.Maps
 {
 	/// <summary>
 	/// The map a game is played on with everything on it: terrain, buildings and units (#134).
-	/// It only answers questions about them; the rules, and whose turn it is, are elsewhere.
+	/// It answers questions about them and keeps its list of units in step when units leave
+	/// or join the map (#181); the rules, and whose turn it is, are elsewhere.
 	/// </summary>
 	internal sealed class Battlefield
 	{
@@ -49,5 +50,25 @@ namespace TBS.Core.Maps
 
 		/// <summary>The unit on a tile, or null.</summary>
 		internal Unit UnitAt(Point tile) => Units.FirstOrDefault(u => u.Position == tile);
+
+		/// <summary>
+		/// One unit attacks another from where it stands, and whoever is destroyed, by the attack
+		/// or the counter-attack, leaves the map.
+		/// </summary>
+		internal void Attack(Unit attacker, Unit target)
+		{
+			attacker.Attack(target, this);
+			if (attacker.Life <= 0)
+				Units.Remove(attacker);
+			if (target.Life <= 0)
+				Units.Remove(target);
+		}
+
+		/// <summary>A unit on the carrier's tile boards it, leaving the map.</summary>
+		internal void Board(Unit unit, Unit carrier)
+		{
+			unit.Board(carrier);
+			Units.Remove(unit);
+		}
 	}
 }

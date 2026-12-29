@@ -29,10 +29,7 @@ namespace TBS.Core.Session.Actions
 					return string.Format(Strings.Board_NoRoom, DisplayNames.Unit(carrier.Type), DisplayNames.Unit(unit.Type));
 				case BoardCheck.Allowed:
 					if (context.Session.MoveSelectedUnit(carrier.Position))
-					{
-						context.Session.Units.Remove(unit);
-						unit.Board(carrier);
-					}
+						context.Session.Battlefield.Board(unit, carrier);
 					context.Session.FinishSelectedUnit();
 					return null;
 				default:

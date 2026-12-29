@@ -27,13 +27,7 @@ namespace TBS.Core.Session.Actions
 				&& !session.MoveSelectedUnit(session.TileToAttackFrom(context.Tile));
 			unit.Moved = true;
 			if (target != null && !ambushed)
-			{
-				unit.Attack(target, session.Battlefield);
-				if (unit.Life <= 0)
-					session.Units.Remove(unit);
-				if (target.Life <= 0)
-					session.Units.Remove(target);
-			}
+				session.Battlefield.Attack(unit, target);
 			session.FinishSelectedUnit();
 			return null;
 		}
