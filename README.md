@@ -29,6 +29,8 @@ Settings, saved games, skins and the maps you create or edit in the map editor a
 ## Installing and building
 [`INSTALL.md`](INSTALL.md) explains how to get the game running: what you need (Windows, a Direct3D 12 graphics card and the .NET 11 SDK), how to build and run it, where it keeps your settings, and how to run the tests and measure code coverage.
 
+New to programming? [`VSCODE_SETUP.md`](VSCODE_SETUP.md) goes through it all step by step with VS Code: what to install, getting the code, running the game, your first change and sharing it.
+
 ## AI settings
 How the AI buys units can be tuned without recompiling, in `Content/AI/Purchase.json` in the game's folder (`UI/Content/AI/Purchase.json` in the code). The settings cover:
 * whether it buys a unit that can capture first;

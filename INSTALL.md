@@ -2,11 +2,13 @@
 
 TBS has no installer or downloadable release yet: you get the code, build it and run it. This page covers what you need, how to build and run the game, and how to run the tests.
 
+**New to programming, or prefer to use VS Code?** [`VSCODE_SETUP.md`](VSCODE_SETUP.md) goes through everything step by step, from installing VS Code to sharing a change.
+
 ## Requirements
 * **Windows**, with a graphics card that supports **Direct3D 12**. The game uses MonoGame's `WindowsDX12` platform, so it doesn't run on Linux or macOS.
 * The **.NET 11 SDK**.
 * **Git**, to get the code (or download it as a ZIP from GitHub).
-* *Optional:* Visual Studio, to open `TBS.sln` and run the tests from its Test Explorer.
+* *Optional:* an editor. Either VS Code ([`VSCODE_SETUP.md`](VSCODE_SETUP.md)), or Visual Studio, to open `TBS.sln` and run the tests from its Test Explorer.
 
 Everything else comes with the build:
 * **MonoGame 3.8.6.1** and the test libraries (MSTest, FakeItEasy) are NuGet packages, restored when you build.
