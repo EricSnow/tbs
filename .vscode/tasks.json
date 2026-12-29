@@ -1,0 +1,37 @@
+{
+	"version": "2.0.0",
+	"tasks": [
+		{
+			// The game and what it needs, without the tests. Also downloads the font tool (mgcb) the first time.
+			"label": "Build the game",
+			"type": "process",
+			"command": "dotnet",
+			"args": [
+				"build",
+				"${workspaceFolder}/UI/TBS.UI.csproj",
+				"/property:GenerateFullPaths=true",
+				"/consoleloggerparameters:NoSummary"
+			],
+			"group": {
+				"kind": "build",
+				"isDefault": true
+			},
+			"problemMatcher": "$msCompile"
+		},
+		{
+			"label": "Run the tests",
+			"type": "process",
+			"command": "dotnet",
+			"args": [
+				"test",
+				"--project",
+				"${workspaceFolder}/Tests/TBS.Tests.csproj"
+			],
+			"group": {
+				"kind": "test",
+				"isDefault": true
+			},
+			"problemMatcher": "$msCompile"
+		}
+	]
+}

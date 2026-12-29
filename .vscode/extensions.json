@@ -1,0 +1,6 @@
+{
+	// VS Code offers to install this when the folder is opened.
+	"recommendations": [
+		"ms-dotnettools.csdevkit"
+	]
+}

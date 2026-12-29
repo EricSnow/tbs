@@ -1,0 +1,15 @@
+{
+	"version": "0.2.0",
+	"configurations": [
+		{
+			// "coreclr" comes with the C# extension, so F5 also works without the C# Dev Kit.
+			"name": "Play TBS",
+			"type": "coreclr",
+			"request": "launch",
+			"preLaunchTask": "Build the game",
+			// The folder is named after TargetFramework in UI/TBS.UI.csproj: change both together.
+			"program": "${workspaceFolder}/UI/bin/Debug/net11.0-windows/TBS.UI.exe",
+			"cwd": "${workspaceFolder}/UI/bin/Debug/net11.0-windows"
+		}
+	]
+}

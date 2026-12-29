@@ -36,6 +36,7 @@ dotnet run --project UI/TBS.UI.csproj
 ```
 
 - **CI** (`.github/workflows/ci.yml`, check **Build and test**) builds, tests, and fails when *game logic* line coverage drops below **95%**. Game logic is all of `TBS.Core`, `TBS.UI` and `TBS.AI` except `TBS.UI.Screens.*` and `TBS.UI.ScreenManagement.*`. `master` requires this check.
+- **VS Code:** `.vscode/` makes <kbd>F5</kbd> build and run the game, and suggests the C# Dev Kit; `VSCODE_SETUP.md` is a guide for beginners. The path in `launch.json` contains the target framework: change it when `TargetFramework` changes.
 - **No SDK** (for example in a cloud session)? Push to the PR and read the check run's annotations. Rendering and screens can't be tested automatically, so list what needs a manual run in the PR.
 
 ## Code conventions
