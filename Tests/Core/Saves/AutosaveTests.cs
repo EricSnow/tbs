@@ -56,8 +56,7 @@ namespace TBS.Tests.Core.Saves
 
 		private void Defeat(GameSession session)
 		{
-			_blueUnit.Die();
-			session.Units.Remove(_blueUnit);
+			session.Battlefield.Destroy(_blueUnit);
 			Assert.IsTrue(session.CheckForGameOver());
 		}
 

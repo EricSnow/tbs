@@ -266,6 +266,44 @@ namespace TBS.Tests.Core
 		}
 
 		[TestMethod]
+		public void Destroy_TheUnitAndItsCargoLeaveTheGame()
+		{
+			var copter = _board.AddUnit("Transport Copter", _red, 1, 1);
+			var infantry = _board.AddUnit("Infantry", _red, 1, 1);
+			var other = _board.AddUnit("Infantry", _red, 2, 1);
+			_battlefield.Board(infantry, copter);
+
+			_battlefield.Destroy(copter);
+
+			CollectionAssert.AreEqual(new[] { other }, _battlefield.Units.ToList());
+			CollectionAssert.AreEqual(new[] { other }, _red.Units.ToList());
+		}
+
+		[TestMethod]
+		public void RemoveUnitsOf_OnlyThatPlayersUnitsLeaveTheMap()
+		{
+			_board.AddUnit("Infantry", _red, 0, 0);
+			var blue = _board.AddUnit("Infantry", _blue, 1, 1);
+			_board.AddUnit("Tank", _red, 2, 1);
+
+			_battlefield.RemoveUnitsOf(_red);
+
+			CollectionAssert.AreEqual(new[] { blue }, _battlefield.Units.ToList());
+		}
+
+		[TestMethod]
+		public void Restore_PutsBackTheUnitsInTheirOrder()
+		{
+			var first = _board.AddUnit("Infantry", _red, 0, 0);
+			var second = _board.AddUnit("Infantry", _blue, 1, 1);
+			_board.AddUnit("Tank", _red, 2, 1);
+
+			_battlefield.Restore(new[] { second, first });
+
+			CollectionAssert.AreEqual(new[] { second, first }, _battlefield.Units.ToList());
+		}
+
+		[TestMethod]
 		public void ASessionsBattlefield_IsItsMapAndUnits()
 		{
 			var city = _board.AddBuilding(BuildingType.City, null, 3, 1);

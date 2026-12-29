@@ -1028,20 +1028,6 @@ namespace TBS.Tests.Core
 		}
 
 		[TestMethod]
-		public void EndTurn_RemovesDeadUnits()
-		{
-			var dead = _board.AddUnit("Infantry", _red, 0, 0);
-			_board.AddUnit("Infantry", _red, 1, 1);
-			_board.AddUnit("Infantry", _blue, 8, 8);
-			var session = _board.Session();
-			dead.Life = 0;
-
-			session.EndTurn();
-
-			Assert.IsFalse(session.Units.Contains(dead));
-		}
-
-		[TestMethod]
 		public void EndTurn_TheNeutralMarkStaysUntilTheCapturerPlaysAgain()
 		{
 			_board.AddUnit("Infantry", _blue, 8, 8);

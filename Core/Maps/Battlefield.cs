@@ -15,15 +15,19 @@ namespace TBS.Core.Maps
 	{
 		private readonly Terrain[,] _terrains;
 		private readonly Building[,] _buildings;
+		private readonly List<Unit> _units;
 
 		/// <param name="terrains">Terrain of each tile, indexed [y, x].</param>
 		/// <param name="buildings">Building on each tile, or null, indexed [y, x].</param>
-		/// <param name="units">The units on the map. Not copied: adding to or removing from <see cref="Units"/> changes it.</param>
+		/// <param name="units">
+		/// The units on the map. Not copied: the battlefield adds to it and removes from it as units
+		/// join and leave the map, and nothing else may.
+		/// </param>
 		internal Battlefield(Terrain[,] terrains, Building[,] buildings, List<Unit> units)
 		{
 			_terrains = terrains;
 			_buildings = buildings;
-			Units = units;
+			_units = units;
 			Height = terrains.GetLength(0);
 			Width = terrains.GetLength(1);
 		}
@@ -35,7 +39,7 @@ namespace TBS.Core.Maps
 		internal int Height { get; }
 
 		/// <summary>The units on the map; those aboard a carrier aren't on it.</summary>
-		internal List<Unit> Units { get; }
+		internal IReadOnlyList<Unit> Units => _units;
 
 		/// <summary>The buildings in reading order (row by row), which the AI's choice between equal ones relies on.</summary>
 		internal IEnumerable<Building> AllBuildings => _buildings.Cast<Building>().Where(b => b != null);
@@ -60,16 +64,16 @@ namespace TBS.Core.Maps
 		{
 			attacker.Attack(target, this);
 			if (attacker.Life <= 0)
-				Units.Remove(attacker);
+				_units.Remove(attacker);
 			if (target.Life <= 0)
-				Units.Remove(target);
+				_units.Remove(target);
 		}
 
 		/// <summary>A unit on the carrier's tile boards it, leaving the map.</summary>
 		internal void Board(Unit unit, Unit carrier)
 		{
 			unit.Board(carrier);
-			Units.Remove(unit);
+			_units.Remove(unit);
 		}
 
 		/// <summary>
@@ -81,7 +85,7 @@ namespace TBS.Core.Maps
 			foreach (var (unit, tile) in plan)
 			{
 				unit.DropAt(tile);
-				Units.Add(unit);
+				_units.Add(unit);
 			}
 		}
 
@@ -89,7 +93,7 @@ namespace TBS.Core.Maps
 		internal void Merge(Unit unit, Unit into)
 		{
 			unit.MergeInto(into);
-			Units.Remove(unit);
+			_units.Remove(unit);
 		}
 
 		/// <summary>
@@ -102,8 +106,27 @@ namespace TBS.Core.Maps
 			if (unit == null)
 				return null;
 			unit.Moved = true;
-			Units.Add(unit);
+			_units.Add(unit);
 			return unit;
+		}
+
+		/// <summary>A unit on the map is destroyed where it stands, with anything aboard, like a plane out of gas (#151).</summary>
+		internal void Destroy(Unit unit)
+		{
+			unit.Die();
+			_units.Remove(unit);
+		}
+
+		/// <summary>Takes a player's units off the map, when they are out of the game.</summary>
+		internal void RemoveUnitsOf(Player player) => _units.RemoveAll(u => u.Player == player);
+
+		/// <summary>
+		/// Puts back the units that were on the map, in their order, when a move is taken back (#224).
+		/// </summary>
+		internal void Restore(IEnumerable<Unit> onMap)
+		{
+			_units.Clear();
+			_units.AddRange(onMap);
 		}
 	}
 }

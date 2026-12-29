@@ -64,6 +64,10 @@ namespace TBS.Tests.Core.Simulation
 				yield return $"{string.Join(" and ", tile.Select(Name))} are on the same tile.";
 		}
 
+		/// <summary>
+		/// Units on the map are alive: a destroyed one leaves at once, since nothing sweeps them
+		/// away at the end of the turn any more (#181).
+		/// </summary>
 		private IEnumerable<string> Life() =>
 			_session.Units.Where(u => u.Life < 1 || u.Life > Unit.MaxLife).Select(u => $"{Name(u)} has {u.Life} life.");
 

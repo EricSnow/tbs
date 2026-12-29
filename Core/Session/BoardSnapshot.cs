@@ -59,8 +59,7 @@ namespace TBS.Core.Session
 			foreach (var unit in _aboard)
 				unit.RestoreAboard();
 
-			_session.Units.Clear();
-			_session.Units.AddRange(_onMap);
+			_session.Battlefield.Restore(_onMap);
 		}
 	}
 }
