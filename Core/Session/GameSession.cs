@@ -247,7 +247,8 @@ namespace TBS.Core.Session
 			var reach = ReachOf(unit);
 			AvailableAttacks = ComputeAttacks(unit, reach, true);
 			AvailableMoves = ComputeMoves(reach);
-			_preview = new MovePathPreview(Battlefield, unit, AvailableAttacks);
+			// What the player sees doesn't change until a unit moves, which ends the selection.
+			_preview = new MovePathPreview(SeenBattlefield, unit, AvailableAttacks);
 		}
 
 		/// <summary>Deselects the selected unit and clears its path.</summary>
@@ -399,7 +400,7 @@ namespace TBS.Core.Session
 		public IReadOnlyList<Point> PathFor(ContextMenuRequest menu, Point tile)
 		{
 			var isAttack = menu.Context is ContextDirectAttack or ContextDistanceAttack;
-			return _preview.PathFor(isAttack ? TileToAttackFrom(tile) : tile);
+			return UntilAmbush(_preview.PlannedRoute(isAttack ? TileToAttackFrom(tile) : tile));
 		}
 
 		/// <summary>
@@ -425,7 +426,7 @@ namespace TBS.Core.Session
 		/// <returns>Whether it got there; false after an ambush.</returns>
 		internal bool MoveSelectedUnit(Point destination)
 		{
-			var route = UntilAmbush(PlannedRoute(destination));
+			var route = UntilAmbush(_preview.PlannedRoute(destination));
 			var stop = route[route.Count - 1];
 			SelectedUnit.MoveTo(stop, Battlefield);
 			return stop == destination;
@@ -476,7 +477,6 @@ namespace TBS.Core.Session
 				return;
 			_history.Pop().Restore();
 			FinishSelectedUnit();
-			_movePathTarget = null;
 		}
 
 		/// <summary>

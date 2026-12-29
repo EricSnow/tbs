@@ -20,7 +20,7 @@ namespace TBS.Core.Session
 		private readonly int[,] _attacks;
 		private Point? _target;
 
-		/// <param name="battlefield">The map the unit is on.</param>
+		/// <param name="battlefield">The map as the player sees it (#185): a hidden enemy is no obstacle to the preview.</param>
 		/// <param name="unit">The selected unit.</param>
 		/// <param name="attacks">What the unit can attack, as in <see cref="GameSession.AvailableAttacks"/>.</param>
 		internal MovePathPreview(Battlefield battlefield, Unit unit, int[,] attacks)
@@ -46,10 +46,11 @@ namespace TBS.Core.Session
 		}
 
 		/// <summary>
-		/// The tiles the unit goes through to a tile, its own first: along <see cref="Path"/>,
-		/// which the player steered, if that leads there (#148); otherwise the cheapest route.
+		/// The route the player means the unit to take to a tile, its own tile first: along
+		/// <see cref="Path"/>, which they steered, if that leads there (#148); otherwise the
+		/// cheapest route they see.
 		/// </summary>
-		internal IReadOnlyList<Point> PathFor(Point destination)
+		internal IReadOnlyList<Point> PlannedRoute(Point destination)
 		{
 			var last = Path?.FindIndex(s => s.Position == destination) ?? -1;
 			return last < 0
