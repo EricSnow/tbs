@@ -10,6 +10,18 @@ exports.run = async () => {
     for (const c of conf) { const p = (c.properties || {})['dotnet.testWindow.useTestingPlatformProtocol']; if (p) say('setting', JSON.stringify(p)); }
     say('value', JSON.stringify(vscode.workspace.getConfiguration().inspect('dotnet.testWindow.useTestingPlatformProtocol')));
   }
+  if (process.env.PROTOCOL) {
+    const proof = path.join(require('os').tmpdir(), 'tmpproof.txt');
+    await kit.activate(); await sleep(60000);
+    for (const c of ['testing.refreshTests', 'testing.runAll']) {
+      const t0 = Date.now();
+      const r = await Promise.race([vscode.commands.executeCommand(c).then(() => 'done', e => 'error ' + e), sleep(240000).then(() => 'still going')]);
+      say(c, r, Math.round((Date.now() - t0) / 1000) + 's');
+    }
+    for (let i = 0; i < 60 && !fs.existsSync(proof); ++i) await sleep(2000);
+    say('Testing view ran the tests:', fs.existsSync(proof) ? 'YES ' + fs.readFileSync(proof, 'utf8').slice(0, 300) : 'NO');
+    return;
+  }
   await vscode.extensions.getExtension('ms-dotnettools.csharp').activate();
   say('tasks', (await vscode.tasks.fetchTasks()).filter(t => t.source === 'Workspace').map(t => t.name).join(' | '));
   const file = path.join(root, 'UI', 'Program.cs'), line = fs.readFileSync(file, 'utf8').split('\n').findIndex(l => l.includes('LoggingConfigFile.Prepare'));
