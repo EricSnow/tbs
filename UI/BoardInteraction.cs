@@ -144,7 +144,7 @@ namespace TBS.UI
 			if (ready.Count == 0)
 				return null;
 
-			var units = _session.Units;
+			var units = _session.Units.ToList();
 			var step = backwards ? -1 : 1;
 			// A selected unit that has left the map (destroyed or aboard) counts as none: start from an end.
 			var current = _session.SelectedUnit == null ? -1 : units.IndexOf(_session.SelectedUnit);

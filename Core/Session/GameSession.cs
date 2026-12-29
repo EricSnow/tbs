@@ -86,7 +86,6 @@ namespace TBS.Core.Session
 			Players = players;
 			Terrains = terrains;
 			Buildings = buildings;
-			Units = units;
 			Catalog = catalog;
 			Battlefield = new Battlefield(terrains, buildings, units);
 
@@ -109,8 +108,8 @@ namespace TBS.Core.Session
 		public Terrain[,] Terrains { get; }
 		/// <summary>Building on each tile, or null, indexed [y, x].</summary>
 		public Building[,] Buildings { get; }
-		/// <summary>Every unit still in the game.</summary>
-		public List<Unit> Units { get; }
+		/// <summary>The units on the map; those aboard a carrier aren't on it.</summary>
+		public IReadOnlyList<Unit> Units => Battlefield.Units;
 		/// <summary><see cref="Terrains"/>, <see cref="Buildings"/> and <see cref="Units"/> together, as the units and the AI take them.</summary>
 		internal Battlefield Battlefield { get; }
 		/// <summary>The unit types the game is played with.</summary>
@@ -627,9 +626,6 @@ namespace TBS.Core.Session
 			// No one takes back another player's moves, nor their own from an earlier turn (#224).
 			_history.Clear();
 
-			// Clean units
-			Units.RemoveAll(u => u.Life <= 0);
-
 			// Next player, skipping players who are out of the game
 			do
 			{
@@ -682,10 +678,7 @@ namespace TBS.Core.Session
 		{
 			var crashed = units.Where(u => u.Crashes).ToList();
 			foreach (var u in crashed)
-			{
-				u.Die();
-				Units.Remove(u);
-			}
+				Battlefield.Destroy(u);
 			if (crashed.Count == 0 || !CheckForGameOver() && !CurrentPlayer.Defeated)
 				return false;
 			PassTurn();
@@ -698,7 +691,7 @@ namespace TBS.Core.Session
 		/// </summary>
 		private void RemoveFromPlay(Player player)
 		{
-			Units.RemoveAll(u => u.Player == player);
+			Battlefield.RemoveUnitsOf(player);
 			player.Units.Clear();
 			foreach (var b in player.Buildings.ToList())
 				b.Player = null;

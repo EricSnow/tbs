@@ -641,10 +641,10 @@ namespace TBS.Tests.UI
 			_clicks.SelectNextUnit(false);
 			Assert.AreSame(b, _session.SelectedUnit);
 
-			_session.Units.Remove(b);
+			_board.Units.Remove(b);
 
 			Assert.AreSame(c, _clicks.SelectNextUnit(true), "backwards from the end");
-			_session.Units.Remove(c);
+			_board.Units.Remove(c);
 			Assert.AreSame(a, _clicks.SelectNextUnit(false), "forwards from the start");
 		}
 

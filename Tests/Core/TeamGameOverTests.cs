@@ -1,4 +1,5 @@
-﻿using Microsoft.VisualStudio.TestTools.UnitTesting;
+﻿using System.Linq;
+using Microsoft.VisualStudio.TestTools.UnitTesting;
 using TBS.Core.Maps;
 using TBS.Core.Players;
 using TBS.Core.Session;
@@ -92,7 +93,7 @@ namespace TBS.Tests.Core
 			capturer.Capture(hq);
 
 			Assert.IsFalse(session.CheckForGameOver());
-			Assert.IsFalse(session.Units.Exists(u => u.Player == board.Players[1]));
+			Assert.IsFalse(session.Units.Any(u => u.Player == board.Players[1]));
 			Assert.IsNull(city.Player);
 		}
 	}
