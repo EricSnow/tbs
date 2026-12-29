@@ -50,4 +50,4 @@ You can replace the game's pictures with your own, without touching the game's f
 The [TBS wiki](https://github.com/EricSnow/tbs/wiki) has a page for every moderate or major update: what changed for players and in the code, newest first.
 
 ---
-Last update: 2026-12-26, [The game saves itself each turn](https://github.com/EricSnow/tbs/wiki/Update-2026%E2%80%9012%E2%80%9026-The-game-saves-itself-each-turn)
+Last update: 2026-12-25, [Map editor decisions under test](https://github.com/EricSnow/tbs/wiki/Update-2026%E2%80%9012%E2%80%9025-Map-editor-decisions-under-test)
