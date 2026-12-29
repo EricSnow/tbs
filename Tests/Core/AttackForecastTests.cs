@@ -26,34 +26,52 @@ namespace TBS.Tests.Core
 			attacker.Forecast(target, attacker.Position, _board.Battlefield);
 
 		[TestMethod]
-		[DataRow(100, 100, false, DisplayName = "Full life")]
-		[DataRow(100, 100, true, DisplayName = "The target defends")]
-		[DataRow(64, 35, false, DisplayName = "Both damaged")]
-		[DataRow(35, 64, true, DisplayName = "Both damaged, the target defends")]
-		[DataRow(3, 100, true, DisplayName = "The attacker may not survive to fire")]
-		public void Forecast_IsWhatTheAttackThenDoes_ForEveryPairOfUnits(int life, int targetLife, bool defending)
+		[DataRow(100, 100, false, true, true, false, DisplayName = "Full life")]
+		[DataRow(100, 100, true, true, true, false, DisplayName = "The target defends")]
+		[DataRow(64, 35, false, true, true, false, DisplayName = "Both damaged")]
+		[DataRow(35, 64, true, true, true, false, DisplayName = "Both damaged, the target defends")]
+		[DataRow(3, 100, true, true, true, false, DisplayName = "The attacker may not survive to fire")]
+		[DataRow(100, 100, true, false, true, false, DisplayName = "The attacker has no main weapon ammo")]
+		[DataRow(100, 100, false, true, false, false, DisplayName = "The target has no main weapon ammo")]
+		[DataRow(64, 100, true, true, false, false, DisplayName = "The defending target has no main weapon ammo")]
+		[DataRow(100, 100, false, true, true, true, DisplayName = "Attacked from another tile")]
+		[DataRow(64, 35, true, true, true, true, DisplayName = "Attacked from another tile, the target defends")]
+		[DataRow(100, 100, true, false, false, true, DisplayName = "Attacked from another tile, neither has main weapon ammo")]
+		public void Forecast_IsWhatTheAttackThenDoes_ForEveryPairOfUnits(int life, int targetLife, bool defending,
+			bool attackerHasAmmo, bool targetHasAmmo, bool fromElsewhere)
 		{
 			_board.Set(0, 0, "Wood"); // 3 stars for the attacker; the target's plains give 1
+			var from = new Point(0, 0);
 			foreach (var type in _board.Catalog.Types)
 				foreach (var targetType in _board.Catalog.Types)
 					for (var distance = 1; distance <= 4; ++distance)
 					{
-						var attacker = _board.Catalog.Create(type, new Player(1, 1), new Point(0, 0));
-						var target = _board.Catalog.Create(targetType, new Player(2, 2), new Point(distance, 0));
-						attacker.Life = life;
-						target.Life = targetLife;
-						target.Defending = defending;
+						// Attacking from another tile: the forecast is made where the attacker
+						// stands now, out of range on plains, and the attack from the wood.
+						var attacker = Armed(_board.Catalog.Create(type, new Player(1, 1), fromElsewhere ? new Point(0, 8) : from),
+							life, attackerHasAmmo, false);
+						var target = Armed(_board.Catalog.Create(targetType, new Player(2, 2), new Point(distance, 0)),
+							targetLife, targetHasAmmo, defending);
 
-						var forecast = Forecast(attacker, target);
+						var forecast = attacker.Forecast(target, from, _board.Battlefield);
 						var name = $"{type} on {targetType}, {distance} away";
 						Assert.AreEqual(life, attacker.Life, name + ": nothing happens yet");
 						Assert.AreEqual(targetLife, target.Life, name + ": nothing happens yet");
 
+						if (fromElsewhere)
+							attacker = Armed(_board.Catalog.Create(type, attacker.Player, from), life, attackerHasAmmo, false);
 						attacker.Attack(target, _board.Battlefield);
 
 						Assert.AreEqual(targetLife - Math.Max(0, target.Life), forecast.Dealt, name + ": dealt");
 						Assert.AreEqual(life - Math.Max(0, attacker.Life), forecast.Taken, name + ": taken");
 					}
+		}
+
+		/// <summary>Sets a new unit's life, whether it has main weapon ammo left, and whether it defends.</summary>
+		private static Unit Armed(Unit unit, int life, bool hasAmmo, bool defending)
+		{
+			unit.Restore(life, hasAmmo ? unit.Ammo : 0, unit.Gas, defending, defending);
+			return unit;
 		}
 
 		[TestMethod]
