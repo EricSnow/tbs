@@ -299,10 +299,31 @@ namespace TBS.Core.Units
 			if (!InRange(from, other.Position))
 				return new AttackForecast(0, 0);
 
+			var exchange = Resolve(other, from, battlefield);
+			return new AttackForecast(other.Life - exchange.TargetLife, Life - exchange.AttackerLife);
+		}
+
+		/// <summary>
+		/// Works out a fight without changing either unit (#182), the one rule behind
+		/// <see cref="Forecast"/> and <see cref="Attack"/>: a defending target that can reach
+		/// the attacker fires first (#51) and not again; then the attacker fires if it is still
+		/// alive; a unit its own attack destroys is gone; otherwise a target that survives,
+		/// can be hurt and can reach the attacker fires back.
+		/// </summary>
+		/// <param name="other">The target, in range of <paramref name="from"/>.</param>
+		/// <param name="from">The tile the attack is made from.</param>
+		/// <param name="battlefield">The map both units are on.</param>
+		private Exchange Resolve(Unit other, Point from, Battlefield battlefield)
+		{
 			var life = Life;
 			var otherLife = other.Life;
-			void OtherFires() =>
+			var usedAmmo = false;
+			var otherUsedAmmo = false;
+			void OtherFires()
+			{
 				life = Math.Max(0, life - other.Shot(otherLife, this, life, DefenseStars(from, battlefield)));
+				otherUsedAmmo = other.UsesAmmoOn(this);
+			}
 
 			var preempted = other.FiresFirstAt(this, from);
 			if (preempted)
@@ -310,14 +331,22 @@ namespace TBS.Core.Units
 			if (life > 0)
 			{
 				otherLife = Math.Max(0, otherLife - Shot(life, other, otherLife, other.DefenseStars(battlefield)));
+				usedAmmo = UsesAmmoOn(other);
 				if (Definition.DestroyedAfterAttacking)
 					life = 0;
 				else if (!preempted && otherLife > 0 && !other.Definition.DestroyedWhenAttacked
 					&& other.InRange(other.Position, from))
 					OtherFires();
 			}
-			return new AttackForecast(other.Life - otherLife, Life - life);
+			return new Exchange(life, otherLife, usedAmmo, otherUsedAmmo);
 		}
+
+		/// <summary>
+		/// Whether a shot at <paramref name="other"/> uses ammo: it can be hurt, by the main
+		/// weapon. A unit destroyed when attacked takes no ammo to destroy.
+		/// </summary>
+		private bool UsesAmmoOn(Unit other) =>
+			CanHurt(other) && !other.Definition.DestroyedWhenAttacked && ChooseWeapon(other).Main;
 
 		/// <summary>
 		/// The weapon this unit fires at <paramref name="other"/>: the main one while it has
