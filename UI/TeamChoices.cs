@@ -7,7 +7,7 @@ namespace TBS.UI
 {
 	/// <summary>
 	/// The team each player is on in the game about to start (#127), as chosen on the
-	/// Teams screen. Everyone starts on no team, against everyone else.
+	/// Players screen. Everyone starts on no team, against everyone else.
 	/// </summary>
 	internal sealed class TeamChoices
 	{
