@@ -391,11 +391,7 @@ namespace TBS.Core.Units
 		internal IReadOnlyList<(Unit Unit, Point Tile)> PlanDrop(Point from, Battlefield battlefield)
 		{
 			var taken = new HashSet<Point>(battlefield.Units.Where(u => u != this).Select(u => u.Position)) { from };
-			var ordered = TilesInDropReach(from, battlefield)
-				.OrderBy(t => TileDistance.Around(t, from))
-				.ThenBy(t => t.Y)
-				.ThenBy(t => t.X)
-				.ToList();
+			var ordered = TilesInDropReach(from, battlefield).ToList();
 
 			var plan = new List<(Unit, Point)>();
 			foreach (var u in _cargo)
@@ -412,16 +408,20 @@ namespace TBS.Core.Units
 			return plan;
 		}
 
-		/// <summary>The tiles on the map within <see cref="DropDistance"/> of a tile, not counting the tile itself.</summary>
+		/// <summary>
+		/// The tiles on the map within <see cref="DropDistance"/> of a tile, in the order drops
+		/// use them: the nearest first, then top to bottom, left to right. Not the tile itself.
+		/// </summary>
 		internal static IEnumerable<Point> TilesInDropReach(Point from, Battlefield battlefield)
 		{
-			for (var dy = -DropDistance; dy <= DropDistance; ++dy)
-				for (var dx = -DropDistance; dx <= DropDistance; ++dx)
-				{
-					var tile = new Point(from.X + dx, from.Y + dy);
-					if (tile != from && battlefield.Contains(tile))
-						yield return tile;
-				}
+			for (var distance = 1; distance <= DropDistance; ++distance)
+				for (var dy = -distance; dy <= distance; ++dy)
+					for (var dx = -distance; dx <= distance; ++dx)
+					{
+						var tile = new Point(from.X + dx, from.Y + dy);
+						if (TileDistance.Around(tile, from) == distance && battlefield.Contains(tile))
+							yield return tile;
+					}
 		}
 
 		/// <summary>Leaves the carrier onto a tile (see <see cref="PlanDrop"/>); the unit is done for the turn.</summary>

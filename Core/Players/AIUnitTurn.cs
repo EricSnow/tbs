@@ -56,7 +56,7 @@ namespace TBS.Core.Players
 		internal void Play()
 		{
 			if (DeliverPassengers() || FetchPassenger() || Capture() || BoardCarrier()
-				|| Refuel() || Attack() || Heal() || HeadForBuilding() || AdvanceOnHeadquarters())
+				|| Refuel() || Attack() || Heal() || HeadForBuilding() || MeetCarrier() || AdvanceOnHeadquarters())
 				return;
 			_unit.Defend();
 		}
@@ -96,12 +96,12 @@ namespace TBS.Core.Players
 			return true;
 		}
 
-		/// <summary>With nothing to capture nearby, boards a carrier in reach (#47).</summary>
+		/// <summary>With nothing to capture nearby, boards a carrier in reach that can take it to something (#47, #165).</summary>
 		private bool BoardCarrier()
 		{
 			if (!AITransport.NeedsLift(_unit, _battlefield))
 				return false;
-			var carrier = AITransport.CarrierInReach(_unit, Reach, _battlefield.Units);
+			var carrier = AITransport.CarrierInReach(_unit, Reach, _battlefield);
 			if (carrier == null)
 				return false;
 			MoveTo(carrier.Position);
@@ -233,6 +233,32 @@ namespace TBS.Core.Players
 			_unit.Defend();
 			return true;
 		}
+
+		/// <summary>
+		/// With no building it can walk to, goes to where a carrier can pick it up (#165), and
+		/// waits within reach of that tile rather than on it, so the carrier can stop there.
+		/// </summary>
+		private bool MeetCarrier()
+		{
+			if (!AITransport.NeedsLift(_unit, _battlefield) || AITransport.MeetingTile(_unit, _battlefield) is not Point meeting)
+				return false;
+			Point? stop = meeting == _unit.Position ? TileAside()
+				: Reach.CanReach(meeting) ? null
+				: TileTowards(meeting);
+			if (!MoveAndDefend(stop))
+				_unit.Defend();
+			return true;
+		}
+
+		/// <summary>The nearest other tile the unit can stop on this turn, or null.</summary>
+		private Point? TileAside() =>
+			Reach.Tiles
+				.Where(t => t != _unit.Position && CanStopOn(t))
+				.OrderBy(t => _unit.GasTo(t, Reach))
+				.ThenBy(t => t.Y)
+				.ThenBy(t => t.X)
+				.Select(t => (Point?)t)
+				.FirstOrDefault();
 
 		/// <summary>
 		/// Moves closer to the enemy headquarters, but not onto it; a unit already on it
