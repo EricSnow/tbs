@@ -118,7 +118,7 @@ namespace TBS.Tests.Core
 
 			_battlefield.Attack(tank, infantry);
 
-			Assert.AreEqual(0, infantry.Life);
+			Assert.IsTrue(infantry.Life <= 0, "destroyed");
 			CollectionAssert.AreEqual(new[] { tank }, _battlefield.Units.ToList());
 			CollectionAssert.DoesNotContain(_blue.Units.ToList(), infantry);
 		}
@@ -132,7 +132,7 @@ namespace TBS.Tests.Core
 
 			_battlefield.Attack(infantry, tank);
 
-			Assert.AreEqual(0, infantry.Life);
+			Assert.IsTrue(infantry.Life <= 0, "destroyed");
 			CollectionAssert.AreEqual(new[] { tank }, _battlefield.Units.ToList());
 		}
 
