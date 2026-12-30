@@ -639,7 +639,7 @@ namespace TBS.UI.Screens
 
 			// The button to take back the last move (#224), faint when there is none
 			var button = TakeBackButton();
-			DrawPopupRow(spriteBatch, Strings.Hud_TakeBack, button.Location.ToVector2(), button.Width - _popupLeft.Width - _popupRight.Width,
+			DrawPopupRow(spriteBatch, KeyBindingLabels.TakeBackButton(Bindings), button.Location.ToVector2(), button.Width - _popupLeft.Width - _popupRight.Width,
 				_session.CanTakeBack && button.Contains(MouseTracker.Get().Position), _session.CanTakeBack ? 1 : 0.4f);
 
 			// Frame rate (bottom right) and debug information (bottom centre), when enabled
@@ -708,7 +708,7 @@ namespace TBS.UI.Screens
 		private Rectangle TakeBackButton() =>
 			HudLayout.BottomButton(
 				ScreenManager.GraphicsDevice.Viewport.Bounds,
-				_popupLeft.Width + (int)Math.Ceiling(_fontPopup.MeasureString(Strings.Hud_TakeBack).X) + _popupRight.Width,
+				_popupLeft.Width + (int)Math.Ceiling(_fontPopup.MeasureString(KeyBindingLabels.TakeBackButton(Bindings)).X) + _popupRight.Width,
 				ContextMenuLayout.RowHeight);
 
 		/// <summary>Draws an entry of the context menu, or a button that looks like one.</summary>
