@@ -114,11 +114,18 @@ namespace TBS.Core.Players
 		public static IEnumerable<Building> FreeProductionBuildings(Player ai, Battlefield battlefield, UnitCatalog catalog)
 		{
 			var occupied = new HashSet<Point>(battlefield.Units.Where(u => u.Life > 0).Select(u => u.Position));
-			return battlefield.AllBuildings.Where(b => b.Player == ai
-				&& !occupied.Contains(b.Position)
-				&& catalog.GetPrices(b.Type).Count is var made && made > 0
-				&& catalog.GetPrices(b.Type, battlefield.TerrainAt(b.Position)).Count == made);
+			return battlefield.AllBuildings.Where(b => !occupied.Contains(b.Position) && IsProductionBuilding(b, ai, battlefield, catalog));
 		}
+
+		/// <summary>
+		/// Whether a building (or null, for a tile without one) is one where a player can buy
+		/// units, whoever stands on it: theirs, one that makes units, and on terrain all of those
+		/// units can stand on (#173). AI units with nothing to do keep these free (#202).
+		/// </summary>
+		internal static bool IsProductionBuilding(Building building, Player player, Battlefield battlefield, UnitCatalog catalog) =>
+			building != null && building.Player == player
+			&& catalog.GetPrices(building.Type).Count is var made && made > 0
+			&& catalog.GetPrices(building.Type, battlefield.TerrainAt(building.Position)).Count == made;
 
 		/// <summary>What the purchase decision needs to know to choose the next purchase.</summary>
 		/// <param name="boughtThisTurn">The units already bought this turn, by category.</param>
