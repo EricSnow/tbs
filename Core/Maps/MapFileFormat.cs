@@ -1,4 +1,7 @@
-﻿namespace TBS.Core.Maps
+﻿using System;
+using TBS.Core.Units;
+
+namespace TBS.Core.Maps
 {
 	/// <summary>
 	/// The layout of map files in Content/Maps and the map editor's folder, shared by the
@@ -42,5 +45,14 @@
 
 		/// <summary>What separates the unit types on that line.</summary>
 		internal const char AllowedSeparator = ';';
+
+		/// <summary>A unit's life from its life in a file, which counts in tenths of full health.</summary>
+		internal static int LifeFromFile(int tenths) => tenths * 10;
+
+		/// <summary>
+		/// A unit's life as written in a file: tenths, rounded up as players see it, and at
+		/// least <see cref="MapDocument.MinLife"/>, since a file can't place a unit with none.
+		/// </summary>
+		internal static int LifeInFile(Unit unit) => Math.Max(MapDocument.MinLife, unit.ShownLife);
 	}
 }
