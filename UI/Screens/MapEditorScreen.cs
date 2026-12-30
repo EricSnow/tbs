@@ -5,7 +5,6 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Content;
 using Microsoft.Xna.Framework.Graphics;
-using Microsoft.Xna.Framework.Input;
 using TBS.Core.Editor;
 using TBS.Core.Localization;
 using TBS.Core.Maps;
@@ -260,13 +259,14 @@ namespace TBS.UI.Screens
 
 			// Camera movement (only scrolls when the map is too big to show whole)
 			var movement = Vector2.Zero;
-			if (KeyboardTracker.Get().Pressed(Keys.Left))
+			var keys = ((TbsGame)ScreenManager.Game).KeyBindings;
+			if (KeyboardTracker.Get().Pressed(keys[KeyCommand.ScrollLeft]))
 				movement.X--;
-			if (KeyboardTracker.Get().Pressed(Keys.Right))
+			if (KeyboardTracker.Get().Pressed(keys[KeyCommand.ScrollRight]))
 				movement.X++;
-			if (KeyboardTracker.Get().Pressed(Keys.Up))
+			if (KeyboardTracker.Get().Pressed(keys[KeyCommand.ScrollUp]))
 				movement.Y--;
-			if (KeyboardTracker.Get().Pressed(Keys.Down))
+			if (KeyboardTracker.Get().Pressed(keys[KeyCommand.ScrollDown]))
 				movement.Y++;
 			_view.Scroll(movement * CameraSpeed);
 		}
