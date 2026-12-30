@@ -390,5 +390,71 @@ namespace TBS.Tests.UI
 			Assert.AreEqual("b", _keyboard.Text);
 			Assert.AreEqual(1, entered, "the handler was removed");
 		}
+
+		[TestMethod]
+		public void Modifiers_LeftAndRightCountTheSame()
+		{
+			_keyboard.Update(new KeyboardState(Keys.A));
+			Assert.AreEqual(KeyModifiers.None, _keyboard.Modifiers());
+
+			_keyboard.Update(new KeyboardState(Keys.LeftControl, Keys.RightAlt, Keys.RightShift));
+			Assert.AreEqual(KeyModifiers.Control | KeyModifiers.Alt | KeyModifiers.Shift, _keyboard.Modifiers());
+
+			_keyboard.Update(new KeyboardState(Keys.RightControl, Keys.LeftAlt, Keys.LeftShift));
+			Assert.AreEqual(KeyModifiers.Control | KeyModifiers.Alt | KeyModifiers.Shift, _keyboard.Modifiers());
+		}
+
+		[TestMethod]
+		public void Bindings_NeedExactlyTheirModifiers()
+		{
+			var tab = new KeyBinding(Keys.Tab);
+			var shiftTab = new KeyBinding(Keys.Tab, KeyModifiers.Shift);
+			_keyboard.Update(new KeyboardState());
+
+			_keyboard.Update(new KeyboardState(Keys.LeftShift, Keys.Tab));
+			Assert.IsTrue(_keyboard.NewPress(shiftTab));
+			Assert.IsTrue(_keyboard.Pressed(shiftTab));
+			Assert.IsFalse(_keyboard.NewPress(tab), "Shift is held");
+			Assert.IsFalse(_keyboard.Pressed(tab));
+
+			_keyboard.Update(new KeyboardState(Keys.LeftShift, Keys.Tab));
+			Assert.IsFalse(_keyboard.NewPress(shiftTab), "held");
+			Assert.IsTrue(_keyboard.Pressed(shiftTab));
+
+			_keyboard.Update(new KeyboardState(Keys.Tab));
+			Assert.IsTrue(_keyboard.Pressed(tab));
+			Assert.IsFalse(_keyboard.Pressed(shiftTab), "Shift was let go");
+
+			_keyboard.Update(new KeyboardState(Keys.LeftControl, Keys.LeftShift, Keys.Tab));
+			Assert.IsFalse(_keyboard.Pressed(shiftTab), "Ctrl is held too");
+		}
+
+		[TestMethod]
+		public void TryGetNewKey_GivesTheKeyJustPressed_WithItsModifiers()
+		{
+			_keyboard.Update(new KeyboardState());
+			Assert.IsFalse(_keyboard.TryGetNewKey(out _));
+
+			_keyboard.Update(new KeyboardState(Keys.LeftControl));
+			Assert.IsFalse(_keyboard.TryGetNewKey(out _), "a modifier alone isn't a key");
+
+			_keyboard.Update(new KeyboardState(Keys.LeftControl, Keys.N));
+			Assert.IsTrue(_keyboard.TryGetNewKey(out var binding));
+			Assert.AreEqual(new KeyBinding(Keys.N, KeyModifiers.Control), binding);
+
+			_keyboard.Update(new KeyboardState(Keys.LeftControl, Keys.N));
+			Assert.IsFalse(_keyboard.TryGetNewKey(out _), "held, not new");
+		}
+
+		[TestMethod]
+		public void TryGetNewKey_WhileTheGameIsInTheBackground_GivesNothing()
+		{
+			_keyboard.Update(new KeyboardState());
+			_keyboard.Update(new KeyboardState(Keys.N));
+			A.CallTo(() => _activity.IsActive).Returns(false);
+
+			Assert.IsFalse(_keyboard.TryGetNewKey(out _));
+			Assert.IsFalse(_keyboard.Pressed(new KeyBinding(Keys.N)));
+		}
 	}
 }
