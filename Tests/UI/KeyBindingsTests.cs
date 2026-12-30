@@ -45,14 +45,14 @@ namespace TBS.Tests.UI
 		}
 
 		[TestMethod]
-		[DataRow(Keys.Escape, KeyModifiers.None)]
-		[DataRow(Keys.Escape, KeyModifiers.Shift)]
-		[DataRow(Keys.None, KeyModifiers.None)]
-		[DataRow(Keys.LeftShift, KeyModifiers.None)]
-		[DataRow(Keys.RightControl, KeyModifiers.Alt)]
-		public void IsAllowed_RefusesEscapeAndModifiersAlone(Keys key, KeyModifiers modifiers)
+		[DataRow(Keys.Escape, (int)KeyModifiers.None)]
+		[DataRow(Keys.Escape, (int)KeyModifiers.Shift)]
+		[DataRow(Keys.None, (int)KeyModifiers.None)]
+		[DataRow(Keys.LeftShift, (int)KeyModifiers.None)]
+		[DataRow(Keys.RightControl, (int)KeyModifiers.Alt)]
+		public void IsAllowed_RefusesEscapeAndModifiersAlone(Keys key, int modifiers)
 		{
-			Assert.IsFalse(KeyBindings.IsAllowed(new KeyBinding(key, modifiers)));
+			Assert.IsFalse(KeyBindings.IsAllowed(new KeyBinding(key, (KeyModifiers)modifiers)));
 		}
 
 		[TestMethod]
