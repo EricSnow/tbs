@@ -5,6 +5,7 @@
 #   in the date, which the wiki doesn't turn into spaces, and no colons;
 # - its first line is "_Update YYYY-MM-DD: <title>_", with the date of its name;
 # - wiki/Home.md has the marker line where the list goes.
+# - wiki/Home.md has no list of its own, which would show every note twice.
 # Problems are reported as annotations, and fail the step.
 param(
     [string]$Root = '.'
@@ -43,6 +44,11 @@ foreach ($page in $pages) {
 $homePage = Get-Content -Raw -Encoding utf8 (Join-Path $wiki 'Home.md')
 if ([regex]::Matches($homePage, '(?m)^<!-- update-notes -->[ \t]*\r?$').Count -ne 1) {
     $problems += 'wiki/Home.md should have the line <!-- update-notes --> exactly once, where the list of update notes goes.'
+}
+# Merging an older branch can bring back the list people used to write by hand,
+# and the wiki would then list those notes twice.
+if ($homePage -match '(?m)^\* \d{4}-\d{2}-\d{2}: ') {
+    $problems += 'wiki/Home.md should not list update notes itself: the Wiki workflow adds the list. Delete the lines that start with "* <date>:".'
 }
 
 if ($problems.Count -eq 0) {
