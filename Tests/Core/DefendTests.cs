@@ -58,6 +58,8 @@ namespace TBS.Tests.Core
 
 			Assert.AreEqual(100 - firstShot, attacker.Life, "hit once, first, at full strength");
 			Assert.AreEqual(100 - secondShot, defender.Life, "hit once, by the weakened attacker, 10% less");
+			Assert.AreEqual(5, defender.Ammo, "one shell for the first shot");
+			Assert.AreEqual(5, attacker.Ammo, "one shell");
 		}
 
 		[TestMethod]
@@ -69,7 +71,7 @@ namespace TBS.Tests.Core
 
 			attacker.Attack(defender, _board.Battlefield);
 
-			Assert.IsTrue(attacker.Life <= 0);
+			Assert.AreEqual(0, attacker.Life, "never below 0 (#182)");
 			CollectionAssert.DoesNotContain(_red.Units, attacker);
 			Assert.AreEqual(100, defender.Life);
 		}
