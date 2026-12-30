@@ -11,41 +11,11 @@ using TBS.Core.Units;
 namespace TBS.Core.Maps
 {
 	/// <summary>
-	/// A map loaded from a map file in Content/Maps.
+	/// A map loaded from a map file (format: <see cref="MapFileFormat"/>) in Content/Maps
+	/// or the map editor's folder.
 	/// </summary>
-	/// <remarks>
-	/// Map file format (blank lines and lines starting with '#' are ignored):
-	/// <code>
-	/// name
-	/// width
-	/// height
-	/// player 1 version   (four lines, one per player slot: its colour from 1 to 5, or 0 = slot unused)
-	/// ...
-	/// terrain rows       (height lines of width characters, see GameData.CreateTerrains)
-	/// y,x,player,buildingType       (buildings; player 0 = neutral)
-	/// y,x,player,unitType,life      (units; life from 1 to 10)
-	/// y,x,player,unitType,life,aboard   (a unit aboard the carrier on that tile)
-	/// allowed:unitType;unitType...      (optional: the only units that can be bought)
-	/// </code>
-	/// A tile has at most one building and one unit (besides the units aboard it).
-	/// Units aboard follow their carrier and board it in the order listed; they
-	/// must be of a type it carries, fit in its room and belong to its player.
-	/// Without an "allowed" line, every unit can be bought.
-	/// </remarks>
 	public class Map
 	{
-		private const int PlayerSlots = 4;
-		private const int HeaderLines = 3 + PlayerSlots;
-
-		/// <summary>The last field of a unit line for a unit aboard the carrier on its tile.</summary>
-		internal const string AboardField = "aboard";
-
-		/// <summary>What the line with the units that can be bought starts with (#128).</summary>
-		internal const string AllowedPrefix = "allowed:";
-
-		/// <summary>What separates the unit types on that line.</summary>
-		internal const char AllowedSeparator = ';';
-
 		/// <summary>
 		/// The map's title, read from the file's first line. The map editor keeps it the
 		/// same as the file name, but a hand-edited file may differ.
@@ -113,7 +83,7 @@ namespace TBS.Core.Maps
 
 		private static Map Parse(List<string> lines, Terrain[] terrainTypes, UnitCatalog catalog, Func<int, int, Player> createPlayer)
 		{
-			if (lines.Count < HeaderLines)
+			if (lines.Count < MapFileFormat.HeaderLines)
 				throw new InvalidDataException(Strings.MapError_HeaderIncomplete);
 
 			var map = new Map
@@ -125,11 +95,11 @@ namespace TBS.Core.Maps
 			};
 			if (map.Width <= 0 || map.Height <= 0)
 				throw new InvalidDataException(Strings.MapError_SizeNotPositive);
-			if (lines.Count < HeaderLines + map.Height)
+			if (lines.Count < MapFileFormat.HeaderLines + map.Height)
 				throw new InvalidDataException(Strings.MapError_TooFewRows);
 
 			// Players
-			var versions = lines.GetRange(3, PlayerSlots).Where(l => !l.StartsWith("0")).ToArray();
+			var versions = lines.GetRange(MapFileFormat.FirstPlayerLine, MapFileFormat.PlayerSlots).Where(l => !l.StartsWith("0")).ToArray();
 			if (versions.Length == 0)
 				throw new InvalidDataException(Strings.MapError_NoPlayers);
 			map.Players = new Player[versions.Length];
@@ -145,7 +115,7 @@ namespace TBS.Core.Maps
 			map.Terrains = new Terrain[map.Height, map.Width];
 			for (var y = 0; y < map.Height; ++y)
 			{
-				var row = lines[HeaderLines + y].Trim();
+				var row = lines[MapFileFormat.HeaderLines + y].Trim();
 				if (row.Length < map.Width)
 					throw new InvalidDataException(string.Format(Strings.MapError_RowTooShort, y + 1));
 				for (var x = 0; x < map.Width; ++x)
@@ -160,16 +130,16 @@ namespace TBS.Core.Maps
 			map.Buildings = new Building[map.Height, map.Width];
 			map.Units = new List<Unit>();
 			var aboard = new List<(Unit Unit, string Line)>();
-			foreach (var line in lines.Skip(HeaderLines + map.Height))
+			foreach (var line in lines.Skip(MapFileFormat.HeaderLines + map.Height))
 			{
-				if (line.StartsWith(AllowedPrefix, StringComparison.Ordinal))
+				if (line.StartsWith(MapFileFormat.AllowedPrefix, StringComparison.Ordinal))
 				{
 					map.Catalog = ParseAllowed(line, catalog);
 					continue;
 				}
 
 				var data = line.Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries);
-				var isAboard = data.Length == 6 && data[5].Trim() == AboardField;
+				var isAboard = data.Length == 6 && data[5].Trim() == MapFileFormat.AboardField;
 				if (data.Length != 4 && data.Length != 5 && !isAboard)
 					continue;
 
@@ -226,8 +196,8 @@ namespace TBS.Core.Maps
 
 		private static UnitCatalog ParseAllowed(string line, UnitCatalog catalog)
 		{
-			var types = line.Substring(AllowedPrefix.Length)
-				.Split(AllowedSeparator, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+			var types = line.Substring(MapFileFormat.AllowedPrefix.Length)
+				.Split(MapFileFormat.AllowedSeparator, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
 			var unknown = types.FirstOrDefault(t => !catalog.IsKnown(t));
 			if (unknown != null)
 				throw new InvalidDataException(string.Format(Strings.MapError_UnknownUnit, unknown));

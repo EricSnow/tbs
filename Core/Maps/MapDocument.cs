@@ -17,7 +17,7 @@ namespace TBS.Core.Maps
 	public sealed class MapDocument
 	{
 		/// <summary>Most players a map can have.</summary>
-		public const int MaxPlayers = 4;
+		public const int MaxPlayers = MapFileFormat.PlayerSlots;
 		/// <summary>Number of player colours to choose from.</summary>
 		public const int ColourCount = 5;
 		/// <summary>Lowest life, in tenths, a placed unit can start with.</summary>
@@ -457,7 +457,7 @@ namespace TBS.Core.Maps
 		}
 
 		/// <summary>
-		/// The map as map-file lines, in the format documented on <see cref="Map"/>,
+		/// The map as map-file lines, in the format documented on <see cref="MapFileFormat"/>,
 		/// with section comments. Buildings and units are listed row by row.
 		/// </summary>
 		public IReadOnlyList<string> ToLines()
@@ -470,7 +470,7 @@ namespace TBS.Core.Maps
 				Width.ToString(CultureInfo.InvariantCulture),
 				Height.ToString(CultureInfo.InvariantCulture),
 			};
-			for (var slot = 0; slot < MaxPlayers; ++slot)
+			for (var slot = 0; slot < MapFileFormat.PlayerSlots; ++slot)
 				lines.Add(slot < _colours.Count ? _colours[slot].ToString(CultureInfo.InvariantCulture) : "0");
 
 			lines.Add("");
@@ -490,12 +490,12 @@ namespace TBS.Core.Maps
 			lines.AddRange(InRowOrder(_buildings).Select(b => Invariant($"{b.Key.Y},{b.Key.X},{b.Value.Owner},{(int)b.Value.Type}")));
 
 			lines.Add("");
-			lines.Add("# Units (y,x,player,type,life), each followed by the units aboard it (same, then ," + Map.AboardField + ")");
+			lines.Add("# Units (y,x,player,type,life), each followed by the units aboard it (same, then ," + MapFileFormat.AboardField + ")");
 			lines.Add("");
 			foreach (var u in InRowOrder(_units))
 			{
 				lines.Add(UnitLine(u.Key, u.Value));
-				lines.AddRange(CargoAt(u.Key).Select(aboard => UnitLine(u.Key, aboard) + "," + Map.AboardField));
+				lines.AddRange(CargoAt(u.Key).Select(aboard => UnitLine(u.Key, aboard) + "," + MapFileFormat.AboardField));
 			}
 
 			// Left out when everything is allowed, so units added to the game later are too.
@@ -504,7 +504,7 @@ namespace TBS.Core.Maps
 				lines.Add("");
 				lines.Add("# The only units that can be bought");
 				lines.Add("");
-				lines.Add(Map.AllowedPrefix + string.Join(Map.AllowedSeparator, _catalog.AllowedTypes));
+				lines.Add(MapFileFormat.AllowedPrefix + string.Join(MapFileFormat.AllowedSeparator, _catalog.AllowedTypes));
 			}
 			return lines;
 		}
