@@ -55,11 +55,15 @@ namespace TBS.Core.Players
 		/// <summary>The building under the unit, or null.</summary>
 		private Building BuildingHere => _battlefield.BuildingAt(_unit.Position);
 
-		/// <summary>Plays the unit's turn. With nothing better to do, it stays and defends (#51).</summary>
+		/// <summary>
+		/// Plays the unit's turn. With nothing better to do, it stays and defends (#51), but
+		/// not on one of its player's production buildings (#202).
+		/// </summary>
 		internal void Play()
 		{
 			if (DeliverPassengers() || FetchPassenger() || Capture() || BoardCarrier()
-				|| Refuel() || Attack() || Heal() || HeadForBuilding() || MeetCarrier() || AdvanceOnHeadquarters())
+				|| Refuel() || Attack() || Heal() || HeadForBuilding() || MeetCarrier() || AdvanceOnHeadquarters()
+				|| LeaveProductionBuilding())
 				return;
 			_unit.Defend();
 		}
@@ -249,10 +253,10 @@ namespace TBS.Core.Players
 			return true;
 		}
 
-		/// <summary>The nearest other tile the unit can stop on this turn, or null.</summary>
-		private Point? TileAside() =>
+		/// <summary>The nearest other tile the unit can stop on this turn and that fits, if a test is given; or null.</summary>
+		private Point? TileAside(Func<Point, bool> fits = null) =>
 			Reach.Tiles
-				.Where(t => t != _unit.Position && CanStopOn(t))
+				.Where(t => t != _unit.Position && CanStopOn(t) && (fits == null || fits(t)))
 				.OrderBy(t => _unit.GasTo(t, Reach))
 				.ThenBy(t => t.Y)
 				.ThenBy(t => t.X)
@@ -261,7 +265,8 @@ namespace TBS.Core.Players
 
 		/// <summary>
 		/// Moves closer to the enemy headquarters, but not onto it; a unit already on it
-		/// steps off, so it doesn't keep others from capturing it.
+		/// steps off, so it doesn't keep others from capturing it. It doesn't stop on one of
+		/// its player's production buildings either (#202).
 		/// </summary>
 		private bool AdvanceOnHeadquarters()
 		{
@@ -274,8 +279,20 @@ namespace TBS.Core.Players
 				return false;
 			return MoveAndDefend(headquarters.Position == _unit.Position
 				? TileTowardsHome()
-				: TileTowards(headquarters.Position));
+				: TileTowards(headquarters.Position, t => !IsOwnProductionBuilding(t)));
 		}
+
+		/// <summary>
+		/// A unit with nothing to do on one of its player's production buildings steps aside to
+		/// the nearest tile that isn't one, so the AI can still buy units there (#202, #177).
+		/// With no such tile in reach, it stays.
+		/// </summary>
+		private bool LeaveProductionBuilding() =>
+			IsOwnProductionBuilding(_unit.Position) && MoveAndDefend(TileAside(t => !IsOwnProductionBuilding(t)));
+
+		/// <summary>Whether a tile has one of the unit's player's buildings that it can buy units at.</summary>
+		private bool IsOwnProductionBuilding(Point tile) =>
+			AIPurchasing.IsProductionBuilding(_battlefield.BuildingAt(tile), _unit.Player, _battlefield, _catalog);
 
 		/// <summary>
 		/// Whether somebody still has a headquarters to lose: its owner or, when it was just
@@ -284,8 +301,11 @@ namespace TBS.Core.Players
 		private static bool IsWorthAdvancingOn(Building headquarters) =>
 			headquarters.Player != null || headquarters.HomePlayer?.Defeated == false;
 
-		/// <summary>The furthest tile towards a destination (an enemy headquarters, say) that the unit can stop on this turn, or null.</summary>
-		private Point? TileTowards(Point destination)
+		/// <summary>
+		/// The furthest tile towards a destination (an enemy headquarters, say) that the unit
+		/// can stop on this turn and that fits, if a test is given; or null.
+		/// </summary>
+		private Point? TileTowards(Point destination, Func<Point, bool> fits = null)
 		{
 			// The search may go through enemies, so the AI still knows which way to head
 			// when they block the way; but the unit itself stops before the first one, as a
@@ -294,7 +314,7 @@ namespace TBS.Core.Players
 				.FindPath(_unit.Position, destination, rules: new PathRules { ThroughEnemies = true })
 				?.TakeWhile(n => !n.Occupied)
 				.LastOrDefault(n => n.DistanceTraveled <= _unit.MoveBudget
-					&& n.Position != destination && CanStopOn(n.Position))
+					&& n.Position != destination && CanStopOn(n.Position) && (fits == null || fits(n.Position)))
 				?.Position;
 		}
 
