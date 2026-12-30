@@ -161,7 +161,7 @@ namespace TBS.Core.Maps
 					var life = ParseInt(data[4]);
 					if (life < MapDocument.MinLife || life > MapDocument.MaxLife)
 						throw new InvalidDataException(string.Format(Strings.MapError_LifeOutOfRange, line, MapDocument.MinLife, MapDocument.MaxLife));
-					unit.Life = life * 10;
+					unit.Life = MapFileFormat.LifeFromFile(life);
 					if (isAboard)
 						aboard.Add((unit, line));
 					else if (map.Units.Any(u => u.Position == unit.Position))

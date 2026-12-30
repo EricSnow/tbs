@@ -117,7 +117,7 @@ namespace TBS.Core.Maps
 		}
 
 		private static PlacedUnit Placed(Unit unit) =>
-			new PlacedUnit(unit.Type, unit.Player.Number, Math.Max(MinLife, (unit.Life + 9) / 10));
+			new PlacedUnit(unit.Type, unit.Player.Number, MapFileFormat.LifeInFile(unit));
 
 		/// <summary>Whether a tile is on the map.</summary>
 		public bool Contains(Point tile) => tile.X >= 0 && tile.Y >= 0 && tile.X < Width && tile.Y < Height;
@@ -452,7 +452,7 @@ namespace TBS.Core.Maps
 		private Unit CreateUnit(PlacedUnit placed, Player[] players, Point tile)
 		{
 			var unit = _catalog.Create(placed.Type, players[placed.Owner - 1], tile);
-			unit.Life = placed.Life * 10;
+			unit.Life = MapFileFormat.LifeFromFile(placed.Life);
 			return unit;
 		}
 
