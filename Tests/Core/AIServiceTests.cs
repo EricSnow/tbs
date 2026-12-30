@@ -122,6 +122,45 @@ namespace TBS.Tests.Core
 		}
 
 		[TestMethod]
+		public void AUnitWhoseRepairIsPaidFor_FightsAgainOnceAboveTheLife()
+		{
+			_board.AddBuilding(BuildingType.City, _ai, 0, 0);
+			_board.AddBuilding(BuildingType.Factory, _ai, 1, 1);
+			var tank = Tank(1, life: 20);
+			var enemy = EnemyNextTo(tank);
+			var session = _board.Session();
+
+			session.EndTurn();
+			session.PlayAIStep();
+
+			Assert.AreEqual(600, _ai.Money, "2000 income, less 1400 for 20 life of a 7000 Tank (#208)");
+			Assert.IsTrue(enemy.Life < 100, "with 40 life, it attacks");
+		}
+
+		[TestMethod]
+		public void AUnitWhoseRepairIsTooExpensive_WaitsForTheMoney()
+		{
+			_board.AddBuilding(BuildingType.City, _ai, 1, 1);
+			var warTank = _board.AddUnit("War Tank", _ai, 1, 1);
+			warTank.Life = 20;
+			var enemy = EnemyNextTo(warTank);
+			var session = _board.Session();
+
+			session.EndTurn();
+			session.PlayAIStep();
+
+			Assert.AreEqual(20, warTank.Life, "10 life of a 16000 War Tank costs 1600 (#208), more than the 1000 income");
+			Assert.AreEqual(new Point(1, 1), warTank.Position);
+			Assert.IsTrue(warTank.Defending);
+			Assert.AreEqual(100, enemy.Life);
+
+			session.PlayAIStep(); // nothing left to play or buy: the AI's turn ends
+			session.EndTurn();
+
+			Assert.AreEqual(30, warTank.Life, "the second day's income pays for 10 life");
+		}
+
+		[TestMethod]
 		public void WithNoBuildingOfItsOwn_AUnitOutOfAmmo_FightsOn()
 		{
 			_board.AddBuilding(BuildingType.Factory, _human, 1, 1);

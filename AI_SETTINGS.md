@@ -192,7 +192,7 @@ A building **services** a unit when it repairs and resupplies it at the start of
 
 1. **Who goes back:** a unit whose main weapon is out of ammo, even if it still has a machine gun, or one with `goBackAtLife` life or less.
 2. **Where to:** the nearest of its player's buildings that services it, counted in movement cost, however many turns away. It can move through its own side's units but not through enemies, and a building with another unit on it doesn't count.
-3. **When:** before attacking, so such a unit stops fighting. A unit that can capture a building in reach captures it first, and an aircraft low on gas refuels first. A unit already on such a building waits there.
+3. **When:** before attacking, so such a unit stops fighting. A unit that can capture a building in reach captures it first, and an aircraft low on gas refuels first. A unit already on such a building waits there. Repairs cost its player money (ammo and gas are free), so with too little it waits longer.
 4. **Otherwise:** with no such building it can get to, it fights on as usual.
 
 A unit above the setting still heals as before: with 90% life or less it waits on, or moves to, a building that services it within this turn's move, when it has no attack worth making. That rule isn't in the file.
