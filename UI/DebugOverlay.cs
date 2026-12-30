@@ -1,6 +1,5 @@
 ﻿using System;
 using Microsoft.Xna.Framework;
-using Microsoft.Xna.Framework.Input;
 using TBS.Core.Localization;
 using TBS.Core.Settings;
 using TBS.UI.Input;
@@ -10,13 +9,11 @@ namespace TBS.UI
 	/// <summary>
 	/// The optional on-screen counters shown during a battle: the frame rate, and
 	/// debug information (memory, camera position, path length). Both are off by
-	/// default; they are switched from the Options page, or with F3 and F4 in battle.
+	/// default; they are switched from the Options page, or with their keys in battle
+	/// (F3 and F4 unless the player changed them, #194).
 	/// </summary>
 	internal sealed class DebugOverlay
 	{
-		public const Keys ToggleFpsKey = Keys.F3;
-		public const Keys ToggleDebugInfoKey = Keys.F4;
-
 		private static readonly TimeSpan OneSecond = TimeSpan.FromSeconds(1);
 
 		private int _framesThisSecond;
@@ -53,19 +50,19 @@ namespace TBS.UI
 		public void FrameDrawn() => _framesThisSecond++;
 
 		/// <summary>
-		/// Toggles the counters when F3 (frame rate) or F4 (debug information) is
-		/// pressed, and saves the change so the Options page shows the same choice.
+		/// Toggles the counters when their keys (F3: frame rate, F4: debug information)
+		/// are pressed, and saves the change so the Options page shows the same choice.
 		/// </summary>
 		/// <returns>Whether anything changed.</returns>
-		public bool HandleInput(KeyboardTracker keyboard, SettingsManager settings)
+		public bool HandleInput(KeyboardTracker keyboard, KeyBindings keys, SettingsManager settings)
 		{
 			var changed = false;
-			if (keyboard.NewPress(ToggleFpsKey))
+			if (keyboard.NewPress(keys[KeyCommand.ToggleFps]))
 			{
 				ShowFps = !ShowFps;
 				changed = true;
 			}
-			if (keyboard.NewPress(ToggleDebugInfoKey))
+			if (keyboard.NewPress(keys[KeyCommand.ToggleDebugInfo]))
 			{
 				ShowDebugInfo = !ShowDebugInfo;
 				changed = true;

@@ -591,7 +591,7 @@ namespace TBS.Core.Session
 				return null;
 
 			var ai = (PlayerAI)CurrentPlayer;
-			var step = ai.PlayNextUnit(Battlefield);
+			var step = ai.PlayNextUnit(Battlefield, Catalog);
 			if (step != null)
 			{
 				CheckForGameOver();

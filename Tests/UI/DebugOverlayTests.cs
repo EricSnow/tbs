@@ -104,7 +104,7 @@ namespace TBS.Tests.UI
 			var overlay = new DebugOverlay(false, false);
 
 			Press(Keys.F3);
-			Assert.IsTrue(overlay.HandleInput(_keyboard, _settings));
+			Assert.IsTrue(overlay.HandleInput(_keyboard, new KeyBindings(), _settings));
 
 			Assert.IsTrue(overlay.ShowFps);
 			Assert.IsFalse(overlay.ShowDebugInfo);
@@ -121,7 +121,7 @@ namespace TBS.Tests.UI
 			var overlay = new DebugOverlay(true, true);
 
 			Press(Keys.F4);
-			Assert.IsTrue(overlay.HandleInput(_keyboard, _settings));
+			Assert.IsTrue(overlay.HandleInput(_keyboard, new KeyBindings(), _settings));
 
 			Assert.IsTrue(overlay.ShowFps);
 			Assert.IsFalse(overlay.ShowDebugInfo);
@@ -135,9 +135,9 @@ namespace TBS.Tests.UI
 			var overlay = new DebugOverlay(false, false);
 
 			Press(Keys.F3, Keys.F4);
-			Assert.IsTrue(overlay.HandleInput(_keyboard, _settings));
+			Assert.IsTrue(overlay.HandleInput(_keyboard, new KeyBindings(), _settings));
 			Press(Keys.F3, Keys.F4);
-			Assert.IsFalse(overlay.HandleInput(_keyboard, _settings));
+			Assert.IsFalse(overlay.HandleInput(_keyboard, new KeyBindings(), _settings));
 
 			Assert.IsTrue(overlay.ShowFps);
 			Assert.IsTrue(overlay.ShowDebugInfo);
@@ -150,11 +150,26 @@ namespace TBS.Tests.UI
 			var overlay = new DebugOverlay(false, false);
 
 			Press(Keys.A);
-			Assert.IsFalse(overlay.HandleInput(_keyboard, _settings));
+			Assert.IsFalse(overlay.HandleInput(_keyboard, new KeyBindings(), _settings));
 
 			Assert.IsFalse(overlay.ShowFps);
 			Assert.IsFalse(overlay.ShowDebugInfo);
 			A.CallTo(() => _fileSystem.Create(A<string>._)).MustNotHaveHappened();
+		}
+
+		[TestMethod]
+		public void TheKeysThePlayerChose_AreUsed()
+		{
+			var keys = new KeyBindings();
+			keys.TryChange(KeyCommand.ToggleFps, new KeyBinding(Keys.F, KeyModifiers.Control), out _);
+			var overlay = new DebugOverlay(false, false);
+
+			Press(Keys.F3);
+			Assert.IsFalse(overlay.HandleInput(_keyboard, keys, _settings), "F3 no longer shows the frame rate");
+
+			Press(Keys.LeftControl, Keys.F);
+			Assert.IsTrue(overlay.HandleInput(_keyboard, keys, _settings));
+			Assert.IsTrue(overlay.ShowFps);
 		}
 
 		[TestMethod]
@@ -164,7 +179,7 @@ namespace TBS.Tests.UI
 			var overlay = new DebugOverlay(false, false);
 
 			Press(Keys.F3);
-			Assert.IsTrue(overlay.HandleInput(_keyboard, _settings), "the overlay still changes");
+			Assert.IsTrue(overlay.HandleInput(_keyboard, new KeyBindings(), _settings), "the overlay still changes");
 
 			Assert.IsTrue(overlay.ShowFps);
 			Assert.AreEqual("Access denied.", overlay.LastSaveError);
