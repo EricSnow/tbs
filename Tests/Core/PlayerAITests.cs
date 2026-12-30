@@ -188,7 +188,7 @@ namespace TBS.Tests.Core
 			var friend = _board.AddUnit("Tank", _ai, 5, 2);
 			var enemy = _board.AddUnit("Infantry", _human, 5, 3);
 
-			_ai.PlayNextUnit(_board.Battlefield);
+			_ai.PlayNextUnit(_board.Battlefield, _board.Catalog);
 
 			Assert.AreEqual(new Point(5, 2), friend.Position);
 			Assert.AreEqual(new Point(4, 3), tank.Position, "the next free tile beside the enemy (#110)");
@@ -512,7 +512,7 @@ namespace TBS.Tests.Core
 			_board.AddBuilding(BuildingType.Headquarter, _human, 5, 7);
 			var tank = _board.AddUnit("Tank", _ai, 3, 7);
 
-			var step = _ai.PlayNextUnit(_board.Battlefield);
+			var step = _ai.PlayNextUnit(_board.Battlefield, _board.Catalog);
 
 			Assert.AreSame(tank, step.Unit);
 			Assert.AreEqual(new Point(3, 7), step.From);
@@ -526,7 +526,7 @@ namespace TBS.Tests.Core
 		{
 			_board.AddUnit("Tank", _ai, 3, 7);
 
-			var step = _ai.PlayNextUnit(_board.Battlefield);
+			var step = _ai.PlayNextUnit(_board.Battlefield, _board.Catalog);
 
 			CollectionAssert.AreEqual(new[] { new Point(3, 7) }, step.Path.ToArray());
 		}
@@ -573,7 +573,7 @@ namespace TBS.Tests.Core
 
 		// ----- One unit at a time (#22)
 
-		private AIStep PlayNextUnit() => _ai.PlayNextUnit(_board.Battlefield);
+		private AIStep PlayNextUnit() => _ai.PlayNextUnit(_board.Battlefield, _board.Catalog);
 
 		[TestMethod]
 		public void PlayNextUnit_PlaysOneUnitPerCall_ThenNull()
@@ -683,7 +683,7 @@ namespace TBS.Tests.Core
 			var board = new Board(9, 9, _human, ai);
 			board.AddBuilding(BuildingType.Factory, ai, 8, 8);
 			ai.StartTurn();
-			Assert.IsNull(ai.PlayNextUnit(board.Battlefield));
+			Assert.IsNull(ai.PlayNextUnit(board.Battlefield, board.Catalog));
 
 			ai.FinishTurn(board.Battlefield, board.Catalog);
 
