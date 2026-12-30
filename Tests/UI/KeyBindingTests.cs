@@ -16,15 +16,15 @@ namespace TBS.Tests.UI
 		}
 
 		[TestMethod]
-		[DataRow("Tab", Keys.Tab, KeyModifiers.None)]
-		[DataRow("Shift+Tab", Keys.Tab, KeyModifiers.Shift)]
-		[DataRow("Ctrl+Z", Keys.Z, KeyModifiers.Control)]
-		[DataRow("Alt+Shift+Left", Keys.Left, KeyModifiers.Alt | KeyModifiers.Shift)]
-		[DataRow("Shift+Ctrl+F3", Keys.F3, KeyModifiers.Shift | KeyModifiers.Control)]
-		public void TryParse_ReadsAKeyWithModifiers(string text, Keys key, KeyModifiers modifiers)
+		[DataRow("Tab", Keys.Tab, (int)KeyModifiers.None)]
+		[DataRow("Shift+Tab", Keys.Tab, (int)KeyModifiers.Shift)]
+		[DataRow("Ctrl+Z", Keys.Z, (int)KeyModifiers.Control)]
+		[DataRow("Alt+Shift+Left", Keys.Left, (int)(KeyModifiers.Alt | KeyModifiers.Shift))]
+		[DataRow("Shift+Ctrl+F3", Keys.F3, (int)(KeyModifiers.Shift | KeyModifiers.Control))]
+		public void TryParse_ReadsAKeyWithModifiers(string text, Keys key, int modifiers)
 		{
 			Assert.IsTrue(KeyBinding.TryParse(text, out var binding));
-			Assert.AreEqual(new KeyBinding(key, modifiers), binding);
+			Assert.AreEqual(new KeyBinding(key, (KeyModifiers)modifiers), binding);
 		}
 
 		[TestMethod]
