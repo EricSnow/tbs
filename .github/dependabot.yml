@@ -2,6 +2,8 @@
 # updates (#89). The workflows pin actions to commit SHAs, so this is how the
 # pins stay current. Each PR still has to pass "Build and test".
 # Packages that must move together are grouped into one PR (#163).
+# Dependabot reads our projects with the .NET SDK that global.json names. If that
+# is older than their TargetFramework, it skips their packages without failing.
 version: 2
 updates:
   - package-ecosystem: github-actions

@@ -6,7 +6,7 @@ TBS has no installer or downloadable release yet: you get the code, build it and
 
 ## Requirements
 * **Windows**, with a graphics card that supports **Direct3D 12**. The game uses MonoGame's `WindowsDX12` platform, so it doesn't run on Linux or macOS.
-* The **.NET 11 SDK**.
+* The **.NET 11 SDK** (`global.json` asks for 11.0.100 or later).
 * **Git**, to get the code (or download it as a ZIP from GitHub).
 * *Optional:* an editor. Either VS Code, where <kbd>F5</kbd> builds and runs the game ([`VSCODE_SETUP.md`](VSCODE_SETUP.md)), or Visual Studio, to open `TBS.sln` and run the tests from its Test Explorer.
 
