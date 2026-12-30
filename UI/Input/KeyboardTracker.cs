@@ -88,6 +88,47 @@ namespace TBS.UI.Input
 		public bool NewPress(Keys button)
 		{ return _activity.IsActive && _oldState.IsKeyUp(button) && _newState.IsKeyDown(button); }
 
+		/// <summary>The modifiers held now, left or right alike.</summary>
+		public KeyModifiers Modifiers()
+		{
+			var modifiers = KeyModifiers.None;
+			if (Pressed(Keys.LeftControl) || Pressed(Keys.RightControl))
+				modifiers |= KeyModifiers.Control;
+			if (Pressed(Keys.LeftAlt) || Pressed(Keys.RightAlt))
+				modifiers |= KeyModifiers.Alt;
+			if (Pressed(Keys.LeftShift) || Pressed(Keys.RightShift))
+				modifiers |= KeyModifiers.Shift;
+			return modifiers;
+		}
+
+		/// <summary>
+		/// Whether the binding's key is held with exactly its modifiers (#194), so that
+		/// Tab and Shift+Tab are different commands.
+		/// </summary>
+		public bool Pressed(KeyBinding binding)
+		{ return Pressed(binding.Key) && Modifiers() == binding.Modifiers; }
+
+		/// <summary>Whether the binding's key has just been pressed, with exactly its modifiers held.</summary>
+		public bool NewPress(KeyBinding binding)
+		{ return NewPress(binding.Key) && Modifiers() == binding.Modifiers; }
+
+		/// <summary>
+		/// A key, other than a modifier, that has just been pressed, with the modifiers held
+		/// with it; for choosing a command's key (#194).
+		/// </summary>
+		/// <returns>Whether there was one.</returns>
+		public bool TryGetNewKey(out KeyBinding binding)
+		{
+			foreach (var key in _newState.GetPressedKeys())
+				if (!KeyBinding.IsModifier(key) && NewPress(key))
+				{
+					binding = new KeyBinding(key, Modifiers());
+					return true;
+				}
+			binding = default;
+			return false;
+		}
+
 		public bool NewPress()
 		{ return _activity.IsActive && _newState.GetPressedKeys().Length > _oldState.GetPressedKeys().Length; }
 
