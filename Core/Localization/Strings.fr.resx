@@ -626,7 +626,7 @@ Choisissez un autre nom.</value>
     <value>Jour {0}, au tour du joueur {1}</value>
   </data>
   <data name="Hud_TakeBack" xml:space="preserve">
-    <value>Annuler le dernier coup (Ctrl+Z)</value>
+    <value>Annuler le dernier coup ({0})</value>
   </data>
   <data name="Hud_TeamPlayerMoney" xml:space="preserve">
     <value>Joueur {0} ({1}) : {2}</value>
@@ -978,5 +978,62 @@ mettez un joueur dans une autre équipe, ou sans équipe.</value>
 
 Les détails se trouvent dans les fichiers journaux du dossier :
 {0}</value>
+  </data>
+  <data name="Options_KeyBindings" xml:space="preserve">
+    <value>Raccourcis clavier</value>
+  </data>
+  <data name="KeyBindings_Title" xml:space="preserve">
+    <value>Raccourcis clavier</value>
+  </data>
+  <data name="KeyBindings_Entry" xml:space="preserve">
+    <value>{0} : {1}</value>
+  </data>
+  <data name="KeyBindings_PressKey" xml:space="preserve">
+    <value>{0} : appuyez sur une touche (Échap pour annuler)</value>
+  </data>
+  <data name="KeyBindings_AlreadyUsed" xml:space="preserve">
+    <value>{0} est déjà utilisé par « {1} ».</value>
+  </data>
+  <data name="KeyBindings_RestoreDefaults" xml:space="preserve">
+    <value>Rétablir les touches par défaut</value>
+  </data>
+  <data name="Key_Ctrl" xml:space="preserve">
+    <value>Ctrl</value>
+  </data>
+  <data name="Key_Alt" xml:space="preserve">
+    <value>Alt</value>
+  </data>
+  <data name="Key_Shift" xml:space="preserve">
+    <value>Maj</value>
+  </data>
+  <data name="KeyCommand_NextUnit" xml:space="preserve">
+    <value>Unité suivante</value>
+  </data>
+  <data name="KeyCommand_PreviousUnit" xml:space="preserve">
+    <value>Unité précédente</value>
+  </data>
+  <data name="KeyCommand_TakeBack" xml:space="preserve">
+    <value>Annuler le dernier coup</value>
+  </data>
+  <data name="KeyCommand_SkipAITurn" xml:space="preserve">
+    <value>Passer le tour de l'ordinateur</value>
+  </data>
+  <data name="KeyCommand_ScrollLeft" xml:space="preserve">
+    <value>Défiler à gauche</value>
+  </data>
+  <data name="KeyCommand_ScrollRight" xml:space="preserve">
+    <value>Défiler à droite</value>
+  </data>
+  <data name="KeyCommand_ScrollUp" xml:space="preserve">
+    <value>Défiler vers le haut</value>
+  </data>
+  <data name="KeyCommand_ScrollDown" xml:space="preserve">
+    <value>Défiler vers le bas</value>
+  </data>
+  <data name="KeyCommand_ToggleFps" xml:space="preserve">
+    <value>Afficher les IPS</value>
+  </data>
+  <data name="KeyCommand_ToggleDebugInfo" xml:space="preserve">
+    <value>Informations de débogage</value>
   </data>
 </root>
