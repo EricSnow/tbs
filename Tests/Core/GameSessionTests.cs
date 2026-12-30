@@ -881,7 +881,7 @@ namespace TBS.Tests.Core
 			Assert.AreEqual(70, healing.Life);
 			Assert.AreEqual(50, outside.Life);
 			Assert.IsFalse(healing.Moved);
-			Assert.AreEqual(1000, _blue.Money);
+			Assert.AreEqual(700, _blue.Money, "1000 income, less 300 for 20 life of a 1500 Infantry (#208)");
 		}
 
 		[TestMethod]
@@ -897,11 +897,48 @@ namespace TBS.Tests.Core
 			var session = board.Session();
 			inCity.Life = 50;
 			inPort.Life = 50;
+			_blue.Money = 10000; // enough for both repairs
 
 			session.EndTurn();
 
 			Assert.AreEqual(50, inCity.Life);
 			Assert.AreEqual(70, inPort.Life);
+		}
+
+		[TestMethod]
+		public void EndTurn_PaysForRepairsOutOfTheIncome_InTheUnitsOrder_WhileTheMoneyLasts()
+		{
+			_board.AddUnit("Infantry", _red, 0, 0); // an enemy, so that the game goes on
+			var first = _board.AddUnit("Tank", _blue, 4, 4);
+			var second = _board.AddUnit("Tank", _blue, 5, 4);
+			_board.AddBuilding(BuildingType.City, _blue, 4, 4);
+			_board.AddBuilding(BuildingType.City, _blue, 5, 4);
+			var session = _board.Session();
+			first.Life = 50;
+			second.Life = 50;
+
+			session.EndTurn();
+
+			Assert.AreEqual(70, first.Life, "20 life of a 7000 Tank: 1400 of the 2000 income");
+			Assert.AreEqual(50, second.Life, "10 life would cost 700, and 600 are left");
+			Assert.AreEqual(600, _blue.Money);
+		}
+
+		[TestMethod]
+		public void EndTurn_ResupplyStaysFree_WhenThereIsNoMoneyForARepair()
+		{
+			_board.AddUnit("Infantry", _red, 0, 0); // an enemy, so that the game goes on
+			var warTank = _board.AddUnit("War Tank", _blue, 4, 4);
+			_board.AddBuilding(BuildingType.City, _blue, 4, 4);
+			var session = _board.Session();
+			warTank.Life = 50;
+			UseAShot(warTank);
+
+			session.EndTurn();
+
+			Assert.AreEqual(50, warTank.Life, "10 life of a 16000 War Tank would cost 1600 of the 1000 income");
+			Assert.AreEqual(warTank.Definition.Ammo, warTank.Ammo);
+			Assert.AreEqual(1000, _blue.Money);
 		}
 
 		/// <summary>Leaves a unit with one main weapon shot used, as after an attack.</summary>
