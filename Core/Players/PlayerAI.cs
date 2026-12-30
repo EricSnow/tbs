@@ -66,7 +66,7 @@ namespace TBS.Core.Players
 		internal void Think(Battlefield battlefield, UnitCatalog catalog)
 		{
 			StartTurn();
-			while (PlayNextUnit(battlefield) != null)
+			while (PlayNextUnit(battlefield, catalog) != null)
 			{
 			}
 			FinishTurn(battlefield, catalog);
@@ -102,8 +102,10 @@ namespace TBS.Core.Players
 		/// Plays the next of the AI's units that can still act this turn, so the turn can
 		/// be shown one unit at a time (#22).
 		/// </summary>
+		/// <param name="battlefield">The map the unit plays on.</param>
+		/// <param name="catalog">The unit types of the game, for which buildings make units (#202).</param>
 		/// <returns>The unit and the way it went, or null once every unit has played.</returns>
-		internal AIStep PlayNextUnit(Battlefield battlefield)
+		internal AIStep PlayNextUnit(Battlefield battlefield, UnitCatalog catalog)
 		{
 			// Taken here rather than in StartTurn, which a game that starts with the AI doesn't call.
 			_turnUnits ??= Units.ToList();
@@ -119,7 +121,7 @@ namespace TBS.Core.Players
 				var route = new MoveRoute(battlefield, u);
 				_attack ??= _decisions.Create<AttackRequest, AttackResponse>(AttackDecision.DecisionName);
 				_service ??= _decisions.Create<ServiceRequest, ServiceResponse>(ServiceDecision.DecisionName);
-				new AIUnitTurn(u, battlefield, _claimedBuildings, _attack, _service).Play();
+				new AIUnitTurn(u, battlefield, catalog, _claimedBuildings, _attack, _service).Play();
 				return new AIStep(u, route.To(u.Position));
 			}
 			return null;

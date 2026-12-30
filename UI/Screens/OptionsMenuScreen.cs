@@ -77,6 +77,7 @@ namespace TBS.UI.Screens
 			SetMenuEntryText();
 			var newSkin = new MenuEntry(Strings.Options_NewSkin);
 			var openSkins = new MenuEntry(Strings.Options_OpenSkinsFolder);
+			var keyBindings = new MenuEntry(Strings.Options_KeyBindings);
 			var reset = new MenuEntry(Strings.Options_ResetDefaults);
 			var back = new MenuEntry(Strings.Common_Back);
 
@@ -91,6 +92,7 @@ namespace TBS.UI.Screens
 			_skinMenuEntry.Selected += SkinMenuEntrySelected;
 			newSkin.Selected += NewSkinMenuEntrySelected;
 			openSkins.Selected += OpenSkinsMenuEntrySelected;
+			keyBindings.Selected += (sender, e) => ScreenManager.AddScreen(new KeyBindingsScreen(_game), e.PlayerIndex);
 			reset.Selected += ResetMenuEntrySelected;
 			back.Selected += OnCancel;
 
@@ -105,6 +107,7 @@ namespace TBS.UI.Screens
 			MenuEntries.Add(_skinMenuEntry);
 			MenuEntries.Add(newSkin);
 			MenuEntries.Add(openSkins);
+			MenuEntries.Add(keyBindings);
 			MenuEntries.Add(reset);
 			MenuEntries.Add(back);
 		}
@@ -176,7 +179,8 @@ namespace TBS.UI.Screens
 
 		/// <summary>
 		/// Puts every option back to its default (including the window size and
-		/// position), applies them, and reopens Options in the default language.
+		/// position and the key bindings), applies them, and reopens Options in the
+		/// default language.
 		/// </summary>
 		void ConfirmResetAccepted(object sender, PlayerIndexEventArgs e)
 		{
@@ -184,6 +188,7 @@ namespace TBS.UI.Screens
 			new SettingsManager(_game.Logging.CreateLogger<SettingsManager>()).TrySave(defaults, out var error);
 			Languages.Apply(defaults.Language);
 			_game.ChooseSkin(defaults.Skin);
+			_game.KeyBindings.RestoreDefaults();
 			_game.ApplyDisplaySettings(defaults.Fullscreen, defaults.Width, defaults.Height);
 
 			LoadingScreen.Load(ScreenManager, false, null,

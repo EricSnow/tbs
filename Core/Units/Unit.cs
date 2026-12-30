@@ -475,7 +475,7 @@ namespace TBS.Core.Units
 
 			var life = Life + other.Life;
 			other.Life = Math.Min(life, MaxLife);
-			var refund = Math.Max(life - MaxLife, 0) * Price / MaxLife;
+			var refund = PriceOf(Math.Max(life - MaxLife, 0));
 
 			// Added up even past the starting amounts, stopping at int.MaxValue instead of
 			// wrapping round. A weapon without ammo (-1) stays without.
@@ -513,9 +513,35 @@ namespace TBS.Core.Units
 			Moved = true;
 		}
 
-		internal void Heal(int number = 20)
+		/// <summary>Life a repair adds at most: 2 shown points a day, as in Advance Wars.</summary>
+		internal const int RepairLife = 20;
+
+		/// <summary>
+		/// What life points of this unit are worth (#208): its price per 100 life points, the
+		/// rate for both repairs and the refund when merging.
+		/// </summary>
+		private int PriceOf(int life) => life * Price / MaxLife;
+
+		/// <summary>
+		/// Repairs the unit on a building that services it, at the start of its player's turn
+		/// (#208), paid by its player at <see cref="PriceOf"/>: <see cref="RepairLife"/>
+		/// life up to full, else half that if that is all the player can pay, else nothing.
+		/// </summary>
+		/// <returns>The money it cost.</returns>
+		internal int Repair()
 		{
-			Life = Math.Min(100, Life + number);
+			foreach (var life in new[] { RepairLife, RepairLife / 2 })
+			{
+				var healed = Math.Min(life, MaxLife - Life);
+				var cost = PriceOf(healed);
+				if (cost <= Player.Money)
+				{
+					Life += healed;
+					Player.Money -= cost;
+					return cost;
+				}
+			}
+			return 0;
 		}
 
 		/// <summary>

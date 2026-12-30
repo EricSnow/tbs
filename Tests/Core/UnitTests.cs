@@ -303,16 +303,81 @@ namespace TBS.Tests.Core
 		}
 
 		[TestMethod]
-		public void Heal_AddsLifeUpToTheMaximum()
+		public void Repair_AddsTwentyLife_AndCostsTheUnitsPriceForIt()
 		{
-			var unit = _board.AddUnit("Infantry", _red, 0, 0);
-			unit.Life = 50;
+			var tank = _board.AddUnit("Tank", _red, 0, 0); // 7000
+			tank.Life = 50;
+			_red.Money = 5000;
 
-			unit.Heal();
-			Assert.AreEqual(70, unit.Life);
+			var cost = tank.Repair();
 
-			unit.Heal(50);
-			Assert.AreEqual(100, unit.Life);
+			Assert.AreEqual(1400, cost);
+			Assert.AreEqual(70, tank.Life);
+			Assert.AreEqual(3600, _red.Money);
+		}
+
+		[TestMethod]
+		public void Repair_WhenTheMoneyIsShortForTwentyLife_AddsTen()
+		{
+			var tank = _board.AddUnit("Tank", _red, 0, 0);
+			tank.Life = 50;
+			_red.Money = 1399;
+
+			Assert.AreEqual(700, tank.Repair());
+			Assert.AreEqual(60, tank.Life);
+			Assert.AreEqual(699, _red.Money);
+		}
+
+		[TestMethod]
+		[DataRow(0)]
+		[DataRow(699)]
+		public void Repair_WhenTheMoneyIsShortForTenLife_DoesNothing(int money)
+		{
+			var tank = _board.AddUnit("Tank", _red, 0, 0);
+			tank.Life = 50;
+			_red.Money = money;
+
+			Assert.AreEqual(0, tank.Repair());
+			Assert.AreEqual(50, tank.Life);
+			Assert.AreEqual(money, _red.Money);
+		}
+
+		[TestMethod]
+		public void Repair_NearlyFullLife_HealsUpToFullAndPaysOnlyForThat()
+		{
+			var tank = _board.AddUnit("Tank", _red, 0, 0);
+			tank.Life = 95;
+			_red.Money = 350;
+
+			Assert.AreEqual(350, tank.Repair());
+			Assert.AreEqual(100, tank.Life);
+			Assert.AreEqual(0, _red.Money);
+		}
+
+		[TestMethod]
+		public void Repair_AtFullLife_IsFree()
+		{
+			var tank = _board.AddUnit("Tank", _red, 0, 0);
+			_red.Money = 1000;
+
+			Assert.AreEqual(0, tank.Repair());
+			Assert.AreEqual(100, tank.Life);
+			Assert.AreEqual(1000, _red.Money);
+		}
+
+		[TestMethod]
+		public void Repair_CostsLifeAtTheRateMergingRefundsIt()
+		{
+			var merging = _board.AddUnit("Tank", _red, 0, 0);
+			var merged = _board.AddUnit("Tank", _red, 1, 0);
+			merging.Life = 70;
+			merged.Life = 50; // 20 life over full
+			var refund = merging.MergeInto(merged);
+			merged.Life = 80;
+			var money = _red.Money;
+
+			Assert.AreEqual(refund, merged.Repair());
+			Assert.AreEqual(money - refund, _red.Money);
 		}
 
 		[TestMethod]
