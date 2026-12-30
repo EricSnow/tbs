@@ -20,6 +20,7 @@ namespace TBS.Core.Players
 
 		private readonly Unit _unit;
 		private readonly Battlefield _battlefield;
+		private readonly UnitCatalog _catalog;
 		private readonly ISet<Building> _claimedBuildings;
 		private readonly IDecision<AttackRequest, AttackResponse> _attack;
 		private MovementRange _reach;
@@ -28,12 +29,14 @@ namespace TBS.Core.Players
 		/// <summary>Prepares the turn of a unit that is on the map and hasn't moved.</summary>
 		/// <param name="unit">The unit to play.</param>
 		/// <param name="battlefield">The map; units that leave it or come back to it are removed or added.</param>
+		/// <param name="catalog">The unit types of the game, for which buildings make units (#202).</param>
 		/// <param name="claimedBuildings">Buildings the player's other units are heading for this turn; this one adds its own.</param>
 		/// <param name="attack">Chooses which attack to make, if any (#176).</param>
-		internal AIUnitTurn(Unit unit, Battlefield battlefield, ISet<Building> claimedBuildings, IDecision<AttackRequest, AttackResponse> attack)
+		internal AIUnitTurn(Unit unit, Battlefield battlefield, UnitCatalog catalog, ISet<Building> claimedBuildings, IDecision<AttackRequest, AttackResponse> attack)
 		{
 			_unit = unit;
 			_battlefield = battlefield;
+			_catalog = catalog;
 			_claimedBuildings = claimedBuildings;
 			_attack = attack;
 		}
