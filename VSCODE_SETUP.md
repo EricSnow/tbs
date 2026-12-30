@@ -215,7 +215,7 @@ Everyone gets errors, all the time. Read the *first* error in the list: the othe
 | What you see | What to do |
 |---|---|
 | `dotnet` or `git` *is not recognized* | Close VS Code completely and open it again. If that doesn't help, restart the PC, then install it again (steps 2 and 3). |
-| *No .NET SDKs were found*, or *does not support targeting .NET 11.0* | You have the **Runtime** or an older SDK. Install the **.NET 11 SDK** (step 2) and restart VS Code. |
+| *No .NET SDKs were found*, *A compatible .NET SDK was not found*, or *does not support targeting .NET 11.0* | You have the **Runtime** or an older SDK. Install the **.NET 11 SDK** (step 2) and restart VS Code. |
 | *The preLaunchTask 'Build the game' terminated with exit code 1* | The game couldn't be built. If it is still running, close it. Otherwise the code has a mistake: click **Show Errors**, not **Debug Anyway**, and fix the first one. It is often a missing `;`, `,` or `}`. |
 | An error about `dotnet-mgcb`, or *Run "dotnet tool restore"* | A tool for the game's fonts didn't download. Check your internet connection, choose **Terminal > New Terminal**, type `dotnet tool restore` and press <kbd>Enter</kbd>. |
 | <kbd>F5</kbd> asks you to choose a debugger, or doesn't know what to run | The wrong folder is open. Use **File > Open Folder** to open the `tbs` folder, the one that has `TBS.sln` in it. |
