@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using Microsoft.Extensions.Logging;
@@ -240,7 +240,7 @@ namespace TBS.UI.Screens
 			if (_aiTurn.IsPlaying)
 			{
 				_animations.Update(gameTime.ElapsedGameTime);
-				if (KeyboardTracker.Get().NewPress(Keys.Enter) || MouseTracker.Get().Clicked(MouseButton.Left))
+				if (KeyboardTracker.Get().NewPress(Bindings[KeyCommand.SkipAITurn]) || MouseTracker.Get().Clicked(MouseButton.Left))
 					_aiTurn.Skip();
 				else
 					_aiTurn.Update(gameTime.ElapsedGameTime);
@@ -281,10 +281,11 @@ namespace TBS.UI.Screens
 			var mouse = MouseTracker.Get();
 			var leftClicked = mouse.Clicked(MouseButton.Left);
 
-			// Take back the last move, with the button or Ctrl+Z (#224)
+			// Take back the last move, with the button or its key, Ctrl+Z by default (#224)
 			var keyboard = KeyboardTracker.Get();
+			var bindings = Bindings;
 			var onButton = leftClicked && TakeBackButton().Contains(mouse.Position);
-			if (onButton || keyboard.NewPress(Keys.Z) && (keyboard.Pressed(Keys.LeftControl) || keyboard.Pressed(Keys.RightControl)))
+			if (onButton || keyboard.NewPress(bindings[KeyCommand.TakeBack]))
 			{
 				if (onButton)
 					leftClicked = false;
@@ -312,9 +313,10 @@ namespace TBS.UI.Screens
 			else if (mouse.Clicked(MouseButton.Right))
 				_board.RightClick(_cursorPos);
 
-			// Tab / Shift+Tab: select the next / previous unit that can still act, and show it (#152)
-			if (keyboard.NewPress(Keys.Tab)
-				&& _board.SelectNextUnit(keyboard.Pressed(Keys.LeftShift) || keyboard.Pressed(Keys.RightShift)) is Unit next)
+			// Tab / Shift+Tab by default: select the next / previous unit that can still act, and show it (#152)
+			var nextKey = keyboard.NewPress(bindings[KeyCommand.NextUnit]);
+			if ((nextKey || keyboard.NewPress(bindings[KeyCommand.PreviousUnit]))
+				&& _board.SelectNextUnit(!nextKey) is Unit next)
 				_view.CentreOn(new Vector2((next.Position.X + 0.5f) * _gridWidth, (next.Position.Y + 0.5f) * _gridHeight));
 
 			// Possible path to mouse
@@ -384,21 +386,22 @@ namespace TBS.UI.Screens
 				ScreenManager.AddScreen(new PauseMenuScreen(_session, _terrains), ControllingPlayer);
 			else
 			{
-				// F3 / F4: show or hide the frame rate and debug information
-				if (_overlay.HandleInput(KeyboardTracker.Get(), _settingsManager) && _overlay.LastSaveError != null)
+				// F3 / F4 by default: show or hide the frame rate and debug information
+				var bindings = Bindings;
+				if (_overlay.HandleInput(KeyboardTracker.Get(), bindings, _settingsManager) && _overlay.LastSaveError != null)
 					ScreenManager.AddScreen(new MessageBoxScreen(string.Format(Strings.Settings_SaveFailed, _overlay.LastSaveError), false), ControllingPlayer);
 
 				// Camera movement
 				var movement = Vector2.Zero;
 				movement.X += gamePadState.ThumbSticks.Left.X;
 				movement.Y += gamePadState.ThumbSticks.Left.Y;
-				if (KeyboardTracker.Get().Pressed(Keys.Left))
+				if (KeyboardTracker.Get().Pressed(bindings[KeyCommand.ScrollLeft]))
 					movement.X--;
-				if (KeyboardTracker.Get().Pressed(Keys.Right))
+				if (KeyboardTracker.Get().Pressed(bindings[KeyCommand.ScrollRight]))
 					movement.X++;
-				if (KeyboardTracker.Get().Pressed(Keys.Up))
+				if (KeyboardTracker.Get().Pressed(bindings[KeyCommand.ScrollUp]))
 					movement.Y--;
-				if (KeyboardTracker.Get().Pressed(Keys.Down))
+				if (KeyboardTracker.Get().Pressed(bindings[KeyCommand.ScrollDown]))
 					movement.Y++;
 				// Only scrolls when the map is too big to show whole.
 				_view.Scroll(movement * CameraSpeed);
@@ -697,6 +700,9 @@ namespace TBS.UI.Screens
 			if (TransitionPosition > 0 || _pauseAlpha > 0)
 				ScreenManager.FadeBackBufferToBlack(MathHelper.Lerp(1f - TransitionAlpha, 1f, _pauseAlpha / 2));
 		}
+
+		/// <summary>Which key does each command (#194), as the player chose them in Options.</summary>
+		private KeyBindings Bindings => ((TbsGame)ScreenManager.Game).KeyBindings;
 
 		/// <summary>Where the button to take back the last move is, in the bottom bar.</summary>
 		private Rectangle TakeBackButton() =>

@@ -31,6 +31,9 @@ namespace TBS.UI
 		/// <summary>Every picture of the game, which a new skin starts with.</summary>
 		public ArtManifest Pictures { get; } = ArtManifest.Load();
 
+		/// <summary>Which key does each keyboard command (#194); the Key bindings screen changes them.</summary>
+		public KeyBindings KeyBindings { get; }
+
 		private readonly ActiveSkin _skin;
 		private readonly ScreenManager _screenManager;
 
@@ -64,6 +67,7 @@ namespace TBS.UI
 
 			_settings = new SettingsManager(logging.CreateLogger<SettingsManager>()).Load<GeneralSettings>();
 			Languages.Apply(_settings.Language);
+			KeyBindings = KeyBindings.FromSettings(_settings.KeyBindings);
 			_skin = new ActiveSkin(Skins, logging.CreateLogger<ActiveSkin>());
 			_skin.Choose(_settings.Skin);
 
