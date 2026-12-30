@@ -715,8 +715,8 @@ Choose another name.</value>
     <comment>{0} = turn number, {1} = number of the player whose turn it is</comment>
   </data>
   <data name="Hud_TakeBack" xml:space="preserve">
-    <value>Take back last move (Ctrl+Z)</value>
-    <comment>Button in the bottom bar of the battle screen that undoes the player's last move, with its keyboard shortcut</comment>
+    <value>Take back last move ({0})</value>
+    <comment>Button in the bottom bar of the battle screen that undoes the player's last move. {0} = its keyboard shortcut, such as Ctrl+Z</comment>
   </data>
   <data name="Hud_TeamPlayerMoney" xml:space="preserve">
     <value>Player {0} ({1}): {2}</value>
@@ -1091,5 +1091,79 @@ put someone on another team, or on no team.</value>
 The details are in the log files in:
 {0}</value>
     <comment>{0} = the folder with the log files</comment>
+  </data>
+  <data name="Options_KeyBindings" xml:space="preserve">
+    <value>Key bindings</value>
+    <comment>Options entry that opens the Key bindings screen</comment>
+  </data>
+  <data name="KeyBindings_Title" xml:space="preserve">
+    <value>Key bindings</value>
+  </data>
+  <data name="KeyBindings_Entry" xml:space="preserve">
+    <value>{0}: {1}</value>
+    <comment>{0} = a command, such as Next unit; {1} = its key, such as Shift+Tab</comment>
+  </data>
+  <data name="KeyBindings_PressKey" xml:space="preserve">
+    <value>{0}: press a key (Escape cancels)</value>
+    <comment>Shown while the player chooses a command's new key. {0} = the command</comment>
+  </data>
+  <data name="KeyBindings_AlreadyUsed" xml:space="preserve">
+    <value>{0} is already used by "{1}".</value>
+    <comment>{0} = a key, such as Shift+Tab; {1} = the command using it</comment>
+  </data>
+  <data name="KeyBindings_RestoreDefaults" xml:space="preserve">
+    <value>Restore defaults</value>
+  </data>
+  <data name="Key_Ctrl" xml:space="preserve">
+    <value>Ctrl</value>
+    <comment>The Control key, as written in a shortcut such as Ctrl+Z</comment>
+  </data>
+  <data name="Key_Alt" xml:space="preserve">
+    <value>Alt</value>
+    <comment>The Alt key, as written in a shortcut such as Alt+F4</comment>
+  </data>
+  <data name="Key_Shift" xml:space="preserve">
+    <value>Shift</value>
+    <comment>The Shift key, as written in a shortcut such as Shift+Tab</comment>
+  </data>
+  <data name="KeyCommand_NextUnit" xml:space="preserve">
+    <value>Next unit</value>
+    <comment>Keyboard command: select the next unit that can still act</comment>
+  </data>
+  <data name="KeyCommand_PreviousUnit" xml:space="preserve">
+    <value>Previous unit</value>
+    <comment>Keyboard command: select the previous unit that can still act</comment>
+  </data>
+  <data name="KeyCommand_TakeBack" xml:space="preserve">
+    <value>Take back last move</value>
+    <comment>Keyboard command</comment>
+  </data>
+  <data name="KeyCommand_SkipAITurn" xml:space="preserve">
+    <value>Skip the computer's turn</value>
+    <comment>Keyboard command: show the end of a computer player's turn at once</comment>
+  </data>
+  <data name="KeyCommand_ScrollLeft" xml:space="preserve">
+    <value>Scroll left</value>
+    <comment>Keyboard command: scroll the map</comment>
+  </data>
+  <data name="KeyCommand_ScrollRight" xml:space="preserve">
+    <value>Scroll right</value>
+    <comment>Keyboard command: scroll the map</comment>
+  </data>
+  <data name="KeyCommand_ScrollUp" xml:space="preserve">
+    <value>Scroll up</value>
+    <comment>Keyboard command: scroll the map</comment>
+  </data>
+  <data name="KeyCommand_ScrollDown" xml:space="preserve">
+    <value>Scroll down</value>
+    <comment>Keyboard command: scroll the map</comment>
+  </data>
+  <data name="KeyCommand_ToggleFps" xml:space="preserve">
+    <value>Show FPS</value>
+    <comment>Keyboard command: show or hide the frame rate</comment>
+  </data>
+  <data name="KeyCommand_ToggleDebugInfo" xml:space="preserve">
+    <value>Debug information</value>
+    <comment>Keyboard command: show or hide the debug information</comment>
   </data>
 </root>
