@@ -84,14 +84,13 @@ namespace TBS.Core.Saves
 		{
 			Check(rows.Count > 0 && rows[0].Length > 0, "the map is empty");
 			Check(rows.All(r => r.Length == rows[0].Length), "the terrain rows must all be as long");
-			var codes = Enumerable.Range(0, terrainTypes.Length).ToDictionary(MapDocument.TerrainCode, i => terrainTypes[i]);
 
 			var terrains = new Terrain[rows.Count, rows[0].Length];
 			for (var y = 0; y < rows.Count; ++y)
 				for (var x = 0; x < rows[y].Length; ++x)
 				{
-					Check(codes.TryGetValue(rows[y][x], out var terrain), $"unknown terrain '{rows[y][x]}' at {x}, {y}");
-					terrains[y, x] = terrain;
+					Check(TerrainCodes.TryIndex(rows[y][x], terrainTypes.Length, out var index), $"unknown terrain '{rows[y][x]}' at {x}, {y}");
+					terrains[y, x] = terrainTypes[index];
 				}
 			return terrains;
 		}
