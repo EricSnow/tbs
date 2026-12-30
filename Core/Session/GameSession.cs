@@ -653,7 +653,7 @@ namespace TBS.Core.Session
 			{
 				if (u.IsServicedBy(BuildingAt(u.Position)))
 				{
-					u.Heal();
+					u.Repair();
 					u.Resupply();
 				}
 				u.ResupplyOthers(Units);
