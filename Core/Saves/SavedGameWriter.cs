@@ -75,7 +75,7 @@ namespace TBS.Core.Saves
 		private static List<string> Rows(Terrain[,] terrains, Terrain[] terrainTypes) =>
 			Enumerable.Range(0, terrains.GetLength(0))
 				.Select(y => new string(Enumerable.Range(0, terrains.GetLength(1))
-					.Select(x => MapDocument.TerrainCode(Array.FindIndex(terrainTypes, t => t.Type == terrains[y, x].Type)))
+					.Select(x => TerrainCodes.CodeOf(terrainTypes, terrains[y, x]))
 					.ToArray()))
 				.ToList();
 	}

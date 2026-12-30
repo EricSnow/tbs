@@ -480,7 +480,7 @@ namespace TBS.Core.Maps
 			{
 				var row = new StringBuilder(Width);
 				for (var x = 0; x < Width; ++x)
-					row.Append(TerrainCode(_terrain[y, x]));
+					row.Append(TerrainCodes.Code(_terrain[y, x]));
 				lines.Add(row.ToString());
 			}
 
@@ -511,9 +511,6 @@ namespace TBS.Core.Maps
 
 		private static string UnitLine(Point tile, PlacedUnit unit) =>
 			Invariant($"{tile.Y},{tile.X},{unit.Owner},{unit.Type},{unit.Life}");
-
-		/// <summary>The character for a terrain index in map files: 0-9, then a-z.</summary>
-		internal static char TerrainCode(int terrain) => terrain < 10 ? (char)('0' + terrain) : (char)('a' + terrain - 10);
 
 		private static IEnumerable<KeyValuePair<Point, T>> InRowOrder<T>(Dictionary<Point, T> items) =>
 			items.OrderBy(i => i.Key.Y).ThenBy(i => i.Key.X);

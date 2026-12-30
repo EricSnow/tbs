@@ -150,10 +150,8 @@ namespace TBS.Core.Maps
 					throw new InvalidDataException(string.Format(Strings.MapError_RowTooShort, y + 1));
 				for (var x = 0; x < map.Width; ++x)
 				{
-					var c = row[x];
-					var type = c >= '0' && c <= '9' ? c - '0' : c - 'a' + 10;
-					if (type < 0 || type >= terrainTypes.Length)
-						throw new InvalidDataException(string.Format(Strings.MapError_UnknownTerrain, c, y + 1));
+					if (!TerrainCodes.TryIndex(row[x], terrainTypes.Length, out var type))
+						throw new InvalidDataException(string.Format(Strings.MapError_UnknownTerrain, row[x], y + 1));
 					map.Terrains[y, x] = terrainTypes[type];
 				}
 			}
