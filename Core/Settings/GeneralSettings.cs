@@ -1,4 +1,5 @@
-﻿using TBS.Core.Localization;
+﻿using System.Collections.Generic;
+using TBS.Core.Localization;
 
 namespace TBS.Core.Settings
 {
@@ -12,6 +13,7 @@ namespace TBS.Core.Settings
 	/// <item>1: version recorded; window position added.</item>
 	/// <item>2: AI speed added (Normal in older files).</item>
 	/// <item>3: skin added (the game's own art in older files).</item>
+	/// <item>4: key bindings added (the default keys in older files).</item>
 	/// </list>
 	/// When changing the format, raise <see cref="CurrentVersion"/> and convert
 	/// older files in <see cref="SettingsBase.UpgradeFrom"/>.
@@ -25,7 +27,7 @@ namespace TBS.Core.Settings
 		public const int DefaultHeight = 480;
 
 		/// <inheritdoc/>
-		public override int CurrentVersion => 3;
+		public override int CurrentVersion => 4;
 
 		/// <summary>Whether the game runs full screen.</summary>
 		public bool Fullscreen;
@@ -60,6 +62,12 @@ namespace TBS.Core.Settings
 		/// <summary>The name of the skin the game is drawn with (#139), or empty for the game's own art.</summary>
 		public string Skin;
 
+		/// <summary>
+		/// The keyboard shortcuts the player chose (#194), by command. A command that isn't
+		/// listed, or whose key can't be read, uses its default key.
+		/// </summary>
+		public List<KeyBindingSetting> KeyBindings;
+
 		/// <summary>Creates the default settings.</summary>
 		public GeneralSettings()
 		{
@@ -72,6 +80,7 @@ namespace TBS.Core.Settings
 			HasWindowPosition = false;
 			AISpeed = AISpeed.Normal;
 			Skin = "";
+			KeyBindings = new List<KeyBindingSetting>();
 		}
 	}
 }

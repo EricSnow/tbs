@@ -72,7 +72,8 @@ namespace TBS.Tests.Core
 			Assert.IsFalse(settings.HasWindowPosition);
 			Assert.AreEqual(AISpeed.Normal, settings.AISpeed, "the AI's turn is shown at normal speed by default");
 			Assert.AreEqual("", settings.Skin, "the game's own art is used by default");
-			Assert.AreEqual(3, settings.CurrentVersion);
+			Assert.AreEqual(0, settings.KeyBindings.Count, "every command uses its default key");
+			Assert.AreEqual(4, settings.CurrentVersion);
 		}
 
 		[TestMethod]
@@ -101,7 +102,8 @@ namespace TBS.Tests.Core
 			var original = new GeneralSettings
 			{
 				Fullscreen = true, Width = 1920, Height = 1080, Language = "fr", ShowFps = true, ShowDebugInfo = true,
-				HasWindowPosition = true, WindowX = -1200, WindowY = 40, AISpeed = AISpeed.Fast, Skin = "Winter", Version = 3
+				HasWindowPosition = true, WindowX = -1200, WindowY = 40, AISpeed = AISpeed.Fast, Skin = "Winter", Version = 4,
+				KeyBindings = { new KeyBindingSetting { Command = "NextUnit", Key = "Ctrl+N" } }
 			};
 
 			var copy = Serializer.Read<GeneralSettings>(new MemoryStream(Xml(original)));
@@ -117,7 +119,10 @@ namespace TBS.Tests.Core
 			Assert.AreEqual(40, copy.WindowY);
 			Assert.AreEqual(AISpeed.Fast, copy.AISpeed);
 			Assert.AreEqual("Winter", copy.Skin);
-			Assert.AreEqual(3, copy.Version);
+			Assert.AreEqual(1, copy.KeyBindings.Count);
+			Assert.AreEqual("NextUnit", copy.KeyBindings[0].Command);
+			Assert.AreEqual("Ctrl+N", copy.KeyBindings[0].Key);
+			Assert.AreEqual(4, copy.Version);
 		}
 
 		[TestMethod]
@@ -139,7 +144,7 @@ namespace TBS.Tests.Core
 			var settings = _manager.Load<GeneralSettings>();
 
 			Assert.AreEqual(800, settings.Width);
-			Assert.AreEqual(3, settings.Version);
+			Assert.AreEqual(4, settings.Version);
 			A.CallTo(() => _fileSystem.Create(A<string>._)).MustNotHaveHappened();
 			Assert.AreEqual(0, _log.Entries.Count, "a first run is not a problem");
 		}
@@ -210,13 +215,13 @@ namespace TBS.Tests.Core
 			Assert.AreEqual(1024, settings.Width);
 			Assert.AreEqual("fr", settings.Language);
 			Assert.IsFalse(settings.ShowFps, "fields added later have their defaults");
-			Assert.AreEqual(3, settings.Version, "upgraded to the current version");
+			Assert.AreEqual(4, settings.Version, "upgraded to the current version");
 
 			A.CallTo(() => _fileSystem.CreateDirectory(Folder)).MustHaveHappenedOnceExactly();
 			A.CallTo(() => _fileSystem.MoveFile(TemporaryFile, SettingsFile, true)).MustHaveHappenedOnceExactly();
 			var copy = Read(written);
 			Assert.AreEqual(1024, copy.Width);
-			Assert.AreEqual(3, copy.Version);
+			Assert.AreEqual(4, copy.Version);
 		}
 
 		[TestMethod]
@@ -248,7 +253,7 @@ namespace TBS.Tests.Core
 
 			var settings = _manager.Load<GeneralSettings>();
 
-			Assert.AreEqual(3, settings.Version);
+			Assert.AreEqual(4, settings.Version);
 			Assert.AreEqual(1024, settings.Width);
 		}
 
@@ -262,7 +267,7 @@ namespace TBS.Tests.Core
 
 			Assert.AreEqual(AISpeed.Normal, settings.AISpeed);
 			Assert.AreEqual(1024, settings.Width);
-			Assert.AreEqual(3, settings.Version);
+			Assert.AreEqual(4, settings.Version);
 		}
 
 		[TestMethod]
@@ -275,7 +280,33 @@ namespace TBS.Tests.Core
 
 			Assert.AreEqual("", settings.Skin);
 			Assert.AreEqual(AISpeed.Fast, settings.AISpeed);
-			Assert.AreEqual(3, settings.Version);
+			Assert.AreEqual(4, settings.Version);
+		}
+
+		[TestMethod]
+		public void Load_AVersion3File_HasNoKeyBindings()
+		{
+			// Written before key bindings (#194): no KeyBindings element.
+			FileContains(SettingsFile, "<?xml version=\"1.0\"?><GeneralSettings><Version>3</Version><Width>1024</Width><Height>768</Height><Skin>Winter</Skin></GeneralSettings>");
+
+			var settings = _manager.Load<GeneralSettings>();
+
+			Assert.AreEqual(0, settings.KeyBindings.Count);
+			Assert.AreEqual("Winter", settings.Skin);
+			Assert.AreEqual(4, settings.Version);
+		}
+
+		[TestMethod]
+		public void Load_KeepsTheKeyBindings()
+		{
+			FileContains(SettingsFile, "<?xml version=\"1.0\"?><GeneralSettings><Version>4</Version>"
+				+ "<KeyBindings><KeyBindingSetting><Command>NextUnit</Command><Key>Ctrl+N</Key></KeyBindingSetting></KeyBindings></GeneralSettings>");
+
+			var settings = _manager.Load<GeneralSettings>();
+
+			Assert.AreEqual(1, settings.KeyBindings.Count, "the list isn't doubled by the constructor's empty one");
+			Assert.AreEqual("NextUnit", settings.KeyBindings[0].Command);
+			Assert.AreEqual("Ctrl+N", settings.KeyBindings[0].Key);
 		}
 
 		[TestMethod]
@@ -298,7 +329,7 @@ namespace TBS.Tests.Core
 				.Then(A.CallTo(() => _fileSystem.MoveFile(TemporaryFile, SettingsFile, true)).MustHaveHappenedOnceExactly());
 			var copy = Read(written);
 			Assert.AreEqual("fr", copy.Language);
-			Assert.AreEqual(3, copy.Version, "the current version is recorded");
+			Assert.AreEqual(4, copy.Version, "the current version is recorded");
 		}
 
 		[TestMethod]
