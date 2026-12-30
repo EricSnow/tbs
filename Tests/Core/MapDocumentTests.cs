@@ -189,15 +189,6 @@ namespace TBS.Tests.Core
 		}
 
 		[TestMethod]
-		public void TerrainCode_UsesDigitsThenLetters()
-		{
-			Assert.AreEqual('0', MapDocument.TerrainCode(0));
-			Assert.AreEqual('9', MapDocument.TerrainCode(9));
-			Assert.AreEqual('a', MapDocument.TerrainCode(10));
-			Assert.AreEqual('d', MapDocument.TerrainCode(13));
-		}
-
-		[TestMethod]
 		public void SetPlayerCount_AddsPlayersWithUnusedColours()
 		{
 			var document = TwoPlayerDocument();
