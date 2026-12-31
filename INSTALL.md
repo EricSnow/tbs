@@ -28,6 +28,8 @@ dotnet run --project UI/TBS.UI.csproj
 ```
 The release build puts the game in `UI/bin/Release/net11.0-windows/`; you can also start it from there with `TBS.UI.exe`.
 
+Warnings count as errors, both on your computer and in CI: a missing XML doc comment, an unused variable or a namespace that doesn't match its folder stops the build until it is fixed. Only warnings about known vulnerabilities in packages (NU1901–NU1904) don't, so a new advisory can't break a build that didn't change. Both settings are in `Directory.Build.props`.
+
 The game keeps your options in `%LOCALAPPDATA%\TBS\settings.xml`, and your saved games in its `Saves` folder, including `Autosave.json`, which it writes at the start of each of your turns. To uninstall, delete the folder you built the game in and the `%LOCALAPPDATA%\TBS` folder.
 
 ## Log files
