@@ -16,6 +16,10 @@
          can appear overnight with no code change, and Dependabot handles it (#217). -->
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <WarningsNotAsErrors>$(WarningsNotAsErrors);NU1901;NU1902;NU1903;NU1904</WarningsNotAsErrors>
+    <!-- Each project's packages.lock.json records every package it restores, direct or
+         not, with a hash of its contents. CI restores in locked mode, so a package that
+         changes without a committed lock file fails the build (#221). -->
+    <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
   </PropertyGroup>
   <ItemGroup Condition="'$(MSBuildProjectName)' != 'TBS.Tests'">
     <!-- The unit tests see internal types. FakeItEasy's proxy generator needs to see
