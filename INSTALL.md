@@ -30,6 +30,8 @@ The release build puts the game in `UI/bin/Release/net11.0-windows/`; you can al
 
 Warnings count as errors, both on your computer and in CI: a missing XML doc comment, an unused variable or a namespace that doesn't match its folder stops the build until it is fixed. Only warnings about known vulnerabilities in packages (NU1901–NU1904) don't, so a new advisory can't break a build that didn't change. Both settings are in `Directory.Build.props`.
 
+CI also checks the whitespace of the `.cs` files a pull request adds or edits (tabs, CRLF line endings, no trailing spaces, a final newline), as `.editorconfig` says; older files are checked only once someone edits them. A file may have a byte order mark or not. Before you push, `./.github/scripts/check-format.ps1 -Base origin/master` runs the same check in PowerShell, on what you have committed; `dotnet format whitespace --folder . --include <file>` fixes a file (it also gives a file without a byte order mark one, which you may undo).
+
 The game keeps your options in `%LOCALAPPDATA%\TBS\settings.xml`, and your saved games in its `Saves` folder, including `Autosave.json`, which it writes at the start of each of your turns. To uninstall, delete the folder you built the game in and the `%LOCALAPPDATA%\TBS` folder.
 
 ## Log files
