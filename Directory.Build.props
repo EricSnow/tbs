@@ -10,9 +10,11 @@
     <!-- Report .editorconfig style rules set to "warning" (such as namespaces
          matching folders) when building, not only in the editor. -->
     <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
-    <!-- CI builds with TreatWarningsAsErrors (see .github/workflows/ci.yml), but a new
-         vulnerability advisory on a package (NU1901-NU1904) stays a warning: it can appear
-         overnight with no code change, and Dependabot handles it (#217). -->
+    <!-- Warnings fail every build, on CI and locally, so conventions that only warn
+         (namespaces following folders, IDE0130; XML docs on public members, CS1591) are
+         kept. A new vulnerability advisory on a package (NU1901-NU1904) stays a warning: it
+         can appear overnight with no code change, and Dependabot handles it (#217). -->
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <WarningsNotAsErrors>$(WarningsNotAsErrors);NU1901;NU1902;NU1903;NU1904</WarningsNotAsErrors>
   </PropertyGroup>
   <ItemGroup Condition="'$(MSBuildProjectName)' != 'TBS.Tests'">
