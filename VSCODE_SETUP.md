@@ -125,6 +125,7 @@ Let's make Infantry nearly free.
 This is why Git is so useful: as long as you can discard your changes, you can't break anything for good. So try things! Other good places to play:
 * `UI/Content/Units.json`: how far units move, what they cost, what they can carry. The top of the file explains each word.
 * `UI/Content/DamageChart.json`: how much damage each unit does to each other one.
+* `UI/Content/Ranks.json`: the attack and defence bonuses of veteran units.
 * The game's own **Map Editor**, for maps of your own, with no code at all.
 * [`SKINS.md`](SKINS.md): how to replace the game's pictures with yours.
 * [`AI_SETTINGS.md`](AI_SETTINGS.md): how the computer player decides what to buy.

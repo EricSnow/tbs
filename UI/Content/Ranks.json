@@ -1,0 +1,19 @@
+{
+	// Veteran units (#210): a unit gains a rank each time it destroys an enemy unit,
+	// in its own attack or when it fires back, up to the highest rank listed here.
+	// Units start at rank 0, which has no bonus.
+	//
+	// "ranks" lists the ranks from 1 up; the number of entries is the highest rank, and
+	// an empty list turns ranks off. For each rank:
+	// - "attack": how much more damage the unit does, in percent (0 to 1000);
+	// - "defense": how much less damage it takes, in percent (0 to 100).
+	// The bonuses don't add up: a rank 2 unit gets rank 2's, not rank 1's as well.
+	// They apply on top of everything else (the damage chart, life, terrain, defending),
+	// and the result is rounded down as usual.
+
+	"ranks": [
+		{ "attack": 5, "defense": 5 },
+		{ "attack": 10, "defense": 10 },
+		{ "attack": 20, "defense": 15 }
+	]
+}

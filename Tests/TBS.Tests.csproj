@@ -20,6 +20,7 @@
     <!-- Real game data used as test fixtures. -->
     <None Include="..\UI\Content\Units.json" Link="TestData\Units.json" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\UI\Content\DamageChart.json" Link="TestData\DamageChart.json" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\UI\Content\Ranks.json" Link="TestData\Ranks.json" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\UI\Content\AI\*.json" Link="TestData\AI\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\UI\Content\logging.json" Link="TestData\logging.json" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\UI\Content\Maps\*.txt" Link="TestData\Maps\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
