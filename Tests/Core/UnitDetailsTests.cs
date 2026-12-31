@@ -54,6 +54,18 @@ namespace TBS.Tests.Core
 		}
 
 		[TestMethod]
+		public void Lines_AVeteran_ShowsItsRank_DefendingOrNot()
+		{
+			var tank = _board.AddUnit("Tank", _red, 0, 0);
+			tank.Life = 42;
+			tank.Restore(tank.Life, tank.Ammo, tank.Gas, false, false, 2);
+
+			Assert.AreEqual("Life 5/10, rank 2", UnitDetails.Lines(tank)[0]);
+			tank.Defend();
+			Assert.AreEqual("Life 5/10, rank 2, defending: 10% less damage", UnitDetails.Lines(tank)[0]);
+		}
+
+		[TestMethod]
 		public void Lines_ATankThatMoved_ShowsTheGasLeftOutOfAFullTank()
 		{
 			var tank = _board.AddUnit("Tank", _red, 0, 0);
