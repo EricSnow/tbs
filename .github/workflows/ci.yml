@@ -30,9 +30,12 @@ jobs:
         run: ./.github/scripts/run-step.ps1 -Title "Restore tools" -Command "dotnet tool restore"
 
       # Warnings fail the build, as they do locally: see Directory.Build.props (#217).
+      # The build restores the packages in locked mode: if a package's version or contents
+      # differ from the committed packages.lock.json files, it fails with NU1004 instead
+      # of quietly updating them (#221). Local builds update the lock files themselves.
       - name: Build
         shell: pwsh
-        run: ./.github/scripts/run-step.ps1 -Title "Build" -Command "dotnet build TBS.sln --configuration Release"
+        run: ./.github/scripts/run-step.ps1 -Title "Build" -Command "dotnet build TBS.sln --configuration Release -p:RestoreLockedMode=true"
 
       - name: Test
         id: test
