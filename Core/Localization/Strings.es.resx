@@ -746,6 +746,15 @@ pon a un jugador en otro equipo, o sin equipo.</value>
   <data name="GameOver_Defeat" xml:space="preserve">
     <value>Has sido derrotado el día {0}.</value>
   </data>
+  <data name="GameOver_DayLimitWin" xml:space="preserve">
+    <value>Límite de días alcanzado: gana el jugador {0}, con más edificios ({1}).</value>
+  </data>
+  <data name="GameOver_DayLimitTeamWin" xml:space="preserve">
+    <value>Límite de días alcanzado: gana el equipo {0}, con más edificios ({1}).</value>
+  </data>
+  <data name="GameOver_DayLimitDraw" xml:space="preserve">
+    <value>Límite de días alcanzado: empate, los bandos en cabeza tienen tantos edificios unos como otros ({0}).</value>
+  </data>
   <data name="GameOver_ReturnToMenu" xml:space="preserve">
     <value>Pulsa Enter para volver al menú principal.</value>
   </data>
