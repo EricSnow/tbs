@@ -242,6 +242,12 @@ Entrée = conserver
   <data name="Play_FogOff" xml:space="preserve">
     <value>Désactivé</value>
   </data>
+  <data name="Play_DayLimit" xml:space="preserve">
+    <value>Limite de jours : {0}</value>
+  </data>
+  <data name="Play_DayLimitNone" xml:space="preserve">
+    <value>Aucune</value>
+  </data>
   <data name="Fog_Handover" xml:space="preserve">
     <value>Joueur {0} : appuyez sur une touche ou cliquez quand vous êtes prêt</value>
   </data>
@@ -624,6 +630,9 @@ Choisissez un autre nom.</value>
   </data>
   <data name="Hud_DayAndPlayer" xml:space="preserve">
     <value>Jour {0}, au tour du joueur {1}</value>
+  </data>
+  <data name="Hud_DayOfLimitAndPlayer" xml:space="preserve">
+    <value>Jour {0}/{1}, au tour du joueur {2}</value>
   </data>
   <data name="Hud_TakeBack" xml:space="preserve">
     <value>Annuler le dernier coup ({0})</value>

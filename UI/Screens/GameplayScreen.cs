@@ -78,10 +78,11 @@ namespace TBS.UI.Screens
 		/// <param name="mapName">The map to play on.</param>
 		/// <param name="choices">Who plays each player (#178), and their team (#127).</param>
 		/// <param name="fog">Whether to play with fog of war (#186).</param>
-		public static GameplayScreen ForMap(ILoggerFactory logging, string mapName, PlayerChoices choices, FogOption fog) =>
+		public static GameplayScreen ForMap(ILoggerFactory logging, string mapName, PlayerChoices choices, FogOption fog, MatchRuleChoices rules) =>
 			new GameplayScreen(logging, new SaveStore(logging.CreateLogger<SaveStore>()), false, (terrains, catalog, decisions) => fog.StartOn(
 				new MapStore(logging.CreateLogger<MapStore>()).Load(mapName, terrains, catalog,
-					(index, version) => choices.CreatePlayer(index, version, decisions))));
+					(index, version) => choices.CreatePlayer(index, version, decisions)),
+				rules.Rules));
 
 		/// <summary>Goes on with a saved game (#95).</summary>
 		public static GameplayScreen ForSavedGame(ILoggerFactory logging, SaveStore store, string name) =>

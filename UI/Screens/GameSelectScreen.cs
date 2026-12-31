@@ -16,6 +16,8 @@ namespace TBS.UI.Screens
 		readonly MenuEntry _mapMenuEntry;
 		readonly MenuEntry _fogMenuEntry;
 		readonly FogOption _fog = new FogOption();
+		readonly MenuEntry _dayLimitMenuEntry;
+		readonly MatchRuleChoices _rules = new MatchRuleChoices();
 
 		readonly ILoggerFactory _logging;
 		readonly ListChoice _maps;
@@ -30,31 +32,36 @@ namespace TBS.UI.Screens
 			_mapMenuEntry = new MenuEntry(string.Empty);
 			SetMenuEntryText();
 			_fogMenuEntry = new MenuEntry(_fog.Line);
+			_dayLimitMenuEntry = new MenuEntry(_rules.DayLimitLine);
 			var start = new MenuEntry(Strings.Play_Start);
 			var back = new MenuEntry(Strings.Common_Back);
 
 			// Hook up menu event handlers.
 			_mapMenuEntry.Selected += MapMenuEntrySelected;
 			_fogMenuEntry.Selected += FogMenuEntrySelected;
+			_dayLimitMenuEntry.Selected += DayLimitMenuEntrySelected;
 			start.Selected += StartMenuEntrySelected;
 			back.Selected += OnCancel;
 
 			// Add entries to the menu.
 			MenuEntries.Add(_mapMenuEntry);
 			MenuEntries.Add(_fogMenuEntry);
+			MenuEntries.Add(_dayLimitMenuEntry);
 			MenuEntries.Add(start);
 			MenuEntries.Add(back);
 		}
 
 		void MapMenuEntrySelected(object sender, PlayerIndexEventArgs e) => StepMap(1);
 
-		/// <summary>Left and Right browse the maps both ways (#169) and switch the fog, as they change values on other menus.</summary>
+		/// <summary>Left and Right browse the maps both ways (#169), switch the fog and step the day limit (#234), as they change values on other menus.</summary>
 		protected override void OnChangeEntry(int entryIndex, int step)
 		{
 			if (MenuEntries[entryIndex] == _mapMenuEntry)
 				StepMap(step);
 			else if (MenuEntries[entryIndex] == _fogMenuEntry)
 				SwitchFog();
+			else if (MenuEntries[entryIndex] == _dayLimitMenuEntry)
+				StepDayLimit(step);
 		}
 
 		void StepMap(int step)
@@ -69,6 +76,14 @@ namespace TBS.UI.Screens
 		{
 			_fog.Switch();
 			_fogMenuEntry.Text = _fog.Line;
+		}
+
+		void DayLimitMenuEntrySelected(object sender, PlayerIndexEventArgs e) => StepDayLimit(1);
+
+		void StepDayLimit(int step)
+		{
+			_rules.StepDayLimit(step);
+			_dayLimitMenuEntry.Text = _rules.DayLimitLine;
 		}
 
 		void StartMenuEntrySelected(object sender, PlayerIndexEventArgs e)
@@ -91,7 +106,7 @@ namespace TBS.UI.Screens
 		/// <summary>Starts the game on the chosen map with who plays each player, and their team.</summary>
 		private void Start(PlayerChoices choices, PlayerIndex playerIndex)
 		{
-			var gameplay = LoadOrExplain(() => GameplayScreen.ForMap(_logging, _maps.Current, choices, _fog), playerIndex);
+			var gameplay = LoadOrExplain(() => GameplayScreen.ForMap(_logging, _maps.Current, choices, _fog, _rules), playerIndex);
 			if (gameplay != null)
 				LoadingScreen.Load(ScreenManager, true, playerIndex, gameplay);
 		}

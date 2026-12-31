@@ -273,6 +273,14 @@ Esc = revert</value>
   <data name="Play_FogOff" xml:space="preserve">
     <value>Off</value>
   </data>
+  <data name="Play_DayLimit" xml:space="preserve">
+    <value>Day limit: {0}</value>
+    <comment>Starting a game (#234): the last day; when it ends, the side with the most buildings wins. {0} = Play_DayLimitNone or a number of days</comment>
+  </data>
+  <data name="Play_DayLimitNone" xml:space="preserve">
+    <value>None</value>
+    <comment>No day limit: the game goes on until a side is out.</comment>
+  </data>
   <data name="Fog_Handover" xml:space="preserve">
     <value>Player {0}: press a key or click when you are ready</value>
     <comment>Fog of war (#186): hides the map between two people's turns, so the next player doesn't see what the last one saw. {0} = the player's number</comment>
@@ -713,6 +721,10 @@ Choose another name.</value>
   <data name="Hud_DayAndPlayer" xml:space="preserve">
     <value>Day {0}, Player {1}'s turn</value>
     <comment>{0} = turn number, {1} = number of the player whose turn it is</comment>
+  </data>
+  <data name="Hud_DayOfLimitAndPlayer" xml:space="preserve">
+    <value>Day {0}/{1}, Player {2}'s turn</value>
+    <comment>In a game with a day limit (#234). {0} = turn number, {1} = the last day, {2} = number of the player whose turn it is</comment>
   </data>
   <data name="Hud_TakeBack" xml:space="preserve">
     <value>Take back last move ({0})</value>

@@ -19,7 +19,7 @@ namespace TBS.UI
 		/// <summary>Switches fog of war on, or back off.</summary>
 		public void Switch() => IsOn = !IsOn;
 
-		/// <summary>Starts a game on a loaded map, with fog of war if it is on.</summary>
-		public GameSession StartOn(Map map) => new GameSession(map) { IsFoggy = IsOn };
+		/// <summary>Starts a game on a loaded map with the match rules chosen (#234), and fog of war if it is on.</summary>
+		public GameSession StartOn(Map map, MatchRules rules) => new GameSession(map) { IsFoggy = IsOn, Rules = rules };
 	}
 }
