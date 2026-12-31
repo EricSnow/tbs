@@ -10,7 +10,7 @@ Unit statistics are not in it: units are saved by type, so a loaded game uses th
 
 ```json
 {
-  "version": 4,
+  "version": 5,
   "map": "1W1 - Spann Island",
   "day": 3,
   "currentPlayer": 1,
@@ -29,17 +29,19 @@ Unit statistics are not in it: units are saved by type, so a loaded game uses th
   ],
   "unitsOnMap": [ 2, 0 ],
   "allowedUnits": [ "Infantry", "Tank" ],
-  "fog": false
+  "fog": false,
+  "dayLimit": 15,
+  "captureLimit": null
 }
 ```
 
 ## Fields
 
-Every field is required, except `allowedUnits`, `fog` and the units' `rank`. Player numbers start at 1; columns (`x`), rows (`y`) and indexes start at 0.
+Every field is required, except `allowedUnits`, `fog`, `dayLimit`, `captureLimit` and the units' `rank`. Player numbers start at 1; columns (`x`), rows (`y`) and indexes start at 0.
 
 | Field | Meaning |
 | --- | --- |
-| `version` | Version of this format, now 4. Version 3 had no `rank`, version 2 no `fog` either, and version 1 no `allowedUnits` either. |
+| `version` | Version of this format, now 5. Version 4 had no `dayLimit` or `captureLimit`, version 3 no `rank` either, version 2 no `fog` either, and version 1 no `allowedUnits` either. |
 | `map` | The title of the map the game started from, used to suggest a name when it is saved again. The map itself is in the fields below. |
 | `day` | The day, from 1. |
 | `currentPlayer` | Whose turn it is: always a human player who is still in the game. |
@@ -50,6 +52,8 @@ Every field is required, except `allowedUnits`, `fog` and the units' `rank`. Pla
 | `unitsOnMap` | Indexes in `units` of the units on the map. Every other unit is in one carrier's `cargo`. |
 | `allowedUnits` | The only units that can be bought, by their names in `Units.json`. `null`, or left out, when the map allows them all. |
 | `fog` | Whether the game is played with fog of war: each player sees only the enemy units their side's units see. `false`, or left out, for a game without it. |
+| `dayLimit` | The last day of the game: when the last player still in it ends their turn that day, the side with the most buildings wins, and a tie between the leaders is a draw. 1 or more, and no earlier than `day`; `null`, or left out, for no limit. |
+| `captureLimit` | The number of buildings a side wins with as soon as it owns them. 1 or more; `null`, or left out, for no limit. Saved and loaded already; the rule itself comes with #235. |
 
 **Players**
 

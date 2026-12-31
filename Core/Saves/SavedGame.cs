@@ -17,6 +17,8 @@ namespace TBS.Core.Saves
 	/// <param name="UnitsOnMap">Indexes in <paramref name="Units"/> of those on the map, in the order the game goes through them.</param>
 	/// <param name="AllowedUnits">The only unit types that can be bought (#128), or null for all of them, as in version 1 files, which don't have it.</param>
 	/// <param name="Fog">Whether the game is played with fog of war (#185); false in version 1 and 2 files, which don't have it.</param>
+	/// <param name="DayLimit">The game's <see cref="Session.MatchRules.DayLimit"/> (#234), or null for none, as in files before version 5.</param>
+	/// <param name="CaptureLimit">The game's <see cref="Session.MatchRules.CaptureLimit"/> (#235), or null for none, as in files before version 5.</param>
 	internal sealed record SavedGame(
 		int Version,
 		string Map,
@@ -28,9 +30,11 @@ namespace TBS.Core.Saves
 		IReadOnlyList<SavedUnit> Units,
 		IReadOnlyList<int> UnitsOnMap,
 		IReadOnlyList<string> AllowedUnits = null,
-		bool Fog = false)
+		bool Fog = false,
+		int? DayLimit = null,
+		int? CaptureLimit = null)
 	{
 		/// <summary>The version of the format this version of the game writes. Raise it when the format changes.</summary>
-		internal const int CurrentVersion = 4;
+		internal const int CurrentVersion = 5;
 	}
 }
