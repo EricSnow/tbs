@@ -14,6 +14,8 @@ Everything else comes with the build:
 * **MonoGame 3.8.6.1** and the test libraries (MSTest, FakeItEasy) are NuGet packages, restored when you build.
 * The **MonoGame Content Builder** tools (`mgcb`, and `mgcb-editor` for editing `UI/Content/Content.mgcb`) are .NET local tools listed in `.config/dotnet-tools.json`. Building the game restores them; `dotnet tool restore` does it by hand.
 
+**Where packages come from.** Packages, the `MSTest.Sdk` SDK and the local tools come only from nuget.org: `nuget.config` maps every package to it, so a feed set up on your computer (a company feed, a local folder) can't stand in for one of ours. Each project also has a `packages.lock.json`, which records every package it restores, direct or not, with a hash of its contents. When you add, remove or change a package, a build updates the lock files (`dotnet restore --force-evaluate` refreshes them by hand); commit them with the change. CI restores in locked mode, so a lock file that doesn't match its project fails the **Build** step with error NU1004.
+
 ## Getting the code
 ```
 git clone https://github.com/EricSnow/tbs.git

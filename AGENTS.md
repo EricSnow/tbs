@@ -52,6 +52,7 @@ dotnet run --project UI/TBS.UI.csproj
   - Write the access modifier on every top-level type.
   - Public types and members in `TBS.Core` and `TBS.AI` need XML doc comments (the build fails without them, CS1591); use `<inheritdoc/>` on overrides and interface implementations.
 - **Shared build settings** (product, neutral language, `InternalsVisibleTo`) live in `Directory.Build.props`; project files keep only what is specific to them.
+- **Packages** come only from nuget.org (`nuget.config`, package source mapping), and each project commits its `packages.lock.json`. A package change must include the updated lock files: CI restores in locked mode and fails with NU1004 otherwise (`INSTALL.md`, "Where packages come from").
 - **User-facing text** goes in `Core/Localization/Strings.resx` **and** every translation (`Strings.fr.resx`, `Strings.es.resx`), with the same keys and placeholders (a test checks this), and a `<comment>` explaining any placeholders. The money symbol is the only exception.
 - **Settings format:** when it changes, raise `GeneralSettings.CurrentVersion` and convert older files in `UpgradeFrom`.
 - **Tests:** every game-logic change comes with tests (test-first encouraged; same PR is fine). Fake external dependencies with FakeItEasy, refactoring behind an interface if needed. `[ExcludeFromCodeCoverage(Justification = "...")]` only for thin wrappers around the OS or graphics.
