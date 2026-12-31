@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "dependencies": {
+    "net11.0-windows7.0": {
+      "MonoGame.Framework.Native": {
+        "type": "Direct",
+        "requested": "[3.8.6.1, )",
+        "resolved": "3.8.6.1",
+        "contentHash": "fHR1QObbJO7HxR2drafxYPSlWf8SK3IdIRWm8IBl0+w6iKOMleqQ4a0F5KhfOAFNEMoHhuW2qFmh2a1t80Jy7A=="
+      },
+      "tbs.ai": {
+        "type": "Project"
+      }
+    }
+  }
+}
