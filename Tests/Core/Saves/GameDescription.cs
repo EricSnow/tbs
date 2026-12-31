@@ -32,7 +32,7 @@ namespace TBS.Tests.Core.Saves
 		}
 
 		private static string Of(Unit u) =>
-			$"{u.Type} of {u.Player.Number} at {u.Position.X},{u.Position.Y}: life {u.Life}, ammo {u.Ammo}, gas {u.Gas}, moved {u.Moved}, defending {u.Defending}, "
+			$"{u.Type} of {u.Player.Number} at {u.Position.X},{u.Position.Y}: life {u.Life}, ammo {u.Ammo}, gas {u.Gas}, moved {u.Moved}, defending {u.Defending}, rank {u.Rank}, "
 			+ $"carried by {u.Carrier?.Type}, carrying [{string.Join("; ", u.Cargo.Select(Of))}]";
 
 		private static string At(Building b) => b == null ? "none" : $"{b.Type} {b.Position.X},{b.Position.Y}";

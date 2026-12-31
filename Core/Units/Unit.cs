@@ -41,6 +41,12 @@ namespace TBS.Core.Units
 		/// <summary>Type of building that produces this unit, or null when none does.</summary>
 		public BuildingType? Building => Definition.Building;
 
+		/// <summary>
+		/// The unit's rank as a veteran (#210): one for each enemy it destroyed, from 0 up to
+		/// the catalogue's <see cref="Ranks.Highest"/>.
+		/// </summary>
+		internal int Rank { get; private set; }
+
 		private readonly List<Unit> _cargo = new List<Unit>();
 
 		/// <summary>Units aboard, in the order they boarded. They are not on the map until dropped.</summary>
@@ -69,8 +75,12 @@ namespace TBS.Core.Units
 		/// Puts the unit back as it was in a saved game (#95). Units aboard a carrier board
 		/// it first, since <see cref="Board"/> ends their turn.
 		/// </summary>
-		internal void Restore(int life, int ammo, int gas, bool moved, bool defending)
+		/// <exception cref="ArgumentOutOfRangeException">The rank is below 0 or above the catalogue's highest.</exception>
+		internal void Restore(int life, int ammo, int gas, bool moved, bool defending, int rank = 0)
 		{
+			if (rank < 0 || rank > Catalog.Ranks.Highest)
+				throw new ArgumentOutOfRangeException(nameof(rank), rank, $"Ranks go from 0 to {Catalog.Ranks.Highest}.");
+			Rank = rank;
 			Life = life;
 			Ammo = ammo;
 			Gas = gas;
@@ -86,7 +96,7 @@ namespace TBS.Core.Units
 		internal void Restore(UnitState state)
 		{
 			Position = state.Position;
-			Restore(state.Life, state.Ammo, state.Gas, state.Moved, state.Defending);
+			Restore(state.Life, state.Ammo, state.Gas, state.Moved, state.Defending, state.Rank);
 			Carrier = state.Carrier;
 			_cargo.Clear();
 			Player.Units.Add(this);
@@ -361,8 +371,8 @@ namespace TBS.Core.Units
 		/// <summary>
 		/// This unit attacks another from where it stands, as <see cref="Resolve"/> works it
 		/// out: both lose life (never below 0), whoever fired its main weapon uses one ammo,
-		/// and whoever is destroyed dies. Nothing happens if the target is out of range or
-		/// this unit is already destroyed.
+		/// whoever is destroyed dies, and the one that destroyed it gains a rank (#210).
+		/// Nothing happens if the target is out of range or this unit is already destroyed.
 		/// </summary>
 		/// <param name="other">The target.</param>
 		/// <param name="battlefield">The map both units are on.</param>
@@ -382,7 +392,17 @@ namespace TBS.Core.Units
 				other.Die();
 			if (Life <= 0)
 				Die();
+
+			// Only one of the two can destroy the other, since a destroyed unit never fires.
+			// A Cruise Missile, gone once it hits, gains nothing.
+			if (other.Life <= 0 && Life > 0)
+				RankUp();
+			else if (Life <= 0 && other.Life > 0)
+				other.RankUp();
 		}
+
+		/// <summary>Gains a rank for destroying an enemy (#210), unless it has the highest already.</summary>
+		private void RankUp() => Rank = Math.Min(Rank + 1, Catalog.Ranks.Highest);
 
 		/// <summary>How far, in tiles, units can be dropped from their carrier; a diagonal step counts as one.</summary>
 		internal const int DropDistance = 2;
@@ -464,8 +484,9 @@ namespace TBS.Core.Units
 		/// <summary>
 		/// Joins another unit (see <see cref="CanMergeInto"/>) and leaves the game;
 		/// <see cref="Battlefield.Merge"/> takes it off the map. The other unit gets the two units' life, up to
-		/// full, and their ammo and gas added up; it is done for the turn. Life over
-		/// full is refunded to the player at the unit's price per 100 life points.
+		/// full, their ammo and gas added up, and the higher of their ranks (#210); it is
+		/// done for the turn. Life over full is refunded to the player at the unit's price
+		/// per 100 life points.
 		/// </summary>
 		/// <returns>The money refunded.</returns>
 		internal int MergeInto(Unit other)
@@ -482,6 +503,7 @@ namespace TBS.Core.Units
 			if (Definition.Ammo >= 0)
 				other.Ammo = AddWithoutOverflow(other.Ammo, Ammo);
 			other.Gas = AddWithoutOverflow(other.Gas, Gas);
+			other.Rank = Math.Max(other.Rank, Rank);
 			other.Moved = true;
 			other.Defending = false;
 
