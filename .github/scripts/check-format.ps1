@@ -68,29 +68,45 @@ try {
     finally {
         Pop-Location
     }
-    $output | ForEach-Object { Write-Host $_ }
 
     if ($exitCode -eq 0) {
         Write-Host "Whitespace: all $($files.Count) files are formatted as .editorconfig says."
         exit 0
     }
 
+    # dotnet format's own lines name the temporary copies, and the runner would turn
+    # each of them into an annotation, so they are shown only when it gives no report.
     $reportFile = Join-Path $report 'format-report.json'
     if (-not (Test-Path $reportFile)) {
+        $output | ForEach-Object { Write-Host $_ }
         $text = ($output | Select-Object -Last 30) -join "`n"
         Write-Host "::error title=Whitespace check failed (exit code $exitCode)::$(Escape-Annotation $text)"
         exit 1
     }
 
-    # One annotation per file, on its first problem, listing what is wrong.
-    $fullCopy = (Resolve-Path $copy).Path.TrimEnd('\', '/')
-    foreach ($document in @(Get-Content -Raw -Encoding utf8 $reportFile | ConvertFrom-Json)) {
-        $path = $document.FilePath.Substring($fullCopy.Length).TrimStart('\', '/').Replace('\', '/')
-        $changes = @($document.FileChanges)
-        $first = $changes | Sort-Object LineNumber | Select-Object -First 1
-        $kinds = ($changes | ForEach-Object { $_.FormatDescription } | Select-Object -Unique) -join '; '
-        $message = "$($changes.Count) whitespace problems ($kinds). Fix them with: dotnet format whitespace --folder . --include $path"
-        Write-Host "::error file=$path,line=$($first.LineNumber),title=Whitespace::$(Escape-Annotation $message)"
+    # One annotation per file, on its first problem, counting each kind of problem.
+    $kinds = @{
+        'WHITESPACE'   = 'indentation or spacing'
+        'ENDOFLINE'    = 'line endings (CRLF expected)'
+        'FINALNEWLINE' = 'final newline'
+    }
+    $changes = foreach ($document in @(Get-Content -Raw -Encoding utf8 $reportFile | ConvertFrom-Json)) {
+        # The report names the copy; find the changed file it ends with.
+        $reported = $document.FilePath.Replace('\', '/')
+        $path = $files | Where-Object { $reported.EndsWith("/$_", [StringComparison]::OrdinalIgnoreCase) } | Select-Object -First 1
+        if (-not $path) { $path = $reported }
+        foreach ($change in @($document.FileChanges)) {
+            [pscustomobject]@{ Path = $path; Line = [int]$change.LineNumber; Id = $change.DiagnosticId }
+        }
+    }
+    foreach ($file in ($changes | Group-Object Path)) {
+        $counts = ($file.Group | Group-Object Id | ForEach-Object {
+                $kind = if ($kinds.ContainsKey($_.Name)) { $kinds[$_.Name] } else { $_.Name }
+                "$kind ($($_.Count))"
+            }) -join ', '
+        $first = ($file.Group | Measure-Object Line -Minimum).Minimum
+        $message = "Whitespace that .editorconfig doesn't allow: $counts. Fix it with: dotnet format whitespace --folder . --include $($file.Name)"
+        Write-Host "::error file=$($file.Name),line=$first,title=Whitespace::$(Escape-Annotation $message)"
     }
     exit 1
 }
