@@ -42,7 +42,7 @@ dotnet run --project UI/TBS.UI.csproj
 
 ## Code conventions
 
-- **Formatting:** `.editorconfig` holds the rules. `.cs` files use tabs, CRLF and a UTF-8 BOM (a few older files have no BOM; keep whichever the file has). `using` directives go `System` first, no blank lines between groups. Keep diffs minimal; don't reformat untouched code.
+- **Formatting:** `.editorconfig` holds the rules. `.cs` files use tabs, CRLF and a UTF-8 BOM (a few older files have no BOM; keep whichever the file has). `using` directives go `System` first, no blank lines between groups. Keep diffs minimal; don't reformat untouched code. CI's **Check whitespace** step checks the `.cs` files a PR adds or edits (BOM or not); `dotnet format whitespace --folder . --include <file>` fixes one (it also adds a BOM), which matters in a Linux session, where nothing applies `.editorconfig`.
 - **One type per file**, named after the type (classes, records, interfaces, enums, delegates). Truly private helpers may stay nested, like `UnitAnimations`' `Slide`.
 - **Names are in English. No global state:** pass dependencies in (for example `TbsGame` initialises `MouseTracker`/`KeyboardTracker`; screens get the game from `ScreenManager.Game`).
 - **Visibility:** keep each project's public surface to what other projects use.

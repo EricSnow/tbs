@@ -5,7 +5,7 @@
 #
 # A file may have a byte order mark or not (AGENTS.md: "keep whichever the file
 # has"), although .editorconfig says charset = utf-8-bom for new files. dotnet format
-# would demand a BOM, so the check runs on copies of the committed files, next to a
+# checks the charset too, so the check runs on copies of the committed files, next to a
 # copy of .editorconfig without its charset lines.
 #
 # Problems are reported as annotations, and fail the step. To fix a file locally:
