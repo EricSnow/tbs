@@ -34,6 +34,18 @@ jobs:
         shell: pwsh
         run: ./.github/scripts/run-step.ps1 -Title "Build" -Command "dotnet build TBS.sln --configuration Release"
 
+      # TEMPORARY (#221): shows the configured package sources and the generated lock
+      # files, so they can be committed from a session without the .NET SDK.
+      - name: Show package sources and lock files
+        shell: pwsh
+        run: |
+          dotnet nuget list source
+          Get-ChildItem -Recurse -Filter packages.lock.json | ForEach-Object {
+            Write-Host "===== BEGIN $($_.FullName)"
+            Get-Content -Raw $_.FullName | Write-Host
+            Write-Host "===== END $($_.FullName)"
+          }
+
       - name: Test
         id: test
         shell: pwsh
