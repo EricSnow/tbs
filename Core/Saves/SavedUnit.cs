@@ -13,6 +13,7 @@ namespace TBS.Core.Saves
 	/// <param name="Moved">Whether it is done for the turn.</param>
 	/// <param name="Defending">Whether it is defending.</param>
 	/// <param name="Cargo">Indexes in <see cref="SavedGame.Units"/> of the units aboard, in the order they boarded.</param>
+	/// <param name="Rank">Its rank as a veteran (#210); 0 in files before version 4, which don't have it.</param>
 	internal sealed record SavedUnit(
 		string Type,
 		int Owner,
@@ -23,5 +24,6 @@ namespace TBS.Core.Saves
 		int Gas,
 		bool Moved,
 		bool Defending,
-		IReadOnlyList<int> Cargo);
+		IReadOnlyList<int> Cargo,
+		int Rank = 0);
 }
