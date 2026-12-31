@@ -1,0 +1,38 @@
+name: TEMP local build
+on: pull_request
+permissions:
+  contents: read
+jobs:
+  local:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: 11.0.x
+      - name: Plain local commands
+        shell: pwsh
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $false
+          $bad = 0
+          function Check($name, $wantOk, $mustMatch, $cmd) {
+            $out = & $cmd 2>&1 | Out-String; $ok = $LASTEXITCODE -eq 0
+            $hits = ([regex]::Matches($out, '(error|warning) (CS|IDE|NU)\d+') | % Value | sort -Unique) -join ', '
+            $good = ($ok -eq $wantOk) -and ($out -match $mustMatch)
+            if (-not $good) { $script:bad = 1; Write-Host ($out.Substring([Math]::Max(0, $out.Length - 3000))) }
+            Write-Host "::notice title=LOCAL::$name | built=$ok wanted=$wantOk good=$good | $hits"
+          }
+          dotnet tool restore | Out-Null
+          Check 'Debug solution, clean' $true '0 Warning' { dotnet build TBS.sln }
+          Check 'VS Code F5 task, clean' $true '.' { dotnet build "$pwd/UI/TBS.UI.csproj" /property:GenerateFullPaths=true /consoleloggerparameters:NoSummary }
+          Check 'Tests, Debug, clean' $true 'succeeded' { dotnet test --project Tests/TBS.Tests.csproj }
+          Set-Content Core/Temp.cs "namespace TBS.Core { internal static class Temp { static void F() { int unused = 1; } } }"
+          Check 'Unused variable, F5 task' $false 'error CS0219' { dotnet build "$pwd/UI/TBS.UI.csproj" /property:GenerateFullPaths=true /consoleloggerparameters:NoSummary }
+          Set-Content Core/Temp.cs "namespace TBS.Wrong { internal static class Temp { } }"
+          Check 'Wrong namespace' $false 'error IDE0130' { dotnet build TBS.sln }
+          Set-Content Core/Temp.cs "namespace TBS.Core { public static class Temp { } }"
+          Check 'Public type without docs' $false 'error CS1591' { dotnet build TBS.sln }
+          Remove-Item Core/Temp.cs
+          (Get-Content -Raw Tests/TBS.Tests.csproj).Replace('<PackageReference Include="StbImageSharp"', '<PackageReference Include="Newtonsoft.Json" Version="12.0.1" /><PackageReference Include="StbImageSharp"') | Set-Content Tests/TBS.Tests.csproj
+          Check 'Package with an advisory' $true 'warning NU1903' { dotnet build TBS.sln }
+          exit $bad
