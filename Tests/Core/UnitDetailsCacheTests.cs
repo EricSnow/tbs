@@ -48,11 +48,12 @@ namespace TBS.Tests.Core
 		}
 
 		[TestMethod]
-		public void Lines_FollowTheUnitsLifeDefenceAmmoAndGas()
+		public void Lines_FollowTheUnitsLifeRankDefenceAmmoAndGas()
 		{
 			var target = _board.AddUnit("Tank", _board.Players[1], 1, 0);
 
 			AssertChanges(() => _tank.Life = 42, "life");
+			AssertChanges(() => _tank.Restore(_tank.Life, _tank.Ammo, _tank.Gas, false, false, 1), "rank");
 			AssertChanges(() => _tank.Defend(), "defending");
 			AssertChanges(() => _tank.Attack(target, _board.Battlefield), "ammo");
 			AssertChanges(() =>
