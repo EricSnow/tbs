@@ -121,6 +121,9 @@ namespace TBS.Core.Session
 		/// </summary>
 		public bool IsFoggy { get; init; }
 
+		/// <summary>The extra ways the game can end (#209), such as a day limit; none by default.</summary>
+		public MatchRules Rules { get; init; } = MatchRules.None;
+
 		/// <summary>
 		/// The human player whose view of the map is shown: the current player, or during an
 		/// AI's turn the last human before it in turn order who is still playing. Null when
@@ -626,6 +629,12 @@ namespace TBS.Core.Session
 			// No one takes back another player's moves, nor their own from an earlier turn (#224).
 			_history.Clear();
 
+			if (IsLastTurnOfTheDayLimit())
+			{
+				EndAtDayLimit();
+				return;
+			}
+
 			// Next player, skipping players who are out of the game
 			do
 			{
@@ -670,6 +679,39 @@ namespace TBS.Core.Session
 
 			(CurrentPlayer as PlayerAI)?.StartTurn();
 		}
+
+		/// <summary>
+		/// Whether the turn ending now is the last of the game under a day limit (#234): it is the
+		/// limit day (or later) and no player still in the game comes after the current one today.
+		/// </summary>
+		private bool IsLastTurnOfTheDayLimit() =>
+			Turn >= Rules.DayLimit && !Players.Skip(CurrentPlayerNumber).Any(p => !p.Defeated);
+
+		/// <summary>
+		/// Ends the game at the day limit (#234): the side (a player, or a team) owning the most
+		/// buildings wins, and a tie between the leaders is a draw. Defeated players own none.
+		/// </summary>
+		private void EndAtDayLimit()
+		{
+			var sides = Players.Where(p => !p.Defeated)
+				.GroupBy(SideOf)
+				.Select(side => (Player: side.First(), Buildings: side.Sum(p => p.Buildings.Count)))
+				.OrderByDescending(side => side.Buildings)
+				.ToList();
+			var leader = sides[0];
+			if (sides.Count > 1 && sides[1].Buildings == leader.Buildings)
+				GameOverMessage = string.Format(Strings.GameOver_DayLimitDraw, leader.Buildings);
+			else if (leader.Player.Team == Team.None)
+				GameOverMessage = string.Format(Strings.GameOver_DayLimitWin, leader.Player.Number, leader.Buildings);
+			else
+				GameOverMessage = string.Format(Strings.GameOver_DayLimitTeamWin, DisplayNames.Team(leader.Player.Team), leader.Buildings);
+
+			IsGameOver = true;
+			ClearSelection();
+		}
+
+		/// <summary>What a player's buildings count towards: their team's, or their own when they are on none (#127).</summary>
+		private static object SideOf(Player player) => player.Team == Team.None ? player : player.Team;
 
 		/// <summary>
 		/// Planes left with no gas crash, with anything aboard (#151). When that costs the

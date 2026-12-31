@@ -734,6 +734,15 @@ mettez un joueur dans une autre équipe, ou sans équipe.</value>
   <data name="GameOver_Defeat" xml:space="preserve">
     <value>Vous avez été vaincu au jour {0}.</value>
   </data>
+  <data name="GameOver_DayLimitWin" xml:space="preserve">
+    <value>Limite de jours atteinte : le joueur {0} gagne, avec le plus de bâtiments ({1}).</value>
+  </data>
+  <data name="GameOver_DayLimitTeamWin" xml:space="preserve">
+    <value>Limite de jours atteinte : les {0} gagnent, avec le plus de bâtiments ({1}).</value>
+  </data>
+  <data name="GameOver_DayLimitDraw" xml:space="preserve">
+    <value>Limite de jours atteinte : match nul, les camps en tête ont autant de bâtiments ({0}).</value>
+  </data>
   <data name="GameOver_ReturnToMenu" xml:space="preserve">
     <value>Appuyez sur Entrée pour revenir au menu principal.</value>
   </data>
