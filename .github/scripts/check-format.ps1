@@ -5,8 +5,8 @@
 #
 # A file may have a byte order mark or not (AGENTS.md: "keep whichever the file
 # has"), although .editorconfig says charset = utf-8-bom for new files. dotnet format
-# would demand a BOM, so the check runs on copies of the files, next to a copy of
-# .editorconfig without its charset lines.
+# would demand a BOM, so the check runs on copies of the committed files, next to a
+# copy of .editorconfig without its charset lines.
 #
 # Problems are reported as annotations, and fail the step. To fix a file locally:
 #   dotnet format whitespace --folder . --include <file>
@@ -43,11 +43,20 @@ try {
     New-Item -ItemType Directory $copy | Out-Null
     $editorConfig = Get-Content -Encoding utf8 '.editorconfig' | Where-Object { $_ -notmatch '^\s*charset\s*=' }
     Set-Content -Encoding utf8 -Path (Join-Path $copy '.editorconfig') -Value $editorConfig
-    foreach ($file in $files) {
-        $target = Join-Path $copy $file
-        New-Item -ItemType Directory -Force (Split-Path $target) | Out-Null
-        Copy-Item -LiteralPath $file -Destination $target
+    # The files as committed, not as checked out: Git for Windows (and so the CI
+    # runner) turns LF into CRLF on checkout (core.autocrlf), which would hide them.
+    $archive = Join-Path $copy 'files.tar'
+    git -c core.autocrlf=false archive --format=tar --output $archive HEAD -- $files
+    if ($LASTEXITCODE -ne 0) {
+        Write-Host "::error title=Whitespace::Couldn't read the committed files."
+        exit 1
     }
+    tar -xf $archive -C $copy
+    if ($LASTEXITCODE -ne 0) {
+        Write-Host "::error title=Whitespace::Couldn't unpack the committed files."
+        exit 1
+    }
+    Remove-Item $archive
 
     # Run in the copy, so the paths in --include are relative to the folder checked.
     $report = Join-Path $copy 'report'
