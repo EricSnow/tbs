@@ -161,5 +161,94 @@ namespace TBS.Tests.Core
 			Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => tank.Restore(100, tank.Ammo, tank.Gas, false, false, -1));
 			Assert.AreEqual(3, tank.Rank, "unchanged");
 		}
+
+		// ----- The bonuses
+
+		/// <summary>A tank of a rank on a road, which gives no defence stars (#85).</summary>
+		private Unit Tank(Player player, int x, int y, int rank)
+		{
+			var tank = _board.AddUnit("Tank", player, x, y);
+			_board.Set(x, y, "Road");
+			tank.Restore(100, tank.Ammo, tank.Gas, false, false, rank);
+			return tank;
+		}
+
+		[TestMethod]
+		[DataRow(0, 55, DisplayName = "Rank 0: the damage chart's 55")]
+		[DataRow(1, 57, DisplayName = "Rank 1: 5% more")]
+		[DataRow(2, 60, DisplayName = "Rank 2: 10% more")]
+		[DataRow(3, 66, DisplayName = "Rank 3: 20% more")]
+		public void ARankedAttacker_DoesMoreDamage(int rank, int expected)
+		{
+			var attacker = Tank(_red, 4, 4, rank);
+			var target = Tank(_blue, 5, 4, 0);
+
+			Assert.AreEqual(expected, attacker.Damage(target, _board.Battlefield));
+		}
+
+		[TestMethod]
+		[DataRow(1, 52, DisplayName = "Rank 1: 5% less")]
+		[DataRow(2, 49, DisplayName = "Rank 2: 10% less")]
+		[DataRow(3, 46, DisplayName = "Rank 3: 15% less")]
+		public void ARankedTarget_TakesLessDamage(int rank, int expected)
+		{
+			var attacker = Tank(_red, 4, 4, 0);
+			var target = Tank(_blue, 5, 4, rank);
+
+			Assert.AreEqual(expected, attacker.Damage(target, _board.Battlefield));
+		}
+
+		[TestMethod]
+		public void BothBonuses_AndDefending_AllApply()
+		{
+			var attacker = Tank(_red, 4, 4, 3);
+			var target = Tank(_blue, 5, 4, 2);
+			target.Defend();
+
+			Assert.AreEqual((int)(55 * 1.2 * 0.9 * Unit.DefendingDamage), attacker.Damage(target, _board.Battlefield));
+		}
+
+		[TestMethod]
+		public void TheBonuses_ComeFromRanksJson()
+		{
+			_board = new Board(9, 9, _red, _blue) { Catalog = TestData.CatalogWithRanks("{ \"ranks\": [ { \"attack\": 100, \"defense\": 50 } ] }") };
+			var veteran = Tank(_red, 4, 4, 1);
+			var rookie = Tank(_blue, 5, 4, 0);
+
+			Assert.AreEqual(110, veteran.Damage(rookie, _board.Battlefield), "twice the damage chart's 55");
+			Assert.AreEqual(27, rookie.Damage(veteran, _board.Battlefield), "half of 55, rounded down");
+		}
+
+		[TestMethod]
+		[DataRow(0, 0)]
+		[DataRow(3, 0)]
+		[DataRow(0, 3)]
+		[DataRow(2, 1)]
+		public void TheForecast_MatchesTheAttack(int attackerRank, int targetRank)
+		{
+			var attacker = Tank(_red, 4, 4, attackerRank);
+			var target = Tank(_blue, 5, 4, targetRank);
+			var forecast = attacker.Forecast(target, attacker.Position, _board.Battlefield);
+
+			attacker.Attack(target, _board.Battlefield);
+
+			Assert.AreEqual(100 - forecast.Dealt, target.Life);
+			Assert.AreEqual(100 - forecast.Taken, attacker.Life);
+		}
+
+		[TestMethod]
+		public void TheCounterattack_UsesTheRanksToo()
+		{
+			var attacker = Tank(_red, 4, 4, 0);
+			var target = Tank(_blue, 5, 4, 3);
+			var rookieTarget = Tank(_blue, 0, 0, 0);
+			var rookieAttacker = Tank(_red, 1, 0, 0);
+
+			attacker.Attack(target, _board.Battlefield);
+			rookieAttacker.Attack(rookieTarget, _board.Battlefield);
+
+			Assert.IsTrue(target.Life > rookieTarget.Life, "the veteran took less");
+			Assert.IsTrue(attacker.Life < rookieAttacker.Life, "and hit back harder");
+		}
 	}
 }

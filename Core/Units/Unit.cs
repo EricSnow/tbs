@@ -240,13 +240,20 @@ namespace TBS.Core.Units
 		}
 
 		/// <summary>
-		/// Damage done by a base damage (as in Advance Wars), scaled by the attacker's
+		/// Damage this unit does with a base damage (as in Advance Wars), scaled by its
 		/// shown life, then cut by 10% of the target's shown life per defence star
-		/// (#85), and by <see cref="DefendingDamage"/> when the target is defending.
+		/// (#85); then raised by this unit's rank and cut by the target's (#210); and cut
+		/// by <see cref="DefendingDamage"/> when the target is defending.
 		/// </summary>
-		private static int Hit(int baseDamage, int life, Unit target, int targetLife, int targetStars) =>
-			(int)(baseDamage * ToShownLife(life) * (100 - targetStars * ToShownLife(targetLife)) / 1000.0
-				* (target.Defending ? DefendingDamage : 1));
+		private int Hit(int baseDamage, int life, Unit target, int targetLife, int targetStars)
+		{
+			var attack = Catalog.Ranks.Bonus(Rank).Attack;
+			var defense = target.Catalog.Ranks.Bonus(target.Rank).Defense;
+			// Whole numbers multiplied first, so that rank 0 divides exactly as before.
+			var damage = (long)baseDamage * ToShownLife(life) * (100 - targetStars * ToShownLife(targetLife))
+				* (100 + attack) * (100 - defense);
+			return (int)(damage / 10_000_000.0 * (target.Defending ? DefendingDamage : 1));
+		}
 
 		/// <summary>
 		/// The life one shot at another unit takes off, when the two have the given life:
