@@ -19,7 +19,7 @@ Guidance for AI agents (Claude and others) and people working on **TBS**, a turn
 - **Game rules never use graphics, content, raw input or the UI:** no `Microsoft.Xna.Framework.Graphics`, `.Content` or `.Input` types and nothing from `TBS.UI` in `TBS.Core`. MonoGame maths types (`Point`, `Rectangle`) are fine; tile positions are `Point`, never `Vector2`. `ArchitectureTests` enforces this (so a terrain's sprite lives in `TerrainSprites`, not on `Terrain`).
 - **Outside world:** only through interfaces that tests fake: `TBS.Core.IO.IFileSystem` (files), `TBS.UI.Input.IInputDevices` and `IGameActivity` (input), `SettingsManager` (settings, in `%LOCALAPPDATA%\TBS\settings.xml`).
 - **Data files** (keep their docs in step when you change them):
-  - `UI/Content/Units.json` (unit stats) and `UI/Content/DamageChart.json` (damage per attacker): format in each file's header comment.
+  - `UI/Content/Units.json` (unit stats), `UI/Content/DamageChart.json` (damage per attacker) and `UI/Content/Ranks.json` (veteran units' bonuses): format in each file's header comment.
   - `UI/Content/AI/*.json`: AI settings, documented in `AI_SETTINGS.md`.
   - `UI/Content/Maps/*.txt`: bundled maps, never written; the editor saves to `%LOCALAPPDATA%\TBS\Maps` (`MapStore`).
   - Saved games in `%LOCALAPPDATA%\TBS\Saves`: documented in `SAVE_FORMAT.md`; raise `SavedGame.CurrentVersion` when the format changes.

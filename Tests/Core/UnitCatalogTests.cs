@@ -17,30 +17,42 @@ namespace TBS.Tests.Core
 		private readonly UnitCatalog _catalog = TestData.Catalog();
 
 		[TestMethod]
-		public void Load_FromFileSystem_ReadsTheUnitsAndDamageChartFiles()
+		public void Load_FromFileSystem_ReadsTheUnitsDamageChartAndRanksFiles()
 		{
 			var fileSystem = A.Fake<IFileSystem>();
 			var units = File.ReadAllBytes(TestData.UnitsFile);
 			var chart = File.ReadAllBytes(TestData.DamageChartFile);
+			var ranks = File.ReadAllBytes(TestData.RanksFile);
 			A.CallTo(() => fileSystem.OpenRead("units.json")).ReturnsLazily(() => new MemoryStream(units));
 			A.CallTo(() => fileSystem.OpenRead("chart.json")).ReturnsLazily(() => new MemoryStream(chart));
+			A.CallTo(() => fileSystem.OpenRead("ranks.json")).ReturnsLazily(() => new MemoryStream(ranks));
 
-			var catalog = UnitCatalog.Load(fileSystem, "units.json", "chart.json");
+			var catalog = UnitCatalog.Load(fileSystem, "units.json", "chart.json", "ranks.json");
 
 			A.CallTo(() => fileSystem.OpenRead("units.json")).MustHaveHappenedOnceExactly();
 			A.CallTo(() => fileSystem.OpenRead("chart.json")).MustHaveHappenedOnceExactly();
+			A.CallTo(() => fileSystem.OpenRead("ranks.json")).MustHaveHappenedOnceExactly();
 			Assert.AreEqual(1500, catalog.Price("Infantry"));
 			Assert.AreEqual(75, catalog.BaseDamage("Tank", "Infantry"));
+			Assert.AreEqual(3, catalog.Ranks.Highest);
 		}
 
 		[TestMethod]
-		public void Parse_AMistakeInEitherFile_Throws()
+		public void Parse_AMistakeInAnyFile_Throws()
 		{
 			var units = File.ReadAllText(TestData.UnitsFile);
 			var chart = File.ReadAllText(TestData.DamageChartFile);
+			var ranks = File.ReadAllText(TestData.RanksFile);
 
-			StringAssert.StartsWith(Assert.ThrowsExactly<InvalidDataException>(() => UnitCatalog.Parse("[]", chart)).Message, "Units.json");
-			StringAssert.StartsWith(Assert.ThrowsExactly<InvalidDataException>(() => UnitCatalog.Parse(units, "[]")).Message, "DamageChart.json");
+			StringAssert.StartsWith(Assert.ThrowsExactly<InvalidDataException>(() => UnitCatalog.Parse("[]", chart, ranks)).Message, "Units.json");
+			StringAssert.StartsWith(Assert.ThrowsExactly<InvalidDataException>(() => UnitCatalog.Parse(units, "[]", ranks)).Message, "DamageChart.json");
+			StringAssert.StartsWith(Assert.ThrowsExactly<InvalidDataException>(() => UnitCatalog.Parse(units, chart, "[]")).Message, "Ranks.json");
+		}
+
+		[TestMethod]
+		public void AllowingOnly_KeepsTheRanks()
+		{
+			Assert.AreSame(_catalog.Ranks, _catalog.AllowingOnly(new[] { "Infantry" }).Ranks);
 		}
 
 		[TestMethod]

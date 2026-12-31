@@ -43,7 +43,7 @@ How the AI buys units can be tuned without recompiling, in `Content/AI/Purchase.
 [`AI_SETTINGS.md`](AI_SETTINGS.md) explains each setting, how the AI uses them, example files, and what happens when the file has a mistake.
 
 ## Units and damage
-Unit prices, movement, weapons and so on are in `Content/Units.json` in the game's folder (`UI/Content/Units.json` in the code), and the damage each unit does to every other in `Content/DamageChart.json` next to it. A comment at the top of each file explains its format. The game reads them when a game starts.
+Unit prices, movement, weapons and so on are in `Content/Units.json` in the game's folder (`UI/Content/Units.json` in the code), the damage each unit does to every other in `Content/DamageChart.json` next to it, and the bonuses of veteran units in `Content/Ranks.json`. A comment at the top of each file explains its format. The game reads them when a game starts.
 
 ## Skins
 You can replace the game's pictures with your own, without touching the game's files. In Options, **New skin from default** makes a skin to start from, and **Skin** chooses the one to use. [`SKINS.md`](SKINS.md) explains how to make and share one, and lists every picture.

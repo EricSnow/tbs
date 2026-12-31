@@ -10,9 +10,9 @@ using TBS.Core.Players;
 namespace TBS.Core.Units
 {
 	/// <summary>
-	/// The unit types a game is played with: their definitions from Units.json and the
-	/// damage each type does to every other from DamageChart.json. Load one per game
-	/// and pass it on (#90).
+	/// The unit types a game is played with: their definitions from Units.json, the
+	/// damage each type does to every other from DamageChart.json, and the ranks of
+	/// veteran units from Ranks.json (#210). Load one per game and pass it on (#90).
 	/// </summary>
 	public sealed class UnitCatalog
 	{
@@ -22,19 +22,20 @@ namespace TBS.Core.Units
 		/// <summary>The unit types that can be bought, when a map limits them (#128).</summary>
 		private readonly HashSet<string> _allowed;
 
-		private UnitCatalog(Dictionary<string, UnitDefinition> units, Dictionary<(string, string), (int, int)> damage, IEnumerable<string> allowed)
+		private UnitCatalog(Dictionary<string, UnitDefinition> units, Dictionary<(string, string), (int, int)> damage, Ranks ranks, IEnumerable<string> allowed)
 		{
 			_units = units;
 			_damage = damage;
+			Ranks = ranks;
 			_allowed = new HashSet<string>(allowed);
 		}
 
-		/// <summary>Loads the units from Content/Units.json and Content/DamageChart.json in the game folder.</summary>
-		public static UnitCatalog Load() => Load(PhysicalFileSystem.Instance, GamePaths.UnitsFile, GamePaths.DamageChartFile);
+		/// <summary>Loads the units from Content/Units.json, Content/DamageChart.json and Content/Ranks.json in the game folder.</summary>
+		public static UnitCatalog Load() => Load(PhysicalFileSystem.Instance, GamePaths.UnitsFile, GamePaths.DamageChartFile, GamePaths.RanksFile);
 
-		/// <summary>Loads the units from a Units.json file and a DamageChart.json file.</summary>
-		internal static UnitCatalog Load(IFileSystem fileSystem, string unitsFile, string damageChartFile) =>
-			Parse(ReadText(fileSystem, unitsFile), ReadText(fileSystem, damageChartFile));
+		/// <summary>Loads the units from a Units.json file, a DamageChart.json file and a Ranks.json file.</summary>
+		internal static UnitCatalog Load(IFileSystem fileSystem, string unitsFile, string damageChartFile, string ranksFile) =>
+			Parse(ReadText(fileSystem, unitsFile), ReadText(fileSystem, damageChartFile), ReadText(fileSystem, ranksFile));
 
 		private static string ReadText(IFileSystem fileSystem, string file)
 		{
@@ -42,12 +43,12 @@ namespace TBS.Core.Units
 				return reader.ReadToEnd();
 		}
 
-		/// <summary>Reads the unit definitions from the text of a Units.json file and the damage chart from a DamageChart.json one.</summary>
-		/// <exception cref="InvalidDataException">One of them is wrong (see <see cref="UnitDefinitionReader"/> and <see cref="DamageChartReader"/>).</exception>
-		internal static UnitCatalog Parse(string units, string damageChart)
+		/// <summary>Reads the unit definitions, the damage chart and the ranks from the texts of a Units.json, a DamageChart.json and a Ranks.json file.</summary>
+		/// <exception cref="InvalidDataException">One of them is wrong (see <see cref="UnitDefinitionReader"/>, <see cref="DamageChartReader"/> and <see cref="RanksReader"/>).</exception>
+		internal static UnitCatalog Parse(string units, string damageChart, string ranks)
 		{
 			var definitions = UnitDefinitionReader.ReadAll(units);
-			return new UnitCatalog(definitions, DamageChartReader.Read(damageChart, definitions), definitions.Keys);
+			return new UnitCatalog(definitions, DamageChartReader.Read(damageChart, definitions), RanksReader.Read(ranks), definitions.Keys);
 		}
 
 		/// <summary>
@@ -61,8 +62,11 @@ namespace TBS.Core.Units
 			var unknown = allowed.FirstOrDefault(t => !IsKnown(t));
 			if (unknown != null)
 				throw new ArgumentException("Unknown unit type: " + unknown, nameof(types));
-			return new UnitCatalog(_units, _damage, allowed);
+			return new UnitCatalog(_units, _damage, Ranks, allowed);
 		}
+
+		/// <summary>The ranks veteran units reach, and what each gives them (#210).</summary>
+		internal Ranks Ranks { get; }
 
 		/// <summary>Every unit type in the catalogue.</summary>
 		public IEnumerable<string> Types => _units.Keys;
