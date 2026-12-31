@@ -16,6 +16,9 @@ namespace TBS.Core.Players
 		/// <summary>Chooses each unit's attack (#176); created from <see cref="_decisions"/> when the first unit plays.</summary>
 		private IDecision<AttackRequest, AttackResponse> _attack;
 
+		/// <summary>Decides which units go back for repairs and ammo (#201); created like <see cref="_attack"/>.</summary>
+		private IDecision<ServiceRequest, ServiceResponse> _service;
+
 		/// <summary>
 		/// The AI's units as they were when it started playing them this turn, so a unit
 		/// leaving <see cref="Player.Units"/> mid-turn can't make it skip another; null
@@ -117,7 +120,8 @@ namespace TBS.Core.Players
 
 				var route = new MoveRoute(battlefield, u);
 				_attack ??= _decisions.Create<AttackRequest, AttackResponse>(AttackDecision.DecisionName);
-				new AIUnitTurn(u, battlefield, catalog, _claimedBuildings, _attack).Play();
+				_service ??= _decisions.Create<ServiceRequest, ServiceResponse>(ServiceDecision.DecisionName);
+				new AIUnitTurn(u, battlefield, catalog, _claimedBuildings, _attack, _service).Play();
 				return new AIStep(u, route.To(u.Position));
 			}
 			return null;

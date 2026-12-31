@@ -121,6 +121,7 @@ namespace TBS.Core.Saves
 				Check(u.Owner != 0, $"the {u.Type} at {u.X}, {u.Y} belongs to nobody");
 				CheckOnMap(u.X, u.Y, terrains);
 				Check(u.Life >= 1 && u.Life <= Unit.MaxLife, $"the {u.Type} at {u.X}, {u.Y} must have a life from 1 to {Unit.MaxLife}");
+				Check(u.Rank >= 0, $"the {u.Type} at {u.X}, {u.Y} must have a rank of 0 or more");
 				return catalog.Create(u.Type, PlayerOrNobody(u.Owner, players), new Point(u.X, u.Y));
 			}).ToList();
 
@@ -140,7 +141,8 @@ namespace TBS.Core.Saves
 			for (var i = 0; i < units.Count; ++i)
 			{
 				var u = saved.Units[i];
-				units[i].Restore(u.Life, u.Ammo, u.Gas, u.Moved, u.Defending);
+				// Ranks.json may have fewer ranks than when the game was saved (#210).
+				units[i].Restore(u.Life, u.Ammo, u.Gas, u.Moved, u.Defending, Math.Min(u.Rank, catalog.Ranks.Highest));
 			}
 			return saved.UnitsOnMap.Select(i => units[i]).ToList();
 		}

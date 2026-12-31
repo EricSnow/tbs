@@ -648,14 +648,12 @@ namespace TBS.Core.Session
 				foreach (var u in units)
 					u.UseDailyGas();
 
-			// Heal and resupply units on friendly buildings, and let units resupply others (#109)
+			// Resupply units on friendly buildings, and let units resupply others (#109): free,
+			// and before planes crash, so that one on its Airport is saved.
 			foreach (var u in units)
 			{
 				if (u.IsServicedBy(BuildingAt(u.Position)))
-				{
-					u.Heal();
 					u.Resupply();
-				}
 				u.ResupplyOthers(Units);
 			}
 
@@ -664,6 +662,11 @@ namespace TBS.Core.Session
 
 			// Next turn
 			CurrentPlayer.NextTurn();
+
+			// Repairs are paid out of the money with this turn's income (#208), in the order of
+			// the list. No crashed plane gets one: none was on a building that services it.
+			foreach (var u in units.Where(u => u.IsServicedBy(BuildingAt(u.Position))))
+				u.Repair();
 
 			(CurrentPlayer as PlayerAI)?.StartTurn();
 		}

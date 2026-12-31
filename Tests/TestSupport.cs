@@ -37,6 +37,7 @@ namespace TBS.Tests
 		public static string Directory => Path.Combine(AppContext.BaseDirectory, "TestData");
 		public static string UnitsFile => Path.Combine(Directory, "Units.json");
 		public static string DamageChartFile => Path.Combine(Directory, "DamageChart.json");
+		public static string RanksFile => Path.Combine(Directory, "Ranks.json");
 		public static string MapsDirectory => Path.Combine(Directory, "Maps");
 		public static string LocalizationDirectory => Path.Combine(Directory, "Localization");
 		public static string AIDirectory => Path.Combine(Directory, "AI");
@@ -51,11 +52,14 @@ namespace TBS.Tests
 		private static JsonObject Json(string file) =>
 			JsonNode.Parse(File.ReadAllText(file), null, new JsonDocumentOptions { AllowTrailingCommas = true, CommentHandling = JsonCommentHandling.Skip }).AsObject();
 
-		/// <summary>A new catalogue of the units in Units.json and DamageChart.json.</summary>
-		public static UnitCatalog Catalog() => UnitCatalog.Parse(File.ReadAllText(UnitsFile), File.ReadAllText(DamageChartFile));
+		/// <summary>A new catalogue of the units in Units.json, DamageChart.json and Ranks.json.</summary>
+		public static UnitCatalog Catalog() => UnitCatalog.Parse(File.ReadAllText(UnitsFile), File.ReadAllText(DamageChartFile), File.ReadAllText(RanksFile));
 
-		/// <summary>A new catalogue of other units, with the damage chart in DamageChart.json.</summary>
-		public static UnitCatalog CatalogWith(JsonObject units) => UnitCatalog.Parse(units.ToJsonString(), File.ReadAllText(DamageChartFile));
+		/// <summary>A new catalogue of other units, with the damage chart in DamageChart.json and the ranks in Ranks.json.</summary>
+		public static UnitCatalog CatalogWith(JsonObject units) => UnitCatalog.Parse(units.ToJsonString(), File.ReadAllText(DamageChartFile), File.ReadAllText(RanksFile));
+
+		/// <summary>A new catalogue of the units in Units.json and DamageChart.json, with other ranks (#210).</summary>
+		public static UnitCatalog CatalogWithRanks(string ranks) => UnitCatalog.Parse(File.ReadAllText(UnitsFile), File.ReadAllText(DamageChartFile), ranks);
 
 		/// <summary>A new catalogue of the units in Units.json, with one unit type at another price.</summary>
 		public static UnitCatalog CatalogWithPrice(string type, int price)

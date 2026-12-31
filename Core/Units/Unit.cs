@@ -41,6 +41,12 @@ namespace TBS.Core.Units
 		/// <summary>Type of building that produces this unit, or null when none does.</summary>
 		public BuildingType? Building => Definition.Building;
 
+		/// <summary>
+		/// The unit's rank as a veteran (#210): one for each enemy it destroyed, from 0 up to
+		/// the catalogue's <see cref="Ranks.Highest"/>.
+		/// </summary>
+		internal int Rank { get; private set; }
+
 		private readonly List<Unit> _cargo = new List<Unit>();
 
 		/// <summary>Units aboard, in the order they boarded. They are not on the map until dropped.</summary>
@@ -69,8 +75,12 @@ namespace TBS.Core.Units
 		/// Puts the unit back as it was in a saved game (#95). Units aboard a carrier board
 		/// it first, since <see cref="Board"/> ends their turn.
 		/// </summary>
-		internal void Restore(int life, int ammo, int gas, bool moved, bool defending)
+		/// <exception cref="ArgumentOutOfRangeException">The rank is below 0 or above the catalogue's highest.</exception>
+		internal void Restore(int life, int ammo, int gas, bool moved, bool defending, int rank = 0)
 		{
+			if (rank < 0 || rank > Catalog.Ranks.Highest)
+				throw new ArgumentOutOfRangeException(nameof(rank), rank, $"Ranks go from 0 to {Catalog.Ranks.Highest}.");
+			Rank = rank;
 			Life = life;
 			Ammo = ammo;
 			Gas = gas;
@@ -86,7 +96,7 @@ namespace TBS.Core.Units
 		internal void Restore(UnitState state)
 		{
 			Position = state.Position;
-			Restore(state.Life, state.Ammo, state.Gas, state.Moved, state.Defending);
+			Restore(state.Life, state.Ammo, state.Gas, state.Moved, state.Defending, state.Rank);
 			Carrier = state.Carrier;
 			_cargo.Clear();
 			Player.Units.Add(this);
@@ -230,13 +240,20 @@ namespace TBS.Core.Units
 		}
 
 		/// <summary>
-		/// Damage done by a base damage (as in Advance Wars), scaled by the attacker's
+		/// Damage this unit does with a base damage (as in Advance Wars), scaled by its
 		/// shown life, then cut by 10% of the target's shown life per defence star
-		/// (#85), and by <see cref="DefendingDamage"/> when the target is defending.
+		/// (#85); then raised by this unit's rank and cut by the target's (#210); and cut
+		/// by <see cref="DefendingDamage"/> when the target is defending.
 		/// </summary>
-		private static int Hit(int baseDamage, int life, Unit target, int targetLife, int targetStars) =>
-			(int)(baseDamage * ToShownLife(life) * (100 - targetStars * ToShownLife(targetLife)) / 1000.0
-				* (target.Defending ? DefendingDamage : 1));
+		private int Hit(int baseDamage, int life, Unit target, int targetLife, int targetStars)
+		{
+			var attack = Catalog.Ranks.Bonus(Rank).Attack;
+			var defense = target.Catalog.Ranks.Bonus(target.Rank).Defense;
+			// Whole numbers multiplied first, so that rank 0 divides exactly as before.
+			var damage = (long)baseDamage * ToShownLife(life) * (100 - targetStars * ToShownLife(targetLife))
+				* (100 + attack) * (100 - defense);
+			return (int)(damage / 10_000_000.0 * (target.Defending ? DefendingDamage : 1));
+		}
 
 		/// <summary>
 		/// The life one shot at another unit takes off, when the two have the given life:
@@ -361,8 +378,8 @@ namespace TBS.Core.Units
 		/// <summary>
 		/// This unit attacks another from where it stands, as <see cref="Resolve"/> works it
 		/// out: both lose life (never below 0), whoever fired its main weapon uses one ammo,
-		/// and whoever is destroyed dies. Nothing happens if the target is out of range or
-		/// this unit is already destroyed.
+		/// whoever is destroyed dies, and the one that destroyed it gains a rank (#210).
+		/// Nothing happens if the target is out of range or this unit is already destroyed.
 		/// </summary>
 		/// <param name="other">The target.</param>
 		/// <param name="battlefield">The map both units are on.</param>
@@ -382,7 +399,17 @@ namespace TBS.Core.Units
 				other.Die();
 			if (Life <= 0)
 				Die();
+
+			// Only one of the two can destroy the other, since a destroyed unit never fires.
+			// A Cruise Missile, gone once it hits, gains nothing.
+			if (other.Life <= 0 && Life > 0)
+				RankUp();
+			else if (Life <= 0 && other.Life > 0)
+				other.RankUp();
 		}
+
+		/// <summary>Gains a rank for destroying an enemy (#210), unless it has the highest already.</summary>
+		private void RankUp() => Rank = Math.Min(Rank + 1, Catalog.Ranks.Highest);
 
 		/// <summary>How far, in tiles, units can be dropped from their carrier; a diagonal step counts as one.</summary>
 		internal const int DropDistance = 2;
@@ -464,8 +491,9 @@ namespace TBS.Core.Units
 		/// <summary>
 		/// Joins another unit (see <see cref="CanMergeInto"/>) and leaves the game;
 		/// <see cref="Battlefield.Merge"/> takes it off the map. The other unit gets the two units' life, up to
-		/// full, and their ammo and gas added up; it is done for the turn. Life over
-		/// full is refunded to the player at the unit's price per 100 life points.
+		/// full, their ammo and gas added up, and the higher of their ranks (#210); it is
+		/// done for the turn. Life over full is refunded to the player at the unit's price
+		/// per 100 life points.
 		/// </summary>
 		/// <returns>The money refunded.</returns>
 		internal int MergeInto(Unit other)
@@ -475,13 +503,14 @@ namespace TBS.Core.Units
 
 			var life = Life + other.Life;
 			other.Life = Math.Min(life, MaxLife);
-			var refund = Math.Max(life - MaxLife, 0) * Price / MaxLife;
+			var refund = PriceOf(Math.Max(life - MaxLife, 0));
 
 			// Added up even past the starting amounts, stopping at int.MaxValue instead of
 			// wrapping round. A weapon without ammo (-1) stays without.
 			if (Definition.Ammo >= 0)
 				other.Ammo = AddWithoutOverflow(other.Ammo, Ammo);
 			other.Gas = AddWithoutOverflow(other.Gas, Gas);
+			other.Rank = Math.Max(other.Rank, Rank);
 			other.Moved = true;
 			other.Defending = false;
 
@@ -513,9 +542,35 @@ namespace TBS.Core.Units
 			Moved = true;
 		}
 
-		internal void Heal(int number = 20)
+		/// <summary>Life a repair adds at most: 2 shown points a day, as in Advance Wars.</summary>
+		internal const int RepairLife = 20;
+
+		/// <summary>
+		/// What life points of this unit are worth (#208): its price per 100 life points, the
+		/// rate for both repairs and the refund when merging.
+		/// </summary>
+		private int PriceOf(int life) => life * Price / MaxLife;
+
+		/// <summary>
+		/// Repairs the unit on a building that services it, at the start of its player's turn
+		/// (#208), paid by its player at <see cref="PriceOf"/>: <see cref="RepairLife"/>
+		/// life up to full, else half that if that is all the player can pay, else nothing.
+		/// </summary>
+		/// <returns>The money it cost.</returns>
+		internal int Repair()
 		{
-			Life = Math.Min(100, Life + number);
+			foreach (var life in new[] { RepairLife, RepairLife / 2 })
+			{
+				var healed = Math.Min(life, MaxLife - Life);
+				var cost = PriceOf(healed);
+				if (cost <= Player.Money)
+				{
+					Life += healed;
+					Player.Money -= cost;
+					return cost;
+				}
+			}
+			return 0;
 		}
 
 		/// <summary>

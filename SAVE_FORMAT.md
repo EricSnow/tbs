@@ -10,7 +10,7 @@ Unit statistics are not in it: units are saved by type, so a loaded game uses th
 
 ```json
 {
-  "version": 3,
+  "version": 4,
   "map": "1W1 - Spann Island",
   "day": 3,
   "currentPlayer": 1,
@@ -23,9 +23,9 @@ Unit statistics are not in it: units are saved by type, so a loaded game uses th
     { "type": "Headquarter", "x": 1, "y": 0, "owner": 1, "homePlayer": 1, "neutralizedBy": 0 }
   ],
   "units": [
-    { "type": "Lander", "owner": 1, "x": 0, "y": 0, "life": 100, "ammo": 0, "gas": 50, "moved": false, "defending": false, "cargo": [ 1 ] },
-    { "type": "Infantry", "owner": 1, "x": 0, "y": 0, "life": 80, "ammo": -1, "gas": 50, "moved": false, "defending": false, "cargo": [] },
-    { "type": "Tank", "owner": 2, "x": 2, "y": 1, "life": 60, "ammo": 5, "gas": 50, "moved": false, "defending": true, "cargo": [] }
+    { "type": "Lander", "owner": 1, "x": 0, "y": 0, "life": 100, "ammo": 0, "gas": 50, "moved": false, "defending": false, "cargo": [ 1 ], "rank": 0 },
+    { "type": "Infantry", "owner": 1, "x": 0, "y": 0, "life": 80, "ammo": -1, "gas": 50, "moved": false, "defending": false, "cargo": [], "rank": 1 },
+    { "type": "Tank", "owner": 2, "x": 2, "y": 1, "life": 60, "ammo": 5, "gas": 50, "moved": false, "defending": true, "cargo": [], "rank": 0 }
   ],
   "unitsOnMap": [ 2, 0 ],
   "allowedUnits": [ "Infantry", "Tank" ],
@@ -35,11 +35,11 @@ Unit statistics are not in it: units are saved by type, so a loaded game uses th
 
 ## Fields
 
-Every field is required, except `allowedUnits` and `fog`. Player numbers start at 1; columns (`x`), rows (`y`) and indexes start at 0.
+Every field is required, except `allowedUnits`, `fog` and the units' `rank`. Player numbers start at 1; columns (`x`), rows (`y`) and indexes start at 0.
 
 | Field | Meaning |
 | --- | --- |
-| `version` | Version of this format, now 3. Version 2 had no `fog`, and version 1 had no `allowedUnits` either. |
+| `version` | Version of this format, now 4. Version 3 had no `rank`, version 2 no `fog` either, and version 1 no `allowedUnits` either. |
 | `map` | The title of the map the game started from, used to suggest a name when it is saved again. The map itself is in the fields below. |
 | `day` | The day, from 1. |
 | `currentPlayer` | Whose turn it is: always a human player who is still in the game. |
@@ -80,6 +80,7 @@ Every field is required, except `allowedUnits` and `fog`. Player numbers start a
 | `ammo`, `gas` | What is left. `ammo` is -1 for a unit without a main weapon that uses it. |
 | `moved`, `defending` | Whether the unit is done for the turn, and whether it is defending. |
 | `cargo` | Indexes in `units` of the units aboard, in the order they boarded. |
+| `rank` | The unit's rank as a veteran: one for each enemy unit it destroyed, from 0. `0`, or left out, for a unit that has destroyed none. A rank above the highest in `Ranks.json` loads as the highest, so changing that file doesn't break saved games. |
 
 The order of buildings and units matters: the computer plays and buys in that order, so keeping it makes a loaded game go on exactly like the original.
 

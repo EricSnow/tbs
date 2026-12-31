@@ -1054,6 +1054,10 @@ put someone on another team, or on no team.</value>
   <data name="UnitInfo_Defending" xml:space="preserve">
     <value>defending: 10% less damage</value>
   </data>
+  <data name="UnitInfo_Rank" xml:space="preserve">
+    <value>rank {0}</value>
+    <comment>{0} = the unit's rank as a veteran (#210), from 1: one for each enemy it destroyed. After "Life", following UnitInfo_Separator.</comment>
+  </data>
   <data name="UnitInfo_Move" xml:space="preserve">
     <value>Move {0}</value>
     <comment>{0} = tiles the unit can move per turn</comment>
@@ -1079,7 +1083,7 @@ put someone on another team, or on no team.</value>
   </data>
   <data name="UnitInfo_Separator" xml:space="preserve">
     <value>, </value>
-    <comment>Between weapons, and before "defending". Keep the space.</comment>
+    <comment>Between weapons, and before "rank" and "defending". Keep the space.</comment>
   </data>
   <data name="Crash_Title" xml:space="preserve">
     <value>TBS has stopped</value>

@@ -1,0 +1,12 @@
+{
+	// When the AI sends a unit back to be repaired and resupplied (#201). AI_SETTINGS.md,
+	// in the code or on GitHub, explains the setting. It is optional: a missing one keeps
+	// the value built into the game, which is the value shown here.
+	//
+	// A unit whose main weapon is out of ammo always goes back, to the nearest of its
+	// player's buildings that services it, however far.
+
+	// A unit with this much life or less goes back too (0 to 100, in percent).
+	// 0 sends units back only for ammo.
+	"goBackAtLife": 30
+}

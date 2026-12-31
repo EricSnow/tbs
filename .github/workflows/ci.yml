@@ -29,6 +29,7 @@ jobs:
         shell: pwsh
         run: ./.github/scripts/run-step.ps1 -Title "Restore tools" -Command "dotnet tool restore"
 
+      # Warnings fail the build, as they do locally: see Directory.Build.props (#217).
       - name: Build
         shell: pwsh
         run: ./.github/scripts/run-step.ps1 -Title "Build" -Command "dotnet build TBS.sln --configuration Release"

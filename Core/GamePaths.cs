@@ -49,6 +49,7 @@ namespace TBS.Core
 		internal static string LegacySettingsDirectory { get; } = Path.Combine(ContentDirectory, "Settings");
 		internal static string UnitsFile { get; } = Path.Combine(ContentDirectory, "Units.json");
 		internal static string DamageChartFile { get; } = Path.Combine(ContentDirectory, "DamageChart.json");
+		internal static string RanksFile { get; } = Path.Combine(ContentDirectory, "Ranks.json");
 
 		/// <summary>The AI's decision rules, one <c>&lt;decision name&gt;.json</c> file per decision (#31).</summary>
 		internal static string AIDirectory { get; } = Path.Combine(ContentDirectory, "AI");

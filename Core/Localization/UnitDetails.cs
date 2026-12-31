@@ -5,19 +5,22 @@ using TBS.Core.Units;
 namespace TBS.Core.Localization
 {
 	/// <summary>
-	/// What the information box says about a unit (#33): its life, movement and gas,
-	/// weapons and range, in the current language.
+	/// What the information box says about a unit (#33): its life, rank, movement and
+	/// gas, weapons and range, in the current language.
 	/// </summary>
 	internal static class UnitDetails
 	{
 		/// <summary>
-		/// The lines to show, in order: life (and whether it defends), movement and gas
+		/// The lines to show, in order: life (with its rank as a veteran, #210, and whether
+		/// it defends), movement and gas
 		/// (#151), weapons, range. Gas shares the movement line, since the box has room
 		/// for four lines.
 		/// </summary>
 		public static IReadOnlyList<string> Lines(Unit unit)
 		{
 			var life = string.Format(Strings.UnitInfo_Life, unit.ShownLife, Unit.MaxShownLife);
+			if (unit.Rank > 0)
+				life += Strings.UnitInfo_Separator + string.Format(Strings.UnitInfo_Rank, unit.Rank);
 			if (unit.Defending)
 				life += Strings.UnitInfo_Separator + Strings.UnitInfo_Defending;
 

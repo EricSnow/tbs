@@ -26,17 +26,26 @@ namespace TBS.Tests.AI
 			var factory = DecisionFactory.CreateFromFiles(name =>
 			{
 				asked.Add(name);
-				return name == "Purchase" ? "{ \"buyMostExpensiveWhenAffordable\": false }" : "{ \"destroyBonus\": 5 }";
+				return name switch
+				{
+					"Purchase" => "{ \"buyMostExpensiveWhenAffordable\": false }",
+					"Attack" => "{ \"destroyBonus\": 5 }",
+					_ => "{ \"goBackAtLife\": 50 }",
+				};
 			});
 
-			CollectionAssert.AreEqual(new[] { "Purchase", "Attack" }, asked);
+			CollectionAssert.AreEqual(new[] { "Purchase", "Attack", "Service" }, asked);
 			Assert.IsFalse(Decide(factory).HasAction, "saves its money instead");
 			Assert.AreEqual(5, AttackSettingsOf(factory).DestroyBonus);
+			Assert.AreEqual(50, ServiceSettingsOf(factory).GoBackAtLife);
 			Assert.AreEqual(0, factory.Problems.Count);
 		}
 
 		private static AttackSettings AttackSettingsOf(DecisionFactory factory) =>
 			((AttackDecision)factory.Create<AttackRequest, AttackResponse>(AttackDecision.DecisionName)).Settings;
+
+		private static ServiceSettings ServiceSettingsOf(DecisionFactory factory) =>
+			((ServiceDecision)factory.Create<ServiceRequest, ServiceResponse>(ServiceDecision.DecisionName)).Settings;
 
 		[TestMethod]
 		public void NoFile_MeansTheBuiltInSettings_WithoutAProblem()
@@ -45,6 +54,7 @@ namespace TBS.Tests.AI
 
 			Assert.AreEqual(WarTank, Decide(factory).Unit);
 			Assert.AreSame(AttackSettings.BuiltIn, AttackSettingsOf(factory));
+			Assert.AreSame(ServiceSettings.BuiltIn, ServiceSettingsOf(factory));
 			Assert.AreEqual(0, factory.Problems.Count);
 		}
 
@@ -61,7 +71,12 @@ namespace TBS.Tests.AI
 		[TestMethod]
 		public void EachFileIsUsedOrNot_OnItsOwn()
 		{
-			var factory = DecisionFactory.CreateFromFiles(name => name == "Purchase" ? "{ \"buyMostExpensiveWhenAffordable\": false }" : "{ \"destroyBonus\": 101 }");
+			var factory = DecisionFactory.CreateFromFiles(name => name switch
+			{
+				"Purchase" => "{ \"buyMostExpensiveWhenAffordable\": false }",
+				"Attack" => "{ \"destroyBonus\": 101 }",
+				_ => null,
+			});
 
 			Assert.IsFalse(Decide(factory).HasAction, "the purchase file is used");
 			Assert.AreSame(AttackSettings.BuiltIn, AttackSettingsOf(factory));
@@ -78,6 +93,7 @@ namespace TBS.Tests.AI
 			Assert.AreEqual("Purchase: The file is locked. The built-in settings are used instead.", locked.Problems[0]);
 			Assert.AreEqual("Purchase: Access denied. The built-in settings are used instead.", forbidden.Problems[0]);
 			Assert.AreEqual("Attack: The file is locked. The built-in settings are used instead.", locked.Problems[1]);
+			Assert.AreEqual("Service: The file is locked. The built-in settings are used instead.", locked.Problems[2]);
 		}
 
 		[TestMethod]

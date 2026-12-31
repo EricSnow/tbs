@@ -10,7 +10,7 @@ Guidance for AI agents (Claude and others) and people working on **TBS**, a turn
   - `UI/` → **`TBS.UI`**: the game executable: start-up, screens, drawing, input, MonoGame content.
   - `AI/` → **`TBS.AI`**: AI decision rules (plain .NET, no MonoGame).
   - `Tests/` → **`TBS.Tests`**: MSTest + FakeItEasy tests for all three, in `Tests/Core`, `Tests/UI`, `Tests/AI`.
-- **Namespaces follow folders**, rooted at the project name (`Core/Maps/MapStore.cs` is `TBS.Core.Maps.MapStore`); the build warns otherwise (IDE0130).
+- **Namespaces follow folders**, rooted at the project name (`Core/Maps/MapStore.cs` is `TBS.Core.Maps.MapStore`); the build fails otherwise (IDE0130).
 - **Where code goes:**
   - **Game rules** (`TBS.Core`), by folder: `Units/`, `Maps/`, `Players/` (including the AI's turn), `Session/` (`GameSession`; one `IUnitAction` per unit menu action in `Session/Actions/`), `Saves/`, `Editor/`, `Pathfinding/`, `IO/`, `Settings/`, `Localization/`. Must be testable without a window.
   - **AI decisions** (`TBS.AI`): an `IDecision<TRequest, TResponse>` turns a plain-data request into a response; `DecisionFactory` creates them by name; a `DecisionHandler<TResponse>` (template method) carries the response out in the game (for example `AIPurchasing` / `PurchaseHandler`). No game types in `TBS.AI`.
@@ -19,7 +19,7 @@ Guidance for AI agents (Claude and others) and people working on **TBS**, a turn
 - **Game rules never use graphics, content, raw input or the UI:** no `Microsoft.Xna.Framework.Graphics`, `.Content` or `.Input` types and nothing from `TBS.UI` in `TBS.Core`. MonoGame maths types (`Point`, `Rectangle`) are fine; tile positions are `Point`, never `Vector2`. `ArchitectureTests` enforces this (so a terrain's sprite lives in `TerrainSprites`, not on `Terrain`).
 - **Outside world:** only through interfaces that tests fake: `TBS.Core.IO.IFileSystem` (files), `TBS.UI.Input.IInputDevices` and `IGameActivity` (input), `SettingsManager` (settings, in `%LOCALAPPDATA%\TBS\settings.xml`).
 - **Data files** (keep their docs in step when you change them):
-  - `UI/Content/Units.json` (unit stats) and `UI/Content/DamageChart.json` (damage per attacker): format in each file's header comment.
+  - `UI/Content/Units.json` (unit stats), `UI/Content/DamageChart.json` (damage per attacker) and `UI/Content/Ranks.json` (veteran units' bonuses): format in each file's header comment.
   - `UI/Content/AI/*.json`: AI settings, documented in `AI_SETTINGS.md`.
   - `UI/Content/Maps/*.txt`: bundled maps, never written; the editor saves to `%LOCALAPPDATA%\TBS\Maps` (`MapStore`).
   - Saved games in `%LOCALAPPDATA%\TBS\Saves`: documented in `SAVE_FORMAT.md`; raise `SavedGame.CurrentVersion` when the format changes.
@@ -35,7 +35,8 @@ dotnet test --project Tests/TBS.Tests.csproj         # INSTALL.md "Code coverage
 dotnet run --project UI/TBS.UI.csproj
 ```
 
-- **CI** (`.github/workflows/ci.yml`, check **Build and test**) builds, tests, and fails when *game logic* line coverage drops below **95%**. Game logic is all of `TBS.Core`, `TBS.UI` and `TBS.AI` except `TBS.UI.Screens.*` and `TBS.UI.ScreenManagement.*`. `master` requires this check for everyone, administrators included: no direct pushes, and a PR must be green **and** up to date with `master` before it can be merged.
+- **CI** (`.github/workflows/ci.yml`, check **Build and test**) builds, tests, and fails when *game logic* line coverage drops below **95%**. Game logic is all of `TBS.Core`, `TBS.UI` and `TBS.AI` except `TBS.UI.Screens.*` and `TBS.UI.ScreenManagement.*`. `master` requires this check.
+- **Warnings are errors** in every build, on CI and locally (`Directory.Build.props`), except package advisories (NU1901–NU1904).
 - **VS Code:** `.vscode/` makes <kbd>F5</kbd> build and run the game, and suggests the C# Dev Kit; `VSCODE_SETUP.md` is a guide for beginners. The path in `launch.json` contains the target framework: change it when `TargetFramework` changes.
 - **No SDK** (for example in a cloud session)? Push to the PR and read the check run's annotations. Rendering and screens can't be tested automatically, so list what needs a manual run in the PR.
 
@@ -49,7 +50,7 @@ dotnet run --project UI/TBS.UI.csproj
   - `TBS.UI` (the executable): all types `internal`.
   - `private protected` for members only same-project subclasses (or tests) need; plain `protected` only for a subclass in another project, like `PurchaseHandler` deriving from `TBS.AI`'s `DecisionHandler`.
   - Write the access modifier on every top-level type.
-  - Public types and members in `TBS.Core` and `TBS.AI` need XML doc comments (the build warns, CS1591); use `<inheritdoc/>` on overrides and interface implementations.
+  - Public types and members in `TBS.Core` and `TBS.AI` need XML doc comments (the build fails without them, CS1591); use `<inheritdoc/>` on overrides and interface implementations.
 - **Shared build settings** (product, neutral language, `InternalsVisibleTo`) live in `Directory.Build.props`; project files keep only what is specific to them.
 - **User-facing text** goes in `Core/Localization/Strings.resx` **and** every translation (`Strings.fr.resx`, `Strings.es.resx`), with the same keys and placeholders (a test checks this), and a `<comment>` explaining any placeholders. The money symbol is the only exception.
 - **Settings format:** when it changes, raise `GeneralSettings.CurrentVersion` and convert older files in `UpgradeFrom`.

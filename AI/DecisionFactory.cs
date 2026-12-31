@@ -34,6 +34,7 @@ namespace TBS.AI
 			var factory = new DecisionFactory(logging);
 			factory.RegisterPurchase(PurchaseSettings.BuiltIn);
 			factory.RegisterAttack(AttackSettings.BuiltIn);
+			factory.RegisterService(ServiceSettings.BuiltIn);
 			return factory;
 		}
 
@@ -45,7 +46,7 @@ namespace TBS.AI
 		/// </summary>
 		/// <param name="readSettings">
 		/// Gives the text of a decision's settings file from the decision's name (such
-		/// as <see cref="PurchaseDecision.DecisionName"/> or <see cref="AttackDecision.DecisionName"/>), or null when it has none. It
+		/// as <see cref="PurchaseDecision.DecisionName"/>, <see cref="AttackDecision.DecisionName"/> or <see cref="ServiceDecision.DecisionName"/>), or null when it has none. It
 		/// may throw <see cref="IOException"/> or <see cref="UnauthorizedAccessException"/>.
 		/// </param>
 		/// <param name="logging">
@@ -60,6 +61,7 @@ namespace TBS.AI
 			var factory = CreateDefault(logging);
 			factory.ReadSettings(readSettings, PurchaseDecision.DecisionName, text => factory.RegisterPurchase(PurchaseSettingsReader.Parse(text)));
 			factory.ReadSettings(readSettings, AttackDecision.DecisionName, text => factory.RegisterAttack(AttackSettingsReader.Parse(text)));
+			factory.ReadSettings(readSettings, ServiceDecision.DecisionName, text => factory.RegisterService(ServiceSettingsReader.Parse(text)));
 			return factory;
 		}
 
@@ -97,6 +99,10 @@ namespace TBS.AI
 		/// <summary>Registers (or replaces) the attack decision (#176), with these settings.</summary>
 		private void RegisterAttack(AttackSettings settings) =>
 			Register<AttackRequest, AttackResponse>(AttackDecision.DecisionName, () => new AttackDecision(settings));
+
+		/// <summary>Registers (or replaces) the decision to go back for repairs and ammo (#201), with these settings.</summary>
+		private void RegisterService(ServiceSettings settings) =>
+			Register<ServiceRequest, ServiceResponse>(ServiceDecision.DecisionName, () => new ServiceDecision(settings));
 
 		/// <summary>Registers (or replaces) how a decision is created.</summary>
 		internal void Register<TRequest, TResponse>(string name, Func<IDecision<TRequest, TResponse>> create)

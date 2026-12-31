@@ -79,8 +79,10 @@ namespace TBS.Tests.Core
 			{
 				Order(session, tank, 3, 1, GameSession.ActionAttack);
 				Assert.IsNull(session.UnitAt(new Point(3, 1)), "destroyed");
+				Assert.AreEqual(1, tank.Rank, "a veteran (#210)");
 			});
 			Assert.AreSame(victim, session.UnitAt(new Point(3, 1)));
+			Assert.AreEqual(0, tank.Rank, "the rank is taken back too");
 		}
 
 		[TestMethod]

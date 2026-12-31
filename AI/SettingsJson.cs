@@ -68,8 +68,8 @@ namespace TBS.AI
 			return number;
 		}
 
-		/// <summary>Names for a message: "a, b or c".</summary>
+		/// <summary>Names for a message: "a, b or c", or just "a" when there is one.</summary>
 		public static string List(IReadOnlyList<string> names) =>
-			string.Join(", ", names.Take(names.Count - 1)) + " or " + names[names.Count - 1];
+			names.Count == 1 ? names[0] : string.Join(", ", names.Take(names.Count - 1)) + " or " + names[names.Count - 1];
 	}
 }
