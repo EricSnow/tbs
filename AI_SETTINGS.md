@@ -1,13 +1,13 @@
 # AI settings
 
-How the AI buys units and chooses its attacks can be tuned without recompiling, by editing JSON files: `Purchase.json` for buying and `Attack.json` for attacking ([below](#attacks-attackjson)). This guide covers where the files are, what each setting does, how the AI uses them, and what happens when a file has a mistake.
+How the AI buys units, chooses its attacks and sends units back for repairs can be tuned without recompiling, by editing JSON files: `Purchase.json` for buying, `Attack.json` for attacking ([below](#attacks-attackjson)) and `Service.json` for going back ([below](#going-back-for-repairs-and-ammo-servicejson)). This guide covers where the files are, what each setting does, how the AI uses them, and what happens when a file has a mistake.
 
 ## Where the files are
 
 | | Path |
 | --- | --- |
-| In the installed or built game | `Content\AI\Purchase.json` and `Content\AI\Attack.json`, next to `TBS.UI.exe` (after a release build: `UI/bin/Release/net11.0-windows/Content/AI/`) |
-| In the code | `UI/Content/AI/Purchase.json` and `UI/Content/AI/Attack.json`. The build copies them next to the game. |
+| In the installed or built game | `Content\AI\Purchase.json`, `Content\AI\Attack.json` and `Content\AI\Service.json`, next to `TBS.UI.exe` (after a release build: `UI/bin/Release/net11.0-windows/Content/AI/`) |
+| In the code | `UI/Content/AI/Purchase.json`, `UI/Content/AI/Attack.json` and `UI/Content/AI/Service.json`. The build copies them next to the game. |
 
 - **When they are read:** at the start of every game, when the map loads. Edit one, then start a new game; there's no need to restart TBS.
 - **Who uses them:** every AI player in that game.
@@ -166,16 +166,59 @@ It works as for the purchase file: nothing in the file is used, and the message 
 | `The file has an unknown setting "…". Use destroyBonus or minimumGain.` | A misspelt name. Names are case-sensitive. |
 | `"…" must be a whole number from … to …, not ….` | Write a number in that range, without quotes or decimals. |
 
+## Going back for repairs and ammo: `Service.json`
+
+### The file
+
+The shipped file holds the built-in value:
+
+```jsonc
+{
+  "goBackAtLife": 30
+}
+```
+
+Comments, trailing commas, optional settings and case-sensitive names work as in the purchase file.
+
+### The setting
+
+| Setting | Values | Built in | What it does |
+| --- | --- | --- | --- |
+| `goBackAtLife` | whole number, 0 to 100 | `30` | A unit with this much life or less, in percent, goes back to be repaired. `0` sends units back only when they are out of ammo; `100` sends every unit back. |
+
+### How the AI goes back
+
+A building **services** a unit when it repairs and resupplies it at the start of its player's turn: one of the player's own buildings that makes that kind of unit, or any of its buildings for units from a factory.
+
+1. **Who goes back:** a unit whose main weapon is out of ammo, even if it still has a machine gun, or one with `goBackAtLife` life or less.
+2. **Where to:** the nearest of its player's buildings that services it, counted in movement cost, however many turns away. It can move through its own side's units but not through enemies, and a building with another unit on it doesn't count.
+3. **When:** before attacking, so such a unit stops fighting. A unit that can capture a building in reach captures it first, and an aircraft low on gas refuels first. A unit already on such a building waits there. Repairs cost its player money (ammo and gas are free), so with too little it waits longer.
+4. **Otherwise:** with no such building it can get to, it fights on as usual.
+
+A unit above the setting still heals as before: with 90% life or less it waits on, or moves to, a building that services it within this turn's move, when it has no attack worth making. That rule isn't in the file.
+
+### Recipes
+
+| To make the AI... | Use |
+| --- | --- |
+| Pull units back earlier | `{ "goBackAtLife": 50 }` |
+| Only go back for ammo | `{ "goBackAtLife": 0 }` |
+
+### When the service file has a mistake
+
+It works as for the purchase file, after `Service:`. The messages are those of the attack file, with `goBackAtLife` as the only setting: for example `"goBackAtLife" must be a whole number from 0 to 100, not 101.`
+
 ## For developers
 
 The code lives in `TBS.AI` and `TBS.Core`.
 
 | Part | Where |
 | --- | --- |
-| The settings and their built-in values | `AI/PurchaseSettings.cs` (`PurchaseSettings.BuiltIn`), `AI/AttackSettings.cs` (`AttackSettings.BuiltIn`) |
-| Reading and checking the JSON | `AI/PurchaseSettingsReader.cs`, `AI/AttackSettingsReader.cs`, and what they share in `AI/SettingsJson.cs` |
+| The settings and their built-in values | `AI/PurchaseSettings.cs` (`PurchaseSettings.BuiltIn`), `AI/AttackSettings.cs` (`AttackSettings.BuiltIn`), `AI/ServiceSettings.cs` (`ServiceSettings.BuiltIn`) |
+| Reading and checking the JSON | `AI/PurchaseSettingsReader.cs`, `AI/AttackSettingsReader.cs`, `AI/ServiceSettingsReader.cs`, and what they share in `AI/SettingsJson.cs` |
 | The buying rules that use them | `AI/PurchaseDecision.cs`, `AI/PurchaseGrouping.cs` |
 | The attack rules | `AI/AttackDecision.cs`; the game lists the attacks in `BestTarget`, in `Core/Players/AIUnitTurn.cs` |
+| Going back for repairs and ammo | `AI/ServiceDecision.cs`; the game finds the building in `GoBackForService`, in `Core/Players/AIUnitTurn.cs` |
 | Building decisions from the files, collecting problems | `DecisionFactory.CreateFromFiles` in `AI/DecisionFactory.cs` |
 | Reading `Content/AI/<decision>.json` through `IFileSystem`; the message | `Core/Players/AIRulesFiles.cs` (`Load`, `ProblemsMessage`) |
 | Showing the message | `UI/Screens/GameplayScreen.cs` |
@@ -191,4 +234,4 @@ To add a setting (the attack decision's files are named the same way, with `Atta
 
    The test that the shipped file holds the built-in values (`TheShippedFile_HoldsTheBuiltInSettings`) needs the new property added to its comparison. The attack one compares the whole record, so it needs nothing.
 
-Each decision has its own file, named after the decision (`PurchaseDecision.DecisionName` is `Purchase`, `AttackDecision.DecisionName` is `Attack`). Another decision would get its own reader, and a `ReadSettings` line in `DecisionFactory.CreateFromFiles`.
+Each decision has its own file, named after the decision (`PurchaseDecision.DecisionName` is `Purchase`, `AttackDecision.DecisionName` is `Attack`, `ServiceDecision.DecisionName` is `Service`). Another decision would get its own reader, and a `ReadSettings` line in `DecisionFactory.CreateFromFiles`.

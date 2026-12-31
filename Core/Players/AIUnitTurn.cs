@@ -23,6 +23,7 @@ namespace TBS.Core.Players
 		private readonly UnitCatalog _catalog;
 		private readonly ISet<Building> _claimedBuildings;
 		private readonly IDecision<AttackRequest, AttackResponse> _attack;
+		private readonly IDecision<ServiceRequest, ServiceResponse> _service;
 		private MovementRange _reach;
 		private (Building Target, Point? Stop)? _capturePlan;
 
@@ -32,13 +33,16 @@ namespace TBS.Core.Players
 		/// <param name="catalog">The unit types of the game, for which buildings make units (#202).</param>
 		/// <param name="claimedBuildings">Buildings the player's other units are heading for this turn; this one adds its own.</param>
 		/// <param name="attack">Chooses which attack to make, if any (#176).</param>
-		internal AIUnitTurn(Unit unit, Battlefield battlefield, UnitCatalog catalog, ISet<Building> claimedBuildings, IDecision<AttackRequest, AttackResponse> attack)
+		/// <param name="service">Decides whether the unit goes back for repairs and ammo (#201).</param>
+		internal AIUnitTurn(Unit unit, Battlefield battlefield, UnitCatalog catalog, ISet<Building> claimedBuildings,
+			IDecision<AttackRequest, AttackResponse> attack, IDecision<ServiceRequest, ServiceResponse> service)
 		{
 			_unit = unit;
 			_battlefield = battlefield;
 			_catalog = catalog;
 			_claimedBuildings = claimedBuildings;
 			_attack = attack;
+			_service = service;
 		}
 
 		/// <summary>
@@ -62,7 +66,7 @@ namespace TBS.Core.Players
 		internal void Play()
 		{
 			if (DeliverPassengers() || FetchPassenger() || Capture() || BoardCarrier()
-				|| Refuel() || Attack() || Heal() || HeadForBuilding() || MeetCarrier() || AdvanceOnHeadquarters()
+				|| Refuel() || GoBackForService() || Attack() || Heal() || HeadForBuilding() || MeetCarrier() || AdvanceOnHeadquarters()
 				|| LeaveProductionBuilding())
 				return;
 			_unit.Defend();
@@ -126,7 +130,7 @@ namespace TBS.Core.Players
 			var gasPerDay = _unit.Definition.GasPerDay;
 			if (gasPerDay == 0)
 				return false;
-			var (building, cost) = NearestRefuelling();
+			var (building, cost) = NearestServicing();
 			if (building == null || _unit.Gas - _unit.MoveBudget - gasPerDay >= cost)
 				return false;
 			if (cost == 0)
@@ -138,10 +142,35 @@ namespace TBS.Core.Players
 		}
 
 		/// <summary>
-		/// The free building that services the unit and costs it the least gas to get to, with
-		/// that cost, or null when it has too little gas for any.
+		/// A unit the service decision sends back (#201), out of ammo or badly damaged, heads
+		/// for the nearest building that services it, however many turns away, or waits on
+		/// one it stands on, rather than hold the front for others (#177). One that can't get
+		/// to any fights on.
 		/// </summary>
-		private (Building Building, int Cost) NearestRefuelling()
+		private bool GoBackForService()
+		{
+			if (!_service.Decide(new ServiceRequest(_unit.Life, OutOfAmmo)).GoBack)
+				return false;
+			var (building, _) = NearestServicing();
+			if (building == null)
+				return false;
+			if (building.Position == _unit.Position)
+			{
+				_unit.Defend();
+				return true;
+			}
+			return MoveAndDefend(Reach.CanReach(building.Position) ? building.Position : TileTowards(building.Position));
+		}
+
+		/// <summary>Whether the unit's main weapon has no shots left; its machine gun, if any, may still fire.</summary>
+		private bool OutOfAmmo => _unit.MainWeapon != Weapon.None && _unit.Ammo == 0;
+
+		/// <summary>
+		/// The free building that services the unit and costs it the least gas to get to, with
+		/// that cost, or null when it has too little gas for any. Moving uses as much gas as
+		/// it costs, so no building further than its gas can be got to at all.
+		/// </summary>
+		private (Building Building, int Cost) NearestServicing()
 		{
 			var tank = new MovementRange(_battlefield, _unit, _unit.Gas);
 			(Building Building, int Cost) nearest = (null, int.MaxValue);
