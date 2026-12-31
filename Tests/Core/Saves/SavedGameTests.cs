@@ -29,8 +29,8 @@ namespace TBS.Tests.Core.Saves
 
 		/// <summary>
 		/// A game in the middle of player 1's turn with something of everything: cargo,
-		/// damaged, defending and moved units, a neutral mark, a taken headquarters, teams
-		/// and a player who is out.
+		/// damaged, defending, moved and veteran units, a neutral mark, a taken
+		/// headquarters, teams and a player who is out.
 		/// </summary>
 		private static GameSession GameWithEverything()
 		{
@@ -48,7 +48,8 @@ namespace TBS.Tests.Core.Saves
 			var lander = board.AddUnit("Lander", red, 2, 5);
 			var capturer = board.AddUnit("Infantry", red, 3, 3);
 			var second = board.AddUnit("Infantry", red, 7, 1);
-			board.AddUnit("Tank", blue, 5, 4);
+			var veteran = board.AddUnit("Tank", blue, 5, 4);
+			veteran.Restore(veteran.Life, veteran.Ammo, veteran.Gas, false, false, 2);
 			board.AddUnit("Infantry", green, 1, 1);
 			foreach (var type in new[] { "Tank", "Infantry" })
 				board.Catalog.Create(type, red, lander.Position).BoardAtStart(lander);
@@ -268,6 +269,46 @@ namespace TBS.Tests.Core.Saves
 		}
 
 		[TestMethod]
+		public void Loading_AVersion3File_HasNoVeterans()
+		{
+			var json = JsonNode.Parse(SavedGameJson.Write(SmallSave())).AsObject();
+			json["version"] = 3;
+			foreach (var unit in json["units"].AsArray())
+				Assert.IsTrue(unit.AsObject().Remove("rank"), "version 3 didn't have it");
+
+			var loaded = Load(json.ToJsonString());
+
+			Assert.IsTrue(loaded.Players.SelectMany(p => p.Units).All(u => u.Rank == 0));
+		}
+
+		[TestMethod]
+		public void SavingAndLoading_KeepsTheRanks()
+		{
+			var red = new Player(1, 1);
+			var board = new Board(5, 5, red, new Player(2, 2));
+			var veteran = board.AddUnit("Tank", red, 1, 1);
+			veteran.Restore(veteran.Life, veteran.Ammo, veteran.Gas, false, false, 3);
+			board.AddUnit("Infantry", red, 2, 2);
+
+			var json = Save(board.Session());
+
+			StringAssert.Contains(json, "\"rank\": 3");
+			CollectionAssert.AreEqual(new[] { 3, 0 }, Load(json).Players[0].Units.Select(u => u.Rank).ToArray());
+		}
+
+		[TestMethod]
+		public void Loading_ARankAboveTheHighest_GivesTheHighest()
+		{
+			// Ranks.json may have been changed since the game was saved.
+			var saved = SmallSave();
+			saved = saved with { Units = saved.Units.Select(u => u with { Rank = 9 }).ToList() };
+
+			var loaded = Load(saved);
+
+			Assert.IsTrue(loaded.Players.SelectMany(p => p.Units).All(u => u.Rank == 3));
+		}
+
+		[TestMethod]
 		[DataRow(true)]
 		[DataRow(false)]
 		public void SavingAndLoading_KeepsWhetherThereIsFog(bool fog)
@@ -336,6 +377,7 @@ namespace TBS.Tests.Core.Saves
 			yield return Case("2, 2 is outside the map", s => WithUnit(s, 2, u => u with { Y = 2 }));
 			yield return Case("life from 1 to 100", s => WithUnit(s, 2, u => u with { Life = 0 }));
 			yield return Case("life from 1 to 100", s => WithUnit(s, 2, u => u with { Life = 101 }));
+			yield return Case("the Tank at 2, 1 must have a rank of 0 or more", s => WithUnit(s, 2, u => u with { Rank = -1 }));
 
 			yield return Case("unknown allowed unit \"Dragon\"", s => s with { AllowedUnits = new[] { "Infantry", "Dragon" } });
 			yield return Case("unknown allowed unit", s => s with { AllowedUnits = new string[] { null } });

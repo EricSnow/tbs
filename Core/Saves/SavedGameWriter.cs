@@ -68,7 +68,8 @@ namespace TBS.Core.Saves
 			unit.Gas,
 			unit.Moved,
 			unit.Defending,
-			unit.Cargo.Select(u => indexes[u]).ToList());
+			unit.Cargo.Select(u => indexes[u]).ToList(),
+			unit.Rank);
 
 		private static int NumberOf(Player player) => player?.Number ?? 0;
 

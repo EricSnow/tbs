@@ -31,6 +31,6 @@ namespace TBS.Core.Saves
 		bool Fog = false)
 	{
 		/// <summary>The version of the format this version of the game writes. Raise it when the format changes.</summary>
-		internal const int CurrentVersion = 3;
+		internal const int CurrentVersion = 4;
 	}
 }
