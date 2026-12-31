@@ -34,7 +34,7 @@ namespace TBS.Core.Session
 				.Concat(session.Buildings.Cast<Building>().Where(b => b != null && b.Player == null))
 				.Select(b => new BuildingState(b, b.Player, b.NeutralizedBy)).ToArray();
 			_units = session.Players.SelectMany(p => p.Units)
-				.Select(u => new UnitState(u, u.Position, u.Life, u.Ammo, u.Gas, u.Moved, u.Defending, u.Carrier)).ToArray();
+				.Select(u => new UnitState(u, u.Position, u.Life, u.Ammo, u.Gas, u.Moved, u.Defending, u.Rank, u.Carrier)).ToArray();
 			_aboard = _units.SelectMany(u => u.Unit.Cargo).ToArray();
 			_onMap = session.Units.ToArray();
 		}
