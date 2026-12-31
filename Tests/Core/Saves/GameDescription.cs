@@ -15,7 +15,7 @@ namespace TBS.Tests.Core.Saves
 	{
 		public static string Of(GameSession session)
 		{
-			var lines = new List<string> { $"{session.MapName}, day {session.Turn}, player {session.CurrentPlayerNumber}, over: {session.IsGameOver} {session.GameOverMessage}, fog: {session.IsFoggy}" };
+			var lines = new List<string> { $"{session.MapName}, day {session.Turn}, player {session.CurrentPlayerNumber}, over: {session.IsGameOver} {session.GameOverMessage}, fog: {session.IsFoggy}, {session.Rules}" };
 			lines.Add("allowed units: " + string.Join(", ", session.Catalog.AllowedTypes));
 			foreach (var p in session.Players)
 			{

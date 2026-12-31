@@ -282,6 +282,50 @@ namespace TBS.Tests.Core.Saves
 		}
 
 		[TestMethod]
+		public void Loading_AVersion4File_HasNoMatchRules()
+		{
+			var json = JsonNode.Parse(SavedGameJson.Write(SmallSave() with { DayLimit = 15, CaptureLimit = 20 })).AsObject();
+			json["version"] = 4;
+			Assert.IsTrue(json.Remove("dayLimit"), "version 4 didn't have it");
+			Assert.IsTrue(json.Remove("captureLimit"), "nor this");
+
+			Assert.AreEqual(MatchRules.None, Load(json.ToJsonString()).Rules);
+		}
+
+		[TestMethod]
+		[DataRow(null, null)]
+		[DataRow(3, null)]
+		[DataRow(null, 12)]
+		[DataRow(15, 20)]
+		public void SavingAndLoading_KeepsTheMatchRules(int? dayLimit, int? captureLimit)
+		{
+			var red = new Player(1, 1);
+			var board = new Board(5, 5, red, new Player(2, 2));
+			board.AddUnit("Infantry", red, 1, 1);
+			var rules = new MatchRules(dayLimit, captureLimit);
+			var session = new GameSession(board.Players, board.Terrains, board.Buildings, board.Units, board.Catalog) { Rules = rules };
+
+			var json = Save(session);
+
+			StringAssert.Contains(json, $"\"dayLimit\": {dayLimit?.ToString() ?? "null"}");
+			StringAssert.Contains(json, $"\"captureLimit\": {captureLimit?.ToString() ?? "null"}");
+			var loaded = Load(json);
+			Assert.AreEqual(rules, loaded.Rules);
+			Assert.AreEqual(GameDescription.Of(session), GameDescription.Of(loaded));
+		}
+
+		[TestMethod]
+		public void ALoadedGame_EndsAtItsDayLimit()
+		{
+			var session = Load(SmallSave() with { DayLimit = 3 });
+
+			session.EndTurn();
+
+			Assert.IsTrue(session.IsGameOver);
+			StringAssert.StartsWith(session.GameOverMessage, "Day limit reached:");
+		}
+
+		[TestMethod]
 		public void SavingAndLoading_KeepsTheRanks()
 		{
 			var red = new Player(1, 1);
@@ -346,6 +390,9 @@ namespace TBS.Tests.Core.Saves
 			yield return Case("the units on the map are missing", s => s with { UnitsOnMap = null });
 
 			yield return Case("the day must be 1 or more", s => s with { Day = 0 });
+			yield return Case("the day limit must be 1 or more", s => s with { Day = 1, DayLimit = 0 });
+			yield return Case("the day is past the day limit", s => s with { DayLimit = 2 });
+			yield return Case("the capture limit must be 1 or more", s => s with { CaptureLimit = 0 });
 			yield return Case("1 to 4 players", s => s with { Players = Array.Empty<SavedPlayer>() });
 			yield return Case("1 to 4 players", s => s with { Players = Enumerable.Repeat(s.Players[0], 5).ToList() });
 			yield return Case("the current player doesn't exist", s => s with { CurrentPlayer = 0 });

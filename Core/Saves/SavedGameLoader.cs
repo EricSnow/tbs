@@ -33,6 +33,9 @@ namespace TBS.Core.Saves
 			Check(saved.CurrentPlayer >= 1 && saved.CurrentPlayer <= players.Length, "the current player doesn't exist");
 			Check(!players[saved.CurrentPlayer - 1].IsAI && !players[saved.CurrentPlayer - 1].Defeated,
 				"the current player must be a human who is still in the game");
+			Check(saved.DayLimit is null or >= 1, "the day limit must be 1 or more");
+			Check(!(saved.Day > saved.DayLimit), "the day is past the day limit");
+			Check(saved.CaptureLimit is null or >= 1, "the capture limit must be 1 or more");
 
 			var terrains = CreateTerrains(saved.Terrain, terrainTypes);
 			var buildings = CreateBuildings(saved.Buildings, players, terrains);
@@ -41,6 +44,7 @@ namespace TBS.Core.Saves
 			{
 				MapName = saved.Map,
 				IsFoggy = saved.Fog,
+				Rules = new MatchRules(saved.DayLimit, saved.CaptureLimit),
 			};
 		}
 

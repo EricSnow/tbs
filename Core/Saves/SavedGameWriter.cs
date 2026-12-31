@@ -39,7 +39,9 @@ namespace TBS.Core.Saves
 				units.Select(u => Save(u, indexes)).ToList(),
 				session.Units.Select(u => indexes[u]).ToList(),
 				session.Catalog.AllowsEverything ? null : session.Catalog.AllowedTypes.ToList(),
-				session.IsFoggy);
+				session.IsFoggy,
+				session.Rules.DayLimit,
+				session.Rules.CaptureLimit);
 		}
 
 		private static SavedPlayer Save(Player player) => new SavedPlayer(
