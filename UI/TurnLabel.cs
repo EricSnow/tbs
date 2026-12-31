@@ -9,8 +9,10 @@ namespace TBS.UI
 	/// </summary>
 	internal static class TurnLabel
 	{
-		/// <summary>For example "Day 3, Player 2's turn".</summary>
+		/// <summary>For example "Day 3, Player 2's turn", or "Day 3/15, Player 2's turn" with a day limit (#234).</summary>
 		public static string For(GameSession session) =>
-			string.Format(Strings.Hud_DayAndPlayer, session.Turn, session.CurrentPlayerNumber);
+			session.Rules.DayLimit is int limit
+				? string.Format(Strings.Hud_DayOfLimitAndPlayer, session.Turn, limit, session.CurrentPlayerNumber)
+				: string.Format(Strings.Hud_DayAndPlayer, session.Turn, session.CurrentPlayerNumber);
 	}
 }

@@ -242,6 +242,12 @@ Esc = restaurar</value>
   <data name="Play_FogOff" xml:space="preserve">
     <value>Desactivada</value>
   </data>
+  <data name="Play_DayLimit" xml:space="preserve">
+    <value>Límite de días: {0}</value>
+  </data>
+  <data name="Play_DayLimitNone" xml:space="preserve">
+    <value>Ninguno</value>
+  </data>
   <data name="Fog_Handover" xml:space="preserve">
     <value>Jugador {0}: pulsa una tecla o haz clic cuando estés listo</value>
   </data>
@@ -634,6 +640,9 @@ que quedan fuera del nuevo tamaño. ¿Continuar?</value>
   </data>
   <data name="Hud_DayAndPlayer" xml:space="preserve">
     <value>Día {0}, turno del jugador {1}</value>
+  </data>
+  <data name="Hud_DayOfLimitAndPlayer" xml:space="preserve">
+    <value>Día {0}/{1}, turno del jugador {2}</value>
   </data>
   <data name="Hud_TakeBack" xml:space="preserve">
     <value>Deshacer el último movimiento ({0})</value>

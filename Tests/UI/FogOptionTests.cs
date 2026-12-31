@@ -2,6 +2,7 @@
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using TBS.Core.Maps;
 using TBS.Core.Players;
+using TBS.Core.Session;
 using TBS.Core.Units;
 using TBS.UI;
 
@@ -51,10 +52,13 @@ namespace TBS.Tests.UI
 			if (on)
 				option.Switch();
 
-			var session = option.StartOn(TwoPlayerMap());
+			var rules = new MatchRules(20);
+
+			var session = option.StartOn(TwoPlayerMap(), rules);
 
 			Assert.AreEqual(on, session.IsFoggy);
 			Assert.AreEqual("Test", session.MapName);
+			Assert.AreSame(rules, session.Rules);
 		}
 	}
 }

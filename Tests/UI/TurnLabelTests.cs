@@ -23,5 +23,17 @@ namespace TBS.Tests.UI
 
 			Assert.AreEqual(expected, TurnLabel.For(session));
 		}
+
+		[TestMethod]
+		public void For_WithADayLimit_SaysTheLastDayToo()
+		{
+			var board = new Board(3, 3, new Player(1, 1), new Player(2, 2));
+			var session = new GameSession(board.Players, board.Terrains, board.Buildings, board.Units, board.Catalog, 7, 2)
+			{
+				Rules = new MatchRules(15),
+			};
+
+			Assert.AreEqual("Day 7/15, Player 2's turn", TurnLabel.For(session));
+		}
 	}
 }
