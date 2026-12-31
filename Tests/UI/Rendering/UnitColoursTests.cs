@@ -110,7 +110,7 @@ namespace TBS.Tests.UI.Rendering
 		[DataRow(5)]
 		public void TheLighterTeamShades_AreTheBuildings(int colour)
 		{
-			const int width = 96, height = 240, colourHeight = 40; // neutral, then the five colours
+			const int width = 96, colourHeight = 40; // 240 pixels tall: neutral, then the five colours
 			var building = new[] { "Airport", "City", "Factory", "Headquarter", "Port" }
 				.SelectMany(file => Pixels(TestData.Art().For("Buildings/" + file)).Skip(colour * colourHeight * width).Take(colourHeight * width))
 				.ToHashSet();

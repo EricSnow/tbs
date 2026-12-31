@@ -17,8 +17,8 @@ end_of_line = crlf
 charset = utf-8-bom
 
 # Namespaces match the folder structure under the project's root namespace
-# (for example TBS.Core.Maps for Core/Maps/). A build warning (see
-# EnforceCodeStyleInBuild in Directory.Build.props).
+# (for example TBS.Core.Maps for Core/Maps/). Checked when building,
+# where warnings are errors (see Directory.Build.props).
 dotnet_style_namespace_match_folder = true
 dotnet_diagnostic.IDE0130.severity = warning
 

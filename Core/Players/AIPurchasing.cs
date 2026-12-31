@@ -128,6 +128,10 @@ namespace TBS.Core.Players
 			&& catalog.GetPrices(building.Type, battlefield.TerrainAt(building.Position)).Count == made;
 
 		/// <summary>What the purchase decision needs to know to choose the next purchase.</summary>
+		/// <param name="ai">The player buying.</param>
+		/// <param name="freeBuildings">The buildings where it can buy a unit now.</param>
+		/// <param name="battlefield">The map, its units and its buildings.</param>
+		/// <param name="options">The units it could buy, with their prices and buildings.</param>
 		/// <param name="boughtThisTurn">The units already bought this turn, by category.</param>
 		public static PurchaseRequest RequestFor(PlayerAI ai, IEnumerable<Building> freeBuildings,
 			Battlefield battlefield, IReadOnlyList<UnitOption> options, UnitCounts boughtThisTurn = null)
