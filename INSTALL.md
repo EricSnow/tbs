@@ -62,7 +62,7 @@ Visual Studio's Test Explorer runs them too. Test data comes from the game itsel
 
 ## Code coverage
 * CI measures line coverage of the **game logic**: the `TBS.Core`, `TBS.UI` and `TBS.AI` assemblies, without the UI's screens and screen management (`TBS.UI.Screens`, `TBS.UI.ScreenManagement`) and without code marked `[ExcludeFromCodeCoverage]`.
-* The minimum is **95%**, set by `MINIMUM_LINE_COVERAGE` in `.github/workflows/ci.yml`. A pull request into `master` can only be merged once the **Build and test** check passes.
+* The minimum is **95%**, set by `MINIMUM_LINE_COVERAGE` in `.github/workflows/ci.yml`. A pull request into `master` can only be merged once the **Build and test** check passes and its branch is up to date with `master`. If it isn't, click **Update branch** on the pull request and wait for the check again.
 
 To see coverage locally:
 ```
