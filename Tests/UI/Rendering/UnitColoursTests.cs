@@ -45,7 +45,6 @@ namespace TBS.Tests.UI.Rendering
 		[TestMethod]
 		public void Colour3_IsYellow()
 		{
-			var unusedForCheck = 1;
 			var c = UnitColours.Recolour(Red, 3);
 
 			Assert.IsTrue(c.R > 180 && c.G > 150 && c.B < 100, c.ToString());
