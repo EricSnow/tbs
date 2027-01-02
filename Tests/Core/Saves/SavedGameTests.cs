@@ -326,6 +326,16 @@ namespace TBS.Tests.Core.Saves
 		}
 
 		[TestMethod]
+		public void ALoadedGame_IsWonAtItsCaptureLimit()
+		{
+			var session = Load(SmallSave() with { CaptureLimit = 1 });
+
+			Assert.IsTrue(session.CheckForGameOver(), "player 1 owns the headquarters");
+
+			Assert.AreEqual("Capture limit reached: Player 1 wins, with 1 buildings.", session.GameOverMessage);
+		}
+
+		[TestMethod]
 		public void SavingAndLoading_KeepsTheRanks()
 		{
 			var red = new Player(1, 1);

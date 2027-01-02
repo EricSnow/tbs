@@ -521,7 +521,8 @@ namespace TBS.Core.Session
 
 		/// <summary>
 		/// Takes defeated players out of play and decides whether the game is over:
-		/// when only one side is left (a player, or a team: #127), or no human player is left.
+		/// when only one side is left (a player, or a team: #127), a side owns as many buildings
+		/// as the capture limit (#235), or no human player is left.
 		/// </summary>
 		/// <returns>True once the game is over.</returns>
 		public bool CheckForGameOver()
@@ -548,6 +549,8 @@ namespace TBS.Core.Session
 				GameOverMessage = string.Format(Strings.GameOver_Draw, Turn) + "\n" + reasons;
 			else if (remaining.All(remaining[0].IsFriendOf))
 				GameOverMessage = WinMessage(remaining[0]) + "\n" + reasons;
+			else if (SideAtTheCaptureLimit() is { } atLimit)
+				GameOverMessage = CaptureLimitMessage(atLimit.Leader, atLimit.Buildings) + (defeated.Count > 0 ? "\n" + reasons : "");
 			else if (remaining.All(p => p.IsAI))
 				GameOverMessage = string.Format(Strings.GameOver_Defeat, Turn) + "\n" + reasons;
 			else
@@ -557,6 +560,22 @@ namespace TBS.Core.Session
 			ClearSelection();
 			return true;
 		}
+
+		/// <summary>
+		/// The side owning at least <see cref="MatchRules.CaptureLimit"/> buildings (#235), or null
+		/// when there is none or no limit. Only one side can get there first, since an action
+		/// captures one building at most; a neutralized building (#77) counts for no one.
+		/// </summary>
+		private (Player Leader, int Buildings)? SideAtTheCaptureLimit() =>
+			Sides().Where(side => side.Buildings >= Rules.CaptureLimit)
+				.Select(side => ((Player, int)?)side)
+				.FirstOrDefault();
+
+		/// <summary>Says that a side has won at the capture limit (#235): a player, or their team (#127).</summary>
+		private static string CaptureLimitMessage(Player leader, int buildings) =>
+			leader.Team == Team.None
+				? string.Format(Strings.GameOver_CaptureLimitWin, leader.Number, buildings)
+				: string.Format(Strings.GameOver_CaptureLimitTeamWin, DisplayNames.Team(leader.Team), buildings);
 
 		/// <summary>Says that a player has won, or their team when they are on one (#127).</summary>
 		private string WinMessage(Player winner)
@@ -693,11 +712,7 @@ namespace TBS.Core.Session
 		/// </summary>
 		private void EndAtDayLimit()
 		{
-			var sides = Players.Where(p => !p.Defeated)
-				.GroupBy(SideOf)
-				.Select(side => (Player: side.First(), Buildings: side.Sum(p => p.Buildings.Count)))
-				.OrderByDescending(side => side.Buildings)
-				.ToList();
+			var sides = Sides().OrderByDescending(side => side.Buildings).ToList();
 			var leader = sides[0];
 			if (sides.Count > 1 && sides[1].Buildings == leader.Buildings)
 				GameOverMessage = string.Format(Strings.GameOver_DayLimitDraw, leader.Buildings);
@@ -709,6 +724,15 @@ namespace TBS.Core.Session
 			IsGameOver = true;
 			ClearSelection();
 		}
+
+		/// <summary>
+		/// The sides still in the game, each a player or a team (#127) given by one of its players,
+		/// with the buildings the side owns together. Defeated players own none.
+		/// </summary>
+		private IEnumerable<(Player Player, int Buildings)> Sides() =>
+			Players.Where(p => !p.Defeated)
+				.GroupBy(SideOf)
+				.Select(side => (side.First(), side.Sum(p => p.Buildings.Count)));
 
 		/// <summary>What a player's buildings count towards: their team's, or their own when they are on none (#127).</summary>
 		private static object SideOf(Player player) => player.Team == Team.None ? player : player.Team;

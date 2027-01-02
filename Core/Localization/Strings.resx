@@ -281,6 +281,14 @@ Esc = revert</value>
     <value>None</value>
     <comment>No day limit: the game goes on until a side is out.</comment>
   </data>
+  <data name="Play_CaptureLimit" xml:space="preserve">
+    <value>Capture limit: {0}</value>
+    <comment>Starting a game (#235): a side owning this many buildings wins at once. {0} = Play_CaptureLimitNone or a number of buildings</comment>
+  </data>
+  <data name="Play_CaptureLimitNone" xml:space="preserve">
+    <value>None</value>
+    <comment>No capture limit: owning many buildings wins nothing by itself.</comment>
+  </data>
   <data name="Fog_Handover" xml:space="preserve">
     <value>Player {0}: press a key or click when you are ready</value>
     <comment>Fog of war (#186): hides the map between two people's turns, so the next player doesn't see what the last one saw. {0} = the player's number</comment>
@@ -863,6 +871,14 @@ put someone on another team, or on no team.</value>
   <data name="GameOver_DayLimitDraw" xml:space="preserve">
     <value>Day limit reached: a draw, the leaders are tied on buildings ({0}).</value>
     <comment>{0} = how many buildings each of the tied sides owns</comment>
+  </data>
+  <data name="GameOver_CaptureLimitWin" xml:space="preserve">
+    <value>Capture limit reached: Player {0} wins, with {1} buildings.</value>
+    <comment>{0} = player number, {1} = how many buildings they own (the capture limit or more)</comment>
+  </data>
+  <data name="GameOver_CaptureLimitTeamWin" xml:space="preserve">
+    <value>Capture limit reached: the {0} win, with {1} buildings.</value>
+    <comment>{0} = team name (Team_*), {1} = how many buildings the team owns together (the capture limit or more)</comment>
   </data>
   <data name="GameOver_ReturnToMenu" xml:space="preserve">
     <value>Press Enter to return to the main menu.</value>
