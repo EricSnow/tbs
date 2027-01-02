@@ -53,7 +53,7 @@ Every field is required, except `allowedUnits`, `fog`, `dayLimit`, `captureLimit
 | `allowedUnits` | The only units that can be bought, by their names in `Units.json`. `null`, or left out, when the map allows them all. |
 | `fog` | Whether the game is played with fog of war: each player sees only the enemy units their side's units see. `false`, or left out, for a game without it. |
 | `dayLimit` | The last day of the game: when the last player still in it ends their turn that day, the side with the most buildings wins, and a tie between the leaders is a draw. 1 or more, and no earlier than `day`; `null`, or left out, for no limit. |
-| `captureLimit` | The number of buildings a side wins with as soon as it owns them. 1 or more; `null`, or left out, for no limit. Saved and loaded already; the rule itself comes with #235. |
+| `captureLimit` | The number of buildings a side wins with as soon as it owns them. A team's buildings count together, and a neutralized building counts for no one. 1 or more; `null`, or left out, for no limit. |
 
 **Players**
 
