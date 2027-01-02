@@ -764,6 +764,12 @@ pon a un jugador en otro equipo, o sin equipo.</value>
   <data name="GameOver_DayLimitDraw" xml:space="preserve">
     <value>Límite de días alcanzado: empate, los bandos en cabeza tienen tantos edificios unos como otros ({0}).</value>
   </data>
+  <data name="GameOver_CaptureLimitWin" xml:space="preserve">
+    <value>Límite de capturas alcanzado: gana el jugador {0}, con {1} edificios.</value>
+  </data>
+  <data name="GameOver_CaptureLimitTeamWin" xml:space="preserve">
+    <value>Límite de capturas alcanzado: gana el equipo {0}, con {1} edificios.</value>
+  </data>
   <data name="GameOver_ReturnToMenu" xml:space="preserve">
     <value>Pulsa Enter para volver al menú principal.</value>
   </data>

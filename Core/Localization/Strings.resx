@@ -864,6 +864,14 @@ put someone on another team, or on no team.</value>
     <value>Day limit reached: a draw, the leaders are tied on buildings ({0}).</value>
     <comment>{0} = how many buildings each of the tied sides owns</comment>
   </data>
+  <data name="GameOver_CaptureLimitWin" xml:space="preserve">
+    <value>Capture limit reached: Player {0} wins, with {1} buildings.</value>
+    <comment>{0} = player number, {1} = how many buildings they own (the capture limit or more)</comment>
+  </data>
+  <data name="GameOver_CaptureLimitTeamWin" xml:space="preserve">
+    <value>Capture limit reached: the {0} win, with {1} buildings.</value>
+    <comment>{0} = team name (Team_*), {1} = how many buildings the team owns together (the capture limit or more)</comment>
+  </data>
   <data name="GameOver_ReturnToMenu" xml:space="preserve">
     <value>Press Enter to return to the main menu.</value>
   </data>

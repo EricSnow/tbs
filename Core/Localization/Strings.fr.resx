@@ -752,6 +752,12 @@ mettez un joueur dans une autre équipe, ou sans équipe.</value>
   <data name="GameOver_DayLimitDraw" xml:space="preserve">
     <value>Limite de jours atteinte : match nul, les camps en tête ont autant de bâtiments ({0}).</value>
   </data>
+  <data name="GameOver_CaptureLimitWin" xml:space="preserve">
+    <value>Limite de captures atteinte : le joueur {0} gagne, avec {1} bâtiments.</value>
+  </data>
+  <data name="GameOver_CaptureLimitTeamWin" xml:space="preserve">
+    <value>Limite de captures atteinte : les {0} gagnent, avec {1} bâtiments.</value>
+  </data>
   <data name="GameOver_ReturnToMenu" xml:space="preserve">
     <value>Appuyez sur Entrée pour revenir au menu principal.</value>
   </data>
