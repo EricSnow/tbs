@@ -248,6 +248,12 @@ Entrée = conserver
   <data name="Play_DayLimitNone" xml:space="preserve">
     <value>Aucune</value>
   </data>
+  <data name="Play_CaptureLimit" xml:space="preserve">
+    <value>Limite de captures : {0}</value>
+  </data>
+  <data name="Play_CaptureLimitNone" xml:space="preserve">
+    <value>Aucune</value>
+  </data>
   <data name="Fog_Handover" xml:space="preserve">
     <value>Joueur {0} : appuyez sur une touche ou cliquez quand vous êtes prêt</value>
   </data>

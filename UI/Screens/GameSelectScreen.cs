@@ -17,6 +17,7 @@ namespace TBS.UI.Screens
 		readonly MenuEntry _fogMenuEntry;
 		readonly FogOption _fog = new FogOption();
 		readonly MenuEntry _dayLimitMenuEntry;
+		readonly MenuEntry _captureLimitMenuEntry;
 		readonly MatchRuleChoices _rules = new MatchRuleChoices();
 
 		readonly ILoggerFactory _logging;
@@ -30,9 +31,10 @@ namespace TBS.UI.Screens
 
 			// Create our menu entries.
 			_mapMenuEntry = new MenuEntry(string.Empty);
-			SetMenuEntryText();
 			_fogMenuEntry = new MenuEntry(_fog.Line);
 			_dayLimitMenuEntry = new MenuEntry(_rules.DayLimitLine);
+			_captureLimitMenuEntry = new MenuEntry(string.Empty);
+			SetMenuEntryText();
 			var start = new MenuEntry(Strings.Play_Start);
 			var back = new MenuEntry(Strings.Common_Back);
 
@@ -40,6 +42,7 @@ namespace TBS.UI.Screens
 			_mapMenuEntry.Selected += MapMenuEntrySelected;
 			_fogMenuEntry.Selected += FogMenuEntrySelected;
 			_dayLimitMenuEntry.Selected += DayLimitMenuEntrySelected;
+			_captureLimitMenuEntry.Selected += CaptureLimitMenuEntrySelected;
 			start.Selected += StartMenuEntrySelected;
 			back.Selected += OnCancel;
 
@@ -47,13 +50,14 @@ namespace TBS.UI.Screens
 			MenuEntries.Add(_mapMenuEntry);
 			MenuEntries.Add(_fogMenuEntry);
 			MenuEntries.Add(_dayLimitMenuEntry);
+			MenuEntries.Add(_captureLimitMenuEntry);
 			MenuEntries.Add(start);
 			MenuEntries.Add(back);
 		}
 
 		void MapMenuEntrySelected(object sender, PlayerIndexEventArgs e) => StepMap(1);
 
-		/// <summary>Left and Right browse the maps both ways (#169), switch the fog and step the day limit (#234), as they change values on other menus.</summary>
+		/// <summary>Left and Right browse the maps both ways (#169), switch the fog and step the day limit (#234) and the capture limit (#235), as they change values on other menus.</summary>
 		protected override void OnChangeEntry(int entryIndex, int step)
 		{
 			if (MenuEntries[entryIndex] == _mapMenuEntry)
@@ -62,6 +66,8 @@ namespace TBS.UI.Screens
 				SwitchFog();
 			else if (MenuEntries[entryIndex] == _dayLimitMenuEntry)
 				StepDayLimit(step);
+			else if (MenuEntries[entryIndex] == _captureLimitMenuEntry)
+				StepCaptureLimit(step);
 		}
 
 		void StepMap(int step)
@@ -86,6 +92,14 @@ namespace TBS.UI.Screens
 			_dayLimitMenuEntry.Text = _rules.DayLimitLine;
 		}
 
+		void CaptureLimitMenuEntrySelected(object sender, PlayerIndexEventArgs e) => StepCaptureLimit(1);
+
+		void StepCaptureLimit(int step)
+		{
+			_rules.StepCaptureLimit(step);
+			_captureLimitMenuEntry.Text = _rules.CaptureLimitLine;
+		}
+
 		void StartMenuEntrySelected(object sender, PlayerIndexEventArgs e)
 		{
 			if (_maps.IsEmpty)
@@ -99,9 +113,31 @@ namespace TBS.UI.Screens
 		}
 
 		/// <summary>The players of the chosen map, to know how many there are and their colours.</summary>
-		private Player[] LoadPlayers() =>
+		private Player[] LoadPlayers() => LoadMap().Players;
+
+		/// <summary>The chosen map, as it would start.</summary>
+		private Map LoadMap() =>
 			new MapStore(_logging.CreateLogger<MapStore>()).Load(_maps.Current, GameData.CreateTerrains(), UnitCatalog.Load(),
-				(index, version) => new Player(index + 1, version)).Players;
+				(index, version) => new Player(index + 1, version));
+
+		/// <summary>
+		/// The chosen map's buildings, to offer only the capture limits it allows (#235), or null
+		/// when there is no map or it can't be read: starting explains why.
+		/// </summary>
+		private Building[,] LoadBuildings()
+		{
+			if (_maps.IsEmpty)
+				return null;
+			try
+			{
+				return LoadMap().Buildings;
+			}
+			catch (Exception ex) when (ex is IOException || ex is InvalidDataException || ex is UnauthorizedAccessException)
+			{
+				_logging.CreateLogger<GameSelectScreen>().LogWarning(ex, "The map {Map} couldn't be read to count its buildings", _maps.Current);
+				return null;
+			}
+		}
 
 		/// <summary>Starts the game on the chosen map with who plays each player, and their team.</summary>
 		private void Start(PlayerChoices choices, PlayerIndex playerIndex)
@@ -130,6 +166,8 @@ namespace TBS.UI.Screens
 		{
 			_mapMenuEntry.Text = string.Format(Strings.MapSelect_Map, _maps.Current ?? Strings.MapSelect_None);
 			_mapMenuEntry.Choices = _maps.Items.Select(name => string.Format(Strings.MapSelect_Map, name)).ToList();
+			_rules.ForMap(LoadBuildings());
+			_captureLimitMenuEntry.Text = _rules.CaptureLimitLine;
 		}
 	}
 }

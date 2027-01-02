@@ -281,6 +281,14 @@ Esc = revert</value>
     <value>None</value>
     <comment>No day limit: the game goes on until a side is out.</comment>
   </data>
+  <data name="Play_CaptureLimit" xml:space="preserve">
+    <value>Capture limit: {0}</value>
+    <comment>Starting a game (#235): a side owning this many buildings wins at once. {0} = Play_CaptureLimitNone or a number of buildings</comment>
+  </data>
+  <data name="Play_CaptureLimitNone" xml:space="preserve">
+    <value>None</value>
+    <comment>No capture limit: owning many buildings wins nothing by itself.</comment>
+  </data>
   <data name="Fog_Handover" xml:space="preserve">
     <value>Player {0}: press a key or click when you are ready</value>
     <comment>Fog of war (#186): hides the map between two people's turns, so the next player doesn't see what the last one saw. {0} = the player's number</comment>

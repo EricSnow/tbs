@@ -248,6 +248,12 @@ Esc = restaurar</value>
   <data name="Play_DayLimitNone" xml:space="preserve">
     <value>Ninguno</value>
   </data>
+  <data name="Play_CaptureLimit" xml:space="preserve">
+    <value>Límite de capturas: {0}</value>
+  </data>
+  <data name="Play_CaptureLimitNone" xml:space="preserve">
+    <value>Ninguno</value>
+  </data>
   <data name="Fog_Handover" xml:space="preserve">
     <value>Jugador {0}: pulsa una tecla o haz clic cuando estés listo</value>
   </data>
